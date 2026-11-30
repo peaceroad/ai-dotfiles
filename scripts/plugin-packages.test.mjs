@@ -74,7 +74,7 @@ function assertLocalDocumentation(root) {
   }
 }
 
-for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli', 'agent-eval-tools', 'dot-toolkit']) {
+for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli', 'agent-eval-tools', 'dot-toolkit', 'dot-frontend-development']) {
   test(`${name} keeps local documentation dependencies inside its isolated package`, t => {
     const root = mkdtempSync(join(tmpdir(), 'agent-package-test-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));

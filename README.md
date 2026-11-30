@@ -51,6 +51,10 @@ Codexの設定例と、AIエージェントに仕事を頼むためのスキル�
 
 ChatGPT Webで導入し、メインのdotからスキルを読めることを確認してください。[日本語ガイド](docs/dot-toolkit/README.md) · [定期保守のタスク例](docs/dot-cloud-maintenance.md)
 
+### ブラウザ上の画面を開発・確認する
+
+[dot-frontend-development](plugins/dot-frontend-development/README.md) は、特定のプロジェクトに依存せず、画面の実装・プレビュー・検証・許可済みの反映を進めるためのスキルです。表示・操作の確認を基本とし、共通の起動処理、複数素材の対応、キャッシュ、セーブ互換性などは変更に関係する場合だけ詳しい手順を読みます。GitHubの共通許可やプロジェクト固有の公開許可は、カスタム指示・個別指示に残します。[全文日本語訳](docs/dot-frontend-development/README.md)
+
 ### Codexで使うには
 
 目的のプラグインを配布しているMarketplace（プラグインのカタログ）をCodexに登録し、そこから導入します。このリポジトリのソースを直接試す場合は、ローカルのカタログに開発元を登録します。[Marketplaceからの導入](docs/marketplace/agent-marketplace-distribution.md#利用者がmarketplaceを登録する) · [ローカル開発版の導入](plugins/agent-plugin-tools/README.md#local-development)
