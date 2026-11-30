@@ -4,12 +4,12 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "042676216ee9e376927edc03df446e705d08c0529d8bcb2f7da89d8fd070ef66",
-      "bytes": 26023
+      "sha256": "72b5237637b9587cb3b76a04c33f906f804b96fa14bcaf5b6d77ad01ae9a7102",
+      "bytes": 26411
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
-      "sha256": "d3ac0e77adc88ab4215d77f4bfe7697478ca88e55831c195c09682ea01da3d5d",
+      "sha256": "a4c2cb8836f3e3eaffc4e2976d51cc489fffb7c1932e518e594229f4889833bd",
       "bytes": 251
     },
     {
@@ -270,7 +270,7 @@
     "実モデルの呼び出し、main dotの新規作成、再起動、個別設定の変更、実環境の移行は含まない。",
     "liveChecksとbehavioralRunsはこの公開定義で未実施の範囲を示す。実際の観測記録は別に審査し、定義検査で合格へ書き換えない。"
   ],
-  "pluginVersion": "0.6.0",
+  "pluginVersion": "0.6.1",
   "liveChecks": {
     "installedEntry": "not_run",
     "installedReferences": "not_run",
