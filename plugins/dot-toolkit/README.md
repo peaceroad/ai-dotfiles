@@ -1,15 +1,16 @@
 # dot-toolkit
 
-An unofficial, experimental plugin for your ongoing main dot. It helps dot use private instructions and deliberately selected skills without asking you for their locations on every request. It supports complete cloud-managed plugin packages and standalone skills.
+An unofficial, experimental plugin for dot setup, cloud-managed skills, and collaboration across dots and Work/Codex. It supports complete cloud-managed plugin packages and standalone skills.
 
-The plugin contains five independently selected skills:
+The plugin contains five sibling skills under `skills/`, each with its own `SKILL.md` entrypoint and conditional references:
 
-- `dot-guidelines`: ordinary operating- and task-skill selection and requested cloud skill/plugin setup, inspection, maintenance, or migration.
-- `dot-configuration`: first-use guided setup and requested custom-instruction, private-guidance, scheduled/event-triggered task, and operational-Page configuration, inspection, or recovery, with reusable templates.
+- [dot-guidelines](skills/dot-guidelines/SKILL.md): ordinary operating- and task-skill selection and requested cloud skill/plugin setup, inspection, maintenance, or migration.
+- [dot-configuration](skills/dot-configuration/SKILL.md): first-use guided setup and requested custom-instruction, private-guidance, scheduled/event-triggered task, and operational-Page configuration, inspection, or recovery, with reusable templates.
+- [dot-codex-workflow](skills/dot-codex-workflow/SKILL.md): authorized consultations and handoffs across dots and Work/Codex, request/result correlation, routes, waiting, and recovery.
+- [dot-directory-management](skills/dot-directory-management/SKILL.md): requested work on optional participant directories; a directory is unnecessary when the participants and route are already clear.
+- [dot-work-priority](skills/dot-work-priority/SKILL.md): priority, deferral, and ownership when work competes; it uses the adopted runtime or Page, with an optional Linux local coordinator.
 
-- `dot-codex-workflow`: authorized consultations and handoffs across dots and Work/Codex, request/result correlation, routes, waiting, and recovery.
-- `dot-directory-management`: requested work on optional participant directories; a directory is unnecessary when the participants and route are already clear.
-- `dot-work-priority`: priority, deferral, and ownership when work competes; it uses the adopted runtime or Page, with an optional Linux local coordinator.
+The last three skills carry the former dot-handoff plugin's common functionality. All five share one distribution and update source, while remaining separate skill entrypoints.
 
 The main-dot-only scope belongs to dot-guidelines. Other agents can use an applicable collaboration skill without loading main-dot setup or cloud-management guidance. Installation does not require reading all five skills. Respect explicit skill exclusions; do not bypass them through an old package, INDEX entry, or backup.
 

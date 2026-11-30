@@ -1,10 +1,16 @@
 # dot-toolkitの日本語ガイド
 
-`dot-toolkit`は、継続的に使うメインのdot向けの、非公式・実験的なプラグインです。`dot-guidelines`がINDEXによるスキル選択とパッケージ運用を、`dot-configuration`が依頼された個別指示・自動実行の設定・点検・復旧を担当します。
+`dot-toolkit`は、dotの初期設定、クラウドでのスキル管理、dotやWork／Codex間の協業をまとめた非公式・実験的なプラグインです。次の5スキルを`skills/`直下の同じ階層に同梱しています。
 
-カスタム指示には共通原則、権限・機密保護、参照基点と予備コピーの条件を置きます。そこからdot-guidelinesを読み、共通INDEXで公開・非公開の運用・タスク用スキルを選びます。AGENTS-private.mdの別ルートは設けません。ファイル操作などの共通スキルテンプレートはdot-configurationに同梱し、必要な設定済み版を採用します。設定手順は通常作業では読みません。
+- [dot-guidelines](../../plugins/dot-toolkit/skills/dot-guidelines/SKILL.md)：メインのdotでのINDEXによるスキル選択と、依頼されたパッケージの配置・更新・保守。
+- [dot-configuration](../../plugins/dot-toolkit/skills/dot-configuration/SKILL.md)：初回セットアップと、カスタム指示・個別設定・定期実行・イベント受信・管理用Pagesの設定や復旧。
+- [dot-codex-workflow](../../plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md)：許可されたdot間の相談やWork／Codexとの受け渡し、依頼・結果の対応付け、待機と再開。
+- [dot-directory-management](../../plugins/dot-toolkit/skills/dot-directory-management/SKILL.md)：必要な場合の参加者名簿の作成・更新・確認。
+- [dot-work-priority](../../plugins/dot-toolkit/skills/dot-work-priority/SKILL.md)：競合する仕事の優先順位・保留・担当の調整。
 
-この2スキルに加え、協業のdot-codex-workflow、任意の名簿管理のdot-directory-management、競合する仕事の優先管理のdot-work-priorityを同梱します。それぞれ必要な仕事で選び、全スキルを一括して読みません。dot-guidelinesのSKILL.mdに、通常の選択と、読込み済み内容・予備コピー・必要な指示の欠落時の判断をまとめています。設定・点検・保守・移行の手順は該当時だけ読みます。assets/templates/内にある4つのSKILL.mdは、設定済みのスキルを作るためのひな形で、dot-toolkitの通常の選択対象ではありません。
+協業・名簿・優先管理の3スキルが、旧dot-handoffの共通機能です。配布・更新は一つのパッケージで扱い、各スキルと参照は必要な仕事で選んで読みます。dot-guidelinesには、通常の選択と、読込み済み内容・予備コピー・必要な指示の欠落時の判断をまとめています。設定・点検・保守・移行の詳しい手順は該当時だけ読みます。
+
+メインのdotのカスタム指示には、共通原則、権限・機密保護、参照基点と予備コピーの条件を置きます。そこからdot-guidelinesを読み、共通INDEXで公開・非公開の運用・タスク用スキルを選びます。AGENTS-private.mdの別ルートは設けません。ファイル操作などの共通スキルテンプレートはdot-configurationに同梱し、必要な設定済み版を採用します。`assets/templates/`内にある4つの`SKILL.md`は、そのためのひな形で、上記5スキルとは別です。未記入のひな形を通常の選択対象にはしません。
 
 [カスタム指示の全文テンプレートと日本語訳](custom-instructions.md)を用意しています。初回は全文入りテンプレートから、利用しないGitHub操作・非公開バックアップ・dot間連携・Slackの節を外し、一つの完成文書にします。共通原則・権限・機密保護・クラウド参照は保持します。個別の値を設定した編集原本は指定された非公開の管理先に置き、設定欄への反映を別に確認します。既存のカスタム指示には必要な差分を取り込み、公開テンプレートやプラグイン更新で上書きしません。通常作業のたびにこのテンプレートを読む仕組みではありません。
 

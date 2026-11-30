@@ -4,8 +4,8 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "edfb428efb26b1e37fe5a89ab32ee4f9a9c93cbb30301a7ca5549bf7e380d370",
-      "bytes": 24441
+      "sha256": "adc65105a9b48071d78aa8ef1bd7f6f4c95b3711470b5d357dc7b61cb7c9e4f6",
+      "bytes": 24795
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",

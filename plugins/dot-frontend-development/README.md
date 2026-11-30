@@ -1,6 +1,6 @@
 # dot-frontend-development
 
-A project-independent frontend development skill for dot. Use it to build, change, debug, or review browser-based interfaces and HTML/CSS rendering, from small pages to applications with persistent state and browser-driven PDF output. It does not prescribe a framework, visual style, hosting service, or project-specific permissions.
+A plugin containing the project-independent `dot-frontend-development` skill for dot. Use the skill to build, change, debug, or review browser-based interfaces and HTML/CSS rendering, from small pages to applications with persistent state and browser-driven PDF output. It does not prescribe a framework, visual style, hosting service, or project-specific permissions.
 
 - [Skill](skills/dot-frontend-development/SKILL.md): ordinary development decisions and conditional reference routing.
 - [Browser checks](skills/dot-frontend-development/references/browser-checks.md): rendered behavior, multiple entrypoints, dependent assets, and unmet UI conditions.
