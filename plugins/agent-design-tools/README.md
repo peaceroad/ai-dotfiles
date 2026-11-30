@@ -1,12 +1,12 @@
 # agent-design-tools
 
-Use this plugin to write instructions an agent can follow or to design how an agent will carry out a recurring job. It bundles three skills in an Agent Plugins v1 package.
+Use this plugin to write instructions an agent can follow or to design how an agent will carry out a recurring job. It bundles three skills in an [Agent Plugins v1 package](plugin.json).
 
 ## Choose a skill
 
 - **[prompt-design](skills/prompt-design/SKILL.md)** writes and reviews prompts, `AGENTS.md`, skill instructions, and tool descriptions. Choose it when the work depends on what the model should understand, preserve, or return.
 - **[agent-workflow-design](skills/agent-workflow-design/SKILL.md)** designs how work starts, who does it, when to wait, how to resume, and what counts as done. Choose it when those decisions affect the outcome. It uses `prompt-design` if the workflow also needs instructions for a worker.
-- **[gemini-instruction-design](skills/gemini-instruction-design/SKILL.md)** writes instructions for Gemini Apps, Gemini CLI, Antigravity, and the API, including prompts for images and video. Ask for this skill directly. It loads the shared design skills it needs.
+- **[gemini-instruction-design](skills/gemini-instruction-design/SKILL.md)** writes instructions for Gemini Apps, Gemini CLI, Antigravity, and the API, including prompts for images and video. Start here for Gemini work that needs product-specific instructions. It uses `prompt-design` and adds `agent-workflow-design` when the task involves scheduling, delegation, or recovery.
 
 For a new Codex skill or a change to its structure, start with Codex’s separately provided `skill-creator` and use `prompt-design` for the instructions.
 
@@ -14,7 +14,7 @@ For a new Codex skill or a change to its structure, start with Codex’s separat
 
 - “Rewrite this system prompt so that a missing record and a negative finding produce distinct results. Preserve the JSON output format.”
 - “Design a weekly documentation check that can resume after an interruption without publishing the same update twice.”
-- “Turn these editorial guidelines into a Gemini Apps Skill. Return the skill file and the references it needs.”
+- “Turn our press-briefing Gem into a Gemini Apps Skill that two editors can share. Give me the text to paste into the editor and tell me which source files they need.”
 
 Include the existing instructions or an example of the problem when you have one. Say whether you want findings, revised text, or files. In Codex you can also name a skill explicitly, for example `$prompt-design`.
 
@@ -28,17 +28,19 @@ GPT-6.2 Sol uses the same family guide, with observations specific to Astra iden
 
 ## How Gemini design works
 
-Name the Gemini product if it affects the result. For an Apps Skill, request editor-ready instructions or an importable package. If adapting an existing Gem, include the instructions and identify the knowledge or tools the task relies on. An API integration may also depend on tool definitions, model settings, or how it carries state between calls. For a plain text prompt, the shared method usually suffices. For an Apps Skill that writes image prompts, the skill combines the Apps and image guidance.
+Name the product and the artifact you want the agent to return. For a plain text prompt, the shared design method usually suffices.
 
-The general-purpose references cover **Gemini 4 Carbon, Neon, Argon, and Hydrogen**. For a new API image prompt with no established model, the image guide starts with Nano Banana 2.1. For video, the guide starts with Omni 1.2 Flash and covers Cloud Veo when explicitly selected. The deliverable is the prompt or skill files. Importing a skill, activating it, or generating media requires access to the destination product. [Image prompts](skills/gemini-instruction-design/references/image-prompts.md) · [Video prompts](skills/gemini-instruction-design/references/video-prompts.md)
+- **Gemini Apps.** Ask for text to paste into the skill editor or a package to import. When adapting a Gem, include its instructions and identify the files, tools, and sharing arrangements the new skill needs. A Gem made by Labs (Opal) needs its workflow rebuilt. [Apps Skills and Gem migration](skills/gemini-instruction-design/references/apps-skills.md#adapt-an-existing-gem)
+- **Gemini CLI and Antigravity.** Specify the client when requesting project instructions, Rules, or Skills. Antigravity model and thinking settings depend on the client and plan. [Gemini CLI instructions](skills/gemini-instruction-design/references/cli-instructions.md) · [Antigravity controls](skills/gemini-instruction-design/references/antigravity-instructions.md#respect-model-and-continuation-controls)
+- **Gemini API.** Specify the API when tool selection, state, or file processing matters. For example, a request to read a chart from a long report can include both the prompt and the page-selection settings. [API instructions](skills/gemini-instruction-design/references/api-instructions.md) · [Multimodal inputs](skills/gemini-instruction-design/references/multimodal-inputs.md)
+
+The general-purpose references cover **Gemini 4 Carbon, Neon, Argon, and Hydrogen**. For a new API image prompt with no established model, the image guide starts with Nano Banana 2.1. For video, the guide starts with Omni 1.2 Flash and covers Cloud Veo when explicitly selected. An Apps Skill that writes image prompts uses both the Apps and image guidance. Importing a skill or generating media requires access to the destination product. [Image prompts](skills/gemini-instruction-design/references/image-prompts.md) · [Video prompts](skills/gemini-instruction-design/references/video-prompts.md)
 
 ## Installation and updates
 
 Install `agent-design-tools` through a host that supports Agent Plugins v1 to get all three skills and their references. The package requires no MCP server or separate service configuration. For a source managed with ai-dotfiles, follow the [development guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md).
 
 For a standalone installation, place each complete skill directory under the host’s skill root. Gemini design requires `prompt-design`. Add `agent-workflow-design` when designing delegation, waiting, retries, or recovery. Install companions as siblings or make them discoverable through the host’s skill catalog. Keep one active installation per skill name and use its manager to apply updates.
-
-**Upgrading from `prompt-gemini-reference`?** From version 0.4.0, use `gemini-instruction-design` for that work. Update invocations that use the old name and replace the old installation through its manager.
 
 ## Design sources
 
@@ -50,8 +52,12 @@ For ordinary work, each skill selects its bundled references. For a migration, a
 
 ## Design and evaluation records
 
-The repository keeps the following maintenance records in Japanese. They identify what was checked against documentation, tried with a model, or exercised in a downstream task.
+The Japanese evaluation records describe the tasks, observed results, and limits of each check.
 
-- **Prompt and workflow design.** The 2026-11-21 review covers GPT-6.2 prompting, Responses API context and compaction, and worker assignment. The earlier GPT-6 Astra prompting review dates to 2026-09-12. [GPT-6.2 review and trial scope](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.2-design-review.md) · [Prompt-design review index](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/README.md)
-- **Gemini.** The Neon review includes the December follow-up on adapting Gems to Skills, current product controls, and the scope of authoring and downstream checks. [Neon review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gemini-4-neon-review.md) · [Gemini 4 redesign and source review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/history/gemini-4-rewrite.md)
-- **Skill responsibilities and workflow results.** [How the design skills work together](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md) · [Workflow-design evaluations](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-workflow-design/README.md)
+- **Prompt design.** GPT-6.2 Astra generated prompts with and without the skill, then separate Astra runs used those prompts on the same tasks. The sheet-labeling task exposed a difference in how prompts handled an ambiguous quantity. Both conditions preserved supplied identifiers and publication requirements. [Downstream comparison](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.2-design-review.md#スキル有無による下流比較) · [Earlier evaluations](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/README.md)
+- **Workflow design.** A shared-PC regression exercised scheduling with unknown spare capacity and with two guaranteed slots. Procedures generated with the skill passed all four runs, as did procedures generated without it. [Cases, results, and replay instructions](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)
+- **Gemini instruction design.** Checks covered choosing among the three skills, adapting a Gem, separating Antigravity Rules from model settings, and writing file-processing and tool-selection instructions. A separate Codex run used the generated Apps Skill instructions on two press briefings. Live Gemini Apps import, sharing, and automatic selection remain unverified. [Gemini review and regression records](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gemini-4-neon-review.md) · [Earlier Gemini 4 review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/history/gemini-4-rewrite.md)
+
+For more examples, see [how the design skills work together](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md).
+
+**Upgrading from `prompt-gemini-reference`?** The skill has been named `gemini-instruction-design` since 0.4.0. Update invocations that use the old name and replace the old installation through its manager.
