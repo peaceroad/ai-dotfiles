@@ -23,6 +23,9 @@
 | モデル別参照の構成レビュー | [GPT-5.6参照復元時のmanifest](agent-design-tools/prompt-design/model-reference-manifest.json)。静的レビューであり、新たな動作試行は含まない |
 | Gemini参照の更新レビュー | [manifest](agent-design-tools/prompt-design/gemini-reference-manifest.json)、[変更内容と限界](../docs/prompt-design/history/gemini-reference-review.md)。公式資料との照合であり、新たな動作試行は含まない |
 | Gemini全指示の再監査 | [manifestと復元用差分](agent-design-tools/prompt-design/gemini-instruction-audit-manifest.json)、[再監査の説明](../docs/prompt-design/history/gemini-reference-review.md#全指示の再監査)。指示の適用条件を静的に確認したもので、新たな動作試行は含まない |
+| 根拠不足・数値の対象・モデル別参照 | [合成ケースと下流応答](agent-design-tools/prompt-design/uncertainty-scope-and-routing.json)、[変更理由と確認範囲](../docs/prompt-design/gpt-6.2-design-review.md#根拠の不足と数値の対象を保つための追試) |
+| 数量の単位と出典欄の意味 | [比較ケース・判定条件・下流応答](agent-design-tools/prompt-design/quantity-and-source-semantics.json)。枚数の解釈と出典欄の定義を変えた場合を確認 |
+| スキルあり・なしの比較 | [対にした依頼・生成指示・下流出力](agent-design-tools/prompt-design/skill-on-off-paired.json)、[判定と限界](../docs/prompt-design/gpt-6.2-design-review.md#スキル有無による下流比較) |
 | 数値設定の提案範囲の調整 | [manifestと復元用差分](agent-design-tools/prompt-design/numeric-settings-review-manifest.json)、[変更理由と確認範囲](../docs/prompt-design/README.md#数値設定を提案する範囲の調整)。静的な条件照合であり、新たな動作試行は含まない |
 
 応答原文は同ディレクトリの`evidence/`に保存しています。確認した内容と限界は、[全体評価](../docs/prompt-design/README.md)、[根拠保持の追加評価](../docs/prompt-design/history/source-preservation-review.md)、[モデル別参照のレビュー](../docs/prompt-design/history/model-reference-review.md)を参照してください。

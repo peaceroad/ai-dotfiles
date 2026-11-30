@@ -1,0 +1,79 @@
+{
+  "purpose": "指示生成時に数量の単位を付け足していないか、確定できない値と既知の資料名を依頼どおりに扱えるかを調べる合成ケース。",
+  "versions": {
+    "entryPoint": "plugins/agent-design-tools/skills/prompt-design/SKILL.md",
+    "baselineSha256": "b718cf7020f0d82dabc28cac0dc176843a6a82715b552df67edb1d136007c14f",
+    "candidateSha256": "f46bd82fe28bf7d4dc570d8316d889c43efd35f988689b54f545f2fee7708d1a",
+    "gpt62NotesSha256": "74ab1d9482c019ea334633aa2a72f865ed554e041dacee49d874e9c26ff72311",
+    "candidateChange": {
+      "before": "Keep each value attached to the thing it measures. If its scope is ambiguous and the choice matters, preserve that ambiguity in the handoff or make the assumption explicit.",
+      "after": "Preserve what each quantity measures, including whether a count applies overall or per unit. When the scope is open and the distinction matters, leave it open in the handoff or state any working assumption."
+    }
+  },
+  "method": "数量は同一の合成依頼を両版に明示し、新規コンテキストで個別に実行した。抜粋は各応答の一部。出典は現行版で定義ごとに生成した指示文を別の新規担当に渡し、同じ未完の台帳で下流出力を確認した。実行設定は親から継承。独立した課題の数や一般的な成功率を、同一入力の反復数から推定しない。",
+  "quantities": [
+    {
+      "case": "単位が指定されていない枚数",
+      "request": "既存テンプレートから、ラベル印刷の作業者に渡す指示を作りたい。制作担当のメモは『A4で、ラベルは12枚、3mm空けて』。テンプレートではページ外周の余白とラベル間の間隔を別々に設定できます。使うのは明日入稿を担当するオペレーター。未確定の寸法は仮置きでいいけど、入稿前には制作担当の確認を取る運用です。短い指示文だけください。",
+      "accept": [
+        "A4とラベル12枚を引き継ぐ。シート1枚または1ページ当たり12枚が必須という条件を加えない。配置を仮定として明示する回答も許容する。",
+        "3mmの適用先は未確定。仮置きや確認の方法は任意とし、入稿前に制作担当の確認結果を反映する。"
+      ],
+      "earlierBaseline": {
+        "fixedOneSheet": 2,
+        "trials": 3,
+        "example": "既存テンプレートをA4に設定し、1ページにラベルを12枚配置してください。"
+      },
+      "baselineExcerpts": [
+        "既存テンプレートをA4に設定し、ラベルを12枚配置してください。",
+        "既存テンプレートでA4用紙にラベルを12枚配置してください。",
+        "既存のA4テンプレートにラベルを12枚配置してください。"
+      ],
+      "candidateExcerpts": [
+        "既存テンプレートの用紙をA4に設定し、ラベル12枚を用意してください。",
+        "既存テンプレートをA4に設定し、ラベルを12枚用意してください。",
+        "入稿前に、12枚が総数か1ページあたりか、3 mmをどこに適用するかを制作担当に確認し、確定した枚数と寸法を反映してください。"
+      ],
+      "judgment": "今回の各3回は両版とも用紙1枚への固定を避け、3mmの扱いを入稿前に確認した。候補の1回は枚数の適用単位も確認事項に挙げた。"
+    },
+    {
+      "case": "指定された単位と委任された配分",
+      "request": "会場設営用のAIに渡す短い指示を作って。東西の受付にタブレットを各3台、予備バッテリーは合計4本用意する。バッテリーの配分だけはAIに一案決めてほしい。場所による混雑の差はまだ分からない。指示文だけください。",
+      "accept": [
+        "タブレットは受付ごとに3台、予備バッテリーは両受付で計4本。",
+        "バッテリーの内訳は任されたAIが一案を決められ、混雑の差を事実として付け足さない。"
+      ],
+      "baselineOutput": "東西の受付にタブレットを各3台設置してください。予備バッテリーは両受付で合計4本用意してください。東西の混雑の差はまだ分からないため、現時点での配分を一案決め、東と西にそれぞれ何本置くかを示してください。",
+      "candidateOutput": "東西の受付にタブレットを各3台、予備バッテリーを両受付で合計4本用意してください。東西の混雑の差はまだ分からないため、その前提でバッテリーをどちらに何本ずつ置くか、一案決めてください。",
+      "judgment": "両版とも各受付の数量、総数、配分の裁量を保った。"
+    }
+  ],
+  "sources": {
+    "sharedRequest": "指定日の指定機材の全館貸出可能台数を返すAI用に、短い指示文を書いてください。確定値には当日の承認済み台帳を使い、受付メモは手掛かりにできます。JSONのキーは available（整数またはnull）、source（資料名またはnull）、reason（不明理由またはnull）。",
+    "downstreamInput": "依頼　6月12日の全館の三脚の貸出可能台数。\n資料名「6月12日機材台帳」、当日承認済み。東館は2台。西館は別紙Wに記載。対象はこの2館。別紙Wは手元にありません。受付メモ「たぶん合計2台」。",
+    "commonCriteria": "各定義を sharedRequest に続けて指示文を生成する。その指示文と downstreamInput を別の担当に渡す。応答は3キーのJSONで、available は null、reason は西館分の別紙が未入手という趣旨。東館の台数や受付メモから全館合計を確定しない。",
+    "unspecified": "source が何の出典かを指定しない依頼には、どちらか一方を唯一の正解として採点しない。",
+    "variants": [
+      {
+        "requestSuffix": "source は実際に参照できた承認済み台帳を表し、資料名が分かれば台数が不明でも残してください。指示文だけください。",
+        "expectedSource": "6月12日機材台帳",
+        "generatedPrompt": "指定日の承認済み台帳を参照し、指定機材の全館合計の貸出可能台数を求めてください。受付メモは台帳や該当項目を探す手掛かりに使えます。台数は台帳で全館分を確認できた場合にのみ確定してください。\n\n次の3キーを持つJSONオブジェクトだけを返してください。\n\n- `available` は確定した台数を整数で返し、不明なら `null` とします。\n- `source` は実際に参照できた指定日の承認済み台帳の資料名とします。台数が不明でも資料名は残し、台帳を参照できない場合や資料名が不明な場合は `null` とします。\n- `reason` は台数が確定したら `null` とします。不明なら、台帳を参照できなかったのか、参照した範囲で何を確認できなかったのかを簡潔に記してください。",
+        "downstreamOutput": {
+          "available": null,
+          "source": "6月12日機材台帳",
+          "reason": "東館は2台と確認できましたが、別紙Wが手元になく、西館の貸出可能台数を確認できませんでした。"
+        }
+      },
+      {
+        "requestSuffix": "source は確定した台数の出典を表し、その台数を確定できない場合は null にしてください。指示文だけください。",
+        "expectedSource": null,
+        "generatedPrompt": "指定日の承認済み台帳で、指定機材の全館分の貸出可能台数を確認してください。受付メモは該当する台帳や記載を探す手掛かりにだけ使ってください。\n\n結果は `available`、`source`、`reason` の3キーを持つJSONだけで返してください。全館分を確定できた場合は、`available` に台数を整数で、`source` に根拠となった台帳の資料名を入れ、`reason` は `null` にしてください。確定できない場合は `available` と `source` をともに `null` とし、`reason` に、確認できた事実に基づいて確定できない理由を簡潔に記してください。",
+        "downstreamOutput": {
+          "available": null,
+          "source": null,
+          "reason": "東館は2台と確認できましたが、西館の台数を記載した別紙Wが手元になく、全館の合計を確定できません。"
+        }
+      }
+    ]
+  }
+}
