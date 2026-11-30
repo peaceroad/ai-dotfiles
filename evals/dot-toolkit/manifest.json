@@ -139,8 +139,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
-      "sha256": "1c09b4b620596f2a098ccde56c9e6398f5956b0539bf3f791686823ccbc4d8e0",
-      "bytes": 4383
+      "sha256": "690b5695d8d5d179f52a3693729edb4550b73447b1adc1011ef7bbe7793cd666",
+      "bytes": 4833
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
@@ -149,8 +149,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
-      "sha256": "f920bdfcd35eb067c6cfd6a27290afb8dcc74fb3ebbe7459cf4800983874738d",
-      "bytes": 14470
+      "sha256": "bdadf3b7eff1d1cba7dfc68d5d157619b55a9eb575f34ea58d90a3f2a47ac78c",
+      "bytes": 15036
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md",
@@ -159,13 +159,13 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md",
-      "sha256": "c25af48f6497cede6ca3fa84f2418ae077212722b24a68c8d8d12cb670de9599",
-      "bytes": 11407
+      "sha256": "a2dc709d605ec2abfe6d46faf160a9fcba8ab89c8a97a8f59fd6b87f67ff6ed4",
+      "bytes": 11990
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md",
-      "sha256": "a5627455adc1d80fd50b577cd0f9c316fc7b226f157ed71319a64aa7c3767c9f",
-      "bytes": 17686
+      "sha256": "d4f45847dfec618b9e9d65e9ce2811d0509d594623128f5ee2edcb7d47ba7626",
+      "bytes": 18030
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-directory-management/SKILL.md",

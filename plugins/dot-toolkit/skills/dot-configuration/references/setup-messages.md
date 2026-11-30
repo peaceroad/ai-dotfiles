@@ -21,7 +21,7 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 > 1. **セットアップ全体を全部（GitHub・Slack・別dot連携を含む）**：補助プラグインと、該当するバックアップ・定期保守・継続受信もまとめて進める
 > 2. **連携なしでセットアップを進める**：共通のカスタム指示を設定し、補助プラグインやクラウド内のバックアップ・保守は未決のものだけ後で選ぶ
 > 3. **GitHubへの非公開保存**：カスタム指示と設定済みスキルを保存します。必要なのは、保存先のプライベートリポジトリURL（`owner/repo`でも可）、GitHubへの接続、対象への保存に必要なアクセス権です。通常はGitHubプラグインで接続し、保存先がまだなければ用意するところから案内します。
-> 4. **Slack対応**：指定した依頼に対応し、許可された回答や成果物を元スレッドへ返す設定です。Slackへの接続、対象のワークスペース・チャンネル、対応する依頼者が必要です。必要な接続と、素材の保護・返信条件を一緒に整えます。
+> 4. **Slack対応**：指定したワークスペース内でボットが参加しているチャンネルのメンションに対応する形を基本に、依頼者の範囲と素材の保護条件を定め、許可された回答や成果物を元スレッドへ返します。Slackへの接続が必要です。既存の対象制限や希望があれば引き継ぎます。
 > 5. **別dotとの連携**：指定する相手とGitHub上で相談・所見をやり取りします。相手のdot名、GitHubへの接続、連携先のリポジトリ・受付PR（既存ならURL）が必要です。dot-toolkitに同梱された協業スキルを使います。受付が未作成なら準備から案内し、GitHub保存と同じリポジトリも使えます。
 > 6. **セットアップせずに終了する**
 
@@ -42,7 +42,7 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 > 1. **Set up everything, including GitHub, Slack, and another-dot collaboration**: include the helper plugins and applicable backups, scheduled maintenance, and event receipt
 > 2. **Set up without integrations**: configure common custom instructions, then choose only undecided helper plugins and cloud-only backups or maintenance
 > 3. **Private GitHub storage:** Save custom instructions and configured skills. You will need the private repository URL (`owner/repo` also works), a GitHub connection, and access that supports saving there. Normally, connect through the GitHub plugin; if you do not yet have a repository, I can guide you through preparing one.
-> 4. **Slack operation:** Handle specified requests and return authorized replies and deliverables to the originating thread. You will need a Slack connection, the intended workspace and channels, and eligible requesters. We will establish the required connection, material protection, and reply conditions together.
+> 4. **Slack operation:** By default, handle mentions in channels the bot has joined within your designated workspace. We will establish requester eligibility and material protection, and return authorized replies and deliverables to the originating thread. A Slack connection is required. Existing scope restrictions and your preferences will be preserved.
 > 5. **Another-dot collaboration:** Exchange consultations and findings with the intended partner on GitHub. You will need the partner's dot name, a GitHub connection, and a communication repository and intake PR (URLs if already available). I will use the collaboration skill bundled with dot-toolkit. I can also guide intake preparation if needed; the repository may also serve GitHub storage.
 > 6. **Exit without setup**
 
@@ -73,7 +73,7 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 - **GitHubへの定期バックアップ**：カスタム指示、設定済みの運用スキル、復旧に必要な管理情報を、指定した非公開リポジトリへ保存します。クラウド側のファイルを失った場合の復旧元にするためのもので、会話・添付資料・認証情報を丸ごと保存するものではありません。
 - **sharedからscratchへの予備コピー**：`/workspace/shared/ai-dotfiles/`内の対象を、この環境で指定した`/workspace/scratch/*/ai-dotfiles/`へ片方向でコピーします。shared側のファイルが一時的に消えたり読めなくなったりしたときの代替参照・復旧に備えます。同じクラウド内の予備なので、クラウド全体の消失に備えるGitHubバックアップとは役割が異なります。
 - **クラウドの点検・main追随の更新**：必要な指示・スキル・参照先の欠落を確認し、今回採用したクラウド管理パッケージをmainの内容へ更新します。独自変更は保護し、欠落した内容の復旧は、指定済みの復旧元と許可された範囲で行います。説明できない差分や更新の衝突は、その対象だけを保留して報告します。
-- **Slackの継続受信**：指定したワークスペース・チャンネル・依頼者・メンションなどの条件に合う依頼を受信し、許可された範囲で対応します。回答・成果物は設定した返信先へ返し、指定外のチャンネルやメッセージまで受信対象を広げません。
+- **Slackの継続受信**：採用したワークスペース・ボットの参加・依頼者・メンションなどの条件に合う依頼を、利用できる受信経路で受け取ります。既存設定を再利用し、参加チャンネルが増えたときも受信できるか、追加設定が必要かを確認します。ボットの参加だけで受信設定まで完了したとは扱わず、回答・成果物は設定した返信先へ返します。
 - **別dotとの連携受信**：指定した受付PRで相手からの依頼を受け、許可された案件PRで相談・所見・結果をやり取りします。案件が終了・取消になれば、その案件の受信だけを停止し、常設受付や他案件の受信は維持します。別のdotやWork／Codexタスクを作成する設定ではありません。
 
 ### English
@@ -81,7 +81,7 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 - **Scheduled private GitHub backup:** Save custom instructions, configured operating skills, and management information needed for recovery in the designated private repository. This provides a recovery source if cloud files are lost; it is not a wholesale backup of conversations, attachments, or credentials.
 - **Shared-to-scratch fallback copy:** Copy the selected contents of `/workspace/shared/ai-dotfiles/` one way to this environment's designated `/workspace/scratch/*/ai-dotfiles/`. This provides fallback reads and recovery material when shared files disappear or become unreadable. It remains in the same cloud and serves a different purpose from GitHub backup for loss of the whole cloud.
 - **Cloud checks and main-tracking updates:** Check required instructions, skills, and references for missing content and update the adopted cloud-managed packages from main. Preserve local edits; recover missing content only from designated sources within the authorized scope. Pause and report only affected targets when differences or update conflicts cannot be resolved.
-- **Slack event receipt:** Receive requests matching the specified workspace, channels, requesters, and mention or other event filters, and handle them within the authorized scope. Return replies and deliverables through the configured route without expanding receipt to other channels or messages.
+- **Slack event receipt:** Receive requests through supported routes under the adopted workspace, bot-membership, requester, and mention or other event conditions. Reuse existing settings and check whether receipt covers newly joined channels or needs an additional configuration change. Bot membership alone does not complete receipt setup; return replies and deliverables through the configured route.
 - **Another-dot collaboration receipt:** Receive the partner's requests through the designated intake PR and exchange consultations, findings, and results in authorized case PRs. Stop only that case's receipt when it ends or is cancelled, preserving the standing intake and other cases. This does not create another dot or Work/Codex task.
 
 After a whole-setup choice, use these scopes to prepare one consolidated proposal for missing conditions, not another selection menu. Identify the exact scratch destination through existing evidence where possible; do not make the user choose a random directory. Explain backup exclusions and protection of usable copies as needed. Propose one schedule for compatible maintenance/backup steps, keeping event subscriptions separate. Do not repeat descriptions already given unless the proposed scope changes.
