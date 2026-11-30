@@ -146,6 +146,37 @@ test('saved cloud INDEX validates deployment paths without requiring bundled dep
   assert.match(f.check().errors.join('\n'), /invalid saved INDEX identity\/path/);
 });
 
+test('recovery INDEX snapshots preserve deployed selection without bundled dependencies', t => {
+  const f = fixture(t);
+  const path = `${f.dot}/recovery/before-upgrade/ai-dotfiles/agents/skills-state/INDEX.md`;
+  const entry = '## [retired:example](../plugins/retired/skills/example/SKILL.md)\n\n> Historical description.\n';
+  f.put(path, entry);
+  const before = readFileSync(join(f.root, path));
+  const report = f.check();
+  assert.deepEqual(report.errors, []);
+  assert.equal(report.savedIndexEntries, 1);
+  assert.deepEqual(readFileSync(join(f.root, path)), before);
+  for (const [body, error] of [
+    [entry + entry, /duplicate saved INDEX identity/],
+    [entry.replace('retired:example', 'other:example'), /invalid saved INDEX identity\/path/],
+    [entry + '## [broken](missing\n', /malformed saved INDEX heading/],
+    [entry + '[ordinary link](missing.md)\n', /local link target is missing/],
+  ]) {
+    f.put(path, body);
+    assert.match(f.check().errors.join('\n'), error);
+  }
+});
+
+test('recovery documents and unrelated INDEX paths retain normal link checks', t => {
+  const f = fixture(t);
+  f.put(`${f.dot}/recovery/before-upgrade/README.md`, '[missing](absent.md)\n');
+  f.put(`${f.dot}/recovery/before-upgrade/notes/INDEX.md`, '## [retired:example](../plugins/retired/skills/example/SKILL.md)\n');
+  const report = f.check();
+  assert.equal(report.errors.length, 2);
+  assert.equal(report.savedIndexEntries, 0);
+  assert.ok(report.errors.every(error => error.includes('local link target is missing')));
+});
+
 test('configured standalone candidates validate metadata and bundled references', t => {
   const f = fixture(t);
   const skill = `${f.dot}/ai-dotfiles/agents/skills/local-example`;

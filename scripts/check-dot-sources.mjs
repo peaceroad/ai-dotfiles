@@ -68,6 +68,21 @@ export function checkSources({ publicRoot = repository, relatedRoot, validatePac
       for (const entry of readdirSync(path).sort()) if (!ignored.has(entry)) walk(resolve(path, entry));
     } else if (stat.isFile() && path.endsWith('.md')) documents.add(path);
   };
+  const checkSavedIndex = saved => {
+    if (!safe(saved)) return;
+    const links = new Set(), identities = new Set();
+    const body = text(saved);
+    const entries = [...body.matchAll(/^## \[([^\]\n]+)\]\(([^)\n]+)\)[ \t]*\r?$/gm)];
+    if (body.split(/\r?\n/).filter(line => /^## \[/.test(line)).length !== entries.length) fail(saved, 'malformed saved INDEX heading');
+    for (const [, identity, link] of entries) {
+      const target = selectionTarget(identity);
+      if (!target || link !== target.link) fail(saved, 'invalid saved INDEX identity/path');
+      else { links.add(link); report.savedIndexEntries++; }
+      if (identities.has(identity)) fail(saved, 'duplicate saved INDEX identity');
+      identities.add(identity);
+    }
+    candidateLinks.set(saved, links);
+  };
   const addPackage = path => {
     const manifest = resolve(path, 'plugin.json');
     if (!safe(manifest)) { fail(manifest, 'missing or unsupported package manifest'); return; }
@@ -127,22 +142,12 @@ export function checkSources({ publicRoot = repository, relatedRoot, validatePac
         if (!safe(english) || !safe(japanese)) fail(home, 'custom instructions need both English and Japanese source files');
         else report.translationPairs++;
       }
-      // Saved cloud INDEX links describe the deployed tree, not bundled source.
-      // Validate their identity/path shape without pretending dependencies are installed here.
-      const saved = resolve(home, 'ai-dotfiles/agents/skills-state/INDEX.md');
-      if (safe(saved)) {
-        const links = new Set(), identities = new Set();
-        const body = text(saved);
-        const entries = [...body.matchAll(/^## \[([^\]\n]+)\]\(([^)\n]+)\)[ \t]*\r?$/gm)];
-        if (body.split(/\r?\n/).filter(line => /^## \[/.test(line)).length !== entries.length) fail(saved, 'malformed saved INDEX heading');
-        for (const [, identity, link] of entries) {
-          const target = selectionTarget(identity);
-          if (!target || link !== target.link) fail(saved, 'invalid saved INDEX identity/path');
-          else { links.add(link); report.savedIndexEntries++; }
-          if (identities.has(identity)) fail(saved, 'duplicate saved INDEX identity');
-          identities.add(identity);
-        }
-        candidateLinks.set(saved, links);
+      // Saved INDEX entries describe a deployed tree, including dated recovery
+      // snapshots. Only these known paths omit dependency-existence checks.
+      checkSavedIndex(resolve(home, 'ai-dotfiles/agents/skills-state/INDEX.md'));
+      for (const document of documents) {
+        const part = relative(home, document).split(sep).join('/');
+        if (/^recovery\/[^/]+\/ai-dotfiles\/agents\/skills-state\/INDEX\.md$/.test(part)) checkSavedIndex(document);
       }
       const selection = resolve(home, 'skill-selection.md');
       if (!safe(selection)) { if (existsSync(selection)) fail(selection, 'unsupported selection source'); continue; }

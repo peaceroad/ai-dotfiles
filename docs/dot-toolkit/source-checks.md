@@ -29,7 +29,7 @@ node scripts/check-dot-sources.mjs --related-root <configured-instructions-repos
 - パッケージの構造は、既存の[検証器](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.mjs)で確認します。設定済み単体スキルも、必須のSKILL.mdとfrontmatterを同じ検証処理で確認し、同梱参照をリンク検査の対象にします。
 - Markdownの通常のインラインリンクとATX見出しへの参照を確認します。コード例、外部URL、空欄テンプレートのリンク値は対象外です。任意のMarkdown方言や外部URLの到達性は検証しません。
 - `skill-selection.md`の追加候補を、対応するソースの名前・完全なdescriptionと照合します。単体スキルはそのdotのソースと照合します。プラグインは、そのdotの設定済みパッケージ、関連リポジトリ直下の共通パッケージ、公開パッケージの順に存在する取得元を使います。優先する取得元が不完全な場合に別の取得元で代用せず、ファイルも混ぜません。候補のためにクラウドのINDEXや採用記録を変更しません。
-- 保存済みの`dots/<dot>/ai-dotfiles/agents/skills-state/INDEX.md`は、クラウドへ配置したときの相対参照です。選択キー・参照形式・重複を確認しますが、バックアップに本体が同梱されているとは要求せず、保存時のdescriptionを現在の公開ソースへ書き換えません。通常の文書リンクは引き続き検査します。
+- 保存済みの`dots/<dot>/ai-dotfiles/agents/skills-state/INDEX.md`と、復旧資料の`dots/<dot>/recovery/<snapshot>/ai-dotfiles/agents/skills-state/INDEX.md`は、クラウドへ配置したときの相対参照です。選択キー・参照形式・重複を確認しますが、バックアップに本体が同梱されているとは要求せず、保存時のdescriptionを現在の公開ソースへ書き換えません。通常の文書リンクは引き続き検査します。
 - カスタム指示の日英ファイルの対と、共通プラグインに既存の全文訳ツリーがある場合のスキル・参照ファイルの対応を確認します。翻訳の意味、許可の同等性、段落の抜けは人またはモデルによる通読が必要です。
 
 `.tmp`、Git管理領域、依存パッケージ、過去の評価記録は探索対象にしません。Git履歴や固定ハッシュを必要とせず、未コミットの現在のファイルも確認します。過去版の検査を通すために、当時のハッシュや判定を書き換えません。
