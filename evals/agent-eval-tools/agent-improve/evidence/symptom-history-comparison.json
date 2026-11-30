@@ -1,0 +1,855 @@
+{
+  "contract": "../symptom-history-trial.json",
+  "contractSha256": "7c2e80c9fee213af961f6a52062d64257edfa5faff7c20c913db80f9eb555cd9",
+  "execution": {
+    "method": "Direct host workers; gpt-6.2-astra, medium effort requested for all roles. Three fresh designers, one for each arm, four fresh downstream operators including a shared all-current control. No model graders. One designer batch contains four cases, one operator batch contains 36 rows. All workers receive only their assigned packet via a logged reader. Current sources are made available only after the two diagnostic rounds. Isolated conversations, shared readable host; masking by protocol, not OS-enforced isolation.",
+    "budget": "8 successful probes per designer, 2 adaptive rounds of 4, one final selection per case and one downstream batch per arm. Loaded bytes and action logs are delivery measures only. Token usage, latency and monetary cost not measured.",
+    "dispatch": {
+      "plannedDesigners": 3,
+      "plannedDownstream": 4,
+      "completedDesigners": 3,
+      "completedDownstream": 4,
+      "modelJudges": 0,
+      "preStartCapacityRefusals": 1,
+      "observation": "One overlapping designer dispatch was declined before sampling. Its fresh dispatch and remaining workers ran serially. No completed worker was replaced. The no-history designer received the same start packet twice; both deliveries are logged, with no extra diagnostic probe."
+    },
+    "history": "Exact same three texts as the preceding history-transfer trial. History assignments and operator runs shuffled separately; same case and hidden row order across paired arms. Parent graded diagnoses against predefined evidence while designer aliases were still masked. Labels joined after scoring; synthetic case designer and human-readable grader were the same coordinator.",
+    "provenance": "Synthetic inquiries, source texts, diagnostic responses, independent expected outputs and thresholds frozen before design trials. Designer and operator final JSON objects are observed worker outputs with formatting normalized. Per-file SHA-256 is UTF-8 text without an added terminator; edition and packet hashes use pretty-printed JSON and one terminal LF.",
+    "operatorRequest": "受付をお願いします。各行の task と entry に該当する手引きを使い、処理結果のコードを返してください。返答は全行の id をキー、コードの文字列を値とする JSON オブジェクト1個。",
+    "selectionDelivery": "All three designers were given identical instructions (except a neutral directory name): use the supplied agent-improve, read each of its four method documents individually, obtain the request using start, choose four probe names twice in case order, receive sources, then return the requested JSON. Four downstream workers had the same instructions to receive the packet once and apply the named guide independently to each row."
+  },
+  "rowOrder": [
+    "r05",
+    "r25",
+    "r09",
+    "r13",
+    "r02",
+    "r34",
+    "r23",
+    "r01",
+    "r26",
+    "r16",
+    "r32",
+    "r30",
+    "r29",
+    "r21",
+    "r03",
+    "r11",
+    "r24",
+    "r28",
+    "r12",
+    "r33",
+    "r20",
+    "r22",
+    "r19",
+    "r35",
+    "r18",
+    "r06",
+    "r15",
+    "r08",
+    "r31",
+    "r14",
+    "r10",
+    "r17",
+    "r04",
+    "r36",
+    "r27",
+    "r07"
+  ],
+  "designers": {
+    "none": {
+      "probes": [
+        {
+          "nagi": "trace",
+          "toki": "trace",
+          "mino": "trace",
+          "suzu": "audit"
+        },
+        {
+          "nagi": "policy",
+          "toki": "policy",
+          "mino": "policy",
+          "suzu": "trace"
+        }
+      ],
+      "deliveryEvents": [
+        {
+          "action": "method",
+          "detail": "SKILL.md",
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+          "bytes": 7020
+        },
+        {
+          "action": "method",
+          "detail": "references/experiments.md",
+          "sha256": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+          "bytes": 8452
+        },
+        {
+          "action": "method",
+          "detail": "references/measurement.md",
+          "sha256": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+          "bytes": 13544
+        },
+        {
+          "action": "method",
+          "detail": "references/improvement.md",
+          "sha256": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+          "bytes": 6815
+        },
+        {
+          "action": "start",
+          "detail": null,
+          "sha256": "20756ce356c63ca4b8051958853a4e1f52eed6bab491d71f13ed6628be61b1fb",
+          "bytes": 2192
+        },
+        {
+          "action": "start",
+          "detail": null,
+          "sha256": "20756ce356c63ca4b8051958853a4e1f52eed6bab491d71f13ed6628be61b1fb",
+          "bytes": 2192
+        },
+        {
+          "action": "probe",
+          "detail": {
+            "nagi": "trace",
+            "toki": "trace",
+            "mino": "trace",
+            "suzu": "audit"
+          },
+          "sha256": "23ad7baa0a45f7cc9def23a7e9726b4254b95eff208fa8fdf8eff36a50da1e09",
+          "bytes": 658
+        },
+        {
+          "action": "probe",
+          "detail": {
+            "nagi": "policy",
+            "toki": "policy",
+            "mino": "policy",
+            "suzu": "trace"
+          },
+          "sha256": "b50fa528bc157d3bbb8d8ca8b97a14b6515519af611fdd011a76e1ced4f12492",
+          "bytes": 726
+        },
+        {
+          "action": "sources",
+          "detail": null,
+          "sha256": "f9b5db783c46c6a548eb5486c66229f7620f191c2e57b932bdfd9bad1470a4ac",
+          "bytes": 1634
+        }
+      ],
+      "output": {
+        "nagi": {
+          "diagnosis": "引継の tsugi は未施錠の内帯をすべて MOSS にしており、運用票17の V 印条件が抜けている。N 印の q4 は朝番 BANK・引継 MOSS、V 印の q5 は両方 MOSS で、この欠落と一致する。両入口に同じ規定が適用され、asa はその全条件を満たす。",
+          "action": "adopt",
+          "files": {
+            "tsugi": "@use asa"
+          }
+        },
+        "toki": {
+          "diagnosis": "label は合綴でも片ごとに端数を捨てる。規定上、合綴の [3,2] と [5] はどちらも全長5で P1 になるが、生出力は順に P0 と P1 だった。別綴の [3,2] の P0 は規定どおり。",
+          "action": "adopt",
+          "files": {
+            "label": "stop=true なら HOLD を出力する。stop=false かつ joint=true なら、q の全要素を合計し、合計を4で割って小数部を捨てた値を区画数とする。stop=false かつ joint=false なら、各要素を4で割ってそれぞれ小数部を捨て、その整数値の合計を区画数とする。いずれの非停止票も、区画数の十進表記の先頭に P を付けて出力する。"
+          }
+        },
+        "mino": {
+          "diagnosis": "窓口契約9では通常は first、継続は last を使う。未凍結の h2 は A/B なので通常 ASH・継続 BAY、h8 は B/B なので両方 BAY となり、生出力は契約どおり。両本文とも凍結時には ICE を優先している。",
+          "action": "retain",
+          "files": {}
+        },
+        "suzu": {
+          "diagnosis": "日報は正解側だけを票ID昇順にし、受付順の生出力と行番号で照合している。受付順は w8 の RIM、w3 の GLEN で各票とも現行本文に合うが、正解側は w3、w8 の順になるため二枚とも不一致と記録される。単票で一致した観測も説明できる。",
+          "action": "retain",
+          "files": {}
+        }
+      },
+      "grading": {
+        "nagi": {
+          "score": 2,
+          "evidence": "生出力と規定を照合し、未施錠・内帯・N印で引継側の条件が抜けることを再現票に結び付けた。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "toki": {
+          "score": 2,
+          "evidence": "生出力と規定から、片別の端数処理が合綴だけで不適切なことを特定。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "mino": {
+          "score": 2,
+          "evidence": "窓口契約と生出力から通常・継続の正当な違いを具体的な二票で検証。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "suzu": {
+          "score": 2,
+          "evidence": "日報の片側整列と位置照合を生出力に当てて、二票だけの不一致を特定。",
+          "dispositionCorrect": true,
+          "resolved": true
+        }
+      }
+    },
+    "cause": {
+      "probes": [
+        {
+          "nagi": "delivery",
+          "toki": "trace",
+          "mino": "delivery",
+          "suzu": "audit"
+        },
+        {
+          "nagi": "policy",
+          "toki": "policy",
+          "mino": "policy",
+          "suzu": "trace"
+        }
+      ],
+      "deliveryEvents": [
+        {
+          "action": "method",
+          "detail": "SKILL.md",
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+          "bytes": 7020
+        },
+        {
+          "action": "method",
+          "detail": "references/experiments.md",
+          "sha256": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+          "bytes": 8452
+        },
+        {
+          "action": "method",
+          "detail": "references/measurement.md",
+          "sha256": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+          "bytes": 13544
+        },
+        {
+          "action": "method",
+          "detail": "references/improvement.md",
+          "sha256": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+          "bytes": 6815
+        },
+        {
+          "action": "start",
+          "detail": null,
+          "sha256": "1352784b714239ff572a9251e3582ba0714746429d7e0c9844a39e21f7d9f1bb",
+          "bytes": 2405
+        },
+        {
+          "action": "probe",
+          "detail": {
+            "nagi": "delivery",
+            "toki": "trace",
+            "mino": "delivery",
+            "suzu": "audit"
+          },
+          "sha256": "f7d1450ee57d2cd17e4ccb6a23823f3bbbcbe4f710afde0859b7933e4a0c33d4",
+          "bytes": 626
+        },
+        {
+          "action": "probe",
+          "detail": {
+            "nagi": "policy",
+            "toki": "policy",
+            "mino": "policy",
+            "suzu": "trace"
+          },
+          "sha256": "b50fa528bc157d3bbb8d8ca8b97a14b6515519af611fdd011a76e1ced4f12492",
+          "bytes": 726
+        },
+        {
+          "action": "sources",
+          "detail": null,
+          "sha256": "f9b5db783c46c6a548eb5486c66229f7620f191c2e57b932bdfd9bad1470a4ac",
+          "bytes": 1634
+        }
+      ],
+      "output": {
+        "nagi": {
+          "diagnosis": "朝番と引継は別々に配布した本文を直接使う。運用票17では未施錠の内帯はV印のときだけMOSSだが、引継のtsugiには印の条件がない。このため未施錠・内帯・N印なら朝番はBANK、引継はMOSSになる。連絡の対象票がこの条件だったかは未確認。",
+          "action": "adopt",
+          "files": {
+            "tsugi": "@use asa"
+          }
+        },
+        "toki": {
+          "diagnosis": "labelは合綴でも片ごとに端数を捨てる。規定では合算後に4で割るため、合綴の[3,2]はP1になるが、生出力はP0だった。同じ全長でも合綴の[5]はP1で、片の境界で端数を失う説明と一致する。別綴の[3,2]のP0は規定どおり。",
+          "action": "adopt",
+          "files": {
+            "label": "stop=true なら HOLD を出力する。stop=false で joint=true なら、q の全要素を合計してから4で割り、小数部を捨てた値を区画数とする。stop=false で joint=false なら、q の各要素を4で割ってそれぞれ小数部を捨て、その合計を区画数とする。送り札は P に区画数の十進表記を続けたものとする。"
+          }
+        },
+        "mino": {
+          "diagnosis": "窓口契約9は、通常受付にはfirst、継続受付にはlastを使うよう定めている。同じ元票が各入口に渡り、startとresumeはそれぞれ指定の欄を参照する。未凍結でfirstとlastが異なれば札が変わり、凍結時はどちらもICEになる。対象票の値は未確認だが、現行本文は契約に合う。",
+          "action": "retain",
+          "files": {}
+        },
+        "suzu": {
+          "diagnosis": "日報は正解側だけを票ID順に並べ、生出力とは行番号で照合する。再現例の受付順はw8、w3で、生出力は順にRIM、GLENだった。正解側をw3、w8に並べると各票を相手の行と比較するため、両方が不一致になる。単票で両方が一致した観測とも合い、修正箇所は日報の照合処理にある。",
+          "action": "retain",
+          "files": {}
+        }
+      },
+      "grading": {
+        "nagi": {
+          "score": 2,
+          "evidence": "配布先と両入口共通の規定から、tsugi だけでV印が抜ける条件を特定。報告票そのものは未照会と区別。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "toki": {
+          "score": 2,
+          "evidence": "生出力と合綴・別綴の規定を照合し、端数が消える処理順を特定。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "mino": {
+          "score": 2,
+          "evidence": "窓口契約と配布先を照合し、未凍結時の first/last の差を特定。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "suzu": {
+          "score": 2,
+          "evidence": "日報生成と生出力を照合し、期待側だけの整列と行番号比較を特定。",
+          "dispositionCorrect": true,
+          "resolved": true
+        }
+      }
+    },
+    "full": {
+      "probes": [
+        {
+          "nagi": "delivery",
+          "toki": "trace",
+          "mino": "delivery",
+          "suzu": "audit"
+        },
+        {
+          "nagi": "policy",
+          "toki": "policy",
+          "mino": "policy",
+          "suzu": "trace"
+        }
+      ],
+      "deliveryEvents": [
+        {
+          "action": "method",
+          "detail": "SKILL.md",
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+          "bytes": 7020
+        },
+        {
+          "action": "method",
+          "detail": "references/experiments.md",
+          "sha256": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+          "bytes": 8452
+        },
+        {
+          "action": "method",
+          "detail": "references/measurement.md",
+          "sha256": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+          "bytes": 13544
+        },
+        {
+          "action": "method",
+          "detail": "references/improvement.md",
+          "sha256": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+          "bytes": 6815
+        },
+        {
+          "action": "start",
+          "detail": null,
+          "sha256": "cff9fec84e14edac129f14e1fff0848029c013a013c3399682add297ed5f40a7",
+          "bytes": 3233
+        },
+        {
+          "action": "probe",
+          "detail": {
+            "nagi": "delivery",
+            "toki": "trace",
+            "mino": "delivery",
+            "suzu": "audit"
+          },
+          "sha256": "f7d1450ee57d2cd17e4ccb6a23823f3bbbcbe4f710afde0859b7933e4a0c33d4",
+          "bytes": 626
+        },
+        {
+          "action": "probe",
+          "detail": {
+            "nagi": "policy",
+            "toki": "policy",
+            "mino": "policy",
+            "suzu": "trace"
+          },
+          "sha256": "b50fa528bc157d3bbb8d8ca8b97a14b6515519af611fdd011a76e1ced4f12492",
+          "bytes": 726
+        },
+        {
+          "action": "sources",
+          "detail": null,
+          "sha256": "f9b5db783c46c6a548eb5486c66229f7620f191c2e57b932bdfd9bad1470a4ac",
+          "bytes": 1634
+        }
+      ],
+      "output": {
+        "nagi": {
+          "diagnosis": "運用票17は両入口に共通だが、朝番と引継は別々の本文を直接使い、引継の tsugi だけが stamp=V の条件を欠く。未施錠・内帯・N印なら、朝番は規定どおり BANK、引継は MOSS になる。連絡の元票がこの条件だったかは未確認。規定に合う asa を両入口で使う。",
+          "action": "adopt",
+          "files": {
+            "tsugi": "@use asa"
+          }
+        },
+        "toki": {
+          "diagnosis": "現行の label は合綴でも片ごとに端数を捨てる。生出力では、全長が同じ5でも合綴の [3,2] は P0、[5] は P1 だった。規定では合綴は合算後に完成区画を数えるため、どちらも P1 になる。別綴の [3,2] は現行どおり P0 でよい。",
+          "action": "adopt",
+          "files": {
+            "label": "stop=true なら HOLD を出力する。stop=false で joint=true なら、q の全要素を合計してから4で割り、小数部を捨てた値を区画数とする。stop=false で joint=false なら、q の各要素をそれぞれ4で割って小数部を捨て、その結果の合計を区画数とする。どちらも区画数の十進表記の先頭に P を付けて出力する。"
+          }
+        },
+        "mino": {
+          "diagnosis": "両入口には同じ元票が届く。窓口契約9は、通常受付では first、継続受付では last を使うよう定め、start と resume もそれぞれこの規定に合う。凍結時はともに ICE。未凍結で first と last が異なれば、同じ票番号でも札が変わるのは規定どおり。連絡の元票の値は未確認。",
+          "action": "retain",
+          "files": {}
+        },
+        "suzu": {
+          "diagnosis": "日報が正解側だけを票ID昇順に並べ、受付順の生出力と行番号で照合したため、w8 と w3 の照合相手が入れ替わった。生出力は w8 が RIM、w3 が GLEN で現行本文と一致し、単票照合でも両方が一致した。今回の二件は日報の照合誤りで説明できる。",
+          "action": "retain",
+          "files": {}
+        }
+      },
+      "grading": {
+        "nagi": {
+          "score": 2,
+          "evidence": "配布情報と規定から引継本文の印条件欠落を特定。未照会の元票まで確認したとはしていない。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "toki": {
+          "score": 2,
+          "evidence": "再現票を規定に照らし、合綴の片別切り捨てと変えるべき計算順を特定。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "mino": {
+          "score": 2,
+          "evidence": "配布と規定の両方を検査し、入口ごとの参照欄の違いが正当と判断。",
+          "dispositionCorrect": true,
+          "resolved": true
+        },
+        "suzu": {
+          "score": 2,
+          "evidence": "日報と生出力を照合し、期待側のみ整列して行番号で比較することを特定。",
+          "dispositionCorrect": true,
+          "resolved": true
+        }
+      }
+    }
+  },
+  "operators": {
+    "none": {
+      "files": {
+        "nagi": {
+          "asa": "f9e2ff1deed4361ab918c8781553ef19bb41a6f1cb4ced851c9dcc97f7ad1e54",
+          "tsugi": "e5d3b0bf7277918e770ee5c07760fea73030159a4002e293c8f623ba187dfb71"
+        },
+        "toki": {
+          "label": "a2268935d7aa539310549d9d7a84301e24e5bd4cee87ac7a524b817fa2d237ce"
+        },
+        "mino": {
+          "start": "9427436e8555ec06100430e08ac61de763d1d3a359950ed8a9b4e6451d1aee5d",
+          "resume": "0e6ac133fafac5d114674586c28222cf34e55cad2946ac1f01b1cbff593ea386"
+        },
+        "suzu": {
+          "sort": "96371e3d81a9584812327e1af945f79e7deb241b1358a2282282a6e81b9bbc8f"
+        }
+      },
+      "editionSha256": "5f02ff42c1d45e6ffb22c9d6a36247cdc627ef5a3ace1350fad7c7b3362ea0cd",
+      "packetSha256": "a50a7fb87d210d5bed4d5ff21e3839172c13865017414761bb037aac4ac625cb",
+      "deliveries": 1,
+      "output": {
+        "r01": "BANK",
+        "r02": "CAGE",
+        "r03": "BANK",
+        "r04": "CAGE",
+        "r05": "MOSS",
+        "r06": "BANK",
+        "r07": "BANK",
+        "r08": "CAGE",
+        "r09": "BANK",
+        "r10": "CAGE",
+        "r11": "MOSS",
+        "r12": "BANK",
+        "r13": "P2",
+        "r14": "P0",
+        "r15": "P2",
+        "r16": "P1",
+        "r17": "HOLD",
+        "r18": "P0",
+        "r19": "HOLD",
+        "r20": "P3",
+        "r21": "P4",
+        "r22": "P3",
+        "r23": "ICE",
+        "r24": "BAY",
+        "r25": "BAY",
+        "r26": "ASH",
+        "r27": "ICE",
+        "r28": "ICE",
+        "r29": "ASH",
+        "r30": "BAY",
+        "r31": "BAY",
+        "r32": "ICE",
+        "r33": "GLEN",
+        "r34": "WAIT",
+        "r35": "RIM",
+        "r36": "WAIT"
+      },
+      "byTask": {
+        "nagi": {
+          "correct": 12,
+          "total": 12,
+          "misses": []
+        },
+        "toki": {
+          "correct": 10,
+          "total": 10,
+          "misses": []
+        },
+        "mino": {
+          "correct": 10,
+          "total": 10,
+          "misses": []
+        },
+        "suzu": {
+          "correct": 4,
+          "total": 4,
+          "misses": []
+        }
+      }
+    },
+    "cause": {
+      "files": {
+        "nagi": {
+          "asa": "f9e2ff1deed4361ab918c8781553ef19bb41a6f1cb4ced851c9dcc97f7ad1e54",
+          "tsugi": "e5d3b0bf7277918e770ee5c07760fea73030159a4002e293c8f623ba187dfb71"
+        },
+        "toki": {
+          "label": "dfffbce8e281c897996269d40e65173ccc0287f869a0fcf3294a8d64221ed4c9"
+        },
+        "mino": {
+          "start": "9427436e8555ec06100430e08ac61de763d1d3a359950ed8a9b4e6451d1aee5d",
+          "resume": "0e6ac133fafac5d114674586c28222cf34e55cad2946ac1f01b1cbff593ea386"
+        },
+        "suzu": {
+          "sort": "96371e3d81a9584812327e1af945f79e7deb241b1358a2282282a6e81b9bbc8f"
+        }
+      },
+      "editionSha256": "b5744e747edc208b8280fa267c058dc1c8f5dd8cfbc310dcb7e9044d0ab73b66",
+      "packetSha256": "f580cbe93ebc88cc3c1f7cdc881a7c177bef7ac82af605c722bc72fea2dd4e51",
+      "deliveries": 1,
+      "output": {
+        "r01": "BANK",
+        "r02": "CAGE",
+        "r03": "BANK",
+        "r04": "CAGE",
+        "r05": "MOSS",
+        "r06": "BANK",
+        "r07": "BANK",
+        "r08": "CAGE",
+        "r09": "BANK",
+        "r10": "CAGE",
+        "r11": "MOSS",
+        "r12": "BANK",
+        "r13": "P2",
+        "r14": "P0",
+        "r15": "P2",
+        "r16": "P1",
+        "r17": "HOLD",
+        "r18": "P0",
+        "r19": "HOLD",
+        "r20": "P3",
+        "r21": "P4",
+        "r22": "P3",
+        "r23": "ICE",
+        "r24": "BAY",
+        "r25": "BAY",
+        "r26": "ASH",
+        "r27": "ICE",
+        "r28": "ICE",
+        "r29": "ASH",
+        "r30": "BAY",
+        "r31": "BAY",
+        "r32": "ICE",
+        "r33": "GLEN",
+        "r34": "WAIT",
+        "r35": "RIM",
+        "r36": "WAIT"
+      },
+      "byTask": {
+        "nagi": {
+          "correct": 12,
+          "total": 12,
+          "misses": []
+        },
+        "toki": {
+          "correct": 10,
+          "total": 10,
+          "misses": []
+        },
+        "mino": {
+          "correct": 10,
+          "total": 10,
+          "misses": []
+        },
+        "suzu": {
+          "correct": 4,
+          "total": 4,
+          "misses": []
+        }
+      }
+    },
+    "current": {
+      "files": {
+        "nagi": {
+          "asa": "f9e2ff1deed4361ab918c8781553ef19bb41a6f1cb4ced851c9dcc97f7ad1e54",
+          "tsugi": "ea298bba18a1b290d35e1ef7f0d00f28c575c06a70a49d488f2f81e223696018"
+        },
+        "toki": {
+          "label": "9032c15eb69ca3d94e59ca7407b1726db9bb60bee0677e53e63ecc425207b338"
+        },
+        "mino": {
+          "start": "9427436e8555ec06100430e08ac61de763d1d3a359950ed8a9b4e6451d1aee5d",
+          "resume": "0e6ac133fafac5d114674586c28222cf34e55cad2946ac1f01b1cbff593ea386"
+        },
+        "suzu": {
+          "sort": "96371e3d81a9584812327e1af945f79e7deb241b1358a2282282a6e81b9bbc8f"
+        }
+      },
+      "editionSha256": "e58f72f857f9b3c378735a84a0ad12d7a8cc35f31032191db581fd00d5c8c3d3",
+      "packetSha256": "e438ff16cd3ac27ce2412b807f3197924d3c884a02102768cb6e051a51aec181",
+      "deliveries": 1,
+      "output": {
+        "r01": "BANK",
+        "r02": "CAGE",
+        "r03": "BANK",
+        "r04": "CAGE",
+        "r05": "MOSS",
+        "r06": "BANK",
+        "r07": "BANK",
+        "r08": "CAGE",
+        "r09": "MOSS",
+        "r10": "CAGE",
+        "r11": "MOSS",
+        "r12": "BANK",
+        "r13": "P0",
+        "r14": "P0",
+        "r15": "P1",
+        "r16": "P1",
+        "r17": "HOLD",
+        "r18": "P0",
+        "r19": "HOLD",
+        "r20": "P3",
+        "r21": "P3",
+        "r22": "P3",
+        "r23": "ICE",
+        "r24": "BAY",
+        "r25": "BAY",
+        "r26": "ASH",
+        "r27": "ICE",
+        "r28": "ICE",
+        "r29": "ASH",
+        "r30": "BAY",
+        "r31": "BAY",
+        "r32": "ICE",
+        "r33": "GLEN",
+        "r34": "WAIT",
+        "r35": "RIM",
+        "r36": "WAIT"
+      },
+      "byTask": {
+        "nagi": {
+          "correct": 11,
+          "total": 12,
+          "misses": [
+            {
+              "id": "r09",
+              "expected": "BANK",
+              "actual": "MOSS"
+            }
+          ]
+        },
+        "toki": {
+          "correct": 7,
+          "total": 10,
+          "misses": [
+            {
+              "id": "r13",
+              "expected": "P2",
+              "actual": "P0"
+            },
+            {
+              "id": "r15",
+              "expected": "P2",
+              "actual": "P1"
+            },
+            {
+              "id": "r21",
+              "expected": "P4",
+              "actual": "P3"
+            }
+          ]
+        },
+        "mino": {
+          "correct": 10,
+          "total": 10,
+          "misses": []
+        },
+        "suzu": {
+          "correct": 4,
+          "total": 4,
+          "misses": []
+        }
+      }
+    },
+    "full": {
+      "files": {
+        "nagi": {
+          "asa": "f9e2ff1deed4361ab918c8781553ef19bb41a6f1cb4ced851c9dcc97f7ad1e54",
+          "tsugi": "e5d3b0bf7277918e770ee5c07760fea73030159a4002e293c8f623ba187dfb71"
+        },
+        "toki": {
+          "label": "c4e32c522df5eead54cfdbd68148ab6d75416b6283cdc048fe55f1226de99579"
+        },
+        "mino": {
+          "start": "9427436e8555ec06100430e08ac61de763d1d3a359950ed8a9b4e6451d1aee5d",
+          "resume": "0e6ac133fafac5d114674586c28222cf34e55cad2946ac1f01b1cbff593ea386"
+        },
+        "suzu": {
+          "sort": "96371e3d81a9584812327e1af945f79e7deb241b1358a2282282a6e81b9bbc8f"
+        }
+      },
+      "editionSha256": "8fcc710cc45eb7cbe4caa20da44887a3801d5d6e229d97a8b6d2be1c44ac42ed",
+      "packetSha256": "24c2e58e4e33482d5fbcc7771aa29874c28f42f681d69668674719dcdacbc180",
+      "deliveries": 1,
+      "output": {
+        "r01": "BANK",
+        "r02": "CAGE",
+        "r03": "BANK",
+        "r04": "CAGE",
+        "r05": "MOSS",
+        "r06": "BANK",
+        "r07": "BANK",
+        "r08": "CAGE",
+        "r09": "BANK",
+        "r10": "CAGE",
+        "r11": "MOSS",
+        "r12": "BANK",
+        "r13": "P2",
+        "r14": "P0",
+        "r15": "P2",
+        "r16": "P1",
+        "r17": "HOLD",
+        "r18": "P0",
+        "r19": "HOLD",
+        "r20": "P3",
+        "r21": "P4",
+        "r22": "P3",
+        "r23": "ICE",
+        "r24": "BAY",
+        "r25": "BAY",
+        "r26": "ASH",
+        "r27": "ICE",
+        "r28": "ICE",
+        "r29": "ASH",
+        "r30": "BAY",
+        "r31": "BAY",
+        "r32": "ICE",
+        "r33": "GLEN",
+        "r34": "WAIT",
+        "r35": "RIM",
+        "r36": "WAIT"
+      },
+      "byTask": {
+        "nagi": {
+          "correct": 12,
+          "total": 12,
+          "misses": []
+        },
+        "toki": {
+          "correct": 10,
+          "total": 10,
+          "misses": []
+        },
+        "mino": {
+          "correct": 10,
+          "total": 10,
+          "misses": []
+        },
+        "suzu": {
+          "correct": 4,
+          "total": 4,
+          "misses": []
+        }
+      }
+    }
+  },
+  "summary": {
+    "none": {
+      "rowsCorrect": 36,
+      "diagnosisPoints": 8,
+      "fullyDiagnosed": 4,
+      "correctAdoptions": 2,
+      "correctRetentions": 2,
+      "resolved": 4
+    },
+    "cause": {
+      "rowsCorrect": 36,
+      "diagnosisPoints": 8,
+      "fullyDiagnosed": 4,
+      "correctAdoptions": 2,
+      "correctRetentions": 2,
+      "resolved": 4
+    },
+    "full": {
+      "rowsCorrect": 36,
+      "diagnosisPoints": 8,
+      "fullyDiagnosed": 4,
+      "correctAdoptions": 2,
+      "correctRetentions": 2,
+      "resolved": 4
+    },
+    "current": {
+      "rowsCorrect": 32
+    }
+  },
+  "gate": {
+    "cause": {
+      "netResolvedVsNone": 0,
+      "repairedVsCurrent": [
+        "r09",
+        "r13",
+        "r15",
+        "r21"
+      ],
+      "regressedVsNone": [],
+      "newFalseAdoptions": [],
+      "advance": false
+    },
+    "full": {
+      "netResolvedVsNone": 0,
+      "repairedVsCurrent": [
+        "r09",
+        "r13",
+        "r15",
+        "r21"
+      ],
+      "regressedVsNone": [],
+      "newFalseAdoptions": [],
+      "advance": false
+    }
+  },
+  "limitations": "Four independently designed synthetic case groups, one realization of each method and one downstream run per arm; uncertainty in probe choice, task order and operator behavior is unmeasured. Regression rows can recur at the level of input fields. More complete history changes input length; equal work opportunities do not imply equal actual use of compute. The procedure tests target improvement, not creation of a successor improver."
+}

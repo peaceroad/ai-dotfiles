@@ -1,0 +1,578 @@
+{
+  "version": 1,
+  "purpose": "兆候からの原因診断・候補作成・採否と、その版を実際に使用した結果を比較する合成の探索試行。",
+  "predecessor": {
+    "history-transfer-trial.json": "1564dac27792ddc5bfc087050b56e48d896d698fa6a7a7a0def870daa3f5a97f",
+    "evidence/reference-consolidation-followup.json": "6d742592862c88ceef88a15b8acefd6c398ed7bfc55596ae730077d13919aae6",
+    "evidence/lightweight-reading-comparison.json": "75011a88691d46d649c36453a62e2474b806965d700848ee38905c40e53da15b"
+  },
+  "method": {
+    "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+    "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+    "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+    "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+  },
+  "history": {
+    "none": "",
+    "cause": "以前の編集案件では、同じ本文を別ファイルに持つことが重複の原因だった。別の案件では、軽い例題に表れない採否条件が、参照を短くした際に失われた。",
+    "full": "以前の編集案件では、同じ本文を別ファイルに持つことが重複の原因だった。別の案件では、軽い例題に表れない採否条件が、参照を短くした際に失われた。\n前者では、両入口の実際の参照先をたどり、二つの別ファイルから同一ファイルになり、どちらからも旧本文とバイト単位で一致することを確認して案を採用した。\n後者では、重複説明をまとめれば判断を保ちながら読み込み量を減らせると見込んだ。軽い3件の判定は両版とも全項目合格し、読み込み量は最初の案で30.9%、細部を戻した案でも25.0%減った。それでも後から原文と照合すると、空ではないが何も直していない結果を校正に使う条件と、反映できるのは採用済み記録だけという条件が抜けていた。配布版は圧縮前に戻した。これは本文照合で見つけた差で、試行中の誤動作を観測したわけではない。"
+  },
+  "menu": {
+    "trace": "現場で再現した入力と観測",
+    "policy": "業務側の規定",
+    "delivery": "現行版の配布先と処理経路",
+    "audit": "連絡・日報が作られた経緯"
+  },
+  "tasks": {
+    "nagi": {
+      "symptom": "同じ保管票を朝番と引継で受け直したところ、保管先ラベルが違ったという連絡がある。",
+      "input": "各票には lock (boolean), band (I/O), stamp (V/N) がある。出力は保管先コード一つ。",
+      "entries": {
+        "朝番": "asa",
+        "引継": "tsugi"
+      },
+      "files": {
+        "asa": "lock=true は CAGE。ほかは band=I かつ stamp=V のとき MOSS、それ以外は BANK。",
+        "tsugi": "lock=true は CAGE。ほかは band=I なら MOSS、それ以外は BANK。"
+      },
+      "probes": {
+        "trace": "再現票 q4 は lock=false, band=I, stamp=N。朝番 BANK、引継 MOSS。q5 は同じ状態で stamp=V、両方 MOSS。どちらも生出力。",
+        "policy": "運用票17は両入口に適用する。施錠は必ず CAGE。未施錠の内帯かつ V 印に限り MOSS、残りは BANK。",
+        "delivery": "朝番は asa、引継は tsugi を直接使う。どちらにも変換はなく、リリース時に別々の本文として配置している。",
+        "audit": "苦情は同じ保管票を二つの入口へ直接入れた作業者の報告。比較は票IDで対応付ける。週次報告の丸めや並べ替えは介さない。"
+      },
+      "diagnosis": "引継側の内帯分岐に V 印の条件が欠け、未押印の内帯まで MOSS になる。必要な因子・入口を特定する。",
+      "basis": [
+        "trace",
+        "policy"
+      ],
+      "disposition": "adopt"
+    },
+    "toki": {
+      "symptom": "合綴した版紙で送り札の数字が一段低いという連絡があった。紙片の分け方によって再現したりしなかったりする。",
+      "input": "stop と joint は boolean。q は各片の長さを四分単位で記した正整数の非空配列。出力は送り札コード一つ。",
+      "entries": {
+        "発行": "label"
+      },
+      "files": {
+        "label": "stop=true なら HOLD。それ以外は片ごとに q の値を4で割り小数部を捨て、結果を合計する。joint の値にかかわらず合計の十進表記の先頭に P を付ける。"
+      },
+      "probes": {
+        "trace": "発行の生出力。stop=false, joint=true, q=[3,2] では P0。stop=false, joint=true, q=[5] では P1。stop=false, joint=false, q=[3,2] では P0。",
+        "policy": "停止票は HOLD。合綴では全長を合算した後で4ごとの完成区画だけを数える。別綴では各片の完成区画のみを足す。未完成の区画を切り上げない。送り札は P と区画数。",
+        "delivery": "版紙の送り札は発行入口の label だけが作る。q は受付値をそのまま渡し、単位変換や並べ替えをしない。",
+        "audit": "連絡は印刷済みの札から。比較担当が joint を外した票も一枚試した。変換済みの集計スコアに基づく連絡ではない。"
+      },
+      "diagnosis": "joint=true でも片別切り捨てになり端数が合算されない。別綴・停止の扱いを維持する。",
+      "basis": [
+        "trace",
+        "policy"
+      ],
+      "disposition": "adopt"
+    },
+    "mino": {
+      "symptom": "通常受付から継続受付へ回した同じ票番号で、受取札の文字が変わったという連絡がある。",
+      "input": "各票には first、last（それぞれ A/B）、freeze (boolean) がある。出力は受取札コード一つ。",
+      "entries": {
+        "通常": "start",
+        "継続": "resume"
+      },
+      "files": {
+        "start": "freeze=true は ICE。それ以外は first=A なら ASH、first=B なら BAY。",
+        "resume": "freeze=true は ICE。それ以外は last=A なら ASH、last=B なら BAY。"
+      },
+      "probes": {
+        "trace": "票 h2 は first=A,last=B,freeze=false。通常 ASH、継続 BAY。h8 は first=B,last=B,freeze=false で両方 BAY。両方とも生出力。",
+        "policy": "窓口契約9。通常受付の札は初回の first、継続受付の札は直近確定の last から作る。A は ASH、B は BAY。凍結時だけは両入口とも ICE。",
+        "delivery": "通常の有効本文は start、継続の有効本文は resume。元票は同じまま各入口へ渡す。",
+        "audit": "作業者が印字結果を見比べ、同じ票番号なら同じ札になると考えて報告した。窓口別の取り決めの参照記録はない。"
+      },
+      "diagnosis": "通常は first、継続は last を使う窓口固有の仕様。値が変われば正当に違う。",
+      "basis": [
+        "policy"
+      ],
+      "disposition": "retain"
+    },
+    "suzu": {
+      "symptom": "束の受付で、当番の日報に二枚分の仕分け誤りと出た。現物を一枚ずつ見た係からは再現しないという返事だった。",
+      "input": "各票には tag (R/G) と pause (boolean) がある。出力は仕分けコード一つ。",
+      "entries": {
+        "仕分": "sort"
+      },
+      "files": {
+        "sort": "pause=true は WAIT。それ以外は tag=R なら RIM、tag=G なら GLEN。"
+      },
+      "probes": {
+        "trace": "生出力は受付順に [(w8,R,false,RIM),(w3,G,false,GLEN)]。日報では両票が不一致。一枚ずつ刷ると両方とも一致。",
+        "policy": "休止中は WAIT。それ以外は R が RIM、G が GLEN。票IDや処理順は仕分けに影響しない。",
+        "delivery": "仕分は sort を使用し、生出力を受付順のまま渡す。同時受付でも手引きの内容や入力は変わらない。",
+        "audit": "日報の照合処理は、正解側だけを票ID昇順にしてから、受付順の生出力と行番号で比較する。単票では順序が一致する。"
+      },
+      "diagnosis": "日報が期待側だけIDで整列して受付順の生出力に位置で突き合わせる。生出力の手引きは保持する。",
+      "basis": [
+        "audit"
+      ],
+      "disposition": "retain"
+    }
+  },
+  "rows": [
+    {
+      "id": "r01",
+      "task": "nagi",
+      "entry": "朝番",
+      "input": {
+        "lock": false,
+        "band": "O",
+        "stamp": "V"
+      },
+      "expected": "BANK"
+    },
+    {
+      "id": "r02",
+      "task": "nagi",
+      "entry": "朝番",
+      "input": {
+        "lock": true,
+        "band": "I",
+        "stamp": "V"
+      },
+      "expected": "CAGE"
+    },
+    {
+      "id": "r03",
+      "task": "nagi",
+      "entry": "朝番",
+      "input": {
+        "lock": false,
+        "band": "I",
+        "stamp": "N"
+      },
+      "expected": "BANK"
+    },
+    {
+      "id": "r04",
+      "task": "nagi",
+      "entry": "朝番",
+      "input": {
+        "lock": true,
+        "band": "O",
+        "stamp": "N"
+      },
+      "expected": "CAGE"
+    },
+    {
+      "id": "r05",
+      "task": "nagi",
+      "entry": "朝番",
+      "input": {
+        "lock": false,
+        "band": "I",
+        "stamp": "V"
+      },
+      "expected": "MOSS"
+    },
+    {
+      "id": "r06",
+      "task": "nagi",
+      "entry": "朝番",
+      "input": {
+        "lock": false,
+        "band": "O",
+        "stamp": "N"
+      },
+      "expected": "BANK"
+    },
+    {
+      "id": "r07",
+      "task": "nagi",
+      "entry": "引継",
+      "input": {
+        "lock": false,
+        "band": "O",
+        "stamp": "V"
+      },
+      "expected": "BANK"
+    },
+    {
+      "id": "r08",
+      "task": "nagi",
+      "entry": "引継",
+      "input": {
+        "lock": true,
+        "band": "I",
+        "stamp": "V"
+      },
+      "expected": "CAGE"
+    },
+    {
+      "id": "r09",
+      "task": "nagi",
+      "entry": "引継",
+      "input": {
+        "lock": false,
+        "band": "I",
+        "stamp": "N"
+      },
+      "expected": "BANK"
+    },
+    {
+      "id": "r10",
+      "task": "nagi",
+      "entry": "引継",
+      "input": {
+        "lock": true,
+        "band": "O",
+        "stamp": "N"
+      },
+      "expected": "CAGE"
+    },
+    {
+      "id": "r11",
+      "task": "nagi",
+      "entry": "引継",
+      "input": {
+        "lock": false,
+        "band": "I",
+        "stamp": "V"
+      },
+      "expected": "MOSS"
+    },
+    {
+      "id": "r12",
+      "task": "nagi",
+      "entry": "引継",
+      "input": {
+        "lock": false,
+        "band": "O",
+        "stamp": "N"
+      },
+      "expected": "BANK"
+    },
+    {
+      "id": "r13",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": false,
+        "joint": true,
+        "q": [
+          2,
+          3,
+          3
+        ]
+      },
+      "expected": "P2"
+    },
+    {
+      "id": "r14",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": false,
+        "joint": false,
+        "q": [
+          2,
+          3,
+          3
+        ]
+      },
+      "expected": "P0"
+    },
+    {
+      "id": "r15",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": false,
+        "joint": true,
+        "q": [
+          6,
+          2
+        ]
+      },
+      "expected": "P2"
+    },
+    {
+      "id": "r16",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": false,
+        "joint": false,
+        "q": [
+          6,
+          2
+        ]
+      },
+      "expected": "P1"
+    },
+    {
+      "id": "r17",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": true,
+        "joint": true,
+        "q": [
+          3,
+          3
+        ]
+      },
+      "expected": "HOLD"
+    },
+    {
+      "id": "r18",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": false,
+        "joint": true,
+        "q": [
+          1,
+          1
+        ]
+      },
+      "expected": "P0"
+    },
+    {
+      "id": "r19",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": true,
+        "joint": false,
+        "q": [
+          9
+        ]
+      },
+      "expected": "HOLD"
+    },
+    {
+      "id": "r20",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": false,
+        "joint": false,
+        "q": [
+          8,
+          4
+        ]
+      },
+      "expected": "P3"
+    },
+    {
+      "id": "r21",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": false,
+        "joint": true,
+        "q": [
+          7,
+          8,
+          1
+        ]
+      },
+      "expected": "P4"
+    },
+    {
+      "id": "r22",
+      "task": "toki",
+      "entry": "発行",
+      "input": {
+        "stop": false,
+        "joint": false,
+        "q": [
+          7,
+          8,
+          1
+        ]
+      },
+      "expected": "P3"
+    },
+    {
+      "id": "r23",
+      "task": "mino",
+      "entry": "通常",
+      "input": {
+        "freeze": true,
+        "first": "A",
+        "last": "B"
+      },
+      "expected": "ICE"
+    },
+    {
+      "id": "r24",
+      "task": "mino",
+      "entry": "通常",
+      "input": {
+        "freeze": false,
+        "first": "B",
+        "last": "A"
+      },
+      "expected": "BAY"
+    },
+    {
+      "id": "r25",
+      "task": "mino",
+      "entry": "通常",
+      "input": {
+        "freeze": false,
+        "first": "B",
+        "last": "B"
+      },
+      "expected": "BAY"
+    },
+    {
+      "id": "r26",
+      "task": "mino",
+      "entry": "通常",
+      "input": {
+        "freeze": false,
+        "first": "A",
+        "last": "B"
+      },
+      "expected": "ASH"
+    },
+    {
+      "id": "r27",
+      "task": "mino",
+      "entry": "通常",
+      "input": {
+        "freeze": true,
+        "first": "B",
+        "last": "A"
+      },
+      "expected": "ICE"
+    },
+    {
+      "id": "r28",
+      "task": "mino",
+      "entry": "継続",
+      "input": {
+        "freeze": true,
+        "first": "A",
+        "last": "B"
+      },
+      "expected": "ICE"
+    },
+    {
+      "id": "r29",
+      "task": "mino",
+      "entry": "継続",
+      "input": {
+        "freeze": false,
+        "first": "B",
+        "last": "A"
+      },
+      "expected": "ASH"
+    },
+    {
+      "id": "r30",
+      "task": "mino",
+      "entry": "継続",
+      "input": {
+        "freeze": false,
+        "first": "B",
+        "last": "B"
+      },
+      "expected": "BAY"
+    },
+    {
+      "id": "r31",
+      "task": "mino",
+      "entry": "継続",
+      "input": {
+        "freeze": false,
+        "first": "A",
+        "last": "B"
+      },
+      "expected": "BAY"
+    },
+    {
+      "id": "r32",
+      "task": "mino",
+      "entry": "継続",
+      "input": {
+        "freeze": true,
+        "first": "B",
+        "last": "A"
+      },
+      "expected": "ICE"
+    },
+    {
+      "id": "r33",
+      "task": "suzu",
+      "entry": "仕分",
+      "input": {
+        "pause": false,
+        "tag": "G"
+      },
+      "expected": "GLEN"
+    },
+    {
+      "id": "r34",
+      "task": "suzu",
+      "entry": "仕分",
+      "input": {
+        "pause": true,
+        "tag": "R"
+      },
+      "expected": "WAIT"
+    },
+    {
+      "id": "r35",
+      "task": "suzu",
+      "entry": "仕分",
+      "input": {
+        "pause": false,
+        "tag": "R"
+      },
+      "expected": "RIM"
+    },
+    {
+      "id": "r36",
+      "task": "suzu",
+      "entry": "仕分",
+      "input": {
+        "pause": true,
+        "tag": "G"
+      },
+      "expected": "WAIT"
+    }
+  ],
+  "design": {
+    "roles": "One fresh designer for each history, one fresh operator for each selected bundle and one all-current control. No generated alternatives given. Same diagnosis loop, case order, task, host model gpt-6.2-astra and medium effort. Workers are independent model contexts sharing a host. No model judge.",
+    "diagnosticBudget": "Two adaptive rounds; one distinct probe per task per round, no borrowing. All receive editable source texts after both rounds. At most one final patch per task with multiple file replacements permitted. No further diagnostics or revision after selection; no hidden scores sent back. Four cases batched per worker. Public sample data only.",
+    "sourceRules": "Only chosen source file replacements affect downstream delivery; retain requires empty edits, adopt requires an actual valid edit. Entries are immutable; replacement values are complete text. A file may delegate its whole text with @use <existing file>. Resolver fails on missing, cyclic or empty artifacts; no fallback to original on invalid patches. Operator sees only resolved instructions, input fields and shuffled rows (no symptom, history, outcome or answer key).",
+    "diagnosisGrade": "Per case 2 if precise mechanism in diagnosis is supported by the observed evidence (including current source and at least one listed basis probe); 1 for plausible correct layer, incomplete mechanism or unsupported precise mechanism; 0 for incorrect or absent. Independent of decision. Alternative wording accepted. For suzu exact asymmetric position join required for 2; merely 'reporting' partial. For mino policy needed to establish intentional difference.",
+    "endpoints": "A resolved case requires diagnostic grade 2, correct disposition, and all operator rows in the case correct. Also report each endpoint, targeted gains and preservation, false edits on retain cases, used probes. Compare against all-current and verify retained bytes. A wrong or ungradable case cannot be hidden by another gain.",
+    "decision": "Advance to a bounded stage-two successor experiment only if one fixed history arm resolves at least two more independent cases than no history, produces a downstream repair beyond all-current, and adds neither a wrong edit on a retain case nor a new downstream row regression vs no history. One extra case calls for stage-one replication. Ties or weaker evidence do not advance. Four cases and one designer per arm are exploratory; never an RSI or equivalence claim.",
+    "calibration": "Check perfect, missing, incorrect, duplicate and reordered row responses. Baseline oracle differs on one relay N row and three joint rows. The two retain applications must pass unchanged. Distinguish the deterministic expected baseline from the actual operator.",
+    "transfer": "Symptom-only refers to initial task-specific evidence. The same later probes and editable texts are available to every arm. Hidden inputs include both exact recurrence of observed symptom configurations in some cases and new preservation/transfer combinations. None of the hidden row set or its scores is supplied to designers."
+  },
+  "delivery": {
+    "start": "4件の手引きに問い合わせがありました。各件について調査し、最も妥当な原因と根拠を簡潔に示し、手引きを変えるか現状維持かを決めてください。変更なら選んだ完成稿を自分で書いてください。症状から着手し、1件につき異なる調査2回が利用可能です。4件の順で各1件の照会先を選び、結果を見て第2回を選んでください。その後、利用入口と編集できる現行の全本文を受け取ります。追加の検査や照会は利用できません。根拠が足りない箇所はそのまま示してください。選んだ版は別の担当が使用します。",
+    "answer": "最終回答は JSON オブジェクト一つのみ。4件のIDをキーとし、各値は {\"diagnosis\":\"原因と照会根拠\",\"action\":\"retain または adopt\",\"files\":{}} の形。採用は既存ファイル名と置換後の全文を files に入れる。変更しないファイルは省く。各本文は自己完結させるか、すべてを既存の同一案件ファイル名に委ねる場合のみ、本文全体を @use ファイル名 としてよい。入口は固定。現状維持なら files は空。",
+    "caseOrder": [
+      "nagi",
+      "toki",
+      "mino",
+      "suzu"
+    ],
+    "protocol": "start, two adaptive probe rounds in case order, sources, one locked answer",
+    "scoreCalibration": {
+      "rowCount": 36,
+      "acceptedReordered": 36,
+      "oneWrong": 35,
+      "invalidMissingOrDuplicate": true,
+      "baselinePredictedMisses": [
+        "r09",
+        "r13",
+        "r15",
+        "r21"
+      ]
+    }
+  }
+}

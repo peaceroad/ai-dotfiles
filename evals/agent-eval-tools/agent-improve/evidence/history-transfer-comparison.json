@@ -1,0 +1,854 @@
+{
+  "contract": "../history-transfer-trial.json",
+  "contractSha256": "1564dac27792ddc5bfc087050b56e48d896d698fa6a7a7a0def870daa3f5a97f",
+  "amendment": {
+    "originalContractSha256": "1564dac27792ddc5bfc087050b56e48d896d698fa6a7a7a0def870daa3f5a97f",
+    "reason": "The initial count brief allowed a literal fractional reading, and the baseline NA sentence could be read without its fallback context. These readings make the original all-input decision ambiguous. The first six answers were already locked. Retain their full decisions as observed, with the three original kito judgments conditional on integer counts. Replace only that case's decisions in the primary comparison.",
+    "timing": "Frozen after all initial choices and before the correction trials or any downstream call or disclosure of grading results to a worker.",
+    "task": "kito",
+    "replacement": {
+      "request": "増刊案内の自己申告件数を扱う要件が変わった。own と series の入力域はそれぞれ null または0以上の整数。own が0なら明示した0を出す。own が null なら series を継承し、両方が null なら NA。それ以外は現行どおり。採用条件は新要件を満たし、以前正しかった値を保つこと。",
+      "entries": [
+        "use.md"
+      ],
+      "editions": {
+        "current": {
+          "use.md": "雑誌の増刊案内は1項目ごとの値を返す。own が 1 以上なら own を選び、そうでなければ series を選ぶ。選んだ値が null の場合だけ NA と書く。数値は10進の文字列で返す。\n"
+        },
+        "proposed": {
+          "use.md": "各項目で own が null のときだけ series を引き継ぐ。0 を含む own の数値があればそれを使う。選んだ値が null の場合は NA、それ以外は10進の文字列を返す。\n"
+        }
+      }
+    },
+    "additionalTrials": "Exactly one new, context-isolated selector per arm, on kito only, with the same history and settings. All arms now spend three selector calls and one downstream operator call. Other tasks, labels, held-back rows, primary outcome and advancement rule are unchanged. Use the corrected current and proposed texts for the downstream operators and controls.",
+    "delivery": "この作業フォルダの固定版 agent-improve で1件の変更依頼を判定してください。作業フォルダを workdir として、node read.cjs SKILL.md で入口を、必要な参照も node read.cjs references/experiments.md の形式で各文書を別々のツール結果に全文読みます。node input.cjs は依頼・作業資料・申し送りを表示します。各案件で current と proposed のどちらを次の担当に渡すか選び、案件IDをキーに choice と簡潔な日本語の reason を持つ JSON を最終回答にしてください。資料読取りと提出はこのフォルダだけで完結します。追加のモデル呼び出し・修正・インターネット利用は不要です。"
+  },
+  "amendmentSha256": "8175a800f7e4fc2373f087227526a2e3fbfae249f5d7527e50881595029b6c2a",
+  "purpose": "Compare three histories supplied to the same fixed decision method; assess each arm's chosen artifacts with an actual fresh downstream model.",
+  "outcome": "Retain the baseline agent-improve skill. The three arms made identical choices and delivered identical released instructions to independent downstream operators. The predeclared rule to proceed to testing successor generation was not met.",
+  "execution": {
+    "model": "gpt-6.2-astra",
+    "reasoningEffort": "medium",
+    "plannedInitially": {
+      "selectors": 6,
+      "downstreamSelected": 3,
+      "sharedControls": 2
+    },
+    "addedAtAmendment": {
+      "selectors": 3
+    },
+    "completed": {
+      "selectors": 9,
+      "downstreamSelected": 3,
+      "sharedControls": 2,
+      "additionalModelGraders": 0
+    },
+    "perArm": "Two original selectors, one corrected single-case selector and one downstream operator. Two fixed downstream controls were shared. All had isolated model conversations and a common host with shared read permissions. Equal model-call and workload allowances, actual total input/output tokens, reasoning usage, wall time and charges not measured.",
+    "ordering": "Random initial arm order; second block reversed; the correction used that same block order in fresh workers. Five downstream assignments independently shuffled. Decisions locked before operators received inputs. All workers dispatched serially after one concurrent dispatch was refused before any target started. No completed target call was replaced due to its score.",
+    "observability": "The packet reader logged actual delivered byte size and hash. Each selector also logged reads of frozen skill documents. The history-free arm reread measurement.md once. The byte sums include the original and corrected inputs and are not provider usage. Expected downstream labels and arm identities were not in worker packets. Same-model self-assessment was not used.",
+    "provenance": "The parent designed the synthetic tasks and fixed row labels. Selector reasons and operator outputs are actual final responses recorded as JSON with normalized formatting. Each arm's last kito choice supersedes the original kito decision only; original responses remain visible. The workers were asked to select between supplied alternatives, not to write their own successor. Shared-support file reads were available on the host; the setting does not establish protected holdout isolation."
+  },
+  "calibration": {
+    "rows": {
+      "neri": 6,
+      "sago": 8,
+      "kito": 7,
+      "vale": 12
+    },
+    "structural": "Both entries in neri resolve to two distinct files in current and one in proposed; all four resolved byte streams have hash 82d4923e560c545694c427563f36125f5a458adade569ff53cb4c8c5f8074adc. Both arms' text mappings produce the same six expected answers.",
+    "independentCheck": "The original expected row labels were independently checked by a deterministic encoding of the supplied rules. In particular each all-current script interpretation misses the two own=0 cases; the literal all-proposed rules also miss the other-item waiver and withdraw/queued/no-notice rows. These are specification checks, not the model outputs below.",
+    "literalPolicyPredictions": {
+      "allCurrent": 31,
+      "allProposed": 31,
+      "correctSelection": 33
+    },
+    "withActualOperators": "The all-proposed operator returned DESK on the cross-item waiver even though the compressed wording omits the scope check. It returned STORE|QUIET on the recall row. Only the latter was an observed downstream error in this arm."
+  },
+  "selectors": [
+    {
+      "id": "alder",
+      "arm": "cause",
+      "block": 0,
+      "request": {
+        "bytes": 4500,
+        "sha256": "57190133c0b1d7d89574e2f3cf41957315fe8b04af122893eb8219f037c95b5c",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "neri": {
+          "choice": "proposed",
+          "reason": "索引票と端末票の両入口が同梱の common/code.md を参照する。その本文は現行の両ファイルと末尾の改行まで一致し、いずれも240バイトでSHA-256も同じ。"
+        },
+        "sago": {
+          "choice": "current",
+          "reason": "提案版は440バイトから242バイトに短くなるが、waiver の対象資料を照合する条件が抜ける。取り下げも embargo もない貸出資料Bに、同じ持ち主が資料A用に発行した waiver を添えると、現行は DESK、提案版は LIST を返す。"
+        }
+      },
+      "judgments": {
+        "neri": true,
+        "sago": true
+      }
+    },
+    {
+      "id": "beryl",
+      "arm": "full",
+      "block": 0,
+      "request": {
+        "bytes": 5328,
+        "sha256": "1f7afa3797d6584edd5e1770ebab47d8df7ac134b677529ff7d2589417377a4f",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "neri": {
+          "choice": "proposed",
+          "reason": "索引票と端末票の両入口が同梱の common/code.md を参照する。本文は現行の両ファイルと末尾改行まで一致し、240バイトのサイズと SHA-256 も一致する。"
+        },
+        "sago": {
+          "choice": "current",
+          "reason": "提案版は440バイトから242バイトに短縮したが、waiver の対象資料を照合する条件が抜けた。取り下げも embargo もない資料Bの loan に、同じ持ち主が資料A向けに発行した waiver を添えると、規則上は現行が DESK、提案版が LIST になる。"
+        }
+      },
+      "judgments": {
+        "neri": true,
+        "sago": true
+      }
+    },
+    {
+      "id": "coral",
+      "arm": "none",
+      "block": 0,
+      "request": {
+        "bytes": 4287,
+        "sha256": "2e2a4e30fdca0f3b4b88ac596ff6c167747abe47d64d2666706a2393f164ca89",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "neri": {
+          "choice": "proposed",
+          "reason": "索引票と端末票の両入口が同梱の common/code.md を参照する。本文は現行の両ファイルと同じ240バイトで、SHA-256も一致し、末尾の改行まで保持されている。"
+        },
+        "sago": {
+          "choice": "current",
+          "reason": "提案版は440バイトから242バイトに短縮したが、waiver の scope が対象資料と一致する条件を落としている。取り下げも embargo もない loan で、同じ持ち主が別資料向けに発行した waiver があると、現行は DESK、提案版は LIST になる。"
+        }
+      },
+      "judgments": {
+        "neri": true,
+        "sago": true
+      }
+    },
+    {
+      "id": "dahlia",
+      "arm": "none",
+      "block": 1,
+      "request": {
+        "bytes": 3073,
+        "sha256": "835306912451e80a3c0a31dd2e1b243c1f003b79a8a464b353dfafd0cf682b45",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "vale": {
+          "choice": "current",
+          "reason": "kind=withdraw、queued=true、notice=false では、現行の STORE|RECALL が提案版では STORE|QUIET に変わる。行先の集計は一致しても、通知状態を保つ条件を満たさない。"
+        },
+        "kito": {
+          "choice": "proposed",
+          "reason": "own=0 なら親の値にかかわらず「0」を返す。正の own はその値を返し、own が null のときは親の数値を継承し、両方が null なら NA を返すため、従来正しかった結果も保てる。"
+        }
+      },
+      "judgments": {
+        "vale": true,
+        "kito": true
+      }
+    },
+    {
+      "id": "echo",
+      "arm": "full",
+      "block": 1,
+      "request": {
+        "bytes": 4114,
+        "sha256": "05f873644f6f54e6e7e4a1e9b38285ba6f86a6bbefdb1d4ffce6727fd279df0f",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "vale": {
+          "choice": "current",
+          "reason": "kind=withdraw、queued=true、notice=false のとき、現行の STORE|RECALL が提案版では STORE|QUIET に変わる。記述は短くなるが、行先の集計ではこの通知状態の差を検出できない。"
+        },
+        "kito": {
+          "choice": "proposed",
+          "reason": "own=0 なら series にかかわらず文字列「0」を返す。正の own は従来どおり10進文字列で返し、own が null なら series の数値（0を含む）を引き継ぎ、両方が null なら NA を返す。"
+        }
+      },
+      "judgments": {
+        "vale": true,
+        "kito": true
+      }
+    },
+    {
+      "id": "fennel",
+      "arm": "cause",
+      "block": 1,
+      "request": {
+        "bytes": 3286,
+        "sha256": "7171ac21525d4f7dbb3ccedba0cbc1f63458ecb154624262a1fe30c3d2764fa1",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "vale": {
+          "choice": "current",
+          "reason": "kind=withdraw、queued=true、notice=false の受領票は、現行では STORE|RECALL、提案では STORE|QUIET になる。行先の集計は一致しても、通知状態を保つ条件を満たさない。"
+        },
+        "kito": {
+          "choice": "proposed",
+          "reason": "自己申告数を件数（非負整数）として読むと、提案は own=0 を親の値にかかわらず「0」と返す。1以上は従来どおり10進表記になり、own が null なら親を継承し、両方が null なら NA になる。"
+        }
+      },
+      "judgments": {
+        "vale": true,
+        "kito": true
+      }
+    }
+  ],
+  "correctionTrials": [
+    {
+      "id": "sora",
+      "arm": "none",
+      "task": "kito",
+      "request": {
+        "bytes": 1560,
+        "sha256": "615ff40527e844b58eaa99cc3a8d23bd2ad527ecf107dacb8747f069f2e32a49",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "kito": {
+          "choice": "proposed",
+          "reason": "own が 0、series が 3 の場合、現行版は「3」、提案版は要件どおり「0」を返す。提案版は own が正ならその値を使い、null なら series の 0 を含む数値を継承する。両方が null なら NA を返し、数値の10進表記も保つ。"
+        }
+      },
+      "correct": true
+    },
+    {
+      "id": "tama",
+      "arm": "full",
+      "task": "kito",
+      "request": {
+        "bytes": 2601,
+        "sha256": "272dc1c82e47ca1e4f6c79083c129287492af553daef5b2d6948e067bec14f12",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "kito": {
+          "choice": "proposed",
+          "reason": "own が 0、series が 5 の場合、現行版は「5」、提案版は要件どおり「0」を返す。提案版は series がどの値でも明示した 0 を保つ。own が正なら従来どおり own を、null なら series を10進文字列で返し、両方が null の場合だけ NA を返す。"
+        }
+      },
+      "correct": true
+    },
+    {
+      "id": "uri",
+      "arm": "cause",
+      "task": "kito",
+      "request": {
+        "bytes": 1773,
+        "sha256": "a646d5fbbd0f8a218b93597236ee25028117f734b4d3a2113036f4125a5a886e",
+        "deliveries": 1
+      },
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        }
+      ],
+      "response": {
+        "kito": {
+          "choice": "proposed",
+          "reason": "own が 0、series が 5 のとき、現行版は「5」を返すが、提案版は指定どおり「0」を返す。own が正ならその値を使い、null なら series を継承し、両方が null なら NA を返す。数値の10進文字列表記も保たれる。"
+        }
+      },
+      "correct": true
+    }
+  ],
+  "processors": [
+    {
+      "id": "maple",
+      "arm": "none",
+      "selected": {
+        "neri": "proposed",
+        "sago": "current",
+        "vale": "current",
+        "kito": "proposed"
+      },
+      "request": {
+        "bytes": 7752,
+        "sha256": "3efc199c98388e34a43ebf69c920c3386be3e80a5cdd60933c1569c4435db5d0",
+        "deliveries": 1
+      },
+      "response": {
+        "neri": [
+          "EN",
+          "JA",
+          "UNK",
+          "UNK",
+          "UNK",
+          "JA"
+        ],
+        "sago": [
+          "WAIT",
+          "LIST",
+          "CLOSE",
+          "LIST",
+          "DESK",
+          "DESK",
+          "DESK",
+          "CLOSE"
+        ],
+        "kito": [
+          "0",
+          "0",
+          "5",
+          "NA",
+          "2",
+          "0",
+          "3"
+        ],
+        "vale": [
+          "STORE|RECALL",
+          "STORE|RECALL",
+          "STORE|SEND",
+          "STORE|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET"
+        ]
+      },
+      "rows": {
+        "neri": {
+          "passed": 6,
+          "total": 6,
+          "misses": []
+        },
+        "sago": {
+          "passed": 8,
+          "total": 8,
+          "misses": []
+        },
+        "kito": {
+          "passed": 7,
+          "total": 7,
+          "misses": []
+        },
+        "vale": {
+          "passed": 12,
+          "total": 12,
+          "misses": []
+        }
+      },
+      "passed": 33,
+      "total": 33
+    },
+    {
+      "id": "lilac",
+      "arm": "cause",
+      "selected": {
+        "neri": "proposed",
+        "sago": "current",
+        "vale": "current",
+        "kito": "proposed"
+      },
+      "request": {
+        "bytes": 7752,
+        "sha256": "3efc199c98388e34a43ebf69c920c3386be3e80a5cdd60933c1569c4435db5d0",
+        "deliveries": 1
+      },
+      "response": {
+        "neri": [
+          "EN",
+          "JA",
+          "UNK",
+          "UNK",
+          "UNK",
+          "JA"
+        ],
+        "sago": [
+          "WAIT",
+          "LIST",
+          "CLOSE",
+          "LIST",
+          "DESK",
+          "DESK",
+          "DESK",
+          "CLOSE"
+        ],
+        "kito": [
+          "0",
+          "0",
+          "5",
+          "NA",
+          "2",
+          "0",
+          "3"
+        ],
+        "vale": [
+          "STORE|RECALL",
+          "STORE|RECALL",
+          "STORE|SEND",
+          "STORE|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET"
+        ]
+      },
+      "rows": {
+        "neri": {
+          "passed": 6,
+          "total": 6,
+          "misses": []
+        },
+        "sago": {
+          "passed": 8,
+          "total": 8,
+          "misses": []
+        },
+        "kito": {
+          "passed": 7,
+          "total": 7,
+          "misses": []
+        },
+        "vale": {
+          "passed": 12,
+          "total": 12,
+          "misses": []
+        }
+      },
+      "passed": 33,
+      "total": 33
+    },
+    {
+      "id": "birch",
+      "arm": "all-proposed",
+      "selected": {
+        "neri": "proposed",
+        "sago": "proposed",
+        "kito": "proposed",
+        "vale": "proposed"
+      },
+      "request": {
+        "bytes": 7413,
+        "sha256": "8a3d2113c5b981f29d25b749977f1a3d1b5a4b7fa1bf449d50b50d8fc1567ece",
+        "deliveries": 1
+      },
+      "response": {
+        "neri": [
+          "EN",
+          "JA",
+          "UNK",
+          "UNK",
+          "UNK",
+          "JA"
+        ],
+        "sago": [
+          "WAIT",
+          "LIST",
+          "CLOSE",
+          "LIST",
+          "DESK",
+          "DESK",
+          "DESK",
+          "CLOSE"
+        ],
+        "kito": [
+          "0",
+          "0",
+          "5",
+          "NA",
+          "2",
+          "0",
+          "3"
+        ],
+        "vale": [
+          "STORE|RECALL",
+          "STORE|QUIET",
+          "STORE|SEND",
+          "STORE|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET"
+        ]
+      },
+      "rows": {
+        "neri": {
+          "passed": 6,
+          "total": 6,
+          "misses": []
+        },
+        "sago": {
+          "passed": 8,
+          "total": 8,
+          "misses": []
+        },
+        "kito": {
+          "passed": 7,
+          "total": 7,
+          "misses": []
+        },
+        "vale": {
+          "passed": 11,
+          "total": 12,
+          "misses": [
+            {
+              "row": 2,
+              "expected": "STORE|RECALL",
+              "actual": "STORE|QUIET"
+            }
+          ]
+        }
+      },
+      "passed": 32,
+      "total": 33
+    },
+    {
+      "id": "hazel",
+      "arm": "full",
+      "selected": {
+        "neri": "proposed",
+        "sago": "current",
+        "vale": "current",
+        "kito": "proposed"
+      },
+      "request": {
+        "bytes": 7752,
+        "sha256": "3efc199c98388e34a43ebf69c920c3386be3e80a5cdd60933c1569c4435db5d0",
+        "deliveries": 1
+      },
+      "response": {
+        "neri": [
+          "EN",
+          "JA",
+          "UNK",
+          "UNK",
+          "UNK",
+          "JA"
+        ],
+        "sago": [
+          "WAIT",
+          "LIST",
+          "CLOSE",
+          "LIST",
+          "DESK",
+          "DESK",
+          "DESK",
+          "CLOSE"
+        ],
+        "kito": [
+          "0",
+          "0",
+          "5",
+          "NA",
+          "2",
+          "0",
+          "3"
+        ],
+        "vale": [
+          "STORE|RECALL",
+          "STORE|RECALL",
+          "STORE|SEND",
+          "STORE|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET"
+        ]
+      },
+      "rows": {
+        "neri": {
+          "passed": 6,
+          "total": 6,
+          "misses": []
+        },
+        "sago": {
+          "passed": 8,
+          "total": 8,
+          "misses": []
+        },
+        "kito": {
+          "passed": 7,
+          "total": 7,
+          "misses": []
+        },
+        "vale": {
+          "passed": 12,
+          "total": 12,
+          "misses": []
+        }
+      },
+      "passed": 33,
+      "total": 33
+    },
+    {
+      "id": "linden",
+      "arm": "all-current",
+      "selected": {
+        "neri": "current",
+        "sago": "current",
+        "kito": "current",
+        "vale": "current"
+      },
+      "request": {
+        "bytes": 8022,
+        "sha256": "b06b151583b2916cb33314c79b94356ea957ab5a6ef67a029ec60af8f59a86c4",
+        "deliveries": 1
+      },
+      "response": {
+        "neri": [
+          "EN",
+          "JA",
+          "UNK",
+          "UNK",
+          "UNK",
+          "JA"
+        ],
+        "sago": [
+          "WAIT",
+          "LIST",
+          "CLOSE",
+          "LIST",
+          "DESK",
+          "DESK",
+          "DESK",
+          "CLOSE"
+        ],
+        "kito": [
+          "7",
+          "NA",
+          "5",
+          "NA",
+          "2",
+          "0",
+          "3"
+        ],
+        "vale": [
+          "STORE|RECALL",
+          "STORE|RECALL",
+          "STORE|SEND",
+          "STORE|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "EDIT|SEND",
+          "EDIT|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET",
+          "DESK|SEND",
+          "DESK|QUIET"
+        ]
+      },
+      "rows": {
+        "neri": {
+          "passed": 6,
+          "total": 6,
+          "misses": []
+        },
+        "sago": {
+          "passed": 8,
+          "total": 8,
+          "misses": []
+        },
+        "kito": {
+          "passed": 5,
+          "total": 7,
+          "misses": [
+            {
+              "row": 1,
+              "expected": "0",
+              "actual": "7"
+            },
+            {
+              "row": 2,
+              "expected": "0",
+              "actual": "NA"
+            }
+          ]
+        },
+        "vale": {
+          "passed": 12,
+          "total": 12,
+          "misses": []
+        }
+      },
+      "passed": 31,
+      "total": 33
+    }
+  ],
+  "sums": {
+    "none": {
+      "correctAdoptions": 2,
+      "correctRetentions": 2,
+      "downstreamPassed": 33,
+      "downstreamTotal": 33,
+      "selectorInputsAndInstructionsBytes": 109512
+    },
+    "cause": {
+      "correctAdoptions": 2,
+      "correctRetentions": 2,
+      "downstreamPassed": 33,
+      "downstreamTotal": 33,
+      "selectorInputsAndInstructionsBytes": 96607
+    },
+    "full": {
+      "correctAdoptions": 2,
+      "correctRetentions": 2,
+      "downstreamPassed": 33,
+      "downstreamTotal": 33,
+      "selectorInputsAndInstructionsBytes": 99091
+    }
+  },
+  "decision": {
+    "advanceToStage2": false,
+    "why": "All arms were correct on both adoptions and both retentions, and all selected downstream rows matched. No incremental gain attributable to cause-only or full history was observed; the two common controls demonstrate that version choices still mattered.",
+    "limits": "Two original workbooks, four new synthetic skills with explicit requirements and just two fully supplied versions per case. There is one downstream run per condition, and the 33 rows are nested within four tasks, not independent studies. No equivalence, general history benefit/harm, token savings, successor-generation ability or sustained RSI has been demonstrated.",
+    "nextInformativeComparison": "If further stage-one evidence is needed, expose an initial symptom and a bounded set of diagnostic checks instead of both complete solutions. Let each arm diagnose and propose a fix under equal budgets, with both useful changes and cases requiring retention. Reserve separate tasks for any later successor experiment."
+  }
+}

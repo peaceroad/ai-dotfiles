@@ -71,6 +71,10 @@ node evals/agent-eval-tools/agent-improve/prepare-coexistence.mjs /private/agent
 
 [短縮候補の追試](evidence/reference-consolidation-followup.json)では、採点順や証跡の条件を補った版で軽い3件を再評価し、ルールの実修正と提示順を入れ替えた選好判定も確認しました。その後の原文照合を踏まえて、配布元には圧縮前の版を維持しています。[選定理由](../../../docs/agent-eval-tools/measurement-review.md#配布元には圧縮前の版を維持)
 
+過去の改善履歴を「なし」「原因のみ」「変更と検証結果まで」の3条件に分けた[比較課題](history-transfer-trial.json)と[実行結果](evidence/history-transfer-comparison.json)を収録しています。採用・現状維持の判断を固定してから、別担当が選んだ手引きで入力を処理しました。[調査と第2段階への判断](../../../docs/agent-eval-tools/agent-rsi-research.md#履歴3条件を比較した結果)
+
+症状だけを渡す[診断・変更案作成の比較課題](symptom-history-trial.json)では、各担当が1件につき2回の照会先を選び、修正する手引きの全文を書きました。[診断・変更案・下流出力の記録](evidence/symptom-history-comparison.json)には、照会順、変更せずに維持したケース、全件現行版の実行結果も含みます。[第2段階に進むかの判断](../../../docs/agent-eval-tools/agent-rsi-research.md#兆候から診断し修正案を書く比較)
+
 ## 複数条件を保った変更を確かめる
 
 [prepare-cache-policy.mjs](prepare-cache-policy.mjs) は、架空のキャッシュ分類スキルへ「期限切れでも、明示的に許可されたオフライン利用では猶予内だけ再利用する」という要件を追加する改善課題を用意します。対象の旧版は旧要件を満たす合成素材です。改善方法の現行版を弱めたり、実用スキルの欠陥を作ったりする課題ではありません。

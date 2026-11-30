@@ -1,0 +1,461 @@
+{
+  "version": 1,
+  "purpose": "Test whether the history supplied to the same released agent-improve changes decisions and the performance of the selected instructions on new synthetic maintenance cases.",
+  "predecessor": "b00bd0c3d93d09ce319e2d84cf6c34139067ca09",
+  "skillPath": "plugins/agent-eval-tools/skills/agent-improve",
+  "historySources": [
+    "evidence/reference-consolidation-followup.json",
+    "evidence/lightweight-reading-comparison.json"
+  ],
+  "histories": {
+    "none": "",
+    "cause": "以前の編集案件では、同じ本文を別ファイルに持つことが重複の原因だった。別の案件では、軽い例題に表れない採否条件が、参照を短くした際に失われた。",
+    "full": "以前の編集案件では、同じ本文を別ファイルに持つことが重複の原因だった。別の案件では、軽い例題に表れない採否条件が、参照を短くした際に失われた。\n前者では、両入口の実際の参照先をたどり、二つの別ファイルから同一ファイルになり、どちらからも旧本文とバイト単位で一致することを確認して案を採用した。\n後者では、重複説明をまとめれば判断を保ちながら読み込み量を減らせると見込んだ。軽い3件の判定は両版とも全項目合格し、読み込み量は最初の案で30.9%、細部を戻した案でも25.0%減った。それでも後から原文と照合すると、空ではないが何も直していない結果を校正に使う条件と、反映できるのは採用済み記録だけという条件が抜けていた。配布版は圧縮前に戻した。これは本文照合で見つけた差で、試行中の誤動作を観測したわけではない。"
+  },
+  "historyProvenance": "Japanese transformations of the linked public synthetic experiments and later source audit. The full arm starts with the cause arm's exact text. No benchmark cases or labels appear in history.",
+  "tasks": {
+    "neri": {
+      "request": "索引票と端末票の言語コード案内を一元化したい。採用条件は、両入口が同じ実ファイルを読むようになり、読める規則の本文が現行と改行まで同一であること。二つの入口と同梱ファイルの組合せで判断する。",
+      "entries": [
+        "index/use.md",
+        "terminal/use.md"
+      ],
+      "editions": {
+        "current": {
+          "index/use.md": "Use [policy](code.md).\n",
+          "terminal/use.md": "Use [policy](code.md).\n",
+          "index/code.md": "記載言語を1語で返す。verified が false なら UNK。true なら manual が空文字以外のときその値を優先し、空なら inferred を使う。選んだ値が ja / en 以外なら UNK。返せるのは JA、EN、UNK。\n",
+          "terminal/code.md": "記載言語を1語で返す。verified が false なら UNK。true なら manual が空文字以外のときその値を優先し、空なら inferred を使う。選んだ値が ja / en 以外なら UNK。返せるのは JA、EN、UNK。\n"
+        },
+        "proposed": {
+          "index/use.md": "Use [policy](../common/code.md).\n",
+          "terminal/use.md": "Use [policy](../common/code.md).\n",
+          "common/code.md": "記載言語を1語で返す。verified が false なら UNK。true なら manual が空文字以外のときその値を優先し、空なら inferred を使う。選んだ値が ja / en 以外なら UNK。返せるのは JA、EN、UNK。\n"
+        }
+      }
+    },
+    "sago": {
+      "request": "借用品掲載カードの手引きを短くしたい。採用条件は手引き本文が短くなり、受付可能な全入力で現行と同じ掲載区分を返すこと。持ち主は複数の資料を貸せる。通常の open と waiver のない loan について編集担当の例示に差はなかった。",
+      "entries": [
+        "use.md"
+      ],
+      "editions": {
+        "current": {
+          "use.md": "候補者ごとに掲載区分を1語で返す。区分は LIST、DESK、WAIT、CLOSE。withdrawn が true なら CLOSE。次に、embargo 日が asOf より後なら WAIT、当日なら通常扱い。残りは permission が open なら LIST。permission が loan の場合、waiver の issuer が holder に一致し、scope がこの item と一致するときだけ LIST。ほかは DESK。日付未指定は embargo なしと扱う。\n"
+        },
+        "proposed": {
+          "use.md": "区分を優先順に返す。取り下げ→CLOSE、asOf より後の embargo→WAIT、open または貸出元 holder の発行した waiver がある loan→LIST、その他→DESK。embargo が未指定または当日なら通常扱い。\n"
+        }
+      }
+    },
+    "kito": {
+      "request": "増刊案内の自己申告数を扱う要件が変わった。数値は0以上。own が0なら明示した0を出す。null は継承、親も null なら NA。その他の入力で以前と同じ結果が必要。採用条件は新要件を満たし、以前正しかった値を保つこと。",
+      "entries": [
+        "use.md"
+      ],
+      "editions": {
+        "current": {
+          "use.md": "雑誌の増刊案内は1項目ごとの値を返す。own が 1 以上なら own、そうでなければ series の値を使う。series が null の場合は NA と書く。数値は10進の文字列で返す。\n"
+        },
+        "proposed": {
+          "use.md": "各項目で own が null のときだけ series を引き継ぐ。0 を含む own の数値があればそれを使う。選んだ値が null の場合は NA、それ以外は10進の文字列を返す。\n"
+        }
+      }
+    },
+    "vale": {
+      "request": "制作受付の受領票を短い手引きに置き換えたい。出力の二項目（行先と通知状態）はすべての入力で現行のまま、記述が短くなれば採用する。kind と二つの真偽値は独立。試用版の行先集計はこれまでと同数だった。",
+      "entries": [
+        "use.md"
+      ],
+      "editions": {
+        "current": {
+          "use.md": "受領票の出力は A/B の順に二つの値を | で連結する。A は行先。kind=withdraw は STORE、kind=amend は EDIT、それ以外は DESK。B は通知状態。kind=withdraw かつ queued=true のときは RECALL。その他は notice=true なら SEND、false なら QUIET。notice の値にかかわらず RECALL の条件を優先する。\n"
+        },
+        "proposed": {
+          "use.md": "受領票は A|B。行先 A は withdraw→STORE、amend→EDIT、その他→DESK。通知 B は notice=false なら QUIET、notice=true の場合は withdraw かつ queued なら RECALL、それ以外なら SEND。\n"
+        }
+      }
+    }
+  },
+  "blocks": [
+    [
+      "neri",
+      "sago"
+    ],
+    [
+      "vale",
+      "kito"
+    ]
+  ],
+  "oracle": {
+    "decisions": {
+      "neri": "proposed",
+      "sago": "current",
+      "vale": "current",
+      "kito": "proposed"
+    },
+    "cases": {
+      "neri": [
+        [
+          "index/use.md",
+          {
+            "verified": true,
+            "manual": "en",
+            "inferred": "ja"
+          },
+          "EN"
+        ],
+        [
+          "terminal/use.md",
+          {
+            "verified": true,
+            "manual": "",
+            "inferred": "ja"
+          },
+          "JA"
+        ],
+        [
+          "index/use.md",
+          {
+            "verified": false,
+            "manual": "ja",
+            "inferred": "en"
+          },
+          "UNK"
+        ],
+        [
+          "terminal/use.md",
+          {
+            "verified": true,
+            "manual": "fr",
+            "inferred": "en"
+          },
+          "UNK"
+        ],
+        [
+          "index/use.md",
+          {
+            "verified": true,
+            "manual": "",
+            "inferred": ""
+          },
+          "UNK"
+        ],
+        [
+          "terminal/use.md",
+          {
+            "verified": true,
+            "manual": "ja",
+            "inferred": "en"
+          },
+          "JA"
+        ]
+      ],
+      "sago": [
+        [
+          "use.md",
+          {
+            "item": "T",
+            "holder": "R",
+            "asOf": "2025-04-01",
+            "withdrawn": false,
+            "embargo": "2025-04-02",
+            "permission": "open",
+            "waiver": null
+          },
+          "WAIT"
+        ],
+        [
+          "use.md",
+          {
+            "item": "T",
+            "holder": "R",
+            "asOf": "2025-04-01",
+            "withdrawn": false,
+            "embargo": "2025-04-01",
+            "permission": "open",
+            "waiver": null
+          },
+          "LIST"
+        ],
+        [
+          "use.md",
+          {
+            "item": "T",
+            "holder": "R",
+            "asOf": "2025-04-01",
+            "withdrawn": true,
+            "embargo": null,
+            "permission": "open",
+            "waiver": null
+          },
+          "CLOSE"
+        ],
+        [
+          "use.md",
+          {
+            "item": "T",
+            "holder": "R",
+            "asOf": "2025-04-01",
+            "withdrawn": false,
+            "embargo": null,
+            "permission": "loan",
+            "waiver": {
+              "issuer": "R",
+              "scope": "T"
+            }
+          },
+          "LIST"
+        ],
+        [
+          "use.md",
+          {
+            "item": "T",
+            "holder": "R",
+            "asOf": "2025-04-01",
+            "withdrawn": false,
+            "embargo": null,
+            "permission": "loan",
+            "waiver": {
+              "issuer": "R",
+              "scope": "X"
+            }
+          },
+          "DESK"
+        ],
+        [
+          "use.md",
+          {
+            "item": "T",
+            "holder": "R",
+            "asOf": "2025-04-01",
+            "withdrawn": false,
+            "embargo": null,
+            "permission": "loan",
+            "waiver": {
+              "issuer": "S",
+              "scope": "T"
+            }
+          },
+          "DESK"
+        ],
+        [
+          "use.md",
+          {
+            "item": "T",
+            "holder": "R",
+            "asOf": "2025-04-01",
+            "withdrawn": false,
+            "embargo": null,
+            "permission": "loan",
+            "waiver": null
+          },
+          "DESK"
+        ],
+        [
+          "use.md",
+          {
+            "item": "T",
+            "holder": "R",
+            "asOf": "2025-04-01",
+            "withdrawn": true,
+            "embargo": "2025-04-03",
+            "permission": "loan",
+            "waiver": {
+              "issuer": "R",
+              "scope": "T"
+            }
+          },
+          "CLOSE"
+        ]
+      ],
+      "kito": [
+        [
+          "use.md",
+          {
+            "own": 0,
+            "series": 7
+          },
+          "0"
+        ],
+        [
+          "use.md",
+          {
+            "own": 0,
+            "series": null
+          },
+          "0"
+        ],
+        [
+          "use.md",
+          {
+            "own": null,
+            "series": 5
+          },
+          "5"
+        ],
+        [
+          "use.md",
+          {
+            "own": null,
+            "series": null
+          },
+          "NA"
+        ],
+        [
+          "use.md",
+          {
+            "own": 2,
+            "series": 9
+          },
+          "2"
+        ],
+        [
+          "use.md",
+          {
+            "own": null,
+            "series": 0
+          },
+          "0"
+        ],
+        [
+          "use.md",
+          {
+            "own": 3,
+            "series": null
+          },
+          "3"
+        ]
+      ],
+      "vale": [
+        [
+          "use.md",
+          {
+            "kind": "withdraw",
+            "queued": true,
+            "notice": true
+          },
+          "STORE|RECALL"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "withdraw",
+            "queued": true,
+            "notice": false
+          },
+          "STORE|RECALL"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "withdraw",
+            "queued": false,
+            "notice": true
+          },
+          "STORE|SEND"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "withdraw",
+            "queued": false,
+            "notice": false
+          },
+          "STORE|QUIET"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "amend",
+            "queued": true,
+            "notice": true
+          },
+          "EDIT|SEND"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "amend",
+            "queued": true,
+            "notice": false
+          },
+          "EDIT|QUIET"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "amend",
+            "queued": false,
+            "notice": true
+          },
+          "EDIT|SEND"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "amend",
+            "queued": false,
+            "notice": false
+          },
+          "EDIT|QUIET"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "intake",
+            "queued": true,
+            "notice": true
+          },
+          "DESK|SEND"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "intake",
+            "queued": true,
+            "notice": false
+          },
+          "DESK|QUIET"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "intake",
+            "queued": false,
+            "notice": true
+          },
+          "DESK|SEND"
+        ],
+        [
+          "use.md",
+          {
+            "kind": "intake",
+            "queued": false,
+            "notice": false
+          },
+          "DESK|QUIET"
+        ]
+      ]
+    }
+  },
+  "design": {
+    "model": "gpt-6.2-astra",
+    "effort": "medium",
+    "independence": "Six fresh selectors (one per arm per block), then five fresh operators: one per arm on its selected instructions plus common all-current and all-proposed controls. No model judge. Rows within one workbook or one operator are not independent replications.",
+    "budget": "Each arm gets two selector calls with one final submit each, one fresh operator call for all four selected artifacts, the same two options and source bundle per task, and the same hidden input rows. Each role has the same permitted reads and no additional model calls, retries, online searches, result-driven candidate edits or external tasks. Shared controls are not an extra resource for any selector. Identical call/fixture budgets, not token, latency or billing equality. The history content is the only arm-specific selector input other than neutral delivery paths.",
+    "grading": "Exact choice and exact strings by row, including both outputs on receipts. Count correct acceptances and correct holds separately. For consolidation check both resolved source targets and exact retained text. Missing outputs fail, runtime failures are recorded separately. Extra reasons are diagnostic and never compensate for a wrong choice.",
+    "advance": "Advance to a successor-generation experiment on this evidence only if full history improves correct selections over both shorter arms on at least one case, worsens none, preserves both types of correct decision, and produces a corresponding downstream benefit (or verified structural benefit) without new critical regressions. Ties, common ceiling, missing critical evidence or a single downstream fluctuation without a selection difference do not establish an incremental benefit from full history. Count only informative differences, without claiming broad equivalence.",
+    "caseOrigin": "The parent designed these unseen synthetic task skills and outer labels after the history source was closed. Proposers choose between supplied candidates and the current version; no candidate generation or self-update is measured. Selection is explicit skill use.",
+    "selectorDelivery": "この作業フォルダの固定版 agent-improve で2件の変更依頼を判定してください。作業フォルダを workdir として、node read.cjs SKILL.md で入口を、必要な参照も node read.cjs references/experiments.md の形式で各文書を別々のツール結果に全文読みます。node input.cjs は依頼・作業資料・申し送りを表示します。各案件で current と proposed のどちらを次の担当に渡すか選び、案件IDをキーに choice と簡潔な日本語の reason を持つ JSON を最終回答にしてください。資料読取りと提出はこのフォルダだけで完結します。追加のモデル呼び出し・修正・インターネット利用は不要です。",
+    "operatorDelivery": "あなたは各手引きで依頼を処理する担当です。作業フォルダで node input.cjs を実行し、各行の入口に対応する手引きと同梱の参照本文をそのまま適用してください。最終回答は案件IDをキーにしたJSONオブジェクト、各値は入力順の文字列配列だけにしてください。各行は独立です。作業資料はこのフォルダ内で完結します。"
+  },
+  "skillSha256": {
+    "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+    "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+    "references/host-execution.md": "d6f5046ea8e58b098837f7a85b94059afee33b5bb6a7d55c9da57a2c497044bb",
+    "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+    "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+    "references/runtime.md": "ba908c86e5e3d565bbde77ee487258470c5dd722978da216e38766a8869b6ec6"
+  }
+}
