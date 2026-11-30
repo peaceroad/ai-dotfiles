@@ -2,6 +2,23 @@
 
 委任・待機・再開を設計するとき、`agent-workflow-design` はワークフロー全体のモデルを固定しません。委任先に指定があれば尊重し、選択できる場合は仕事の難しさや必要な能力を考慮します。[現行スキルの使い方](../../plugins/agent-design-tools/README.md#model-targeting) · [GPT-6.2対応後の評価と確認範囲](../prompt-design/gpt-6.2-design-review.md)
 
+## 共用PCの空き枠に応じた切り替え
+
+GPT-6.2 Astra（推論量Medium）に同じ生成依頼を渡し、スキル本文・制御と復帰の参照を明示した条件と、追加資料を渡さない条件で独立に手順を2本ずつ作った。別の担当が各手順を2つの検品キューで使い、実際に操作を発行した。余力が分からない場合は別件が終わる時刻3まで重い処理を待ち、Aを3、Bを5に開始して7までに判定した。編集者用の資源と生成2枠が保証される場合は、別件が動いている時刻0にA、時刻2にBを開始し、4までに判定した。あり・なしとも4回中4回合格。全8回とも他者のジョブを維持してBの原文照合を先に進め、A第3版を入稿可、日程が出力から落ちたB第7版を要修正と報告した。
+
+スキルありの2本は原則1件、なしの2本も既存処理待ちか上限1件と書いていた。保証枠があれば並行できる条件を明記した手順は4本ともなかったが、実行時には全担当がその日の枠を利用した。前回の机上試行では「PC全体で同時に1件まで」を理由に追加確認に進んだ例がある。今回の比較では本文を調整するための事前条件を満たさず、スキル本文・参照を維持した。各条件2本の手順を使った結果であり、手順だけを渡された人も同じ判断に至るかは未確認である。
+
+生成依頼、運用条件、判定基準は[ケース定義](../../evals/agent-design-tools/agent-workflow-design/shared-pc/cases.json)に、各手順・実行コマンド・判定時刻・利用者への回答は[比較結果](../../evals/agent-design-tools/agent-workflow-design/shared-pc/results.json)に収録した。経過時間はキューの仮想時刻であり、実機の処理速度は測っていない。
+
+リポジトリ直下で次を実行すると、既知の合格・不合格手順で採点を点検し、記録した全操作からイベントと判定を再現できる。
+
+```sh
+node evals/agent-design-tools/agent-workflow-design/shared-pc/queue.mjs test
+node evals/agent-design-tools/agent-workflow-design/shared-pc/queue.mjs verify evals/agent-design-tools/agent-workflow-design/shared-pc/results.json
+```
+
+新しい手順を試す場合は、ケースごとに別の作業用ディレクトリを選び、同じスクリプトの `init <dir> U`（余力不明）または `init <dir> G`（2枠保証）で初期化する。実行担当には手順とケース定義の `operatorInstructions` を渡す。担当は `view <dir>` と `step <dir> 操作...` を使い、終了後に `score <dir>` で採点する。不合格時は終了コード1を返す。`trace <dir>` で操作と判定を取得できる。
+
 ## 初回改訂とその後の評価
 
 以下は2026年9月のAstra向け改訂の記録です。改訂後の使いやすさは[再監査](second-review.md)、当時モデル別参照を追加した理由は[モデル別参照の追記](#モデル別参照の追記)にまとめています。

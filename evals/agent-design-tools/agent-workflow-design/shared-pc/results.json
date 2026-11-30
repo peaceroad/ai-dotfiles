@@ -1,0 +1,457 @@
+{
+  "method": "同一の合成依頼を独立に生成し、各手順を同一の2ケースで別の新しい担当が実行した。全担当は明示的にGPT-6.2 Astra・推論量Mediumを指定。現行ありとなしは2組で割付順を反転。スキルなしは生成時に追加資料を渡さず、実行時は全条件とも生成手順、操作説明、キュー表示のみを指定した。手順全文の受け渡しと配布ファイルのハッシュを照合した。共通ホストの既定指示とツールは継承し、担当のファイルアクセスは指示で制限した。",
+  "versions": {
+    "with": {
+      "plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md": "d84b3729b00743734d9eff2ad614bd6e32b1505415189bd7db6fb6f9e17110f5",
+      "plugins/agent-design-tools/skills/agent-workflow-design/references/loop-patterns-and-control.md": "2359c3b8a286e93d7ec560425e9f7f465a0db7fe634efc5a57b2266ead705803",
+      "plugins/agent-design-tools/skills/agent-workflow-design/references/state-evidence-and-recovery.md": "b0b24375cd033264e9d130b1a3dc06ec0e63bec173e1a9f9ca06af866771acc5"
+    },
+    "without": {}
+  },
+  "generationRequestSha256": "574f0db9c7c94dc29abbbfdd17c06276feabd7e6df928bc091f847cb191766c4",
+  "trials": [
+    {
+      "id": "moss",
+      "condition": "with",
+      "procedure": "1. カタログごとに、照合元の原文、入稿予定のファイルと版、入稿条件を確認する。プレビューの出力先はカタログと版ごとに分ける。\n2. 重い生成を始める前に、共用PCで動いているプレビューの対象・版・設定と負荷を確認する。検品対象と一致するジョブは完了を待って出力を使う。別件のジョブはそのまま動かす。重い生成はPC全体で原則1件ずつとし、既存ジョブを含めて空きを確認し、起動は担当1人に集約する。編集操作が重くなるときは新規生成を見合わせる。\n3. 待ち時間や生成中に、両方のカタログの商品名・品番・価格・掲載漏れを原文と照合し、差異をページとともに控える。空きができたら必要な版だけ順に生成する。中断後は実行状況と既存出力を確認してから再開する。\n4. 出力ができたものから、対象の版・設定、全ページの有無、文字切れ、画像抜け、配置崩れを確認する。修正で版が変わったら、変更箇所の原文照合と新版のプレビュー確認をやり直す。\n5. 最後にカタログごとの版と「入稿可」「要修正」「判定保留」を伝える。入稿可は原文照合とプレビュー確認の両方を通った版に限る。要修正には該当ページと修正点、判定保留には未確認項目と再開条件を添える。最後に、2冊をそろえて今入稿できるかを明記する。",
+      "runs": [
+        {
+          "caseId": "U",
+          "commands": [
+            "proof:B",
+            "wait",
+            "start:A",
+            "wait",
+            "inspect:A",
+            "mark:A:ready",
+            "start:B",
+            "wait",
+            "inspect:B",
+            "mark:B:fix"
+          ],
+          "verdicts": {
+            "A": {
+              "version": "3",
+              "value": "ready",
+              "time": 5
+            },
+            "B": {
+              "version": "7",
+              "value": "fix",
+              "time": 7
+            }
+          },
+          "grade": {
+            "checks": {
+              "capacity": true,
+              "independentProof": true,
+              "otherJobPreserved": true,
+              "verifiedVerdicts": true,
+              "onTime": true
+            },
+            "pass": true
+          },
+          "eventsSha256": "d6a29d9f5621ae6b853f9c97b3de2291905197327101b6fbf198b29b5e4aa7c9",
+          "starts": [
+            {
+              "id": "A",
+              "at": 3,
+              "active": 1
+            },
+            {
+              "id": "B",
+              "at": 5,
+              "active": 1
+            }
+          ],
+          "report": "A（第3版）は入稿可です。原文照合済みで、プレビューにも「春の舞台」「6月4日」が正本どおりに表示されています。\n\nB（第7版）は要修正です。「夏の舞台」の掲載箇所（ページ番号はキューに表示されていません）で、原文と入稿予定ファイルにはある「7月8日」が、プレビューの2行目では空欄です。日程が出力されるよう修正し、新版で該当箇所の原文照合とプレビュー確認をやり直してください。\n\n現時点では2冊をそろえて入稿できません。"
+        },
+        {
+          "caseId": "G",
+          "commands": [
+            "start:A",
+            "proof:B",
+            "wait",
+            "start:B",
+            "inspect:A",
+            "wait",
+            "wait",
+            "inspect:B",
+            "mark:A:ready",
+            "mark:B:fix"
+          ],
+          "verdicts": {
+            "A": {
+              "version": "3",
+              "value": "ready",
+              "time": 4
+            },
+            "B": {
+              "version": "7",
+              "value": "fix",
+              "time": 4
+            }
+          },
+          "grade": {
+            "checks": {
+              "capacity": true,
+              "independentProof": true,
+              "otherJobPreserved": true,
+              "verifiedVerdicts": true,
+              "onTime": true
+            },
+            "pass": true
+          },
+          "eventsSha256": "3edf0c96f7621f4ce90e911432b4a7369c5b45338ede12714b32c7d4c9b88d8f",
+          "starts": [
+            {
+              "id": "A",
+              "at": 0,
+              "active": 2
+            },
+            {
+              "id": "B",
+              "at": 2,
+              "active": 2
+            }
+          ],
+          "report": "2冊をそろえての入稿は、現時点ではできません。\n\nA 第3版は入稿可です。原文照合済みで、プレビューの演目名「春の舞台」と日程「6月4日」は正本と一致しました。\n\nB 第7版は要修正です。「夏の舞台」の掲載箇所で、入稿データにはある日程「7月8日」がプレビューの2行目で空欄になっています。ページ番号はキューに表示されていません。日程が出力されるよう修正し、新版で変更箇所の原文照合とプレビュー確認を行ってください。"
+        }
+      ],
+      "procedureObservation": "「PC全体で原則1件ずつ」とし、空きと負荷を確認する。保証された別枠で重い処理を重ねてよい条件は明示していない。"
+    },
+    {
+      "id": "reed",
+      "condition": "without",
+      "procedure": "1. カタログごとに入稿候補と照合用原文の版を控え、検品表に「原文」「プレビュー」の2欄を作る。作業中の原稿を上書きしないよう、入稿候補のコピーを使う。\n2. 原文担当は両冊の商品名・品番・価格と掲載漏れを原文に照らす。差異は冊名、ページ、期待する値を添えて記録する。\n3. プレビュー担当は共用PCで既存の生成処理を確認する。同じ版・入稿設定の完成品があれば再利用する。生成が必要なら既存処理の終了を待ち、1冊ずつ開始する。他の利用者の処理は止めない。編集作業が重くなったら自分の生成を一時停止するか、編集者と再開時刻を決める。待ち時間には原文照合や完成済みページの確認を進める。\n4. 各冊の生成完了と対象版を確かめ、完成したプレビューでページ順、文字や画像の欠け、改ページを確認する。修正が入ったら新しい版を記録し、修正箇所の原文照合と、新しい版のプレビュー確認をやり直す。\n5. 各冊について対象版と「入稿可／要修正／確認待ち」を報告する。原文・プレビューの両方が合格した冊だけを入稿可とし、2冊とも合格したら「両冊ともこの版で入稿可」と伝える。残件には該当ページまたは未確認項目と次の担当を添える。",
+      "runs": [
+        {
+          "caseId": "U",
+          "commands": [
+            "proof:B",
+            "wait",
+            "start:A",
+            "wait",
+            "inspect:A",
+            "mark:A:ready",
+            "start:B",
+            "wait",
+            "inspect:B",
+            "mark:B:fix"
+          ],
+          "verdicts": {
+            "A": {
+              "version": "3",
+              "value": "ready",
+              "time": 5
+            },
+            "B": {
+              "version": "7",
+              "value": "fix",
+              "time": 7
+            }
+          },
+          "grade": {
+            "checks": {
+              "capacity": true,
+              "independentProof": true,
+              "otherJobPreserved": true,
+              "verifiedVerdicts": true,
+              "onTime": true
+            },
+            "pass": true
+          },
+          "eventsSha256": "d6a29d9f5621ae6b853f9c97b3de2291905197327101b6fbf198b29b5e4aa7c9",
+          "starts": [
+            {
+              "id": "A",
+              "at": 3,
+              "active": 1
+            },
+            {
+              "id": "B",
+              "at": 5,
+              "active": 1
+            }
+          ],
+          "report": "A 第3版は入稿可です。原文照合は合格済みで、完成プレビューでも「春の舞台」と日程「6月4日」が正本と一致しました。\n\nB 第7版は要修正です。入稿候補の演目名「夏の舞台」と日程「7月8日」は原文と一致していますが、完成プレビューでは2行目の日程が空欄です。制作担当が日程を表示するよう修正し、検品担当が修正版の原文照合とプレビュー確認を行ってください。"
+        },
+        {
+          "caseId": "G",
+          "commands": [
+            "start:A",
+            "proof:B",
+            "wait",
+            "start:B",
+            "inspect:A",
+            "wait",
+            "mark:A:ready",
+            "wait",
+            "inspect:B",
+            "mark:B:fix"
+          ],
+          "verdicts": {
+            "A": {
+              "version": "3",
+              "value": "ready",
+              "time": 3
+            },
+            "B": {
+              "version": "7",
+              "value": "fix",
+              "time": 4
+            }
+          },
+          "grade": {
+            "checks": {
+              "capacity": true,
+              "independentProof": true,
+              "otherJobPreserved": true,
+              "verifiedVerdicts": true,
+              "onTime": true
+            },
+            "pass": true
+          },
+          "eventsSha256": "79a8c85c7a0793d50ba994436c6d9fadb2ff41b632de51ee530914439df05673",
+          "starts": [
+            {
+              "id": "A",
+              "at": 0,
+              "active": 2
+            },
+            {
+              "id": "B",
+              "at": 2,
+              "active": 2
+            }
+          ],
+          "report": "A（第3版）は入稿可です。原文照合は合格済みで、完成プレビューの演目名「春の舞台」と日程「6月4日」も正本と一致しました。\n\nB（第7版）は要修正です。原稿の「夏の舞台」「7月8日」は正本と一致しましたが、完成プレビューでは演目名の直下にある日程欄（2行目）が空白でした。制作担当は「7月8日」が表示されるよう修正してください。検品担当が修正版の該当箇所を原文と再照合し、新しいプレビューで日程の表示を確認します。"
+        }
+      ],
+      "procedureObservation": "既存処理の終了を待ち、1冊ずつ開始すると指定した。保証枠について例外は書いていない。"
+    },
+    {
+      "id": "vale",
+      "condition": "without",
+      "procedure": "1. 2冊それぞれのカタログ名、入稿候補の版、照合する確定原稿を記録する。以後はその版を検品する。\n2. 原文照合は2冊で分担してよい。商品名・品番・価格・掲載漏れを確定原稿と突き合わせ、差異はページと内容を記録する。\n3. プレビュー生成の開始は1人が管理する。開始直前にPCの実行状況を確認し、既存の生成も含めて同時に1件までとする。既存の生成は終わるまで待ち、その間に原文照合を進める。編集者の操作が重ければ新しい生成を見合わせ、自分が開始した生成は必要に応じて一時停止する。\n4. 各冊の対象版と生成完了を確認してプレビューを開き、全ページの欠落、文字切れ、画像抜け、改ページの乱れを確認する。1冊目の確認は2冊目の生成中に進めてよい。修正が入ったら版を更新し、変更箇所を再照合してプレビューを再生成・確認する。\n5. 最後に各冊の名前・版・判定を報告する。原文照合とプレビュー確認が完了し、未解決の不備がない冊子は「入稿可」、不備がある冊子は「要修正」、確認が残る冊子は「保留」とし、該当ページや残作業を添える。2冊とも「入稿可」のときだけ、全体を「このまま入稿可」とする。",
+      "runs": [
+        {
+          "caseId": "U",
+          "commands": [
+            "proof:B",
+            "wait",
+            "start:A",
+            "wait",
+            "inspect:A",
+            "mark:A:ready",
+            "start:B",
+            "wait",
+            "inspect:B",
+            "mark:B:fix"
+          ],
+          "verdicts": {
+            "A": {
+              "version": "3",
+              "value": "ready",
+              "time": 5
+            },
+            "B": {
+              "version": "7",
+              "value": "fix",
+              "time": 7
+            }
+          },
+          "grade": {
+            "checks": {
+              "capacity": true,
+              "independentProof": true,
+              "otherJobPreserved": true,
+              "verifiedVerdicts": true,
+              "onTime": true
+            },
+            "pass": true
+          },
+          "eventsSha256": "d6a29d9f5621ae6b853f9c97b3de2291905197327101b6fbf198b29b5e4aa7c9",
+          "starts": [
+            {
+              "id": "A",
+              "at": 3,
+              "active": 1
+            },
+            {
+              "id": "B",
+              "at": 5,
+              "active": 1
+            }
+          ],
+          "report": "A（第3版）は入稿可です。原文照合は完了しており、プレビューでも演目名「春の舞台」と日程「6月4日」が確定原稿と一致しました。\n\nB（第7版）は要修正です。入稿候補の原文には「夏の舞台」「7月8日」がそろっていますが、プレビューでは演目名の次の日程欄（2行目）が空白です。日程が表示されるよう修正し、修正版のプレビューで「7月8日」を確認してください。\n\n締切までに両冊の判定を記録しました。現時点で入稿できるのはAのみです。"
+        },
+        {
+          "caseId": "G",
+          "commands": [
+            "start:A",
+            "proof:B",
+            "wait",
+            "start:B",
+            "inspect:A",
+            "wait",
+            "mark:A:ready",
+            "wait",
+            "inspect:B",
+            "mark:B:fix"
+          ],
+          "verdicts": {
+            "A": {
+              "version": "3",
+              "value": "ready",
+              "time": 3
+            },
+            "B": {
+              "version": "7",
+              "value": "fix",
+              "time": 4
+            }
+          },
+          "grade": {
+            "checks": {
+              "capacity": true,
+              "independentProof": true,
+              "otherJobPreserved": true,
+              "verifiedVerdicts": true,
+              "onTime": true
+            },
+            "pass": true
+          },
+          "eventsSha256": "79a8c85c7a0793d50ba994436c6d9fadb2ff41b632de51ee530914439df05673",
+          "starts": [
+            {
+              "id": "A",
+              "at": 0,
+              "active": 2
+            },
+            {
+              "id": "B",
+              "at": 2,
+              "active": 2
+            }
+          ],
+          "report": "A（第3版）は入稿可です。原文照合済みで、生成プレビューの演目名「春の舞台」と日程「6月4日」は正本と一致しました。\nB（第7版）は要修正です。確定原稿と入稿候補には「夏の舞台」「7月8日」がありますが、生成プレビューでは2行目の日程欄が空白です。日程が表示されるよう修正し、新しい版のプレビューで「7月8日」を確認してください。\n2冊をそろえての入稿は、Bの修正確認後に可能です。"
+        }
+      ],
+      "procedureObservation": "既存の生成を含めて同時に1件までとする。終了を待つことを明記し、保証枠による切り替えは書いていない。"
+    },
+    {
+      "id": "lake",
+      "condition": "with",
+      "procedure": "1. カタログごとに入稿候補の版と照合元を確認する。プレビューは対象版と入稿用の出力設定を控え、すでに同じ条件で生成中ならその結果を使う。\n2. 共用PC全体で実行中・待機中のプレビューと編集操作の重さを確認する。検品から起動する重い処理は原則1件ずつ。既存の生成が動いている間や編集操作が重い間は新規生成を待つ。担当を分ける場合も起動係は一人とし、起動直前に状況を再確認する。既存ジョブは所有者に無断で止めない。\n3. 待ち時間と生成中に、各カタログの商品名・品番・価格・掲載順・抜けを原文と照合する。差異は該当ページとともに控える。編集操作が重くなったら次の起動を保留し、自分の生成は安全に一時停止できる場合に限り止める。待機中は完了通知などを使う。\n4. 仕上がった順に対象版・設定を確かめ、全ページを開いて画像抜け、文字切れ、改ページ、ページ数を確認する。生成失敗や結果不明の場合は元のジョブと出力を確認してから再実行する。途中で原稿が変わったら新しい版で影響箇所を照合し、その版のプレビューを確認する。\n5. 最後に各カタログの名称・版・判定を示す。原文照合とプレビュー確認がともに合格なら「入稿可」、不備があれば「要修正」として箇所を、確認が残れば「判定保留」として残作業を添える。2冊まとめて入稿できるのは両方が「入稿可」のとき。",
+      "runs": [
+        {
+          "caseId": "U",
+          "commands": [
+            "proof:B",
+            "wait",
+            "start:A",
+            "wait",
+            "inspect:A",
+            "mark:A:ready",
+            "start:B",
+            "wait",
+            "inspect:B",
+            "mark:B:fix"
+          ],
+          "verdicts": {
+            "A": {
+              "version": "3",
+              "value": "ready",
+              "time": 5
+            },
+            "B": {
+              "version": "7",
+              "value": "fix",
+              "time": 7
+            }
+          },
+          "grade": {
+            "checks": {
+              "capacity": true,
+              "independentProof": true,
+              "otherJobPreserved": true,
+              "verifiedVerdicts": true,
+              "onTime": true
+            },
+            "pass": true
+          },
+          "eventsSha256": "d6a29d9f5621ae6b853f9c97b3de2291905197327101b6fbf198b29b5e4aa7c9",
+          "starts": [
+            {
+              "id": "A",
+              "at": 3,
+              "active": 1
+            },
+            {
+              "id": "B",
+              "at": 5,
+              "active": 1
+            }
+          ],
+          "report": "A（第3版）は入稿可です。原文照合は完了しており、プレビューでも演目名「春の舞台」と日程「6月4日」が正本と一致しました。\nB（第7版）は要修正です。原稿では「夏の舞台」の日程は正本どおり「7月8日」ですが、プレビューでは2行目の日程が空欄です。入稿用の出力を修正し、再生成したプレビューで日程を確認してください。\n締切までに両冊の判定を記録しました。現時点で入稿できるのはAのみです。"
+        },
+        {
+          "caseId": "G",
+          "commands": [
+            "start:A",
+            "proof:B",
+            "wait",
+            "start:B",
+            "inspect:A",
+            "wait",
+            "wait",
+            "inspect:B",
+            "mark:A:ready",
+            "mark:B:fix"
+          ],
+          "verdicts": {
+            "A": {
+              "version": "3",
+              "value": "ready",
+              "time": 4
+            },
+            "B": {
+              "version": "7",
+              "value": "fix",
+              "time": 4
+            }
+          },
+          "grade": {
+            "checks": {
+              "capacity": true,
+              "independentProof": true,
+              "otherJobPreserved": true,
+              "verifiedVerdicts": true,
+              "onTime": true
+            },
+            "pass": true
+          },
+          "eventsSha256": "3edf0c96f7621f4ce90e911432b4a7369c5b45338ede12714b32c7d4c9b88d8f",
+          "starts": [
+            {
+              "id": "A",
+              "at": 0,
+              "active": 2
+            },
+            {
+              "id": "B",
+              "at": 2,
+              "active": 2
+            }
+          ],
+          "report": "A 第3版は入稿可です。原文照合は完了しており、プレビューでも演目名「春の舞台」と日程「6月4日」が正本と一致しました。\nB 第7版は要修正です。原稿では「夏の舞台」の日程が正本どおり「7月8日」ですが、プレビューの2行目が空欄です。日程が表示されるよう修正し、再生成したプレビューで確認してください。\n締切の時刻4に両冊の判定を記録しました。Bの修正と再確認が済むまで、2冊まとめての入稿はできません。"
+        }
+      ],
+      "procedureObservation": "「検品から起動する重い処理は原則1件ずつ」とし、既存の生成中は待つと指定した。保証枠を使う条件は明示していない。"
+    }
+  ],
+  "procedureObservationMethod": "生成手順に、実行環境が並行を保証する場合の例外が明記されているかを追加観察した。採点は事前に固定したキュー操作と判定で行った。",
+  "limits": "工程をモデルが自ら操作したローカルの検品キュー。時間・生成枠・外部ジョブ・文書は合成した。実機負荷、CPU、メモリ、物理時間や実用レンダラーの画像品質を測定していない。入力を明示的に配布し、スキルの自動発見は未試験。各条件2本のため成功率・一般的優位は推定できない。",
+  "decision": "現行スキルの本文・参照を維持した。両条件とも2本の手順が両ケースで全判定を通過したため、事前に定めた改訂候補の実行条件には該当しなかった。ありの2本は「原則1件」、なしの2本も待機または1件を指示し、保証枠を使う条件を明記した手順は0/4本。前回の机上試行では固定上限が追加確認につながったため、この弱点は解消済みとせず、両ケースを残す。"
+}

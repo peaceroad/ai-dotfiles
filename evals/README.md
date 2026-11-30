@@ -34,6 +34,8 @@
 
 ## agent-design-tools / agent-workflow-design
 
+共用PCの並列数は[余力不明・空き枠保証の2ケース](agent-design-tools/agent-workflow-design/shared-pc/cases.json)で回帰評価する。[手順と実行結果](agent-design-tools/agent-workflow-design/shared-pc/results.json)と[採否・再実行方法](../docs/agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)を参照。
+
 記録は`agent-design-tools/agent-workflow-design/`にあります。[5件の比較入力と継続イベント](agent-design-tools/agent-workflow-design/cases.json)、[判定条件](agent-design-tools/agent-workflow-design/criteria.json)、[追加の保守メモ入力](agent-design-tools/agent-workflow-design/fresh-cases.json)、[定性的な判定](agent-design-tools/agent-workflow-design/results.json)、[manifest](agent-design-tools/agent-workflow-design/manifest.json)を保存しています。
 
 旧版・候補から生成した設計と、別の実行者による机上継続の応答は同ディレクトリの`evidence/`にあります。[保存ソース](agent-design-tools/agent-workflow-design/candidate-snapshots.json)から初回候補と最終候補を復元でき、旧版はmanifestの基点コミットで確認できます。実ランタイムの動作試験や統計的な性能比較ではありません。[改訂判断と評価の限界](../docs/agent-workflow-design/README.md)も参照してください。
