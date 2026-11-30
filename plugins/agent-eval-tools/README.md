@@ -10,6 +10,8 @@ An experimental Agent Plugins v1 package for evaluating and improving agent skil
 - Remeasure a skill after a model change.
 - Use retained evidence to compare a new improvement method with the current one.
 
+Before comparing versions, define the gain that would justify a change and the behavior both versions must preserve. For a skill that produces prompts or procedures, use the generated artifact on representative tasks and check the results. Keep the current version when the evidence for the intended gain is inconclusive.
+
 Ordinary edits and design reviews can continue with existing design skills. This package adds experiment execution and evidence; it does not require a separate design plugin. Useful observations are retained selectively, and self-improvement is a separately scoped run rather than mandatory overhead after every task.
 
 For Codex skills, `skill-creator` remains the authoring workflow, including instruction quality and validation appropriate to the change. Use `agent-improve` when the decision needs measured evaluation, version comparison, or bounded improvement search. During an experiment, available authoring skills can help construct candidates; structural and package checks still apply before adoption. Reuse checks that cover the same candidate and conditions instead of running parallel validation workflows. These are optional integrations, not dependencies on Codex's built-in skills or a requirement to evaluate every skill edit. See [authoring within an experiment](skills/agent-improve/references/improvement.md#authoring-within-an-experiment) for the role and trial boundaries.
@@ -28,7 +30,7 @@ Choose execution by the claim: existing project checks, a bounded parent-coordin
 
 Both adapters are limited to explicit text bundles. Natural discovery, live workflow events, protected held-out isolation, generated executable helpers, and backend model-version verification are not supported. Host execution uses inherited settings; it needs neither effort overrides nor detailed usage to compare quality. Work limits bound worker requests and elapsed time, not a guaranteed token or monetary cost. Host deadlines require parent coordination, and unreported token usage stays unknown. Source and synthetic tests must not be mistaken for evidence of improved skill quality.
 
-See the [runtime contract](skills/agent-improve/references/runtime.md) for commands, configuration, budget semantics, record handling and limitations, and [host execution](skills/agent-improve/references/host-execution.md) for the subagent path. Node.js 24 or newer is required; an authenticated Codex CLI is needed only for CLI trials. The normal automated test suite uses synthetic model responses and incurs no model usage.
+See the [runtime contract](skills/agent-improve/references/runtime.md) for commands, configuration, budget semantics, record handling and limitations, and [host execution](skills/agent-improve/references/host-execution.md) for the subagent path. Node.js 24 or newer is required; an authenticated Codex CLI is needed only for CLI trials. Run the following commands from the plugin root. The tests use synthetic model responses and incur no model usage.
 
 ```text
 node skills/agent-improve/scripts/agent-eval.mjs --help
@@ -75,10 +77,6 @@ Keep the whole plugin directory together, or install the complete `skills/agent-
 
 The runner is self-contained and does not require the `agent` CLI, another plugin cache, an MCP server, or an external Node.js dependency. Keep raw runtime records private by default. Maintain useful, publishable evaluation definitions, reviewed behavioral evidence and rationale with the source they help maintain, following its repository's rules. In this repository, those locations are `evals/` and `docs/`; other projects keep their own evidence. These materials are optional background, not runtime dependencies. Local execution alone does not make a task response confidential, and a public task does not make its entire runtime record suitable for publication.
 
-Version 0.2 changes incomplete-phase continuation and rejects unsafe numeric comparisons and shared POSIX output roots; review the [runtime contract](skills/agent-improve/references/runtime.md) before reusing earlier configurations. Version 0.2.1 limits numeric validation to the value selected by each JSON pointer, so unrelated fields cannot change its grade.
-
-Version 0.2.2 retries transient Windows `EPERM`/`EBUSY` failures when publishing JSON records, with at most five retries and 310 ms of total waiting per save. Retries preserve the previous record and do not repeat model calls or change permissions. Persistent failures still stop the operation.
-
 Choose an explicit evidence location outside a Git working tree for each experiment. The runner creates the specified directory and missing parents with restrictive POSIX modes, refuses shared POSIX output roots without changing them, and does not choose a default home-directory location. It does not verify Windows ACL privacy. Keep later-use evidence separate from disposable transfer files and selective maintenance notes. The [retention contract](skills/agent-improve/references/runtime.md#retained-evidence-and-temporary-work) explains receipt checks, verified archival copies and reading old results without rerunning them.
 
 ## Design sources
@@ -99,3 +97,11 @@ This package is independently implemented. The following sources informed the de
 - [pstack: Eval playbook](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/eval.md) — task-facing context, blinded comparisons and observable evidence of skill use.
 
 The [research note](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-eval-tools/agent-rsi-research.md) discusses attribution and limitations; the [measurement review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-eval-tools/measurement-review.md) records later source comparisons and their scope. These sources do not establish that this implementation achieves RSI.
+
+## Compatibility and recovery
+
+In 0.2.4, `json-equals` treats numeric `-0` and `0` as equal, including inside arrays and objects. The runner checks numeric limits on the value selected by each JSON pointer. For experiments that need to distinguish signed zeros, choose a grader that preserves that distinction. [Grading configuration](skills/agent-improve/references/runtime.md#experiment-configuration)
+
+The runner saves a `restoring` record before rollback changes source files. If rollback is interrupted, inspect the saved record and the source before retrying. On Windows, publishing a JSON record can retry a transient `EPERM` or `EBUSY` up to five times, with 310 ms of total scheduled waiting. These file retries preserve the previous record, keep permissions intact and do not repeat model calls. Persistent errors stop the operation. [Application and rollback commands](skills/agent-improve/references/runtime.md#commands)
+
+When reusing an older experiment configuration, check whether it relies on continuing after an incomplete phase. Collecting the remaining observations requires a diagnostic reason declared before execution. Partial results cannot authorize adoption. [Continuation rules](skills/agent-improve/references/runtime.md#experiment-configuration)
