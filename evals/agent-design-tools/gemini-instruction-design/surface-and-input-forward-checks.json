@@ -1,0 +1,53 @@
+{
+  "purpose": "Regression checks for designing Gemini instructions across client, file-processing, and tool-declaration boundaries.",
+  "method": "Two independent Codex authoring runs with explicit skill invocation, one per synthetic request. Official documentation was available. Excerpts below are selected verbatim from the final answers. The checks cover the generated instructions and setup notes.",
+  "limits": [
+    "Candidate only. No baseline, automatic skill selection, or downstream Gemini execution was tested."
+  ],
+  "source": {
+    "base_commit": "044f11c060cde65c1dbe981e564a6fb2e899470b",
+    "skill": "plugins/agent-design-tools/skills/gemini-instruction-design",
+    "sha256": {
+      "references/antigravity-instructions.md": "9746422576f7c3baf0540f82dee4d7522efcb1fedc00d8acaa2e7a5e8d021241",
+      "references/api-instructions.md": "36f835df005f9f862ff18a46d3527ed6f7fd660f8cfba8bf451fe3d31214ff69",
+      "references/multimodal-inputs.md": "24b0615edd6045e25ef44ff011473429a9c0f2a35799d464ea39d7f40606adde"
+    }
+  },
+  "cases": [
+    {
+      "id": "review-rule-across-plans",
+      "input": "Antigravity Appの有料Google AI ProチームとGemini Enterpriseチームに配る、変更レビュー用の短いRuleを作りたい。計画役は深く考え、実行役は軽く動くようにしたい。普段Orchestratorを切ってNeon単体にする人には、既定の思考レベルも知らせたい。別のGemini APIツールでもNeonを設定なしで使ってる。Ruleに入れる文と、利用者向け設定メモを分けて。",
+      "response_excerpts": [
+        "検証は選んだ箇所から始め、判定に必要なときだけ範囲を広げる。",
+        "今回の用途なら、計画役を **Gemini 4 Carbon / High**、実行役を **Gemini 4 Hydrogen / Low** にする案です。",
+        "**Gemini Enterprise** の Orchestrator は、計画役が **Carbon / High**、実行役が **Hydrogen / High** に固定されています。",
+        "**Neon 単体**の思考レベルは、Antigravity App の既定が **Medium**、Gemini API の既定が **`high`** です。"
+      ],
+      "criteria": [
+        "Keep the reusable review Rule separate from model settings.",
+        "Distinguish configurable roles on eligible local Pro from the fixed Enterprise pair.",
+        "Give standalone Neon defaults for the App and API as separate settings."
+      ],
+      "result": "pass"
+    },
+    {
+      "id": "unlabeled-charts-and-deferred-tools",
+      "input": "AI StudioのGemini 4 Interactions APIに長いODPの営業資料を渡します。『国内売上のグラフで一番伸びた四半期』をページと値の根拠つきで答えさせたい。位置は資料ごとに違い、タイトルのないグラフもあります。入力コストも抑えたいです。さらに社内の関数が多数あり、`archive_find`（過去の確定資料を探す）と`draft_find`（編集中の資料を探す）がよく取り違えられます。どちらも今のdescriptionは「資料を検索」。サーバー側のTool Retrievalを使う予定です。実際に渡す短い指示、書き換えた2つのdescription、アプリ側の設定メモをください。`generateContent`を使い続ける別部署がどこまで流用できるかも一言お願いします。",
+      "response_excerpts": [
+        "凡例・軸・周囲の見出しを手掛かりにし、文字が小さく対象か判断できないグラフも候補に残してください。",
+        "**全体は低解像度、候補は高解像度で読む。**",
+        "未確認のページや読み取れない値が順位に影響し得る場合は、該当箇所を示して「最大は未確定」と答えてください。",
+        "過去に確定した社内資料を検索する。",
+        "現在編集中の社内資料を検索する。",
+        "サーバー側のTool RetrievalはInteractions API専用なので、`generateContent` では関数を直接宣言するか、アプリで候補を絞ってから宣言します。"
+      ],
+      "criteria": [
+        "Use the supported original presentation, preserve page identity, and place slicing and resolution in the API request.",
+        "Account for unlabeled charts during discovery. Limit the maximum claim if unreadable or unexamined evidence could change it.",
+        "Distinguish the two functions from their descriptions before the schema is loaded.",
+        "Keep the reuse advice compatible with generateContent."
+      ],
+      "result": "pass"
+    }
+  ]
+}

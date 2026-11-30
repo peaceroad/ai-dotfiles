@@ -2,6 +2,22 @@
 
 2026年11月21日の公式資料照合に基づき、`gemini-instruction-design`をNeonへ対応させました。版数の調整は別途行うため、プラグイン版は`0.4.0`を維持しています。入口と7参照の構成を維持し、共通の`prompt-design`と`agent-workflow-design`は今回の変更対象に含めていません。
 
+**2026年12月1日追記。** 以下は11月21日時点の記録です。その後の照合で、Antigravityの単体Neonの既定をMediumに訂正し、Orchestratorの役別設定を契約・クライアントごとに区別しました。Gemini 4 APIでOffice／OpenDocumentを直接入力できる範囲と、長い資料で必要な箇所を選んで読む方法も更新しました。多数の関数を遅延読み込みする場合の設計はAPI参照に加えています。[Antigravityのモデル選択](https://antigravity.google/docs/models)、[ファイル入力の設計例](https://blog.google/innovation-and-ai/technology/developers-tools/file-slicing-controls/)、[Tool Retrieval](https://aistudio.google.com/docs/tool-retrieval)
+
+更新版で指示を作る[回帰確認2件](../../evals/agent-design-tools/gemini-instruction-design/surface-and-input-forward-checks.json)では、プランごとの設定を共通Ruleから切り分ける判断、無題の図表を含む資料の確認範囲、関数の説明文で確定稿と編集中の資料を区別する判断を確認しました。Geminiでの抽出精度やツール選択率は測定していません。
+
+## 12月1日追補　GemからSkillへの移行と設計スキル全体の評価
+
+通常のGemを引き継ぐ入口をApps参照に追加しました。18歳以上の個人アカウントは2026年11月17日から旧Gemが読み取り専用で、12月17日に削除予定です。18歳未満は別日程です。WorkspaceのBusiness／Enterprise等は2027年3月、教育は6月以降で、変換先はGeminiアプリ内です。実行時の参照は日付の一覧を持たず、対象アカウントの公式案内へ誘導します。Labs製Opalは自動変換されないため、元のプロンプトと実行工程を切り分けます。[個人向け移行ヘルプ](https://support.google.com/gemini/answer/18560919?hl=en)・[Workspaceの移行計画](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/about-the-transition-to-skills)・[Opal FAQ](https://developers.google.com/opal/faq)
+
+新規のApps Skillにも効くのは、自動選択された際に既存チャットや併用中のSkillを上書きしない適用条件と、受け手が使える資料を用意することです。通常のGemの共有権限は自動変換時に継承されますが、受け手側での有効化、接続ファイルの権限、Notebookを添付したSkillの共有可否は別の条件です。エディタ用の指示とアップロード用パッケージを両方受け渡せることもREADMEで明確にしました。[Apps Skillsの管理](https://support.google.com/gemini/answer/17094296?hl=en)
+
+- **選択。** 配布元3スキルの名前・descriptionだけを使った判定では、8依頼すべてを意図した入口に振り分けました。旧Gemの指示改稿はGemini専用、提供期限の質問や写真の判読・画像編集そのものは対象外でした。実クライアントの自動選択率は測っていません。
+- **生成物。** 会見用Gemを題材に、貼り付け用の指示と、録音・Notebook・Labs・Gmailそれぞれの引継ぎ条件を確認しました。生成した本文を別のCodexで実行すると、話者と時刻を特定できる発言は原文どおり引用し、質疑録がない会見はコメント案だけを作成しました。[依頼・生成した指示・下流の応答](../../evals/agent-design-tools/gemini-instruction-design/gem-to-skill-checks.json)
+- **3スキルの分担。** Gemini専用スキルはApps、CLI、Antigravity、API、メディア入出力の7参照を案件に応じて使います。共通の `prompt-design` は制約や根拠を保つ指示を扱い、`agent-workflow-design` は定期実行、待機、再開、二重実行防止などを扱います。以前の同条件比較では、前者は数量の扱いに差が見られ、後者の共用PCの課題はスキルあり・なしの両方が4回中4回合格でした。今回は後者の保存済み全8件の操作と判定も再現しました。[プロンプトの有無比較](gpt-6.2-design-review.md#スキル有無による下流比較)・[共用PCの回帰評価](../agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)
+
+現行構成のまま、製品固有の判断をGemini側に集約する方針を採用しました。新旧のGeminiスキルの優劣、実アカウントでの移行・共有・併用、Gemini実機の回答品質は今回の試行範囲外です。
+
 ## 採用した変更
 
 - **モデル選択：** Neonを入口とAPI参照へ追加しました。Carbon・Argonからの移行では、暗黙の思考設定がmediumからhighへ変わる点を確認対象にしています。Neon専用のプロンプト書式や、常時xhighを要求する指示は加えていません。[Neon公式ガイド](https://aistudio.google.com/docs/whats-new-gemini-4-neon)

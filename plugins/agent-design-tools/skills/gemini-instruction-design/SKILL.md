@@ -1,6 +1,6 @@
 ---
 name: gemini-instruction-design
-description: "Design, review, or rewrite Gemini prompts, Apps Skills, CLI or Antigravity instructions, and Nano Banana or Omni media prompts. Use for instruction authoring, not general Gemini questions, ordinary task execution, or media generation itself."
+description: "Design or review Gemini prompts, Apps Skills (including adapting a Gem), CLI or Antigravity instructions, and Nano Banana or Omni media prompts. Use for instruction authoring, not general Gemini questions, ordinary task execution, or media generation itself."
 ---
 
 # Gemini Instruction Design
@@ -19,7 +19,7 @@ For standalone use, resolve a missing sibling from the installed skill catalog. 
 
 Infer the artifact and surface from context. Read the applicable references completely; combine routes for mixed work. Ordinary text prompts need no additional reference unless a surface-specific capability affects the result.
 
-- **Apps Skills:** [apps-skills.md](references/apps-skills.md)—selection, instructions, resources, and importable artifacts.
+- **Apps Skills:** [apps-skills.md](references/apps-skills.md)—selection, resources, sharing, and adapting an existing Gem to a usable Apps Skill.
 - **Gemini CLI:** [cli-instructions.md](references/cli-instructions.md)—project context and on-demand skills.
 - **Antigravity:** [antigravity-instructions.md](references/antigravity-instructions.md)—Rules, Skills, and existing runtime controls.
 - **API instructions or migration:** [api-instructions.md](references/api-instructions.md)—system instructions, tools, schemas, settings, and state.

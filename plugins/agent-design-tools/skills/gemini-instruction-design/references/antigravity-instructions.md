@@ -14,9 +14,9 @@ Workspace discovery includes the workspace and its ancestors up to the repositor
 
 ## Respect model and continuation controls
 
-Antigravity's Orchestrator options pair Neon, Carbon, or Argon for planning and review with Hydrogen for implementation in one conversation. This is separate from parallel subagents. Orchestrator configurations have fixed effort; custom effort requires a supported standalone selection. Do not claim a prose role assignment switches models or creates workers.
+Orchestrator coordinates a planner and an executor in one conversation. In the local Antigravity App on eligible Google AI Pro and Ultra plans, Settings > Models > Orchestrator Settings controls the model and thinking level for each role. In the local CLI, check the installed version's `/model` role controls. Gemini Enterprise fixes the pair at Carbon (High) for planning and Hydrogen (High) for execution. A Rule can describe the work; selecting roles or starting parallel workers requires runtime support.
 
-Standalone Neon defaults to High and offers Extra (`xhigh` in Antigravity CLI). Its documented context limit here is 512K, not the API's 1M window. Verify the selected client's controls and account availability when configuration matters; a Rule or Skill does not set them.
+For standalone Neon, the Antigravity model selector lists Medium as the default, offers Extra (`xhigh` in the CLI), and documents a 512K context window. The Gemini API defaults to `high` and has a 1M window. Check the active selection when a saved preference or role override matters.
 
 For `/goal` work, define scope, deliverables, and observable completion evidence. The runtime supplies continuation and a completion audit; the command does not grant additional permissions. Avoid restating that mechanism as an invented polling loop or “never stop” instruction. If a dependency prevents progress, define what remains missing and what event or user input enables continuation, proportionate to the task.
 
@@ -34,5 +34,5 @@ Recheck for actual placement, trigger schema, model controls, or continuation be
 
 - [Rules](https://antigravity.google/docs/rules) and [Skills](https://antigravity.google/docs/skills): different roles and activation contracts.
 - [Customization discovery](https://antigravity.google/docs/customization-discovery/): client-specific paths and loading.
-- [Models](https://antigravity.google/docs/models): Orchestrator and standalone controls.
+- [Models](https://antigravity.google/docs/models) and [client release notes](https://antigravity.google/docs/changelog): standalone defaults, Orchestrator roles, and version-specific controls.
 - [Goal command](https://antigravity.google/docs/commands/goal/): continuation and completion.

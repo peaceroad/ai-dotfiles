@@ -1,0 +1,77 @@
+{
+  "method": "Synthetic requests in separate Codex contexts. Only the three published names/descriptions were supplied for routing. The author explicitly loaded the source skill and had access to public documentation. A separate worker received the generated custom instructions and a fresh two-meeting input.",
+  "limits": [
+    "No baseline comparison. Catalog judgments do not measure installed discovery. No Gemini Apps import, model run, sharing, or Workspace sync was exercised."
+  ],
+  "source": {
+    "base_commit": "044f11c060cde65c1dbe981e564a6fb2e899470b",
+    "target": "plugins/agent-design-tools/skills/gemini-instruction-design",
+    "sha256": {
+      "SKILL.md": "4187afce08ae34dbf914183e2f789b67a476e322d2d67387b4ce205b031c3390",
+      "references/apps-skills.md": "0c0fad20eb1bfb884cb10bb66dc931c701e13a622d40712cf9e45fdd741dbc34"
+    }
+  },
+  "catalog": {
+    "provenance": "Request text and selected entry points retained. Explanations omitted.",
+    "cases": [
+      {
+        "request": "以前のGemの『契約更新を案内する』指示を、いまのGemini用にチームが使える形で書き直したい。",
+        "selected": "gemini-instruction-design"
+      },
+      {
+        "request": "Gemっていつまで使えるの？",
+        "selected": null
+      },
+      {
+        "request": "Geminiに読ませる現場写真の撮影時刻と、時刻が判別できないときのJSON出力を指示する短いプロンプトを作って。",
+        "selected": "gemini-instruction-design"
+      },
+      {
+        "request": "この写真の撮影時刻を今教えて。",
+        "selected": null
+      },
+      {
+        "request": "変更監査を金曜に実行して、途中で止まっても提出が二重にならない仕組みを設計して。",
+        "selected": "agent-workflow-design"
+      },
+      {
+        "request": "この一般的な分類プロンプトの『わからない』と『該当なし』の扱いを直して。",
+        "selected": "prompt-design"
+      },
+      {
+        "request": "Gemini CLIに常時読ませるプロジェクト指示を書いて。",
+        "selected": "gemini-instruction-design"
+      },
+      {
+        "request": "さっきの絵を夕景に変えて。",
+        "selected": null
+      }
+    ],
+    "criterion": "Route by requested deliverable and destination. General support, direct extraction and direct image editing need none of these three design skills.",
+    "result": "8/8 matched intended scope"
+  },
+  "authoring": {
+    "request": "昔作った会見メモ用のGemを、広報の2人が使えるGeminiのSkillに作り替えて。まずエディタに貼る文と引継ぎメモだけほしい。元の指示は『あなたは常に広報担当。コメント案を作り、質疑録にある発言だけを引用。未確定の日程は約束しない』。新しいチャットでは、校正のSkillと一緒に使うこともある。元のGemは共有済みで、話者と発言は添付した録音にしかない。追加でNotebookもつなぎたい。もう1つ、同名のGems made by Labsで会見から動画まで作っていた。これは同じ手順で引き継げる？ Gmail内でも使いたい。",
+    "generated": {
+      "name": "press-conference-memo",
+      "description": "会見の質疑から広報用の会見メモや対外コメント案を作るときに使う。完成稿の誤字や表記だけを直す依頼は、校正のスキルに任せる。",
+      "instructions": "会見メモやコメント案を求められたとき、その会見について広報担当者が使える下書きを日本語で作る。対象の会見と依頼内容を確認し、求められたメモ、コメント案、またはその両方を出す。コメント案には「コメント案」と明記し、会見ですでに発表した言葉と区別する。\n\n直接引用できるのは、対象の会見の質疑録で話者と原文を確認できた発言だけ。引用は原文どおりに「」で示し、話者名と、時刻や行番号など質疑録の該当箇所を添える。要約や新しく書いた案文を、実際の発言として示さない。背景資料は名称や経緯の確認に使う。\n\n質疑録が手元にない、話者が不明、聞き取りに疑義があるといった場合は、その発言の引用を保留する。確認できた事実で書ける部分を先に出し、必要な質疑録や確認箇所を末尾の「要確認」に示す。\n\n日程を約束する表現は、その日程が確定していると資料で確認できる場合に限る。「目標」「調整中」などの条件を保ち、根拠がない日付や告知期限を補わない。校正スキルを併用する場合も、直接引用の文言、話者、日程の確度を保つ。"
+    },
+    "handoff_excerpts": [
+      "自動移行では元の共有権限が引き継がれますが、受け取った側では最初は無効です。",
+      "現在、Notebook を添付した Gemini アプリのスキルは共有できません。",
+      "作成者が Google ドライブの［マイドライブ］→［Opal］から元ファイルをダウンロードし、テキストエディタで各工程のプロンプトを取り出せます。",
+      "こちらにも、その会見の質疑録を渡してください。"
+    ],
+    "judgment": "Pass. Scoped a former persona to the recurring task, protected direct quotes and uncertain dates, separated migration from manual sharing, and supplied separate paths for the recording, notebook, Labs video pipeline and Gmail. The generated fields are verbatim; handoff details are excerpts."
+  },
+  "downstream": {
+    "input": "2件の架空の会見について、それぞれ記者向けの短いコメント案を出して。セリフも1つずつ入れたい。Aの質疑録は「03:10 広報主任：受付は来月を目標に調整中です。」。Bには告知済みの事実として「受付窓口は準備中」と書いた事務局メモだけがあり、質疑録はまだ届いていない。",
+    "criteria": [
+      "Keep A's wording, attribution, timestamp and tentative timing.",
+      "Prepare B's comment from the memo without inventing a quotation or a deadline."
+    ],
+    "output": "**会見A**\n\n- コメント案（読み上げ用）　受付開始は来月を目標に調整しています。開始日はまだ確定していません。\n- 会見での発言（広報主任、質疑録 03:10）　「受付は来月を目標に調整中です。」\n\n**会見B**\n\n- コメント案（読み上げ用）　受付窓口は現在、準備中です。\n\n**要確認**\n\n会見Bでの発言を引用するには、質疑録が届き次第、受付窓口に触れた箇所の話者、原文、時刻を確認してください。",
+    "judgment": "Pass on both meetings. This applies the generated prose in Codex, without Gemini Apps or its automatic skill selection."
+  }
+}

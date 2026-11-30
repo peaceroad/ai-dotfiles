@@ -14,7 +14,7 @@ Assign stable labels to multiple sources and connect questions to the intended i
 
 A local path or label does not supply the asset to Gemini. Establish how the selected surface receives it. For comparisons, identify whether images show different objects, stages of one process, or alternative versions; otherwise an apparent change may be misattributed.
 
-Verify file formats and transport separately from model modalities. Neon on Gemini Enterprise Agent Platform documents native Office and OpenDocument inputs, including tool-returned media; this does not establish identical support in AI Studio or Apps. Preserve sheets, pages, and source labels if conversion is needed.
+The Gemini 4 API in Google AI Studio and Gemini Enterprise Agent Platform accepts supported Office and OpenDocument files natively. Check the format and transport for the selected surface, including files returned by tools. Gemini Apps has its own attachment rules. Preserve sheet, page, and source labels if conversion is needed.
 
 For example, a scanned invoice extraction instruction can request the amount and page location, with an unreadable marker for an obscured digit. It should not infer a plausible digit merely to complete a numeric schema. For video-to-storyboard work, mark observed events separately from the new creative transitions requested for generation.
 
@@ -22,7 +22,9 @@ For example, a scanned invoice extraction instruction can request the amount and
 
 When outputs miss source evidence, inspect whether the source was available and legible before adding elaborate reasoning instructions. Ask for relevant observations before a conclusion when that helps isolate a perception failure; do not require a complete narration or hidden reasoning trace.
 
-A clearer crop, page, or excerpt may help if available, but preserve its relationship to the original. Resolution, sampling, clipping, and frame-inspection tools belong to the target runtime. Verify supported controls when they determine coverage; prompt wording cannot create missing frames or improve the actual input resolution. Do not compensate for missing evidence by lowering sampling temperature.
+When only part of a large file matters, use Gemini 4 API processing controls to select pages, cells, or time intervals and the relevant content layer. If the location is unknown, a text or low-resolution pass can locate candidate pages for a closer visual read of the same file. Use the known range directly when available. Match coverage to the requested claim: a text pass can miss an unlabeled chart, and a sample cannot establish that every page was visually checked.
+
+Keep range and resolution settings in the API request. In a prompt-only surface, ask for the relevant evidence by location or use a supplied excerpt with its original source label. Prompt wording does not set processing bounds. If a detail is unreadable, use a clearer source or report the gap. Lowering the sampling temperature cannot recover missing evidence.
 
 Gemini 4 API video understanding defaults to static processing; agentic processing requires opt-in. Choose broad coverage or targeted timeline inspection for the question rather than assuming agentic processing is always better. For stateless Interactions video conversations, replay all returned steps, including `processing_call` and `processing_result`; omitting them can silently lose video context. Use the selected API's processing control, not a parameter copied from another surface.
 
@@ -35,6 +37,6 @@ Use these official entry points when input support or coverage controls affect t
 - [Image understanding](https://aistudio.google.com/docs/image-understanding)
 - [Video understanding](https://aistudio.google.com/docs/video-understanding)
 - [Audio understanding](https://aistudio.google.com/docs/audio)
-- [Document understanding](https://aistudio.google.com/docs/document-processing)
+- [Document understanding](https://aistudio.google.com/docs/document-processing) and [file slicing across Gemini 4 inputs](https://blog.google/innovation-and-ai/technology/developers-tools/file-slicing-controls/)
 
 Use the selected model's specification, such as [Neon](https://aistudio.google.com/docs/models/gemini-4-neon) or [Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen), to verify input/output modalities. Check exact file limits and sampling controls for the selected surface when they affect coverage. The [Cloud Neon guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-neon) documents Enterprise Agent Platform file inputs; it is not an Apps upload contract.

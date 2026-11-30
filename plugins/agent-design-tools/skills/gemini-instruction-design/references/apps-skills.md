@@ -8,7 +8,13 @@ Choose a coherent recurring outcome. Write the name and description so Gemini ca
 
 Distinguish what the skill does from what its output does. A skill that *writes meeting-summary prompts* should not activate simply to summarize meeting notes. Use realistic user phrasing and a nearby exclusion when needed; avoid broad descriptions such as “help with Gemini” or “use for all documents.”
 
-Put recurring behavior, essential constraints, output expectations, and resource-selection conditions in the instructions. Keep each request's source material and changing preferences in the task input. Preserve the difference between a requirement and a default that users may override. Treat an editor's automatic rewrite as a draft and compare it against that contract.
+Put recurring behavior, essential constraints, output expectations, and resource-selection conditions in the instructions. An enabled skill can work alongside others in an existing chat. Scope its behavior to its own task even if the original Gem assumed a dedicated chat. If timed or event-triggered execution is requested, the schedule provides the trigger. Keep each request's source material and changing preferences in the task input. Preserve the difference between a requirement and a default that users may override. Treat an editor's automatic rewrite as a draft and compare it against that contract.
+
+## Adapt an existing Gem
+
+For an ordinary Gem, start from its recurring job and any Skill Google already created. Compare instructions, knowledge files, and default tools against what the job needs. Automatic migration can omit unsupported files and drop the largest files first above the total size limit. If an essential source is missing, identify it and adapt the affected output. Verify feature support for tools such as Deep Research before promising the same behavior.
+
+Use the [Gemini Apps transition guide](https://support.google.com/gemini/answer/18560919?hl=en) for personal-account dates and recovery options, and the [Workspace transition guide](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/about-the-transition-to-skills) for managed accounts. A converted Gem lives in Gemini Apps. For use inside Gmail or Docs, prepare the skill for Workspace separately. For a [Gem made by Labs (Opal)](https://developers.google.com/opal/faq), recover the prompts from the original Drive file and redesign any tool or media steps the user still needs. Opal mini-apps do not convert automatically.
 
 ## Assign resources a role
 
@@ -28,7 +34,7 @@ Check every resource's format: `.py` and `.js` are supported, while `.ts`, `.tsx
 
 The help documents Drive, Photos, and Notebooks attachment selectors. Downloaded ZIPs exclude connected Drive files and notebooks, so identify those dependencies separately rather than claiming the ZIP contains everything needed. The help gives differing instructions for updating files; verify the target UI when that operation matters. For text-only authorship, keep setup uncertainty in delivery notes.
 
-For sharing, establish intended visibility of instructions and resources, recipient access, and the supported sharing mechanism before claiming the package works for recipients. Attaching one source does not grant access to unrelated files or chats.
+On automatic Gem conversion, existing sharing permissions carry over. A recipient's shared skill starts inactive and needs review and acceptance before automatic use. Viewers can read the instructions and uploaded files. Check access to connected files separately. When sharing a new Apps Skill, an attached notebook currently prevents sharing; choose a shareable source with the user if that material is essential.
 
 ## Check selection separately from task success
 

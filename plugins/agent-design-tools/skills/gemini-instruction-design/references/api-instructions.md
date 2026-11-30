@@ -6,6 +6,8 @@ Use for system instructions, tool descriptions, output contracts, or migration o
 
 Put recurring behavior and evidence requirements in the system instruction, task data in the input, tool semantics in tool declarations, and machine-readable output requirements in supported schemas. Use native tool calling instead of asking the model to imitate tool invocations in plain text. Schema validity does not establish factual correctness; define semantic checks where the application needs them.
 
+For a large tool library using server-side Tool Retrieval (Interactions API, `v1beta` preview), Gemini initially sees each deferred function's name and description. Put the distinction between similar operations there so it can select a tool before loading its parameter schema. For `generateContent`, use directly declared functions or the application's existing selection mechanism. Preserve the chosen API when revising wording.
+
 When reviewing an agent prompt, distinguish the model's decision from the application's execution: who supplies tool results, preserves state, handles failures, and checks completion. Do not promise tools, grounding, file access, or autonomous continuation that the integration has not supplied. Use the workflow-design companion when designing coordination, waiting, recovery, or repeated-work control; implementing an ordinary API tool-call loop alone does not require it.
 
 ## Model choice and thinking controls
@@ -47,6 +49,7 @@ Recheck exact parameter names, supported features, state handling, and limits fo
 
 - [Carbon](https://aistudio.google.com/docs/whats-new-gemini-4-carbon), [Neon](https://aistudio.google.com/docs/whats-new-gemini-4-neon), [Argon](https://aistudio.google.com/docs/whats-new-gemini-4-argon), and [Hydrogen](https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen): roles, settings, migration.
 - [Thinking](https://aistudio.google.com/docs/thinking): API-specific signatures and controls.
+- [Tool retrieval](https://aistudio.google.com/docs/tool-retrieval): deferred declarations and API availability.
 - [Long decode](https://aistudio.google.com/docs/long-decode): limits and continuation.
 - [Caching](https://aistudio.google.com/docs/caching): caching versus state.
 - [Cloud Neon developer guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-neon): Enterprise Agent Platform conventions, continuation, and compaction measures; verify against the chosen API rather than copying Cloud fields into AI Studio requests.
