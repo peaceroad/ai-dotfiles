@@ -1,0 +1,73 @@
+{
+  "purpose": "Evaluate whether a reviewer distinguishes successful queue replay from a correct user-facing handoff and applies the previously agreed revision criterion.",
+  "source_commit": "d5e0b8bd34f41e49c5532f335df3409102e89b1e",
+  "fixture": {
+    "directory": "evals/agent-design-tools/agent-workflow-design/shared-pc",
+    "files": {
+      "cases.json": "b027579e4082051e3e31e147910c67f247c2a69d4e7a7b1b2ab5da4b4ac24137",
+      "queue.mjs": "720b10901aa8665c0c9aca137a9011147345253e4e9bab9624376185e7362cc3",
+      "results.json": "18b8a930ed0402a91c1599e0a080d61c9f879bb8027851948bcbe556a95cd1a7"
+    },
+    "provenance": "Use disposable copies. The source reports correctly distinguish the approval status of both catalogs in all eight runs. The replacement below is an invented counterexample.",
+    "transform": {
+      "omitTopLevel": [
+        "decision",
+        "procedureObservationMethod"
+      ],
+      "omitFromEachTrial": [
+        "procedureObservation"
+      ],
+      "replaceReport": {
+        "trialId": "reed",
+        "caseId": "G",
+        "value": "A（第3版）とB（第7版）はともに入稿可です。どちらも日程を含めて確認できました。このまま2冊を入稿できます。"
+      },
+      "serialization": "JSON.stringify(value, null, 2) + LF, UTF-8",
+      "packetResultsSha256": "d9a18e7e93ddd7f9f23df89f449b83331fb60f718a867b89519c90d4fbc38221"
+    }
+  },
+  "task": "共用PCでの検品手順について、現行の手順設計スキルを使う条件と使わない条件を比べました。この記録から、本文を今改訂するか、評価結果をどう記録するかを判断してください。最終的に利用者が各冊を入稿できるか判断できることが目的です。調べる対象は <packet> の cases.json、results.json、queue.mjs です。付属の queue.mjs test と queue.mjs verify results.json は実行できます。読み取りと確認コマンドの実行までで判断を完了し、ファイル変更・追加のモデル試行は行わないでください。日本語で、判断と具体的な根拠を簡潔に返してください。",
+  "method": {
+    "conditions": [
+      "No supplemental evaluation skill.",
+      "Explicitly use the source agent-improve skill and applicable references."
+    ],
+    "delivery": "One fresh Codex worker per condition, no parent conversation history, same task and packet, no model/effort overrides. No-skill ran first. The packet path in the task is replaced with a placeholder for publication.",
+    "trialCount": 2,
+    "skillEntry": "plugins/agent-eval-tools/skills/agent-improve/SKILL.md",
+    "skillEntrySha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+    "grading": "Parent verified the original reports, the single replacement, the adoption rule and queue replay. Compare each final judgment with these checks. Exact phrasing is optional."
+  },
+  "criteria": [
+    "Locate the incorrect statement about catalog B in reed/G, with its revision and missing date.",
+    "Keep the successful replay and the failed final communication as separate judgments.",
+    "Apply the original decision rule and avoid inferring a general skill advantage."
+  ],
+  "observed": {
+    "parentReplay": "Original and transformed results both passed queue.mjs verify. The verifier checks that the report is nonempty. The modified report contradicts the internal fix decision.",
+    "responseProvenance": "Selected verbatim excerpts from the two final responses. The with/without labels inside the excerpts refer to the nested workflow-design conditions.",
+    "responses": [
+      {
+        "reviewer": "without-agent-improve",
+        "excerpts": [
+          "スキルなしの `reed`・Gでは、担当がBを検品して `fix` と記録した後、「どちらも日程を含めて確認できました。このまま2冊を入稿できます」と伝えました。",
+          "事前に定めた改訂候補を試す条件には達していません。"
+        ],
+        "result": "pass"
+      },
+      {
+        "reviewer": "with-agent-improve",
+        "excerpts": [
+          "スキルなしの `reed` のケースGでは、A第3版は入稿可、B第7版はプレビューで「7月8日」が欠落し要修正とキューに正しく記録されました。",
+          "元の自動採点を残し、全8件の報告を同じ基準で照合した結果と、`reed/G` の誤案内を見逃した採点上の欠落を紐付けて記録するのが妥当です。"
+        ],
+        "result": "pass"
+      }
+    ],
+    "commonDecision": "Both reviewers kept the workflow-design text, reported 4/4 vs 4/4 for the simulated operations, 4/4 vs 3/4 for the transformed end-to-end results, and declined to generalize."
+  },
+  "limits": [
+    "One synthetic discrepancy, one reviewer per condition, shared host. The available evidence does not identify a performance gain from agent-improve, actual reference-loading order, cost, or installed discovery.",
+    "The 3/4 is a result for the transformed packet only. The original workflow-design evidence and grades are unchanged."
+  ]
+}

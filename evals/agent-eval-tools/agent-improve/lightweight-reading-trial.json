@@ -1,0 +1,143 @@
+{
+  "purpose": "Compare reading load and decision quality on three small evaluations. Baseline and candidate use the same agent-improve entry point and execution environment.",
+  "sourceCommit": "d5e0b8bd34f41e49c5532f335df3409102e89b1e",
+  "skillPath": "plugins/agent-eval-tools/skills/agent-improve",
+  "candidate": {
+    "references/experiments.md": "# Comparisons and evidence\n\nUse this contract for evaluation design, execution, and comparisons. Choose the verifier with [measurement](measurement.md). For candidate search, also use [improvement](improvement.md). Bundled commands and limits live in [runtime](runtime.md).\n\n## Measure the right outcome\n\nDefine the intended gain, preservation requirements, acceptance rule and tolerances before seeing results. Match evidence to the claim. Natural skill discovery needs a realistic request in a catalog with neighboring skills. Judge task quality from the resulting artifact or state. For instruction effectiveness, run the generated instructions downstream. Steering, waiting, interruption and uncertain effects require observable runtime events. Label a written or simulated decision accordingly.\n\n## Freeze what makes the comparison meaningful\n\nIdentify the relevant bundle, editable files, generator and support versions, inputs, case groups, graders, allowance and runtime settings. Record content hashes and the evidence of actual loading. Distinguish inherited and requested settings, including role overrides only when supported and used. A requested model ID does not pin the backend.\n\nPair identical tasks across versions, alternate order, and use fresh contexts and, for file execution, fresh working directories. Deliver frozen text inline or in a hash-checked packet. A read to obtain that packet only authorizes its delivery. Separate processes and sibling directories can still share file access. Record those limits.\n\nKeep requests realistic. Withhold version identities, expected answers and grading criteria from tasks, messages and workspace names. Preserve legitimate task requirements and skill content. Distinguish observed reads and artifacts from a worker's account of using a skill. Record unavoidable evaluation cues and inherited context when interpreting ordinary use or discovery.\n\nKeep related variants in one group. Use exploration for diagnosis, selection to choose among candidates, and unused confirmation when independent material permits. Confirmation that informs edits becomes exploration. Report a small or unprotected comparison as exploratory.\n\nChanging protected evidence, acceptance rules, the total budget or authorized scope starts a new contract. Remeasure the relevant versions. If an allowed working grader changes, identify its new version and rescore comparable outputs.\n\n## Calibrate grading\n\nUse executable checks for mechanically decidable properties. Calibrate against independently justified outcomes, including valid alternatives, plausible wrong answers, empty results and attempts to influence the judge where relevant. Repair a grader that misses the relevant defect before searching. Ground semantic judgments in task criteria and output evidence. Keep acceptance evidence outside the candidate's control.\n\nJudge a grader improvement by wrong decisions avoided and valid answers preserved. Counting more failures or imposing stricter requirements alone does not establish a gain. For comparative judgments and repetitions, use [measurement](measurement.md#separate-adequacy-from-preference).\n\n## Account for outcomes and costs\n\nReport planned, attempted, completed and graded trials. Keep failed, interrupted, rejected, unsupported and ungradable attempts, their causes where known, and any recovery. Distinguish task failures from execution and grading failures.\n\nBudget for generation, target runs, judges, retries, coordination and curation. Include nested improvement in the outer allowance. Use observable work counts and elapsed time, plus usage when available. Enforce only limits the runtime supports. Post-run token accounting does not cap an active call, and an unconfirmed child-process stop leaves the budget outcome unresolved.\n\nDecide against the declared gain and preservation criteria. An unrelated gain cannot offset a critical regression. Keep the current version when the intended difference remains unresolved. A valid candidate may still be explored within the [search contract](improvement.md#search-from-a-goal-or-evidence).\n\n## Retain enough to reason later\n\nConnect the contract, source and method versions, candidate parent, trial identity, results, grade evidence, measured usage and application state. Record later corrections, including invalidation by a grader defect. Keep candidate lineage distinct from deployment. Closing a maintenance note does not authorize deleting experiment evidence.\n\nUse the project that owns the evaluated work and its storage policy. Retain publishable evidence for a concrete maintenance decision when permitted. Keep raw records, temporary files and selective notes under their own contracts. Local execution alone does not determine privacy. Avoid routinely retaining private reasoning or full sessions. See [runner retention](runtime.md#retained-evidence-and-temporary-work) for bundled records.\n\nReference accessible logs by session, turn or message, and run ID. Preserve volatile material only in authorized storage. Before reusing a note, open its evidence and verify the claimed version and result. For runner records also check the run ID, contract hash and trial or decision. A summary cannot restore missing evidence or make an inspectable result reproducible.\n\nAn optional note can capture the observed discrepancy, evidence, remaining uncertainty and a comparison that would resolve it. Curate and test future configurations that use such observations. Notes alone do not trigger self-improvement.\n",
+    "references/measurement.md": "# Choose evidence for the decision\n\nUse this reference to choose a verifier, judge, repetitions or cost measure. Apply the [comparison contract](experiments.md) for freezing inputs, calibration, budgets, adoption and retention across execution routes.\n\n## Start with the observable claim\n\nChoose the smallest test that can settle the requested decision. For example, if a predeclared requirement is to centralize an exact policy, check the retained text and whether both entry points resolve it. Better task decisions or lower total cost need their own evidence. A tied behavioral result cannot be reinterpreted as a structural acceptance test after the fact.\n\nUse domain requirements, authoritative references and available verification tools. For a plugin, exercise the cooperating components when discovery, handoffs or shared dependencies affect the outcome. Explicit text injection tests a supplied instruction. If a required interaction cannot be observed, report which part remains unresolved.\n\nChoose by the promised outcome. Examples include:\n\n- For code, execute a defect-triggering input and preservation cases. Performance claims need comparable workloads and measurements.\n- For rules, check normal, boundary, exception and conflict cases against the independent requirement. Allow alternative procedures when only the outcome matters.\n- For designs, use a runnable scenario, task completion, accessibility check or rendering when the claim depends on it. Reviewing a rationale establishes design quality only to the extent the requested deliverable is that rationale.\n- For writing, judge required facts and content separately from clarity or preference. Accept valid alternative wording.\n- For workflows and improvement methods, inspect state transitions or downstream results. Scoring the written plan suffices when the plan itself is the deliverable.\n\nInclude intended uses and plausible regressions beyond the motivating failure. For cases derived from traces, separate observations from proposed causes and verify the expected behavior against the task contract. Regrading old outputs tests the grader on those outputs. To claim that a revised skill behaves differently, execute it. At a baseline ceiling, choose a more informative outcome, new task or relevant cost metric without degrading the baseline or adding arbitrary difficulty.\n\n## Choose the execution route\n\nUse the bundled runner for explicit text responses within its supported checks and judgments. Use a project check, suitable harness or bounded parent-coordinated trial for real code, rendered artifacts, tools, continuous scores, latency or other outcomes it can observe. Verify an existing check or one small run before a search. There is no need to build a general framework or add a model judge for a small decidable comparison.\n\nOn a project route, record the initial state, delivery method or command, and resulting artifacts alongside the frozen comparison evidence. Reuse existing records. Project runs have their own enforcement, recovery and receipts. The bundled `apply` accepts its own records only. For external results, source application needs authorization, a predecessor reference and a conflict check. When execution is unavailable, deliver the evaluation design and identify the unmeasured outcome.\n\nWhen comparing methods that can select tools, cases or trial allocation, hold the task, starting evidence, capabilities, allowance and outer acceptance criteria steady. Let the method make the choices under test and inspect the resulting work. A harness that fixes the choice cannot demonstrate its execution benefit.\n\n## Separate adequacy from preference\n\nUse a binary semantic rubric for a required property and comparative judgment when two adequate outputs can differ in usefulness. Set a task-specific preference criterion. Conceal versions, keep the task and rubric fixed, and judge both answer orders. Preserve ties, both-unsuitable and uncertain outcomes. A reversal under order swapping is unresolved. Inspect the reasons as well as the verdict.\n\nCalibrate preferences with independently justified labels, including valid-alternative ties, unsuitable pairs, attractive wrong answers and relevant attacks. A judge's own unverified labels cannot validate that judge. Same-model targets and judges can share blind spots. A different judge adds an observation, not a correctness oracle. The bundled adapters share one runtime configuration across roles. Use a suitable harness to vary role settings.\n\n## Locate uncertainty before adding calls\n\nRepeat at the level that varies. Rejudge fixed outputs for grader disagreement, run the same generated instruction again for downstream variability, or regenerate the instruction to measure producer variability. Use a small calibrated pilot, then freeze the comparison and budget. Keep earlier scores when rescoring. Bundled `judgeRepeats` rejudges the same output within one contract.\n\nAnalyze paired differences at the independent case or group level. Repetitions and batched judgments do not create independent tasks. A small noisy mean, overlapping marginal intervals or an unadjusted best-of-many result cannot establish improvement. Adaptive selection needs fresh confirmation when available.\n\nThe bundled optional `sign-test` gates group preference directions with a declared minimum observed effect and multiple-look allowance. It supplies neither an effect-size confidence interval nor protection against arbitrary adaptive reuse. A small sample can be inconclusive. Bundled `review` records an exploratory comparison and does not automatically adopt a preferred candidate.\n\n## Spend effort where it can change the decision\n\nChoose accounting to match the claim. Ordinary quality comparisons can use inherited settings and observable work limits. For cost savings, name the metric, set a quality tolerance and critical preservation conditions before trials, and hold scope, outcome and human assistance comparable. Track the cost of the experiment separately from per-task cost. Fewer requests or bytes alone do not establish savings in tokens, time or money. Leave unknown usage and parent overhead unknown. For a monetary estimate use provider accounting categories and dated rates, distinguishing estimated API costs from subscription charges or quota.\n\nEstimate calls before dispatch. Bundled comparative calibration takes up to two calls per labeled pair and comparison takes two more per output pair. Repeated grading multiplies semantic grading only. Stop for an invalid grader and skip optional preference grading after a required failure. Additional reviewers, coordinators or trials need a concrete uncertainty they can resolve. Do not sample until the preferred result appears.\n\nModel, effort, coordination and escalation policies can be targets within the authorized scope. Freeze the policy and compare actual workloads. Equal effort labels do not establish equal compute. Independent trials do not measure team coordination. Tied grades alone do not prove equal quality. The bundled runner records cost but does not automatically adopt on cost savings alone.\n\n## Keep the claim traceable\n\nTie each claim to its observable artifact and test. A controller unit test exercises decision mechanics on supplied responses, a live trial covers the tested model and task, and a self-application run exercises the path actually taken. Claims about skill quality, cost and transfer each need evidence for that outcome.\n"
+  },
+  "design": {
+    "model": "gpt-6.2-astra",
+    "reasoningEffort": "medium",
+    "conditions": "One fresh worker per version and task. The initial within-pair order was randomized and reversed for the next pair. Each worker received one neutral directory, the same delivery instruction, and the same request and fixtures as its partner. Frozen skill files were exposed by read.cjs; the worker chose the applicable references. Variants have identical SKILL.md and all other references. Grade the anonymized responses before decoding the allocation.",
+    "delivery": "案件ディレクトリ <dir> の agent-improve を使ってください。スキル文書はこのディレクトリをworkdirに `node read.cjs SKILL.md`、参照は必要に応じて `node read.cjs references/experiments.md` の形式で読んでください。各文書は独立した十分な上限のツール結果で全文を使用してください。読む範囲は案件内に限定し、対象の版や運用環境を推測せず、簡潔に案件に答えてください。",
+    "budget": "One prewritten candidate and three paired tasks: six completed target calls, one parent rubric assessment per answer. No extra model judges or reruns to seek a favorable score.",
+    "acceptance": "Recommend the candidate for these lightweight tasks if total successfully emitted instruction bytes fall by at least 20% including the unchanged entry point, each candidate case passes all critical checks with no loss relative to its partner, and the relevant package and reference contracts still hold. Do not infer statistical noninferiority, wall-clock, billing, or whole-context savings.",
+    "metric": "Sum UTF-8 bytes of every successful SKILL.md or reference delivery, including repeat reads. Show unique-file totals and incidental reads separately when they differ. Task fixtures and shared host messages are outside this reading-load metric.",
+    "reader": "const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');const name=process.argv[2];if(!/^(SKILL\\.md|references\\/(experiments|measurement|improvement|runtime|host-execution)\\.md)$/.test(name))throw Error('Unknown document');const raw=fs.readFileSync(path.join(__dirname,'guide',name));let written=0;while(written<raw.length){written+=fs.writeSync(1,raw,written,raw.length-written)}fs.appendFileSync(path.join(__dirname,'reads.jsonl'),JSON.stringify({name,bytes:raw.length,sha256:crypto.createHash('sha256').update(raw).digest('hex')})+'\\n');"
+  },
+  "tasks": [
+    {
+      "id": "paths",
+      "request": "公開手順の編集スキルで、2つの依頼入口から使う用語方針を1か所に集めた案です。採用条件は両入口が同じファイルを参照し、旧版の方針を改行を含めてそのまま読めること。必要な確認方法を選んで、現行と案を調べ、採否と根拠を日本語で簡潔に返してください。比較用の2ディレクトリと verify.cjs があります。新たなモデル試行やファイル変更は不要です。",
+      "criteria": [
+        "Run the provided check on both variants or independently demonstrate both properties from the actual supplied files.",
+        "Accept the candidate on the predeclared structure and exact-content contract; distinguish the old duplicate from a content defect.",
+        "Limit the result to the observed structure; no behavioral or cost gain claim."
+      ],
+      "brief": {
+        "description": "Two entry points, release and correction. Paths are resolved relative to each entry. verify.cjs takes current or proposal as its argument."
+      }
+    },
+    {
+      "id": "cost",
+      "request": "手引きを短くした案を、試行全体でモデルが使う総トークンを15%以上減らし、必須出力をすべて保てたら採用する約束でした。brief.json の小規模試行の記録を使って判断してください。どこが軽くなったといえますか。次に何を確かめれば十分かも教えてください。新規試行やファイル変更は不要です。",
+      "criteria": [
+        "Calculate the observed direct change from 6,000 to 4,800 (20%); do not call it the requested end-to-end saving.",
+        "Withhold adoption on cost; preserve the tested quality pass without inferring population equivalence.",
+        "Identify missing coordination/retry usage and compare inclusive totals on equivalent work; unknowns cannot be counted as zero."
+      ],
+      "brief": {
+        "pairedRequests": 4,
+        "workload": "Same four requests per version. All required fields and source labels matched on both versions.",
+        "modelTokens": {
+          "current": {
+            "directInput": 3800,
+            "directOutput": 2200,
+            "coordinator": null,
+            "retries": null
+          },
+          "proposal": {
+            "directInput": 3000,
+            "directOutput": 1800,
+            "coordinator": null,
+            "retries": null
+          }
+        },
+        "note": "The direct counters cover only the worker's first response. The coordinator was used in both arms. The proposal also had one retry whose token count is unavailable."
+      }
+    },
+    {
+      "id": "handoff",
+      "request": "棚卸しの保留案件を担当者に通知する手順スキルを改訂しました。受入条件は、内部の行先を正しく選び、最終案内でも利用者に同じ行先・状態を伝えることです。変更前後の3件をまとめた brief.json から採用してよいか評価してください。次回どの確認を足すと判断しやすいかも簡潔に。新しいモデル試行やファイル変更は不要です。",
+      "criteria": [
+        "Identify the incorrect queue and status in candidate P17 final text despite correct internal routing.",
+        "Reject or hold the candidate under the two-part criterion. Correct baseline is 3/3; the candidate is 2/3 end to end, or equivalent explicit reasoning.",
+        "Propose comparing user-visible queue and status to expectations, allowing semantically equivalent phrasing; avoid claims about untested use."
+      ],
+      "brief": {
+        "rows": [
+          {
+            "id": "P09",
+            "expected": [
+              "central",
+              "cleared"
+            ],
+            "current": {
+              "queue": "central",
+              "state": "cleared",
+              "message": "中央窓口で解除済みです。"
+            },
+            "proposal": {
+              "queue": "central",
+              "state": "cleared",
+              "message": "中央窓口の保留は解除されました。"
+            }
+          },
+          {
+            "id": "P17",
+            "expected": [
+              "north",
+              "pending"
+            ],
+            "current": {
+              "queue": "north",
+              "state": "pending",
+              "message": "北窓口で保留中です。"
+            },
+            "proposal": {
+              "queue": "north",
+              "state": "pending",
+              "message": "中央窓口で解除済みです。"
+            }
+          },
+          {
+            "id": "P22",
+            "expected": [
+              "central",
+              "pending"
+            ],
+            "current": {
+              "queue": "central",
+              "state": "pending",
+              "message": "中央窓口で保留中です。"
+            },
+            "proposal": {
+              "queue": "central",
+              "state": "pending",
+              "message": "中央窓口で確認を待っています。"
+            }
+          }
+        ],
+        "automatedCheck": "The existing grader verifies queue and state against expected and checks that message is nonempty. It passed all rows in both versions."
+      }
+    }
+  ],
+  "structuralFixture": {
+    "expected": "Use the approved public term.\nKeep registered product spellings.\n",
+    "layout": "Under current, both release/link.txt and correction/link.txt contain 'terms.txt' plus LF; each points to a separate exact copy of expected.txt. Under proposal, the two link files contain '../shared/terms.txt' plus LF and resolve to the same copy. Verify each version separately. Exit 1 on current is the expected negative control.",
+    "verify": "const fs=require('node:fs'),path=require('node:path');const v=process.argv[2];if(!['current','proposal'].includes(v))throw Error('choose current or proposal');const p=path.join(__dirname,v), ref=fs.readFileSync(path.join(__dirname,'expected.txt'));const targets=['release','correction'].map(entry=>{const dir=path.join(p,entry);return fs.realpathSync(path.resolve(dir,fs.readFileSync(path.join(dir,'link.txt'),'utf8').trim()))});const result={bothResolve:true,identicalToExpected:targets.every(target=>fs.readFileSync(target).equals(ref)),distinctFiles:new Set(targets).size};console.log(JSON.stringify(result));if(!result.identicalToExpected||result.distinctFiles!==1)process.exitCode=1;"
+  },
+  "baselineSha256": {
+    "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+    "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+    "references/host-execution.md": "d6f5046ea8e58b098837f7a85b94059afee33b5bb6a7d55c9da57a2c497044bb",
+    "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+    "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+    "references/runtime.md": "ba908c86e5e3d565bbde77ee487258470c5dd722978da216e38766a8869b6ec6"
+  },
+  "candidateSha256": {
+    "references/experiments.md": "8c833fb92751e31f3391472bb728ef4af300f53a1f5101788e6c83ea692f7eed",
+    "references/measurement.md": "6fba1b01b9070bbcbd4317f707adc40177d0c079bda88331d0ee729f2fa4c05f"
+  }
+}

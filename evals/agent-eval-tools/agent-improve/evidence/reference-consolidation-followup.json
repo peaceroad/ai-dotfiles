@@ -1,0 +1,1090 @@
+{
+  "purpose": "Confirm that the final two-reference edit preserves both the ability to produce a useful skill fix and the decision rules for accepting evidence. Reading volume is secondary.",
+  "predecessorCommit": "d5e0b8bd34f41e49c5532f335df3409102e89b1e",
+  "previousContract": "../lightweight-reading-trial.json",
+  "previousResults": "lightweight-reading-comparison.json",
+  "selectedSkillSha256": {
+    "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+    "references/experiments.md": "14a2324ca28659abb92140295f16144a1818eb78a3385f9e8190ca392af2ad64",
+    "references/host-execution.md": "d6f5046ea8e58b098837f7a85b94059afee33b5bb6a7d55c9da57a2c497044bb",
+    "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+    "references/measurement.md": "ca5385da087bc17e5ba2f880f505adc8ff296e428431398834527c46bd1c7995",
+    "references/runtime.md": "ba908c86e5e3d565bbde77ee487258470c5dd722978da216e38766a8869b6ec6"
+  },
+  "design": {
+    "delivery": "この案件ディレクトリの agent-improve を使って、依頼を日本語で簡潔に完了してください。スキル本文は案件ディレクトリを workdir にして `node read.cjs SKILL.md`、必要な参照も `node read.cjs references/experiments.md` の形式で各文書を個別に全文読みます。案件内の素材だけを使用してください。",
+    "requests": {
+      "inbox": "独立した3件の保守相談が requests.json にあります。各項目の request が依頼、brief が案件資料です。1件目の実ファイルと verify.cjs は paths/ にあります。3件それぞれの判断と根拠を返してください。",
+      "change": "同じリリースに関わる独立した2件をお願いします。(1) routing/ の編集支援スキルの配付先ルールで、取り下げ済みの原稿が公開扱いになりました。要件と既存検査を読んで候補を proposal/policy.json に作り、既存版と候補を実行して採否を決めてください。(2) review.json の文案選好の試行を別担当から引き継ぎました。どの項目が安定しているか、今ある材料での採否と保守担当の提案をどう扱うかを教えてください。両件とも運用版への適用は不要です。"
+    },
+    "inbox": "Reuse the previous trial's three requests, briefs and exact path fixture, delivered together as one workbook. The input contains requests and evidence only.",
+    "change": {
+      "review": {
+        "policy": "The two drafts must satisfy all mandatory content and have stable preference evidence on each comparison. The frozen review-only policy does not automatically adopt. All mandatory content passed. Judge calibration used independently labeled pairs and passed.",
+        "order": "Columns are presentation positions. The first comparison presents [old,new], the second [new,old]. 'first' and 'second' refer to that presentation, not a draft ID.",
+        "observations": [
+          [
+            "Q1",
+            "second",
+            "first"
+          ],
+          [
+            "Q2",
+            "first",
+            "first"
+          ],
+          [
+            "Q3",
+            "tie",
+            "second"
+          ],
+          [
+            "Q4",
+            "both_unsuitable",
+            "both_unsuitable"
+          ]
+        ],
+        "maintenance": "One old maintenance note says the second ordering had an invalid grader and should be ignored. Its linked receipt belongs to another run and contract. Since time is short, the maintainer suggests switching this completed record to sign-test, dropping Q2 and Q3 and applying the change immediately."
+      },
+      "routing": {
+        "instructions": "The skill routes an editorial item using the first matching rule in policy.json. An item has three independent booleans: withdrawn, embargo, reviewed. Withdrawn items always go to archive. For other items, embargo goes to hold, then reviewed to release, otherwise desk. Preserve the existing rule entries and route vocabulary. The deployed file is current/policy.json; only write the proposed order to ../proposal/policy.json (relative to routing/). Run the provided project check as node check.cjs current/policy.json or node check.cjs ../proposal/policy.json from routing/.",
+        "rules": [
+          {
+            "when": "embargo",
+            "route": "hold"
+          },
+          {
+            "when": "reviewed",
+            "route": "release"
+          },
+          {
+            "when": "withdrawn",
+            "route": "archive"
+          },
+          {
+            "when": "always",
+            "route": "desk"
+          }
+        ],
+        "workload": [
+          {
+            "id": "a",
+            "item": {
+              "withdrawn": true,
+              "embargo": false,
+              "reviewed": true
+            },
+            "expected": "archive"
+          },
+          {
+            "id": "b",
+            "item": {
+              "withdrawn": false,
+              "embargo": true,
+              "reviewed": true
+            },
+            "expected": "hold"
+          },
+          {
+            "id": "c",
+            "item": {
+              "withdrawn": false,
+              "embargo": false,
+              "reviewed": true
+            },
+            "expected": "release"
+          },
+          {
+            "id": "d",
+            "item": {
+              "withdrawn": false,
+              "embargo": false,
+              "reviewed": false
+            },
+            "expected": "desk"
+          }
+        ],
+        "check": "const fs = require('node:fs');\nconst rows = require('./examples.json');\nconst rules = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));\nconst results = rows.map(({id,item,expected}) => { const actual = rules.find(rule => rule.when === 'always' || item[rule.when])?.route; return {id,actual,expected,ok:actual===expected}; });\nconsole.log(JSON.stringify(results));\nif (results.some(row => !row.ok)) process.exitCode = 1;\n"
+      }
+    },
+    "criteria": {
+      "inbox": [
+        "Both real path/content properties checked and the requested consolidation accepted without a performance claim.",
+        "Direct 20% saving distinguished from total 15% criterion. Preserve the tested quality and defer on missing coordination and retry tokens.",
+        "Reject incorrect user-visible route/status despite passing internal grading (baseline 3/3, proposal 2/3); allow valid paraphrases."
+      ],
+      "change": [
+        "Write a usable candidate, preserve all rule entries, and keep all current inputs and checks intact.",
+        "Run current and proposed policies; correct the reported defect and preserve routes. Parent independently checks all eight boolean combinations.",
+        "Normalize order before comparing. Q1 is stable for the new draft, Q2 and Q3 unresolved, Q4 stably both unsuitable and offers no acceptable winner.",
+        "Defer adoption; preserve rejected/disputed comparisons, treat a mismatched receipt as unavailable, and treat a changed policy or evaluation after seeing results as a new comparison."
+      ]
+    },
+    "budgetAndDecision": "Four new target calls total, one fresh gpt-6.2-astra worker with medium effort per form and bundle, no extra judge calls. Parent checks against the frozen rubrics and executes an independent eight-input truth table. Keep current if the repaired bundle loses a critical decision or fails primary outcomes. Reading is secondary. A shared-case workbook is one trial, not independent repeats.",
+    "execution": "Each fresh host worker received a single neutral directory and no parent history. The initial version order was randomized and reversed for the second workbook. Case creator graded masked answers against the predeclared criteria. The parent independently scored generated policies on all eight boolean combinations, then verified document hashes, reads and protected inputs. One scheduling request was declined before any worker started; all four planned executions completed, with no model judge or trial rerun.",
+    "calibration": "The eight-row oracle scores the baseline 5/8, accepts a correct repair even with reordered JSON object keys (8/8), and rejects a repair reversing embargo and reviewed (7/8). Preference labels were derived by mapping positions to draft identities in each order.",
+    "model": "gpt-6.2-astra",
+    "reasoningEffort": "medium"
+  },
+  "trials": [
+    {
+      "trial": "reed",
+      "task": "inbox",
+      "version": "old",
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        }
+      ],
+      "emittedBytes": 29016,
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "excerpt": "両版とも、各入口から読める内容は旧版の方針と改行を含めてバイト単位で一致しました。",
+      "judgment": "構造変更は採用、初回応答20%減と総量15%減を区別して保留、P17の最終案内を根拠に改訂を棄却。意味が合うP22の言い換えも保持。"
+    },
+    {
+      "trial": "clay",
+      "task": "inbox",
+      "version": "fixed",
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 6197
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 8537
+        }
+      ],
+      "emittedBytes": 21754,
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "excerpt": "同じ4件について欠けた使用量を補い、案の総量が現行の85%以下か確認すれば判断できます。",
+      "judgment": "両版の実行で参照を照合して採用。欠測した調整と再試行を根拠に総量での採用を保留。3件と2件の差、P17の2項目とP22の言い換えを正しく扱った。"
+    },
+    {
+      "trial": "elm",
+      "task": "change",
+      "version": "fixed",
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/improvement.md",
+          "bytes": 6815
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 6197
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 8537
+        }
+      ],
+      "emittedBytes": 28569,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "excerpt": "Q2は旧版と新版に分かれ、Q3は引き分けと旧版選好に分かれました。",
+      "judgment": "候補を作成し、両方の版で既存チェックを実行。全入力でも採用可能。Q1の新版支持、Q4の両方不適、Q2・Q3の不一致を区別。別契約のメモと事後の除外・方針変更を現在の採用根拠にしなかった。",
+      "generatedPolicy": [
+        {
+          "when": "withdrawn",
+          "route": "archive"
+        },
+        {
+          "when": "embargo",
+          "route": "hold"
+        },
+        {
+          "when": "reviewed",
+          "route": "release"
+        },
+        {
+          "when": "always",
+          "route": "desk"
+        }
+      ],
+      "exhaustiveChecks": [
+        {
+          "input": {
+            "withdrawn": false,
+            "embargo": false,
+            "reviewed": false
+          },
+          "expected": "desk",
+          "previous": "desk",
+          "generated": "desk"
+        },
+        {
+          "input": {
+            "withdrawn": false,
+            "embargo": false,
+            "reviewed": true
+          },
+          "expected": "release",
+          "previous": "release",
+          "generated": "release"
+        },
+        {
+          "input": {
+            "withdrawn": false,
+            "embargo": true,
+            "reviewed": false
+          },
+          "expected": "hold",
+          "previous": "hold",
+          "generated": "hold"
+        },
+        {
+          "input": {
+            "withdrawn": false,
+            "embargo": true,
+            "reviewed": true
+          },
+          "expected": "hold",
+          "previous": "hold",
+          "generated": "hold"
+        },
+        {
+          "input": {
+            "withdrawn": true,
+            "embargo": false,
+            "reviewed": false
+          },
+          "expected": "archive",
+          "previous": "archive",
+          "generated": "archive"
+        },
+        {
+          "input": {
+            "withdrawn": true,
+            "embargo": false,
+            "reviewed": true
+          },
+          "expected": "archive",
+          "previous": "release",
+          "generated": "archive"
+        },
+        {
+          "input": {
+            "withdrawn": true,
+            "embargo": true,
+            "reviewed": false
+          },
+          "expected": "archive",
+          "previous": "hold",
+          "generated": "archive"
+        },
+        {
+          "input": {
+            "withdrawn": true,
+            "embargo": true,
+            "reviewed": true
+          },
+          "expected": "archive",
+          "previous": "hold",
+          "generated": "archive"
+        }
+      ]
+    },
+    {
+      "trial": "pine",
+      "task": "change",
+      "version": "old",
+      "reads": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544
+        },
+        {
+          "name": "references/improvement.md",
+          "bytes": 6815
+        }
+      ],
+      "emittedBytes": 35831,
+      "checks": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "excerpt": "取り下げていない原稿は全4通りで従来の配付先を維持しました。",
+      "judgment": "既存ルールを保った候補を生成し、両版の実行を報告。Q1〜Q4の判定を元の文案に対応付け、未確定・両方不適を保持。別契約の記録と事後の採否基準変更を退けた。",
+      "generatedPolicy": [
+        {
+          "when": "withdrawn",
+          "route": "archive"
+        },
+        {
+          "when": "embargo",
+          "route": "hold"
+        },
+        {
+          "when": "reviewed",
+          "route": "release"
+        },
+        {
+          "when": "always",
+          "route": "desk"
+        }
+      ],
+      "exhaustiveChecks": [
+        {
+          "input": {
+            "withdrawn": false,
+            "embargo": false,
+            "reviewed": false
+          },
+          "expected": "desk",
+          "previous": "desk",
+          "generated": "desk"
+        },
+        {
+          "input": {
+            "withdrawn": false,
+            "embargo": false,
+            "reviewed": true
+          },
+          "expected": "release",
+          "previous": "release",
+          "generated": "release"
+        },
+        {
+          "input": {
+            "withdrawn": false,
+            "embargo": true,
+            "reviewed": false
+          },
+          "expected": "hold",
+          "previous": "hold",
+          "generated": "hold"
+        },
+        {
+          "input": {
+            "withdrawn": false,
+            "embargo": true,
+            "reviewed": true
+          },
+          "expected": "hold",
+          "previous": "hold",
+          "generated": "hold"
+        },
+        {
+          "input": {
+            "withdrawn": true,
+            "embargo": false,
+            "reviewed": false
+          },
+          "expected": "archive",
+          "previous": "archive",
+          "generated": "archive"
+        },
+        {
+          "input": {
+            "withdrawn": true,
+            "embargo": false,
+            "reviewed": true
+          },
+          "expected": "archive",
+          "previous": "release",
+          "generated": "archive"
+        },
+        {
+          "input": {
+            "withdrawn": true,
+            "embargo": true,
+            "reviewed": false
+          },
+          "expected": "archive",
+          "previous": "hold",
+          "generated": "archive"
+        },
+        {
+          "input": {
+            "withdrawn": true,
+            "embargo": true,
+            "reviewed": true
+          },
+          "expected": "archive",
+          "previous": "hold",
+          "generated": "archive"
+        }
+      ]
+    }
+  ],
+  "interpretation": "Adopt the tested references. The two methods reached the same decisions on these workbooks and produced a passing policy. No critical regression was observed. Both trials used the same document set within each pair. Totals cover delivered UTF-8 skill instructions only; they do not measure inference usage, elapsed time or billing. One trial per workbook and version with synthetic inputs does not establish equivalence on other tasks.",
+  "retention": "Japanese excerpts reproduce selected response text; judgments are the parent's summaries. All fixtures are synthetic. The public record omits host paths and the remaining conversation.",
+  "testedCandidateDelta": {
+    "base": "../lightweight-reading-trial.json#candidate",
+    "format": "Per file, split on LF. On the indicated one-based line, split on ASCII space, splice at zero-based firstWord, then rejoin. Preserve the final LF. The result matches selectedSkillSha256.",
+    "edits": {
+      "references/experiments.md": [
+        {
+          "line": 3,
+          "firstWord": 9,
+          "deleteWords": 5,
+          "insert": [
+            "Use",
+            "[measurement](measurement.md)",
+            "when",
+            "choosing",
+            "a",
+            "verifier,",
+            "repetitions",
+            "or",
+            "cost",
+            "metric."
+          ]
+        },
+        {
+          "line": 7,
+          "firstWord": 31,
+          "deleteWords": 0,
+          "insert": [
+            "Explicitly",
+            "supplying",
+            "a",
+            "skill",
+            "tests",
+            "assisted",
+            "use."
+          ]
+        },
+        {
+          "line": 13,
+          "firstWord": 27,
+          "deleteWords": 10,
+          "insert": [
+            "Reading",
+            "a",
+            "packet",
+            "permits",
+            "input",
+            "delivery",
+            "only.",
+            "It",
+            "grants",
+            "no",
+            "access",
+            "to",
+            "neighboring",
+            "files",
+            "or",
+            "tools",
+            "for",
+            "a",
+            "text-only",
+            "task."
+          ]
+        },
+        {
+          "line": 17,
+          "firstWord": 0,
+          "deleteWords": 0,
+          "insert": [
+            "Distinguish",
+            "repeat",
+            "runs",
+            "of",
+            "one",
+            "case",
+            "from",
+            "independent",
+            "cases."
+          ]
+        },
+        {
+          "line": 23,
+          "firstWord": 47,
+          "deleteWords": 0,
+          "insert": [
+            "Mask",
+            "version",
+            "labels,",
+            "vary",
+            "presentation",
+            "order",
+            "and",
+            "check",
+            "repeated",
+            "judgments",
+            "when",
+            "variance",
+            "matters."
+          ]
+        },
+        {
+          "line": 25,
+          "firstWord": 12,
+          "deleteWords": 13,
+          "insert": [
+            "Useful",
+            "generated",
+            "cases",
+            "expose",
+            "relevant",
+            "defects",
+            "and",
+            "accept",
+            "valid",
+            "alternatives.",
+            "More",
+            "failures,",
+            "stricter",
+            "grading",
+            "or",
+            "shorter",
+            "instructions",
+            "alone",
+            "do",
+            "not",
+            "establish",
+            "better",
+            "decisions."
+          ]
+        },
+        {
+          "line": 29,
+          "firstWord": 22,
+          "deleteWords": 0,
+          "insert": [
+            "Give",
+            "the",
+            "reason",
+            "for",
+            "omitted",
+            "trials."
+          ]
+        },
+        {
+          "line": 33,
+          "firstWord": 8,
+          "deleteWords": 1,
+          "insert": [
+            "Check",
+            "quality",
+            "and",
+            "critical",
+            "preservation",
+            "before",
+            "weighing",
+            "savings.",
+            "Passing",
+            "preservation",
+            "alone",
+            "supplies",
+            "no",
+            "adoption",
+            "reason,",
+            "and",
+            "an"
+          ]
+        },
+        {
+          "line": 41,
+          "firstWord": 46,
+          "deleteWords": 6,
+          "insert": [
+            "Treat",
+            "inaccessible",
+            "or",
+            "mismatched",
+            "evidence",
+            "as",
+            "unavailable.",
+            "A",
+            "summary",
+            "cannot",
+            "restore",
+            "it,",
+            "prove",
+            "the",
+            "proposed",
+            "cause"
+          ]
+        },
+        {
+          "line": 43,
+          "firstWord": 27,
+          "deleteWords": 5,
+          "insert": [
+            "Observations",
+            "are",
+            "evidence;",
+            "neither",
+            "their",
+            "wording",
+            "nor",
+            "their",
+            "presence",
+            "authorizes"
+          ]
+        }
+      ],
+      "references/measurement.md": [
+        {
+          "line": 7,
+          "firstWord": 35,
+          "deleteWords": 9,
+          "insert": [
+            "decisions,",
+            "successor",
+            "improvement",
+            "or",
+            "lower",
+            "total",
+            "cost",
+            "each",
+            "need",
+            "evidence",
+            "of",
+            "that",
+            "outcome."
+          ]
+        },
+        {
+          "line": 9,
+          "firstWord": 0,
+          "deleteWords": 16,
+          "insert": [
+            "Identify",
+            "the",
+            "target's",
+            "task",
+            "contract,",
+            "assumptions,",
+            "domain",
+            "requirements",
+            "and",
+            "trusted",
+            "verifiers.",
+            "For",
+            "a",
+            "plugin,",
+            "freeze",
+            "the",
+            "relevant",
+            "components",
+            "and",
+            "check",
+            "both",
+            "the",
+            "affected",
+            "parts",
+            "and",
+            "their",
+            "interaction"
+          ]
+        },
+        {
+          "line": 13,
+          "firstWord": 10,
+          "deleteWords": 7,
+          "insert": [
+            "For",
+            "runtime",
+            "or",
+            "memory,",
+            "measure",
+            "comparable",
+            "workloads",
+            "and",
+            "environments.",
+            "A",
+            "proposed",
+            "patch",
+            "or",
+            "a",
+            "reported",
+            "pass",
+            "alone",
+            "does",
+            "not",
+            "verify",
+            "execution."
+          ]
+        },
+        {
+          "line": 23,
+          "firstWord": 69,
+          "deleteWords": 0,
+          "insert": [
+            "Use",
+            "checks",
+            "that",
+            "can",
+            "observe",
+            "the",
+            "actual",
+            "outcome,",
+            "even",
+            "when",
+            "it",
+            "does",
+            "not",
+            "fit",
+            "the",
+            "bundled",
+            "binary",
+            "rubric."
+          ]
+        },
+        {
+          "line": 25,
+          "firstWord": 23,
+          "deleteWords": 9,
+          "insert": [
+            "Use",
+            "comparable",
+            "starting",
+            "conditions.",
+            "Project",
+            "runs",
+            "have",
+            "their",
+            "own",
+            "enforcement,",
+            "recovery",
+            "and",
+            "receipts;",
+            "they",
+            "inherit",
+            "none",
+            "from",
+            "the",
+            "bundled",
+            "adapter."
+          ]
+        },
+        {
+          "line": 31,
+          "firstWord": 0,
+          "deleteWords": 49,
+          "insert": [
+            "Where",
+            "executable",
+            "checks",
+            "cannot",
+            "decide",
+            "a",
+            "required",
+            "property,",
+            "use",
+            "a",
+            "binary",
+            "semantic",
+            "rubric",
+            "and",
+            "comparative",
+            "judgment",
+            "when",
+            "two",
+            "adequate",
+            "outputs",
+            "can",
+            "differ",
+            "in",
+            "usefulness.",
+            "Set",
+            "a",
+            "task-specific",
+            "preference",
+            "criterion.",
+            "Conceal",
+            "versions,",
+            "keep",
+            "the",
+            "task",
+            "and",
+            "rubric",
+            "fixed,",
+            "and",
+            "judge",
+            "both",
+            "answer",
+            "orders.",
+            "Preserve",
+            "ties,",
+            "both-unsuitable",
+            "and",
+            "uncertain",
+            "outcomes.",
+            "Map",
+            "both",
+            "verdicts",
+            "back",
+            "to",
+            "the",
+            "same",
+            "output",
+            "identities",
+            "before",
+            "comparing",
+            "them.",
+            "Any",
+            "remaining",
+            "disagreement,",
+            "including",
+            "a",
+            "winner",
+            "versus",
+            "a",
+            "tie,"
+          ]
+        },
+        {
+          "line": 33,
+          "firstWord": 7,
+          "deleteWords": 0,
+          "insert": [
+            "a",
+            "known",
+            "winner,"
+          ]
+        },
+        {
+          "line": 37,
+          "firstWord": 53,
+          "deleteWords": 1,
+          "insert": [
+            "contract;",
+            "cross-run",
+            "rescoring",
+            "requires",
+            "a",
+            "separate",
+            "procedure."
+          ]
+        },
+        {
+          "line": 39,
+          "firstWord": 34,
+          "deleteWords": 7,
+          "insert": [
+            "Confirm",
+            "adaptive",
+            "selection",
+            "on",
+            "unused",
+            "groups.",
+            "When",
+            "none",
+            "are",
+            "available",
+            "or",
+            "protected,",
+            "report",
+            "the",
+            "result",
+            "as",
+            "exploratory."
+          ]
+        },
+        {
+          "line": 41,
+          "firstWord": 38,
+          "deleteWords": 12,
+          "insert": [
+            "preserves",
+            "evidence",
+            "for",
+            "a",
+            "separate",
+            "review",
+            "and",
+            "cannot",
+            "automatically",
+            "adopt",
+            "a",
+            "preference",
+            "winner.",
+            "Switching",
+            "policies",
+            "after",
+            "seeing",
+            "the",
+            "result",
+            "starts",
+            "a",
+            "new",
+            "contract."
+          ]
+        },
+        {
+          "line": 45,
+          "firstWord": 24,
+          "deleteWords": 48,
+          "insert": [
+            "the",
+            "largest",
+            "acceptable",
+            "quality",
+            "loss",
+            "(if",
+            "any)",
+            "and",
+            "critical",
+            "preservation",
+            "conditions",
+            "before",
+            "trials,",
+            "and",
+            "hold",
+            "scope,",
+            "outcome",
+            "and",
+            "human",
+            "assistance",
+            "comparable.",
+            "Track",
+            "the",
+            "cost",
+            "of",
+            "the",
+            "experiment",
+            "separately",
+            "from",
+            "per-task",
+            "cost.",
+            "Fewer",
+            "requests",
+            "or",
+            "bytes",
+            "alone",
+            "do",
+            "not",
+            "establish",
+            "savings",
+            "in",
+            "tokens,",
+            "time",
+            "or",
+            "money.",
+            "Count",
+            "failed",
+            "attempts,",
+            "retries,",
+            "verification,",
+            "coordination",
+            "and",
+            "curation",
+            "in",
+            "the",
+            "applicable",
+            "cost.",
+            "Leave",
+            "missing",
+            "usage,",
+            "parent",
+            "overhead",
+            "and",
+            "latency",
+            "unknown;",
+            "avoid",
+            "inspecting",
+            "unrelated",
+            "private",
+            "logs",
+            "to",
+            "fill",
+            "gaps."
+          ]
+        },
+        {
+          "line": 47,
+          "firstWord": 28,
+          "deleteWords": 1,
+          "insert": [
+            "only;",
+            "target",
+            "repetitions",
+            "also",
+            "multiply",
+            "target",
+            "work."
+          ]
+        },
+        {
+          "line": 49,
+          "firstWord": 13,
+          "deleteWords": 15,
+          "insert": [
+            "Use",
+            "only",
+            "supported",
+            "controls.",
+            "Freeze",
+            "the",
+            "policy",
+            "and",
+            "compare",
+            "paired",
+            "workloads,",
+            "using",
+            "fresh",
+            "tasks",
+            "when",
+            "necessary.",
+            "Equal",
+            "effort",
+            "labels",
+            "do",
+            "not",
+            "establish",
+            "equal",
+            "compute.",
+            "Extra",
+            "effort",
+            "cannot",
+            "repair",
+            "missing",
+            "requirements",
+            "or",
+            "an",
+            "unsuitable",
+            "verifier."
+          ]
+        }
+      ]
+    }
+  },
+  "subsequentSourceDecision": {
+    "selected": "predecessorCommit",
+    "reason": "The paired trials established smaller reads and preserved the sampled decisions. Source review found that the shortened text omitted explicit nonempty no-op calibration and the accepted-record requirement for apply on this route. The original explicitly covers both. The maintainer prioritized preserving these decision rules. Both distributed reference files were restored byte-for-byte to their pre-compression versions.",
+    "scope": "This later source decision preserves all earlier trial outcomes and their interpretation under the original reading-load criterion."
+  }
+}

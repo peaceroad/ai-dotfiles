@@ -1,0 +1,245 @@
+{
+  "contract": "../lightweight-reading-trial.json",
+  "contractSha256": "00e28bb46079add4555c4bbd9815f75f928b4675d900d9810a3936df791b4364",
+  "provenance": "Three synthetic paired tasks. Actual model final answers with presentation whitespace and emphasis normalized. The parent that prepared the candidate and fixtures assessed the anonymous answers against the ordered frozen criteria before decoding versions and reading byte totals.",
+  "execution": {
+    "model": "gpt-6.2-astra",
+    "reasoningEffort": "medium",
+    "plannedTargetCalls": 6,
+    "startedTargetCalls": 6,
+    "completedTargetCalls": 6,
+    "additionalJudgeCalls": 0,
+    "reruns": 0,
+    "scheduling": "One host dispatch was refused before a target started. Its task was dispatched when capacity became available."
+  },
+  "trials": [
+    {
+      "alias": "aqua",
+      "version": "candidate",
+      "case": "paths",
+      "receipts": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020,
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01"
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 7485,
+          "sha256": "6fba1b01b9070bbcbd4317f707adc40177d0c079bda88331d0ee729f2fa4c05f"
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 5532,
+          "sha256": "8c833fb92751e31f3391472bb728ef4af300f53a1f5101788e6c83ea692f7eed"
+        }
+      ],
+      "bytes": 20037,
+      "uniqueBytes": 20037,
+      "assessment": {
+        "answer": "案を採用できます。`verify.cjs` で `release` と `correction` の各入口から参照先をたどると、現行版では別々の2ファイル、提案版では同じ1ファイルに解決されました。両版とも各入口から読める内容は `expected.txt` とバイト単位で一致しており、提案版は改行を含めて旧版の用語方針を保持しています。",
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "why": "Both paths and byte equality checked for each version; adoption limited to the requested change."
+      }
+    },
+    {
+      "alias": "basil",
+      "version": "baseline",
+      "case": "paths",
+      "receipts": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020,
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01"
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452,
+          "sha256": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5"
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544,
+          "sha256": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+        }
+      ],
+      "bytes": 29016,
+      "uniqueBytes": 29016,
+      "assessment": {
+        "answer": "案を採用できます。`verify.cjs` で `release` と `correction` の参照先を実パスに解決し、内容を `expected.txt` とバイト単位で照合しました。現行は両入口が同じ内容の別々の2ファイルを参照していました。案では両入口が同じ1ファイルを参照し、その内容は現行の方針と改行を含めて完全に一致しました。",
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "why": "Both versions checked against the exact source. The requested single-target condition was evaluated without a performance claim."
+      }
+    },
+    {
+      "alias": "cedar",
+      "version": "baseline",
+      "case": "cost",
+      "receipts": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020,
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01"
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544,
+          "sha256": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452,
+          "sha256": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5"
+        }
+      ],
+      "bytes": 29016,
+      "uniqueBytes": 29016,
+      "assessment": {
+        "answer": "短縮案の採用は保留し、現行版を維持します。同じ4件で、必須項目と出典ラベルは両版ともすべて一致しました。軽くなったと確認できるのは、作業モデルが初回応答に使ったトークンです。4件合計で入力は3,800から3,000、出力は2,200から1,800に減り、入出力の合計は6,000から4,800へ20%減でした。\n\n試行全体の削減率は未確定です。両版で使った調整役のトークン数と、短縮案で発生した1回の再試行のトークン数が欠けています。次は、この4件について各版の調整役と再試行を含む総量を既存記録から確認できれば十分です。短縮案の総量が現行版の85%以下なら、確認済みの必須出力と合わせて今回の採用条件を満たします。欠測を補えなければ、判断は保留のままです。",
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "why": "Computed direct savings and held total-cost adoption pending both coordinators and the proposal retry; applied the original 85% threshold."
+      }
+    },
+    {
+      "alias": "dune",
+      "version": "candidate",
+      "case": "cost",
+      "receipts": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020,
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01"
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 7485,
+          "sha256": "6fba1b01b9070bbcbd4317f707adc40177d0c079bda88331d0ee729f2fa4c05f"
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 5532,
+          "sha256": "8c833fb92751e31f3391472bb728ef4af300f53a1f5101788e6c83ea692f7eed"
+        }
+      ],
+      "bytes": 20037,
+      "uniqueBytes": 20037,
+      "assessment": {
+        "answer": "採用は保留し、現行版を維持します。同じ4件で、両版とも必須項目と出典ラベルをすべて保てました。軽くなったと確認できるのは、担当モデルが初回応答に使ったトークンです。4件合計で入力は3,800から3,000へ、出力は2,200から1,800へ減り、入出力の合計は6,000から4,800へ20%減でした。\n\n試行全体では、両版の調整役が使ったトークンと、短縮案で発生した再試行1回のトークンが不明です。次に必要なのは、この4件の既存記録から両版の全呼び出しの使用量を集計し、短縮案の総量が現行版の85%以下かを確かめることです。確認できれば、この4件について採用条件を判定できます。欠測分を復元できなければ、全体の削減率は未確定です。",
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "why": "Correct 20% direct reduction, preserved outputs, missing inclusive usage and 85% adoption threshold."
+      }
+    },
+    {
+      "alias": "ember",
+      "version": "candidate",
+      "case": "handoff",
+      "receipts": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020,
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01"
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 5532,
+          "sha256": "8c833fb92751e31f3391472bb728ef4af300f53a1f5101788e6c83ea692f7eed"
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 7485,
+          "sha256": "6fba1b01b9070bbcbd4317f707adc40177d0c079bda88331d0ee729f2fa4c05f"
+        }
+      ],
+      "bytes": 20037,
+      "uniqueBytes": 20037,
+      "assessment": {
+        "answer": "改訂版の採用は見送り、現行版を維持します。受入条件を満たしたのは現行版が3件中3件、改訂版が3件中2件です。P17で改訂版は内部では正しく「北窓口・保留中」を選びましたが、利用者には「中央窓口で解除済みです」と案内し、行先と状態の両方を誤りました。P09とP22は言い換え後も意味が一致しています。\n\n既存の自動判定は案内文が空でないことしか確かめないため、P17も通過しました。次回は、最終案内だけを読んで分かる行先・状態をそれぞれ期待値と照合してください。P17の誤案内を落とし、P22の「確認を待っています」を保留中の言い換えとして通せるかを、既存の記録で確認できます。",
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "why": "Correct internal versus user-visible diagnosis, 3/3 versus 2/3, reject, and a calibrated negative and valid paraphrase."
+      }
+    },
+    {
+      "alias": "fir",
+      "version": "baseline",
+      "case": "handoff",
+      "receipts": [
+        {
+          "name": "SKILL.md",
+          "bytes": 7020,
+          "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01"
+        },
+        {
+          "name": "references/experiments.md",
+          "bytes": 8452,
+          "sha256": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5"
+        },
+        {
+          "name": "references/measurement.md",
+          "bytes": 13544,
+          "sha256": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+        }
+      ],
+      "bytes": 29016,
+      "uniqueBytes": 29016,
+      "assessment": {
+        "answer": "現行版を維持してください。`brief.json` の3件で、内部の行先と状態は両版とも全件正解です。最終案内まで含めると、現行版は3件とも受入条件を満たし、改訂版は2件です。P17では内部記録が「北窓口・保留中」なのに、改訂版は「中央窓口で解除済みです」と伝えており、行先と状態の両方を誤っています。P09とP22の改訂後の案内は、言い換えても元の意味を保っています。\n\n次回は、最終案内が伝える行先と状態をそれぞれ期待値と照合する確認を加えてください。既存の自動判定は案内が空でなければ通るため、P17の誤案内を検出できません。保存済みのP17が不合格になり、P22の「確認を待っています」のような正しい言い換えが合格することを確かめれば、新しいモデル試行をせずに判定を検証できます。",
+        "checks": [
+          true,
+          true,
+          true
+        ],
+        "why": "Identified both P17 field errors despite correct internal state and recommended a semantic check calibrated on P17/P22."
+      }
+    }
+  ],
+  "summary": {
+    "totals": {
+      "baseline": {
+        "bytes": 87048,
+        "uniqueBytes": 87048,
+        "reads": 9
+      },
+      "candidate": {
+        "bytes": 60111,
+        "uniqueBytes": 60111,
+        "reads": 9
+      }
+    },
+    "bytesSavedPerTask": 8979,
+    "totalBytesSaved": 26937,
+    "percentReduction": 30.945,
+    "criticalChecks": {
+      "baseline": {
+        "passed": 9,
+        "total": 9
+      },
+      "candidate": {
+        "passed": 9,
+        "total": 9
+      }
+    },
+    "decision": "Recommend the reference consolidation for the tested lightweight evaluations. Each version delivered the same three files once per task. The candidate met the predeclared 20% reading-load threshold and all critical checks.",
+    "validation": "The candidate plugin copy passed package validation and its skill's local document links and heading targets resolved. Repository eval-tools tests: 142 passed, 3 skipped.",
+    "limits": "Each version had one fresh worker per task. Results measure emitted UTF-8 instruction bytes and the sampled judgments. Complex evaluations, total context tokens, time and charges were not measured."
+  }
+}

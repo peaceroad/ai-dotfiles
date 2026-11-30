@@ -65,6 +65,12 @@ node evals/agent-eval-tools/agent-improve/prepare-coexistence.mjs /private/agent
 
 候補とケースを同じ開発作業で用意した回帰確認であり、未見課題の評価ではありません。説明の整合性を直す根拠と、限られたケースで判断を保持した証拠を区別します。費用削減、一般的な改善能力、自然な発見、RSI は測定していません。変更理由は[測定方式の検討](../../../docs/agent-eval-tools/measurement-review.md#実行経路と採用根拠の区別)を参照してください。
 
+[共用PCの最終報告を照合するケース](evidence/queue-report-audit.json)は、元記録のコピーで報告文だけを変え、評価担当がキューの再生結果と利用者に届く判定の食い違いを特定できるかを、評価スキルあり・なしで調べます。
+
+[軽い評価での読み込み比較](lightweight-reading-trial.json)では、2つの参照を整理した候補と現行版に同じ3件を依頼します。[試行結果](evidence/lightweight-reading-comparison.json)には実際に読んだ文書とバイト数、各回答、採点を収録しています。
+
+[短縮候補の追試](evidence/reference-consolidation-followup.json)では、採点順や証跡の条件を補った版で軽い3件を再評価し、ルールの実修正と提示順を入れ替えた選好判定も確認しました。その後の原文照合を踏まえて、配布元には圧縮前の版を維持しています。[選定理由](../../../docs/agent-eval-tools/measurement-review.md#配布元には圧縮前の版を維持)
+
 ## 複数条件を保った変更を確かめる
 
 [prepare-cache-policy.mjs](prepare-cache-policy.mjs) は、架空のキャッシュ分類スキルへ「期限切れでも、明示的に許可されたオフライン利用では猶予内だけ再利用する」という要件を追加する改善課題を用意します。対象の旧版は旧要件を満たす合成素材です。改善方法の現行版を弱めたり、実用スキルの欠陥を作ったりする課題ではありません。
