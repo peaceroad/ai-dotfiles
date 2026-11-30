@@ -108,15 +108,19 @@ If the user must save it:
 
 ## Finish and explain how to return
 
-Report configured items, prepared-but-pending items with their next action, and deferred items relevant to the selection. For workflows using Pages, identify the reused or created record and distinguish draft preparation, Page saving, and configuration of its callers. If selected items remain pending, name the dependency rather than calling all selected setup complete. Report a saved registration whose first run has not occurred as "registered; first execution not yet observed," not as an unfinished registration. Do not add a test message or task merely to close that gap. Then include the short reopening guidance below. These are example requests, not executable commands; reopening reuses current configuration without resetting files, permissions, or registrations.
+Report configured items, prepared-but-pending items with their next action, and deferred items relevant to the selection. For workflows using Pages, identify the reused or created record and distinguish draft preparation, Page saving, and configuration of its callers. If selected items remain pending, name the dependency rather than calling all selected setup complete. Report a saved registration whose first run has not occurred as "registered; first execution not yet observed," not as an unfinished registration. Do not add a test message or task merely to close that gap. Then include the short reopening and cloud-install guidance below. These are example requests, not executable commands; reopening reuses current configuration without resetting files, permissions, or registrations.
 
 ### Japanese
 
 > 設定をもう一度見直したいときは、`@dot-toolkit セットアップしたい`と伝えてください。現在の設定を引き継いで、必要な部分を変更できます。
+>
+> スキルやプラグインを追加したいときは、URLを添えて「dotのクラウド環境に、このURLのプラグイン／スキルをインストールしてください」と依頼できます。
 
 ### English
 
 > To revisit setup, say `@dot-toolkit I'd like to run setup again`. I will reuse your current configuration and change only what is needed.
+>
+> To add skills or plugins, provide the URL and ask: "In dot's cloud environment, install the plugin or skill at this URL."
 
 If GitHub storage or Slack operation remains unconfigured because it was skipped, add a short note only for those items. Do not describe an existing integration left unchanged as absent. For example, if both were skipped:
 
