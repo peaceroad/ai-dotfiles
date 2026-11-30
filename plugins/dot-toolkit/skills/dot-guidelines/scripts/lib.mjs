@@ -1,7 +1,6 @@
 // Shared, read-only primitives. No network, installation, repair, or YAML parsing.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 
 export const ROOT = 'shared/ai-dotfiles';
 export const CODEX = `${ROOT}/codex`;
@@ -48,45 +47,38 @@ export function finish(result, successfulStatus = 'verified') {
   return exitCode;
 }
 function usage(command) {
-  return `node ${command}.mjs --root <absolute-cloud-root>${command === 'verify-skill-files' ? ' (--skill <name> ... | --all | --plugin <name> ... | --all-plugins)' : command === 'inspect-computer' ? ' [--migration-source]' : ''}`;
+  return `node ${command}.mjs --root <absolute-cloud-root>${command === 'verify-skill-files' ? ' (--skill <name> | --plugin <name>) --against <absolute-package-tree>' : command === 'inspect-computer' ? ' [--migration-source]' : ' [--records]'}`;
+}
+function absoluteArgument(value, label) {
+  if (!value || !path.isAbsolute(value)) throw new Error(`absolute_${label}_required`);
+  const components = value.slice(path.parse(value).root.length).split(path.sep === '\\' ? /[\\/]/u : '/');
+  if (!value.isWellFormed() || components.some(part => part === '.' || part === '..') || CONTROL.test(value)) throw new Error(`invalid_${label}`);
+  return path.normalize(value);
 }
 export function parseArgs(command, argv) {
   if (argv.length === 1 && ['--help', '-h'].includes(argv[0])) return { help: true };
-  const options = { skills: [], all: false };
-  let pluginMode = false;
+  const options = {};
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === '--root' && options.root === undefined && argv[index + 1] && !argv[index + 1].startsWith('--')) {
       options.root = argv[++index];
     } else if (command === 'inspect-computer' && arg === '--migration-source' && !options.migrationSource) {
       options.migrationSource = true;
-    } else if (command === 'verify-skill-files' && arg === '--skill' && validName(argv[index + 1])) {
-      if (pluginMode) throw new Error('mixed_package_scope');
-      const name = argv[++index];
-      if (options.skills.includes(name)) throw new Error('duplicate_skill');
-      options.skills.push(name);
-    } else if (command === 'verify-skill-files' && arg === '--plugin' && validPluginName(argv[index + 1])) {
-      if (options.skills.length && !pluginMode) throw new Error('mixed_package_scope');
-      pluginMode = true;
-      const name = argv[++index];
-      if (options.skills.includes(name)) throw new Error('duplicate_plugin');
-      options.skills.push(name);
-    } else if (command === 'verify-skill-files' && arg === '--all-plugins' && !options.all) {
-      pluginMode = true;
-      options.all = true;
-    } else if (command === 'verify-skill-files' && arg === '--all' && !options.all) {
-      if (pluginMode) throw new Error('mixed_package_scope');
-      options.all = true;
+    } else if (command === 'check-skill-index' && arg === '--records' && !options.records) {
+      options.records = true;
+    } else if (command === 'verify-skill-files' && !options.name &&
+      ((arg === '--skill' && validName(argv[index + 1])) || (arg === '--plugin' && validPluginName(argv[index + 1])))) {
+      options.kind = arg === '--plugin' ? 'plugin' : 'skill';
+      options.name = argv[++index];
+    } else if (command === 'verify-skill-files' && arg === '--against' && options.against === undefined && argv[index + 1] && !argv[index + 1].startsWith('--')) {
+      options.against = argv[++index];
     } else throw new Error('invalid_arguments');
   }
-  if (!options.root || !path.isAbsolute(options.root)) throw new Error('absolute_root_required');
-  // Reject dot components before normalization erases them. Windows accepts both
-  // separators; on POSIX a backslash is part of the filename.
-  const components = options.root.slice(path.parse(options.root).root.length).split(path.sep === '\\' ? /[\\/]/u : '/');
-  if (!options.root.isWellFormed() || components.some(part => part === '.' || part === '..') || CONTROL.test(options.root)) throw new Error('invalid_root');
-  options.root = path.normalize(options.root);
-  if (command === 'verify-skill-files' && (options.all === (options.skills.length > 0))) throw new Error('explicit_scope_required');
-  if (pluginMode) options.kind = 'plugin';
+  options.root = absoluteArgument(options.root, 'root');
+  if (command === 'verify-skill-files') {
+    if (!options.name) throw new Error('explicit_scope_required');
+    options.against = absoluteArgument(options.against, 'reference');
+  }
   return options;
 }
 export function run(command, argv, action, successfulStatus = 'verified') {
@@ -239,26 +231,29 @@ export function parseIndex(bytes) {
 export function validateManifest(value, name, kind = 'skill') {
   const plugin = kind === 'plugin';
   if (!object(value)) return 'manifest_object_required';
-  if (Object.keys(value).some(key => ![...(plugin ? ['kind'] : []), 'schemaVersion', 'name', 'source', 'files', 'localChanges', 'verification'].includes(key))) return 'manifest_unknown_field';
-  if (value.schemaVersion !== 1) return 'manifest_schema_unsupported';
+  if (![1, 3].includes(value.schemaVersion)) return 'manifest_schema_unsupported';
+  const legacy = value.schemaVersion === 1;
+  if (Object.keys(value).some(key => ![...(plugin ? ['kind'] : []), 'schemaVersion', 'name', 'source', 'localChanges', ...(legacy ? ['files', 'verification'] : [])].includes(key))) return 'manifest_unknown_field';
   if (plugin && value.kind !== 'plugin') return 'manifest_kind_invalid';
   if (!(plugin ? validPluginName(value.name) : validName(value.name)) || value.name !== name) return 'manifest_name_mismatch';
   if (!object(value.source) || Object.keys(value.source).some(key => !['repository', 'path', 'ref', 'commit'].includes(key)) ||
     !['repository', 'path', 'ref', 'commit'].every(key => safeString(value.source[key])) ||
     !(value.source.path === '.' || validRelative(value.source.path)) ||
     !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u.test(value.source.commit)) return 'manifest_source_invalid';
-  if (!Array.isArray(value.files) || !value.files.length) return 'manifest_files_required';
-  const paths = new Set();
-  for (const item of value.files) {
-    if (!object(item) || Object.keys(item).some(key => !['path', 'sha256'].includes(key)) || !validRelative(item.path) ||
-      typeof item.sha256 !== 'string' || !/^[0-9a-f]{64}$/u.test(item.sha256)) return 'manifest_file_invalid';
-    if (paths.has(item.path)) return 'manifest_duplicate_path';
-    paths.add(item.path);
-  }
-  if (!paths.has(plugin ? 'plugin.json' : 'SKILL.md')) return plugin ? 'manifest_plugin_file_required' : 'manifest_skill_file_required';
-  for (const file of paths) {
-    const parts = file.split('/');
-    for (let length = 1; length < parts.length; length++) if (paths.has(parts.slice(0, length).join('/'))) return 'manifest_path_conflict';
+  if (legacy) {
+    if (!Array.isArray(value.files) || !value.files.length) return 'manifest_files_required';
+    const paths = new Set();
+    for (const item of value.files) {
+      if (!object(item) || Object.keys(item).some(key => !['path', 'sha256'].includes(key)) || !validRelative(item.path) ||
+        typeof item.sha256 !== 'string' || !/^[0-9a-f]{64}$/u.test(item.sha256)) return 'manifest_file_invalid';
+      if (paths.has(item.path)) return 'manifest_duplicate_path';
+      paths.add(item.path);
+    }
+    if (!paths.has(plugin ? 'plugin.json' : 'SKILL.md')) return plugin ? 'manifest_plugin_file_required' : 'manifest_skill_file_required';
+    for (const file of paths) {
+      const parts = file.split('/');
+      for (let length = 1; length < parts.length; length++) if (paths.has(parts.slice(0, length).join('/'))) return 'manifest_path_conflict';
+    }
   }
   if ('localChanges' in value && !safeString(value.localChanges)) return 'manifest_local_changes_invalid';
   if ('verification' in value && (!object(value.verification) ||
@@ -279,8 +274,6 @@ export function readManifest(access, result, name, kind = 'skill') {
   if (error) { finding(result, 'mismatch', error, target); return null; }
   return value;
 }
-export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-
 export function checkPluginIdentity(access, result, name) {
   const target = `${PLUGINS}/${name}/plugin.json`;
   let bytes;

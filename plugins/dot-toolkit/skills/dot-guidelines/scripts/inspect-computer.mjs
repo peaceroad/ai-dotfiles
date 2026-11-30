@@ -11,12 +11,12 @@ const locations = [
   [PLUGIN_MANIFESTS, 'directory', 'state'],
   [`${AGENTS}/skills-state`, 'directory', 'state'],
   [MANIFESTS, 'directory', 'state'],
-  [`${CODEX}/AGENTS-private.md`, 'file', 'optional_private'],
   [INDEX, 'file', 'selection'],
 ];
 // Explicit migration inspection only. These are source-presence checks, not
 // alternate active roots, content verification, or an instruction lookup.
 const migrationLocations = [
+  [`${CODEX}/AGENTS-private.md`, 'file', 'legacy'],
   ['.codex', 'directory', 'migration_source'],
   ['.agents', 'directory', 'migration_source'],
   ['.codex/AGENTS-private.md', 'file', 'migration_source'],

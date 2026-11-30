@@ -1,0 +1,22 @@
+---
+name: dot-configuration
+description: "Use when dot-toolkit is first introduced or the user requests initial setup, changes, inspection, or recovery of dot's custom instructions, private operating instructions, scheduled/event-triggered tasks, or their operational Pages. Not for routine work or service-connection detection; use dot-guidelines for package operations."
+---
+
+# Configure dot instructions, automations, and operational Pages
+
+Offer initial setup or prepare and apply requested changes for the identified dot using supported tools. Review-only requests produce findings or drafts; requested changes proceed within the authorized scope. Templates, filled fields, plugin installation, and file restoration do not themselves authorize execution or registration.
+
+## Choose the procedure
+
+- First-use onboarding or a request to set up dot as a whole: [guided initial setup](references/initial-setup.md). For a single requested change, use only its matching procedure below.
+- Custom instructions, private operating skills, template customization, instruction migration, or instruction recovery: [private guidance](references/private-guidance.md).
+- Scheduled/event-triggered task definitions, registrations, inspection, or recovery: [automations](references/automations.md).
+- Operational Page setup, changes, or recovery: [operational Pages](references/operational-pages.md). Routine Page use stays with the adopted workflow.
+- Package deployment, selection, or maintenance, including INDEX updates needed by a configuration change: [dot-guidelines](../dot-guidelines/SKILL.md) and its applicable procedure. Preparing source alone does not change an installation.
+
+Read the applicable procedures; use only the templates needed for the request. Apply current custom instructions and applicable private operating skills; keep configured source and operational records in their designated private locations. Load these procedures only for the relevant configuration work.
+
+## Completion
+
+Verify and report results within the requested scope, including preserved content, unresolved dependencies, and adoption gaps. Distinguish prepared files, saved app settings or task registrations, resource access in the intended execution context, and observed execution; a saved definition alone does not prove activation, delivery, or recovery.

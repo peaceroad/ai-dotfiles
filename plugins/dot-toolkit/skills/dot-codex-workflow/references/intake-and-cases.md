@@ -1,0 +1,53 @@
+# Standing intake and case PRs
+
+Use this reference only when the user has adopted a standing intake PR with separate case PRs. Obtain the repository, intake PR, participants, your role, notification destination, closure policy, and authorized sources of restart requests from the adopted configuration and current instructions. Do not infer them from this reference or a name in a post. Follow the [shared boundaries](../SKILL.md#shared-boundaries); this procedure grants no permission to post, change reception, close a PR, or launch a task. Reuse applicable standing approval.
+
+The intake PR carries new-case notices, reception preparation, and intake-failure reports. Keep detailed requests, discussion, and results in the case PR. Case closure does not close or merge the intake PR, or stop its reception. Changes to the intake itself need their own applicable authority.
+
+For an approved consultation that can be answered on an existing route, use [authorized consultation responses](comment-contract.md#authorized-consultation-responses) without creating a new case or subscription. Use the preparation below when new case reception is needed. Hold only actions dependent on unresolved scope, authority, or reception; independently authorized reading and analysis may continue.
+
+## Prepare a case
+
+For each case, identify the coordinator, assigned participants, their scoped requests/return routes, and one authorized closing owner (normally the coordinator) in the existing case record. Reuse clear assignments; do not add a roster or confirmation round solely for this purpose. Configured collaborators are eligible partners, not automatic assignees to every case. Adding a participant still needs applicable work/sharing authority; from/to labels do not restrict who can read the shared PR.
+
+1. The coordinator identifies an authorized case PR and posts its exact URL, recipient, purpose/scope, and return destination at the intake. Follow the [comment contract](comment-contract.md), with separate request IDs per recipient and for reception preparation versus substantive work. Version-independent preparation needs no head; never substitute the intake PR's HEAD for the version to be assessed.
+2. Each recipient matches the actual notice, case, and existing authority. Reuse valid reception for the same case and recipient. Apply the comment contract's attribution and duplicate checks; a shared GitHub login does not make every post your own.
+3. Each side checks the case's current state. If already closed, follow case termination below. Otherwise, confirm case-scoped comment and merge/close events, filters, recipient, and content retrieval. If termination events are unavailable, agree an authorized alternative such as an intake notice; do not assume automatic detection. After registration, read the current PR state and comments to catch earlier posts or closure during setup. Confirm the setting ID, target, and enabled state, then return readiness to the intake.
+4. Before each substantive request, the coordinator confirms the recipient's reception and the return route to that request's sender, then posts in the case PR with the preparation references. With several participants, readiness is checked per required route; an unrelated participant's missing setup does not block an independent ready assignment. A readiness result is not a new work request. The first real exchange may verify delivery; do not add a separate test when it provides the needed evidence.
+
+Use [configuration evidence and reception readiness](continuation-and-events.md) for registration checks, actual delivery, and reception lifetime. Reuse sufficient save responses or operation records; do not require an all-settings inventory or assume an unreadable setting is absent. Distinguish missing case reception from an intake failure and report the affected target and gaps. Check actual event support rather than assuming issue, edit, or reopen events exist. Send substantive corrections under the comment contract's replacement rules, not by relying on comment edits alone.
+
+## Notify the user
+
+Use the configured user destination and the [event notification conditions](continuation-and-events.md#receive-results-through-events). Give one brief acceptance/start/blocked update for a new case unless the user already has that information or requested silence or completion-only updates. Preparation and substantive work for the same case do not require separate start announcements. Keep counterpart replies distinct from user notifications; report meaningful progress, problems, completion, and remaining cleanup under the user's notification policy.
+
+## Close a communication-only case
+
+Use this closure policy only if adopted for the case and covered by current authority. At the start, distinguish a PR containing changes for adoption from one used only to record consultation, comparison, or verification. Identify the closing participant, completion criteria, and closure method from the request and permission. Classification as communication-only does not grant close permission.
+
+Proceed to the authorized close without merging or renewed approval when the coordinator has matched the results to the request, completed required returns and delivery checks, confirmed a saved final conclusion with evidence and remaining work readable by the affected participants, and resolved requests, result checks, or in-flight operations that prevent closure. Account for every assigned request in the case as verified complete, explicitly cancelled, or transferred within authority with a clear destination and remaining responsibility. One participant's done result does not complete the case. Do not require an extra acknowledgment universally, or treat silence as completion. Exclude PRs with pending adoption/merge decisions, ongoing work, a keep-open instruction, and the standing intake PR.
+
+## Perform an authorized merge or close
+
+1. Check current PR state, request/result correspondence, final verification, unfinished work, and in-flight operations. If already closed, skip the mutation and continue remaining cleanup. Follow [merge and completion](merge-and-completion.md) for an authorized merge; a close instruction is not merge permission or a passing assessment.
+2. Before closure, save the final assessment, evidence links, and remaining work in the case PR within sharing/posting permission. Reuse a sufficient existing record. A private user-chat report alone is not a counterpart-readable record. If closing unfinished work, mark cancellation or incompleteness without adding unrequested tests or fixes.
+3. Do not attempt an unauthorized post. For a failed or uncertain post, follow [operation recovery](operation-recovery.md) before retrying. Distinguish a missing shared record from authority to close: do not indefinitely block an explicit closure solely because the record cannot be saved. Follow current instructions and mandatory conditions, and report any unsaved record if closure proceeds. This does not waive the completion conditions for automatic communication-only closure above.
+4. Execute the authorized merge/close and verify the outcome. Do not infer success from failure or an unknown outcome. Once closure is confirmed, continue your own case-reception cleanup without waiting for your own termination event.
+
+## End case reception or restart
+
+A termination event, a closed PR, completed work, and stopped reception are distinct states. Each participant manages its own setting; authority to close/merge does not itself authorize stopping or deleting reception. Finishing one assignment does not end case-wide reception; an early stop needs its own authorized condition and a return route for remaining work. Apply runtime conditions, and report an unavailable or failed stop rather than claiming success. Do not bypass a denial.
+
+On confirmed closure or an agreed termination notice, reconcile current PR state, final comments, results, and in-flight operations. Immediately before stopping, check that the case state, participant, setting ID, and current request set still match the termination being processed. Do not act on a stale termination notice if the PR reopened or the request/setting was replaced. Stop only the corresponding case reception when authorized and verify the result; delete only if supported and authorized. Leave intake and other case settings active, and do not claim the counterpart's reception stopped without evidence.
+
+Closure or stopped reception does not cancel separately requested post-merge verification or in-flight work. Reconcile remaining or uncertain operations under operation recovery and report unresolved items. Do not wait indefinitely for later comments or acknowledgments. Use an authorized intake or user return route for necessary communication after case reception stops.
+
+Restart a completed/cancelled case only on a restart request from a source authorized by the adopted configuration or current user instructions. Announce the restart at the intake with the new per-recipient request IDs and links to earlier work required by the comment contract. Identify the resumed scope and participants; each recipient checks restart authority under its own adopted conditions. One participant's acceptance does not authorize restarting the others. Confirm only the reception and return routes needed for the resumed work; do not replay unrelated assignments. Reopening a PR alone is neither restart permission nor proof that a stopped setting resumed.
+
+## Recover without replaying work
+
+Follow operation recovery when registering, stopping, or restarting the same setting. Order mutations and use one execution path when concurrency cannot be controlled; a participant name or recent read is not a lock.
+
+After initial setup or recovery from interruption, environment changes, or reception failure, reconcile current intake state and unprocessed notices, active cases, and actual reception settings. Do not replay every past notice or add unapproved polling or alternate routes. Report an intake that is closed, disabled, or unreadable through an available authorized route; do not assume a broken route can wake the counterpart or silently move to another PR or broader scope.
+
+Keep only the runtime records and resumption information needed to map intake/case, target PR, participant, setting ID, confirmed state, processed notices, and unfinished operations. Follow [resumption state](continuation-and-events.md#information-needed-to-resume). Do not put execution logs or credentials in the configured skill, or treat its written values as proof of live settings.

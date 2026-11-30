@@ -1,75 +1,104 @@
 #!/usr/bin/env node
-import { MANIFESTS, SKILLS, PLUGINS, PLUGIN_MANIFESTS, validPluginName, checkPluginIdentity, addAccessFailure, finding, readManifest, run, sha256, validName, validRelative } from './lib.mjs';
+import path from 'node:path';
+import { ROOT, SKILLS, PLUGINS, ReadOnlyRoot, addAccessFailure, finding, run, validRelative, checkPluginIdentity } from './lib.mjs';
 
-function inventory(access, result, base, declared, relative = '', actual = new Set()) {
-  const target = relative ? `${base}/${relative}` : base;
-  let entries;
-  try { entries = access.list(target); }
-  catch (error) { addAccessFailure(result, error, target, 'mismatch', 'skill_directory_missing'); return actual; }
-  for (const entry of entries) {
-    const file = relative ? `${relative}/${entry}` : entry;
-    const full = `${base}/${file}`;
-    if (!validRelative(file)) { finding(result, 'unverified', 'unsupported_path', target); continue; }
-    actual.add(file);
-    let stat;
-    try { stat = access.stat(full); }
-    catch (error) { addAccessFailure(result, error, full); continue; }
-    if (stat.isDirectory()) {
-      if (![...declared].some(name => name.startsWith(`${file}/`))) finding(result, 'mismatch', 'extra_directory', full);
-      inventory(access, result, base, declared, file, actual);
-    } else if (!declared.has(file)) finding(result, 'mismatch', 'extra_file', full);
+function problem(result, side, action) {
+  const before = result.findings.length;
+  action();
+  for (const item of result.findings.slice(before)) {
+    item.side = side;
+    if (side === 'reference') item.target = item.target.replace(/^<root>/u, '<reference>');
   }
-  return actual;
 }
 
-run('verify-skill-files', process.argv.slice(2), (options, result, access) => {
-  const names = [...options.skills];
-  const plugin = options.kind === 'plugin';
-  const manifests = plugin ? PLUGIN_MANIFESTS : MANIFESTS;
-  const valid = plugin ? validPluginName : validName;
-  result.scope.mode = plugin ? (options.all ? 'all_plugin_manifests' : 'named_plugins') : (options.all ? 'all_manifests' : 'named_skills');
-  result.scope[plugin ? 'plugins' : 'skills'] = names;
-  const packages = [];
-  result.data = { [plugin ? 'plugins' : 'skills']: packages, fileMetadata: 'not_compared', sourceTrust: 'not_verified' };
-  if (options.all) {
-    let entries;
-    try { entries = access.list(manifests); }
-    catch (error) { addAccessFailure(result, error, manifests, 'unverified', 'manifest_directory_missing'); return; }
-    for (const entry of entries) {
-      const target = `${manifests}/${entry}`;
-      try { access.stat(target, 'file'); }
-      catch (error) { addAccessFailure(result, error, target); continue; }
-      const name = entry.endsWith('.json') ? entry.slice(0, -5) : '';
-      if (!valid(name)) { finding(result, 'mismatch', 'unexpected_manifest_entry', manifests); continue; }
-      names.push(name);
-    }
+function inventory(access, result, side, base = '', relative = '', entries = new Map()) {
+  const target = relative ? (base ? `${base}/${relative}` : relative) : base;
+  let names;
+  try { names = access.list(target); }
+  catch (error) {
+    problem(result, side, () => addAccessFailure(result, error, target, side === 'reference' ? 'unverified' : 'mismatch', 'directory_missing'));
+    return entries;
   }
   for (const name of names) {
-    const initial = result.findings.length;
-    const manifest = readManifest(access, result, name, plugin ? 'plugin' : 'skill');
-    let checkedFiles = 0;
-    if (manifest) {
-      if (plugin) checkPluginIdentity(access, result, name);
-      const base = `${plugin ? PLUGINS : SKILLS}/${name}`;
-      const declared = new Set(manifest.files.map(file => file.path));
-      const actual = inventory(access, result, base, declared);
-      const inventoryVerified = !result.findings.slice(initial).some(item => item.severity === 'unverified');
-      for (const file of manifest.files) {
-        const target = `${base}/${file.path}`;
-        // A successful open may resolve a differently spelled path on some filesystems.
-        // Require the declared spelling to exist in the directory inventory as well.
-        if (inventoryVerified && !actual.has(file.path)) {
-          finding(result, 'mismatch', 'missing_file', target);
-          continue;
-        }
-        try {
-          const bytes = access.read(target);
-          checkedFiles++;
-          if (sha256(bytes) !== file.sha256.toLowerCase()) finding(result, 'mismatch', 'modified_file', target);
-        } catch (error) { addAccessFailure(result, error, target, 'mismatch', 'missing_file'); }
-      }
+    const file = relative ? `${relative}/${name}` : name;
+    const full = base ? `${base}/${file}` : file;
+    if (!validRelative(file)) {
+      problem(result, side, () => finding(result, 'unverified', 'unsupported_path', target));
+      continue;
     }
-    const current = result.findings.slice(initial);
-    packages.push({ name, status: current.some(item => item.severity === 'unverified') ? 'unverified' : current.length ? 'mismatch' : 'verified', checkedFiles });
+    let stat;
+    try { stat = access.stat(full); }
+    catch (error) {
+      problem(result, side, () => addAccessFailure(result, error, full));
+      continue;
+    }
+    entries.set(file, stat.isDirectory() ? 'directory' : 'file');
+    if (stat.isDirectory()) inventory(access, result, side, base, file, entries);
+  }
+  return entries;
+}
+
+const contains = (parent, child) => {
+  const relative = path.relative(parent, child);
+  return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`));
+};
+
+run('verify-skill-files', process.argv.slice(2), (options, result, access) => {
+  const plugin = options.kind === 'plugin';
+  const base = `${plugin ? PLUGINS : SKILLS}/${options.name}`;
+  const installedPath = access.absolute(base);
+  result.scope = { root: '<root>', mode: 'tree_comparison', kind: options.kind, name: options.name, against: '<reference>' };
+  result.data = { checkedFiles: 0, comparison: 'provided_tree', fileMetadata: 'not_compared', sourceIdentity: 'not_verified', records: 'not_read' };
+  // A comparison against the target itself, or a containing tree, proves nothing.
+  if (contains(installedPath, options.against) || contains(options.against, installedPath)) {
+    finding(result, 'unverified', 'overlapping_comparison_roots', base);
+    return;
+  }
+  const reference = new ReadOnlyRoot(options.against);
+  const required = plugin ? 'plugin.json' : 'SKILL.md';
+  try {
+    reference.stat('', 'directory');
+    reference.stat(required, 'file');
+    if (plugin) {
+      const metadata = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(reference.read(required)));
+      if (metadata?.name !== options.name) throw new Error('reference identity');
+    }
+  } catch (error) {
+    problem(result, 'reference', () => {
+      if (error instanceof SyntaxError || error.message === 'reference identity') finding(result, 'unverified', 'reference_identity_invalid', required);
+      else addAccessFailure(result, error, required);
+    });
+    return;
+  }
+  // Storage absence is not evidence that every file in a package was deleted.
+  try { access.stat(ROOT, 'directory'); }
+  catch (error) {
+    problem(result, 'installed', () => addAccessFailure(result, error, ROOT, 'unverified', 'management_root_missing'));
+    return;
+  }
+  if (plugin) checkPluginIdentity(access, result, options.name);
+  const expected = inventory(reference, result, 'reference');
+  const actual = inventory(access, result, 'installed', base);
+  const incomplete = side => result.findings.some(item => item.side === side && item.severity === 'unverified');
+  for (const [file, type] of actual) {
+    if (!expected.has(file) && !incomplete('reference')) finding(result, 'mismatch', `extra_${type}`, `${base}/${file}`);
+  }
+  for (const [file, type] of expected) {
+    if (!actual.has(file)) {
+      if (!incomplete('installed')) finding(result, 'mismatch', `missing_${type}`, `${base}/${file}`);
+      continue;
+    }
+    if (actual.get(file) !== type) {
+      finding(result, 'mismatch', 'file_type_mismatch', `${base}/${file}`);
+      continue;
+    }
+    if (type !== 'file') continue;
+    let wanted, found;
+    try { wanted = reference.read(file); }
+    catch (error) { problem(result, 'reference', () => addAccessFailure(result, error, file)); continue; }
+    try { found = access.read(`${base}/${file}`); }
+    catch (error) { problem(result, 'installed', () => addAccessFailure(result, error, `${base}/${file}`)); continue; }
+    result.data.checkedFiles++;
+    if (!wanted.equals(found)) finding(result, 'mismatch', 'modified_file', `${base}/${file}`);
   }
 });

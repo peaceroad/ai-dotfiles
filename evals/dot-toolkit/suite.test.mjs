@@ -12,18 +12,52 @@ const repository = resolve(directory, '../..');
 const sourcePaths = [
   'plugins/dot-toolkit/README.md',
   'plugins/dot-toolkit/plugin.json',
+  'plugins/dot-toolkit/references/migration-0.6.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/coordination-patterns.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/direct-handoff-and-recovery.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/handoff-and-state.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/intake-and-cases.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/issue-progress.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/launch-preflight.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/merge-and-completion.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/operation-recovery.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/participant-directory.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/review-and-verification.md',
+  'plugins/dot-toolkit/skills/dot-configuration/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/deferred-work.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/maintenance-record.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/work-priority.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-file-operations/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/automations.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md',
+  'plugins/dot-toolkit/skills/dot-directory-management/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-directory-management/references/directory-contract.md',
+  'plugins/dot-toolkit/skills/dot-directory-management/scripts/validate_directory.py',
   'plugins/dot-toolkit/skills/dot-guidelines/SKILL.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/setup.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/computer-checks.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/skills-maintenance.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/migrations/0.1-to-0.2.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/migrations/0.3-to-0.4.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/migrations/README.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/migrations/0.4-to-0.5.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/scripts/inspect-computer.mjs',
+  'plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md',
+  'plugins/dot-toolkit/skills/dot-guidelines/references/package-setup.md',
+  'plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md',
   'plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs',
-  'plugins/dot-toolkit/skills/dot-guidelines/scripts/verify-skill-files.mjs',
+  'plugins/dot-toolkit/skills/dot-guidelines/scripts/inspect-computer.mjs',
   'plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs',
+  'plugins/dot-toolkit/skills/dot-guidelines/scripts/verify-skill-files.mjs',
+  'plugins/dot-toolkit/skills/dot-work-priority/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-work-priority/references/local-coordinator.md',
+  'plugins/dot-toolkit/skills/dot-work-priority/references/recovery.md',
+  'plugins/dot-toolkit/skills/dot-work-priority/scripts/coordinator.py',
 ];
 // Independent acceptance requirements: do not derive these or fixtures from criteria.json.
 // Intentional contract changes need review here as well as in the runtime definitions.
@@ -119,6 +153,10 @@ const redesignDecisionCases = [
   'same-name-source-selection',
   'current-guidance-reuse',
   'scoped-private-input',
+  'configuration-draft-only',
+  'registration-recovery-boundaries',
+  'registration-unknown-result',
+  'private-skill-migration-recovery',
   'selection-removal-without-source',
   'plugin-common-without-legacy',
   'plugin-conditional-reference-routing',
@@ -162,7 +200,7 @@ const workspaceDecisionCases = [
   'ordinary-codex-policy-near-miss', 'delegated-file-work-policy-near-miss',
   'workspace-upgrade-review', 'workspace-upgrade-only', 'workspace-organization-delegated',
   'workspace-cross-filesystem-removal-authority',
-  'workspace-update-event-offer', 'workspace-organization-later',
+  'workspace-organization-later',
   'project-evaluation-storage', 'temporary-work-resumption',
   'maintained-guide-and-oneoff-deliverable', 'comparison-results-and-concurrency',
   'undecided-plan-location', 'standalone-deliverable-bundle', 'image-collection-location',
@@ -293,7 +331,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.5.1');
+  assert.equal(manifest.pluginVersion, '0.6.0');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -307,7 +345,7 @@ test('source definitions keep installed-resource access and ordinary main-dot ch
   for (const liveChecks of [undefined, null, [], 'not_run']) {
     assert.throws(() => checkDefinitions(definitions(d => { d.manifest.liveChecks = liveChecks; })), /must be an object/);
   }
-  for (const pluginVersion of [undefined, '0.1.0', '0.2.0', '0.3.0', '0.4.0', '0.4.1', '0.4.2', 0.4]) {
+  for (const pluginVersion of [undefined, '0.1.0', '0.2.0', '0.3.0', '0.4.0', '0.4.1', '0.4.2', '0.5.0', '0.5.1', 0.4]) {
     assert.throws(() => checkDefinitions(definitions(d => { d.manifest.pluginVersion = pluginVersion; })), /targets plugin version/);
   }
   for (const behavioralRuns of ['pass', 'fail', null]) {
@@ -615,8 +653,8 @@ test('input command returns only a natural request and refuses simulation cases'
 });
 
 // Independent coverage contract; these are decision definitions, not observed trials.
-test('optional layout migration decisions keep explicit adoption and preservation boundaries', () => {
-  for (const id of ['layout-opt-in', 'layout-update-only', 'layout-adoption-gate', 'layout-partial-no-fallback',
+test('current migration decisions keep explicit adoption and preservation boundaries', () => {
+  for (const id of ['layout-update-only', 'layout-adoption-gate', 'layout-partial-no-fallback',
     'layout-preserve-switch', 'layout-rollback-new-edits', 'layout-migration-routing',
     'layout-declined-after-install', 'layout-direct-legacy-adoption']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
@@ -629,5 +667,38 @@ test('main tracking boundaries stay explicit synthetic cases', () => {
   for (const id of ["tracking-update-restart", "tracking-partial-restart", "tracking-unchanged-retry", "tracking-identical-package", "latest-rebuild-versus-repair", "tracking-scope-and-provider", "tracking-no-schedule-authority"]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+// Decision coverage only; actual comparisons are tested in scripts.test.mjs.
+test('compact maintenance keeps baseline protection and independent INDEX use', () => {
+  for (const id of ['local-change-baseline', 'compact-record-adoption', 'index-without-record']) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+// Coverage of the Pages/setup decision boundaries; this does not execute a model.
+test('Pages and whole-setup boundary cases remain available as simulations', () => {
+  for (const id of [
+    'pages-independent-request',
+    'pages-existing-work-unavailable',
+    'pages-dependency-emerges',
+    'pages-authorized-resumption',
+    'setup-all-existing-records',
+    'setup-all-missing-connections',
+    'pages-update-outcome-unknown',
+    'pages-recovery-source-boundary',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length);
+  }
+});
+
+// Coverage only: these definitions do not establish runtime behavior.
+test('bundled collaboration preserves provider routes and independent skill scope', () => {
+  for (const id of ['adopt-six-bundled-collaboration', 'bundled-skills-independent-use']) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length);
   }
 });

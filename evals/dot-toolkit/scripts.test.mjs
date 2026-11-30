@@ -28,8 +28,9 @@ function record(name = 'sample', files = { 'SKILL.md': '---\nname: sample\ndescr
   return { schemaVersion: 1, name, source: { repository: 'https://example.invalid/repository', path: `skills/${name}`,
     ref: 'synthetic-ref', commit: 'a'.repeat(40) }, files: Object.entries(files).map(([name, content]) => ({ path: name, sha256: digest(content) })) };
 }
-function putSkill(root, name = 'sample', files = { 'SKILL.md': 'Synthetic skill; YAML semantics intentionally unchecked.\n' }, manifest = record(name, files)) {
+function putSkill(root, name = 'sample', files = { 'SKILL.md': 'Synthetic skill; YAML semantics intentionally unchecked.\n' }, manifest = lightRecord(name)) {
   for (const [relative, content] of Object.entries(files)) write(root, `shared/ai-dotfiles/agents/skills/${name}/${relative}`, content);
+  for (const [relative, content] of Object.entries(files)) write(root, `comparison/skill/${name}/${relative}`, content);
   write(root, `${state}/manifests/${name}.json`, JSON.stringify(manifest));
   return manifest;
 }
@@ -50,7 +51,17 @@ function execute(command, args, options = {}) {
   assert.equal(output.scope.root, '<root>');
   return { code: child.status, output, text: child.stdout };
 }
-function run(command, root, extra = [], options) { return execute(command, ['--root', root, ...extra], options); }
+function comparisonArgs(command, root, extra) {
+  if (command !== 'verify-skill-files' || extra.includes('--against')) return extra;
+  const flag = extra.includes('--plugin') ? '--plugin' : '--skill';
+  const name = extra[extra.indexOf(flag) + 1];
+  return name ? [...extra, '--against', path.join(root, 'comparison', flag.slice(2), name)] : extra;
+}
+function run(command, root, extra = [], options) { return execute(command, ['--root', root, ...comparisonArgs(command, root, extra)], options); }
+function lightRecord(name = 'sample') {
+  const { files, ...value } = record(name);
+  return { ...value, schemaVersion: 3 };
+}
 function codes(result) { return result.output.findings.map(item => item.code); }
 function snapshot(root) {
   const records = [];
@@ -65,6 +76,7 @@ function snapshot(root) {
   return records;
 }
 function boot(command, root, code, extra = []) {
+  extra = comparisonArgs(command, root, extra);
   const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `
     import fs from 'node:fs';
     import path from 'node:path';
@@ -74,6 +86,26 @@ function boot(command, root, code, extra = []) {
   `], { encoding: 'utf8' });
   assert.equal(child.stderr, '');
   return { code: child.status, output: JSON.parse(child.stdout) };
+}
+
+function putPlugin(root, name = 'sample.plugin', extra = {}) {
+  const files = {
+    'plugin.json': JSON.stringify({ $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name }),
+    'skills/sample/SKILL.md': '---\nname: sample\ndescription: Synthetic description.\n---\nRead ../../shared.txt.\n',
+    'shared.txt': 'Package root resource.\n',
+    'mcp.json': '{"mcpServers":{}}\n',
+    'com.example.client/data.json': '{}\n',
+    ...extra,
+  };
+  for (const [file, bytes] of Object.entries(files)) write(root, `shared/ai-dotfiles/agents/plugins/${name}/${file}`, bytes);
+  for (const [file, bytes] of Object.entries(files)) write(root, `comparison/plugin/${name}/${file}`, bytes);
+  const manifest = { ...lightRecord(name), kind: 'plugin' };
+  manifest.source.path = `plugins/${name}`;
+  write(root, `shared/ai-dotfiles/agents/plugins-state/manifests/${name}.json`, JSON.stringify(manifest));
+  return manifest;
+}
+function pluginEntry(name = 'sample.plugin', skill = 'sample') {
+  return entry(`${name}:${skill}`).replace(`../skills/${name}:${skill}/SKILL.md`, `../plugins/${name}/skills/${skill}/SKILL.md`);
 }
 
 test('every helper has stable JSON help, requires explicit absolute root, and refuses unknown flags', () => {
@@ -89,6 +121,7 @@ test('every helper has stable JSON help, requires explicit absolute root, and re
   }
 });
 
+
 test('root arguments reject dot components before normalization using every native separator', () => {
   const windows = path.sep === '\\';
   const prefixes = windows
@@ -96,7 +129,7 @@ test('root arguments reject dot components before normalization using every nati
     : ['/synthetic', '/synthetic/literal\\..\\name', '/synthetic/literal\\.\\name'];
   const separators = windows ? ['\\', '/'] : ['/'];
   for (const command of commands) {
-    const scope = command === 'verify-skill-files' ? ['--all'] : [];
+    const scope = command === 'verify-skill-files' ? ['--skill', 'sample', '--against', path.resolve('reference')] : [];
     for (const prefix of prefixes) {
       for (const separator of separators) {
         const root = `${prefix}${separator}cloud`;
@@ -113,6 +146,7 @@ test('root arguments reject dot components before normalization using every nati
   }
 });
 
+
 test('Node >=24 is checked, including before help, without automatic installation', t => {
   assert.equal(supportedNode('23.9.0'), false);
   assert.equal(supportedNode('24.0.0'), true);
@@ -125,12 +159,16 @@ test('Node >=24 is checked, including before help, without automatic installatio
   }
 });
 
+
 test('fresh root inspection only reports fixed locations and never reads private or legacy contents', t => {
   const root = temporary(t);
   const fresh = run('inspect-computer', root);
   assert.equal(fresh.code, 0);
   assert.equal(fresh.output.status, 'complete');
   assert.ok(fresh.output.data.locations.every(item => item.state === 'missing'));
+  const freshMigration = run('inspect-computer', root, ['--migration-source']);
+  assert.equal(freshMigration.code, 0);
+  assert.ok(freshMigration.output.data.locations.every(item => item.state === 'missing'));
   const secret = 'SYNTHETIC_PRIVATE_CONTENT_MUST_NOT_APPEAR';
   write(root, `${CODEX}/AGENTS-private.md`, secret);
   const before = snapshot(root);
@@ -140,6 +178,13 @@ test('fresh root inspection only reports fixed locations and never reads private
       if (typeof target === 'string' && target.startsWith(${JSON.stringify(root)})) throw new Error('Private content was opened');
       return original.call(this, target, ...args);
     };
+    const originalStat = fs.lstatSync;
+    fs.lstatSync = function (target, ...args) {
+      if (path.resolve(String(target)) === path.join(${JSON.stringify(root)}, ${JSON.stringify(CODEX)}, 'AGENTS-private.md')) {
+        throw Object.assign(new Error('Retired router must not be probed'), { code: 'EACCES' });
+      }
+      return originalStat.call(this, target, ...args);
+    };
     fs.readdirSync = () => { throw new Error('Unexpected inventory'); };
   `);
   assert.equal(result.code, 0);
@@ -147,19 +192,21 @@ test('fresh root inspection only reports fixed locations and never reads private
   assert.equal(result.output.data.writable, 'not_tested');
   assert.equal(result.output.scope.mode, 'normal_layout_presence');
   assert.ok(result.output.data.locations.every(item => item.path.startsWith('shared/ai-dotfiles/')));
-  assert.equal(result.output.data.locations.find(item => item.role === 'optional_private').state, 'present');
+  assert.ok(result.output.data.locations.every(item => !item.path.endsWith('/AGENTS-private.md')));
   assert.ok(!JSON.stringify(result.output).includes(secret));
   assert.deepEqual(snapshot(root), before);
 });
 
+
 test('missing root and missing INDEX are unverified, never empty selection', t => {
   const root = temporary(t);
-  for (const command of commands) assert.equal(run(command, path.join(root, 'missing'), command === 'verify-skill-files' ? ['--all'] : []).code, 2);
+  for (const command of commands) assert.equal(run(command, path.join(root, 'missing'), command === 'verify-skill-files' ? ['--skill', 'sample'] : []).code, 2);
   const result = run('check-skill-index', root);
   assert.equal(result.code, 2);
   assert.deepEqual(codes(result), ['index_missing']);
   assert.equal(fs.existsSync(path.join(root, 'shared/ai-dotfiles/agents')), false);
 });
+
 
 test('title-only index is intentional empty selection and does not enumerate manifests', t => {
   const root = temporary(t);
@@ -171,6 +218,7 @@ test('title-only index is intentional empty selection and does not enumerate man
     assert.deepEqual(result.output.data.entries, []);
   }
 });
+
 
 test('multiline descriptions preserve all lines, blank lines, headings, separators and nested quote prefixes', t => {
   const description = 'First line\n\n## [decoy](../skills/decoy/SKILL.md)\n---\n> quoted\nlast line  ';
@@ -184,8 +232,9 @@ test('multiline descriptions preserve all lines, blank lines, headings, separato
   assert.equal(result.code, 0);
   assert.deepEqual(result.output.data.entries.map(item => item.name), ['sample']);
   assert.equal(result.output.data.descriptionSemantics, 'not_checked');
-  assert.equal(result.output.data.fileHashes, 'not_checked');
+  assert.equal(result.output.data.fileContents, 'not_checked');
 });
+
 
 test('malformed INDEX grammar, duplicate/escape names, wrong links and unquoted descriptions are mismatches', t => {
   const root = temporary(t);
@@ -207,68 +256,6 @@ test('malformed INDEX grammar, duplicate/escape names, wrong links and unquoted 
   for (const name of ['a'.repeat(65), '', '..', '-sample', 'sample-', 'UPPER', 'bad--name', 'a/b']) assert.equal(validName(name), false);
 });
 
-test('index checks selected correspondence only, without YAML parsing or undeclared-selection additions', t => {
-  const root = temporary(t);
-  putSkill(root, 'sample', { 'SKILL.md': 'Intentionally invalid YAML: [\n' });
-  putSkill(root, 'unselected');
-  write(root, `${state}/manifests/unselected.json`, 'false');
-  index(root);
-  const result = boot('check-skill-index', root, `fs.readdirSync = () => { throw new Error('No scans permitted'); };`);
-  assert.equal(result.code, 0);
-  assert.deepEqual(result.output.data.entries.map(item => item.name), ['sample']);
-  fs.unlinkSync(path.join(root, `${state}/manifests/sample.json`));
-  assert.deepEqual(codes(run('check-skill-index', root)), ['manifest_missing']);
-  fs.unlinkSync(path.join(root, 'shared/ai-dotfiles/agents/skills/sample/SKILL.md'));
-  assert.ok(codes(run('check-skill-index', root)).includes('skill_file_missing'));
-});
-
-test('manifest falsy JSON, malformed JSON, unsupported schemas and selection fields fail closed', t => {
-  const root = temporary(t);
-  putSkill(root);
-  index(root);
-  for (const value of ['null', 'false', '0', '""', '[]', '{', '{"schemaVersion":1}']) {
-    write(root, `${state}/manifests/sample.json`, value);
-    for (const command of ['check-skill-index', 'verify-skill-files']) assert.equal(run(command, root, command === 'verify-skill-files' ? ['--skill', 'sample'] : []).code, 1, value);
-  }
-  for (const change of [value => { value.schemaVersion = 4; }, value => { value.selected = true; }, value => { value.enabled = false; },
-    value => { value.name = 'other'; }, value => { value.source.commit = 'main'; }, value => { value.source.ref = 'bad\nref'; },
-    value => { value.source = null; }, value => { value.source.path = '../outside'; },
-    value => { value.source.path = '/absolute'; }, value => { value.source.commit = 'A'.repeat(40); },
-    value => { value.files[0].sha256 = 'A'.repeat(64); }, value => { value.source.unrecognized = 'unknown'; }, value => { value.files = []; },
-    value => { value.files.push(value.files[0]); }, value => { value.files[0].path = '../escape'; },
-    value => { value.files[0].path = '/absolute'; }, value => { value.files[0].path = 'C:\\escape'; },
-    value => { value.files[0].path = 'folder//file'; }, value => { value.files[0].path = './SKILL.md'; },
-    value => { value.files[0].path = 'folder/../SKILL.md'; }, value => { value.files[0].path = 'folder\\file'; },
-    value => { value.files[0].path = 'SKILL.md:stream'; }, value => { value.files[0].path = 'bad\u0000file'; },
-    value => { value.files[0].sha256 = '123'; }, value => { value.files[0].unknown = true; },
-    value => { value.files[0].path = 'other.md'; }, value => { value.localChanges = ''; },
-    value => { value.verification = true; }, value => { value.verification = { summary: 'ok', selected: true }; },
-    value => { value.files.push({ path: 'SKILL.md/nested', sha256: 'b'.repeat(64) }); }]) {
-    const value = record();
-    change(value);
-    assert.ok(validateManifest(value, 'sample'), JSON.stringify(value));
-    write(root, `${state}/manifests/sample.json`, JSON.stringify(value));
-    assert.equal(run('verify-skill-files', root, ['--skill', 'sample']).code, 1);
-  }
-});
-
-test('valid optional provenance metadata never authorizes differences or changes verdict', t => {
-  const root = temporary(t);
-  const files = { 'SKILL.md': 'Synthetic bytes\r\n', 'reference/note.md': 'Synthetic support\n', 'scripts/run.mjs': '#!/usr/bin/env node\n' };
-  const value = record('sample', files);
-  value.source.commit = 'b'.repeat(64);
-  value.source.path = '.';
-  value.localChanges = 'An intentionally adopted wording edit.';
-  value.verification = { summary: 'Informational past observation.' };
-  putSkill(root, 'sample', files, value);
-  const result = run('verify-skill-files', root, ['--skill', 'sample']);
-  assert.equal(result.code, 0);
-  assert.equal(result.output.data.skills[0].checkedFiles, 3);
-  assert.equal(result.output.data.fileMetadata, 'not_compared');
-  assert.equal(result.output.data.sourceTrust, 'not_verified');
-  write(root, 'shared/ai-dotfiles/agents/skills/sample/SKILL.md', 'Synthetic bytes\n');
-  assert.deepEqual(codes(run('verify-skill-files', root, ['--skill', 'sample'])), ['modified_file']);
-});
 
 test('verifier detects extra, missing and raw-byte modified files and undeclared empty directories', t => {
   const root = temporary(t);
@@ -284,62 +271,6 @@ test('verifier detects extra, missing and raw-byte modified files and undeclared
   assert.deepEqual(snapshot(root), before);
 });
 
-for (const alias of ['skill.md', 'SKILL.md.']) {
-  test(`a filesystem alias cannot stand in for a declared file: ${alias}`, t => {
-    const root = temporary(t);
-    const manifest = putSkill(root);
-    manifest.files.push({ path: alias, sha256: manifest.files[0].sha256 });
-    write(root, `${state}/manifests/sample.json`, JSON.stringify(manifest));
-    const before = snapshot(root);
-    // Model case/trailing-dot aliases on every platform. Directory enumeration
-    // still exposes only the real entry; stat/open would otherwise read it twice.
-    const result = boot('verify-skill-files', root, `
-      const alias = ${JSON.stringify(alias)};
-      const canonical = target => path.basename(String(target)) === alias
-        ? path.join(path.dirname(String(target)), 'SKILL.md') : target;
-      for (const method of ['lstatSync', 'openSync']) {
-        const original = fs[method];
-        fs[method] = (target, ...args) => original.call(fs, canonical(target), ...args);
-      }
-    `, ['--skill', 'sample']);
-    assert.equal(result.code, 1);
-    assert.deepEqual(codes(result), ['missing_file']);
-    assert.equal(result.output.data.skills[0].checkedFiles, 1);
-    assert.deepEqual(snapshot(root), before);
-  });
-}
-
-test('named scope is explicit, repeated skills work and --all uses manifests without changing selection', t => {
-  const root = temporary(t);
-  putSkill(root, 'first');
-  putSkill(root, 'second');
-  putSkill(root, 'unselected');
-  index(root, [entry('first')]);
-  write(root, 'shared/ai-dotfiles/agents/skills/unselected/SKILL.md', 'different');
-  for (const args of [[], ['--skill', '../escape'], ['--all', '--skill', 'first'], ['--skill', 'first', '--skill', 'first'], ['--all', '--all']]) assert.equal(run('verify-skill-files', root, args).code, 2);
-  const named = run('verify-skill-files', root, ['--skill', 'first', '--skill', 'second']);
-  assert.equal(named.code, 0);
-  assert.deepEqual(named.output.scope.skills, ['first', 'second']);
-  const before = snapshot(root);
-  const all = run('verify-skill-files', root, ['--all']);
-  assert.equal(all.code, 1);
-  assert.deepEqual(all.output.scope.skills, ['first', 'second', 'unselected']);
-  assert.equal(all.output.scope.mode, 'all_manifests');
-  assert.deepEqual(snapshot(root), before);
-  assert.deepEqual(run('check-skill-index', root).output.data.entries.map(item => item.name), ['first']);
-});
-
-test('--all distinguishes missing manifests directory, empty directory and unexpected entries', t => {
-  const root = temporary(t);
-  assert.deepEqual(codes(run('verify-skill-files', root, ['--all'])), ['manifest_directory_missing']);
-  fs.mkdirSync(path.join(root, `${state}/manifests`), { recursive: true });
-  assert.equal(run('verify-skill-files', root, ['--all']).code, 0);
-  write(root, `${state}/manifests/README.txt`, 'undeclared');
-  write(root, `${state}/manifests/bad--name.json`, '{}');
-  const result = run('verify-skill-files', root, ['--all']);
-  assert.equal(result.code, 1);
-  assert.deepEqual(codes(result), ['unexpected_manifest_entry', 'unexpected_manifest_entry']);
-});
 
 test('symlinked skills, files, state ancestors, root, and ancestors above root are rejected without following', t => {
   if (process.platform === 'win32') { t.skip('Symlink creation needs Windows privileges.'); return; }
@@ -378,12 +309,13 @@ test('symlinked skills, files, state ancestors, root, and ancestors above root a
   assert.deepEqual(codes(run('inspect-computer', path.join(parentLink, 'nested'))), ['unsupported_symlink']);
 });
 
+
 test('hardlinked skill files, manifests and INDEX are unsupported', t => {
   const root = temporary(t);
   putSkill(root);
   index(root);
   for (const [relative, command, args] of [['shared/ai-dotfiles/agents/skills/sample/SKILL.md', 'verify-skill-files', ['--skill', 'sample']],
-    [`${state}/manifests/sample.json`, 'check-skill-index', []], [`${state}/INDEX.md`, 'check-skill-index', []]]) {
+    [`${state}/manifests/sample.json`, 'check-skill-index', ['--records']], [`${state}/INDEX.md`, 'check-skill-index', []]]) {
     const link = path.join(root, 'extra-link');
     fs.linkSync(path.join(root, relative), link);
     const result = run(command, root, args);
@@ -392,6 +324,7 @@ test('hardlinked skill files, manifests and INDEX are unsupported', t => {
     fs.unlinkSync(link);
   }
 });
+
 
 test('special filesystem entries are rejected without opening or blocking', t => {
   if (process.platform === 'win32') { t.skip('POSIX FIFO fixture.'); return; }
@@ -405,6 +338,7 @@ test('special filesystem entries are rejected without opening or blocking', t =>
   assert.equal(result.code, 2);
   assert.ok(codes(result).includes('unsupported_file_type'));
 });
+
 
 test('confirmed read-denied is distinct from missing, including mixed mismatch precedence', t => {
   const root = temporary(t);
@@ -442,6 +376,7 @@ test('confirmed read-denied is distinct from missing, including mixed mismatch p
   assert.ok(codes(mixed).includes('read_denied'));
 });
 
+
 test('OS permission denial is not silently treated as missing when enforceable', t => {
   if (process.platform === 'win32') { t.skip('POSIX permission fixture.'); return; }
   const root = temporary(t);
@@ -459,6 +394,7 @@ test('OS permission denial is not silently treated as missing when enforceable',
   assert.deepEqual(codes(result), ['read_denied']);
 });
 
+
 test('executable and read-only regular files are supported, not mistaken for metadata equivalence', t => {
   const root = temporary(t);
   putSkill(root, 'sample', { 'SKILL.md': 'sample', 'scripts/task.mjs': 'process.stdout.write("sample");' });
@@ -471,19 +407,21 @@ test('executable and read-only regular files are supported, not mistaken for met
   assert.deepEqual(snapshot(root), before);
 });
 
-test('concurrent replacement is unverified rather than a hash verdict', t => {
+
+test('installed-side concurrent replacement is unverified rather than a comparison verdict', t => {
   const root = temporary(t);
   putSkill(root);
   const result = boot('verify-skill-files', root, `
     const original = fs.openSync;
     fs.openSync = function (target, ...args) {
-      if (path.basename(String(target)) === 'SKILL.md') fs.writeFileSync(target, 'changed while opening');
+      if (String(target) === ${JSON.stringify(path.join(root, AGENTS, 'skills/sample/SKILL.md'))}) fs.writeFileSync(target, 'changed while opening');
       return original.call(this, target, ...args);
     };
   `, ['--skill', 'sample']);
   assert.equal(result.code, 2);
   assert.ok(codes(result).includes('changed_during_read'));
 });
+
 
 test('successful checks are read-only, do not need PATH and redact absolute roots and provenance', t => {
   const root = temporary(t);
@@ -494,13 +432,14 @@ test('successful checks are read-only, do not need PATH and redact absolute root
   const before = snapshot(root);
   const env = { ...process.env, PATH: '' };
   for (const command of commands) {
-    const result = run(command, root, command === 'verify-skill-files' ? ['--all'] : [], { env });
+    const result = run(command, root, command === 'verify-skill-files' ? ['--skill', 'sample'] : [], { env });
     assert.equal(result.code, 0);
     assert.ok(!result.text.includes(root));
     assert.ok(!result.text.includes('PRIVATE_SYNTHETIC_PROVENANCE'));
   }
   assert.deepEqual(snapshot(root), before);
 });
+
 
 test('non-UTF-8 directory names cannot alias a valid replacement-character filename', t => {
   if (process.platform === 'win32') { t.skip('Byte-level POSIX filename fixture.'); return; }
@@ -514,66 +453,6 @@ test('non-UTF-8 directory names cannot alias a valid replacement-character filen
   assert.ok(codes(result).includes('unsupported_path_encoding'));
 });
 
-test('INDEX and manifest do not accept linked state files or non-file SKILL targets', t => {
-  if (process.platform === 'win32') { t.skip('Symlink fixture needs Windows privileges.'); return; }
-  const root = temporary(t);
-  putSkill(root);
-  index(root);
-  const indexPath = path.join(root, `${state}/INDEX.md`);
-  const movedIndex = path.join(root, 'index-content');
-  fs.renameSync(indexPath, movedIndex);
-  fs.symlinkSync(movedIndex, indexPath);
-  assert.deepEqual(codes(run('check-skill-index', root)), ['unsupported_symlink']);
-  fs.unlinkSync(indexPath);
-  fs.renameSync(movedIndex, indexPath);
-  const manifestPath = path.join(root, `${state}/manifests/sample.json`);
-  const movedManifest = path.join(root, 'manifest-content');
-  fs.renameSync(manifestPath, movedManifest);
-  fs.symlinkSync(movedManifest, manifestPath);
-  assert.deepEqual(codes(run('check-skill-index', root)), ['unsupported_symlink']);
-  assert.ok(codes(run('verify-skill-files', root, ['--all'])).includes('unsupported_symlink'));
-  fs.unlinkSync(manifestPath);
-  fs.renameSync(movedManifest, manifestPath);
-  const skillPath = path.join(root, 'shared/ai-dotfiles/agents/skills/sample/SKILL.md');
-  fs.unlinkSync(skillPath);
-  fs.mkdirSync(skillPath);
-  assert.deepEqual(codes(run('check-skill-index', root)), ['unexpected_file_type']);
-});
-
-test('literal JSON lone-surrogate path cannot alias a declared U+FFFD filename', t => {
-  const root = temporary(t);
-  write(root, 'shared/ai-dotfiles/agents/skills/sample/SKILL.md', 'sample');
-  write(root, 'shared/ai-dotfiles/agents/skills/sample/\ufffd', 'replacement');
-  // Intentionally literal JSON, not JSON.stringify or a path-sanitized fixture.
-  // Both last hashes match the sole U+FFFD file. Without Unicode validation,
-  // Node would encode the lone surrogate as U+FFFD and verify a nonexistent file.
-  const manifest = String.raw`{
-    "schemaVersion": 1,
-    "name": "sample",
-    "source": {
-      "repository": "https://example.invalid/repository",
-      "path": "skills/sample",
-      "ref": "synthetic-ref",
-      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
-    "files": [
-      { "path": "SKILL.md", "sha256": "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf" },
-      { "path": "\ufffd", "sha256": "95713e9cbdd1dfcb2d4080c2537f418d43ca0da25f0d7d6631f4f7c97b89dc47" },
-      { "path": "\ud800", "sha256": "95713e9cbdd1dfcb2d4080c2537f418d43ca0da25f0d7d6631f4f7c97b89dc47" }
-    ]
-  }`;
-  write(root, `${state}/manifests/sample.json`, manifest);
-  index(root);
-  const before = snapshot(root);
-  const checked = run('check-skill-index', root);
-  assert.equal(checked.code, 1);
-  assert.deepEqual(codes(checked), ['manifest_file_invalid']);
-  const verified = run('verify-skill-files', root, ['--skill', 'sample']);
-  assert.equal(verified.code, 1);
-  assert.deepEqual(codes(verified), ['manifest_file_invalid']);
-  assert.equal(verified.output.data.skills[0].checkedFiles, 0);
-  assert.deepEqual(snapshot(root), before);
-});
 
 test('ill-formed Unicode is rejected in roots, relative paths and provenance metadata', t => {
   const root = temporary(t);
@@ -596,6 +475,7 @@ test('ill-formed Unicode is rejected in roots, relative paths and provenance met
   assert.equal(validRelative('\ufffd'), true);
 });
 
+
 test('description quote-prefix parsing preserves Unicode line and paragraph separators', t => {
   const root = temporary(t);
   putSkill(root);
@@ -613,24 +493,6 @@ test('description quote-prefix parsing preserves Unicode line and paragraph sepa
   }
 });
 
-function putPlugin(root, name = 'sample.plugin', extra = {}) {
-  const files = {
-    'plugin.json': JSON.stringify({ $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name }),
-    'skills/sample/SKILL.md': '---\nname: sample\ndescription: Synthetic description.\n---\nRead ../../shared.txt.\n',
-    'shared.txt': 'Package root resource.\n',
-    'mcp.json': '{"mcpServers":{}}\n',
-    'com.example.client/data.json': '{}\n',
-    ...extra,
-  };
-  for (const [file, bytes] of Object.entries(files)) write(root, `shared/ai-dotfiles/agents/plugins/${name}/${file}`, bytes);
-  const manifest = { ...record(name, files), kind: 'plugin' };
-  manifest.source.path = `plugins/${name}`;
-  write(root, `shared/ai-dotfiles/agents/plugins-state/manifests/${name}.json`, JSON.stringify(manifest));
-  return manifest;
-}
-function pluginEntry(name = 'sample.plugin', skill = 'sample') {
-  return entry(`${name}:${skill}`).replace(`../skills/${name}:${skill}/SKILL.md`, `../plugins/${name}/skills/${skill}/SKILL.md`);
-}
 
 test('mixed INDEX distinguishes standalone and qualified copies without rewriting source names', t => {
   const root = temporary(t);
@@ -644,6 +506,7 @@ test('mixed INDEX distinguishes standalone and qualified copies without rewritin
   assert.deepEqual(snapshot(root), before);
 });
 
+
 test('qualified selection rejects duplicate keys, traversal, malformed qualification and mismatched links', () => {
   for (const name of ['p:s:extra', '../p:s', 'p:../s', 'p..q:s', 'p--q:s', 'P:s', 'p:s.name', ':s', 'p:']) {
     assert.ok(parseIndex(Buffer.from(`# Skills\n\n${pluginEntry().replaceAll('sample.plugin:sample', name)}`)).error, name);
@@ -654,56 +517,6 @@ test('qualified selection rejects duplicate keys, traversal, malformed qualifica
   assert.equal(parseIndex(Buffer.from(`# Skills\n\n${pluginEntry(...long.split(':'))}`)).error, undefined);
 });
 
-test('plugin verification scopes provenance separately and includes root/MCP/extension files', t => {
-  const root = temporary(t); putPlugin(root); putSkill(root);
-  write(root, 'shared/ai-dotfiles/agents/skills/sample/SKILL.md', 'Standalone local edit.');
-  assert.equal(run('verify-skill-files', root, ['--all-plugins']).code, 0);
-  assert.equal(run('verify-skill-files', root, ['--all']).code, 1);
-  for (const file of ['shared.txt', 'mcp.json', 'com.example.client/data.json']) {
-    const target = `shared/ai-dotfiles/agents/plugins/sample.plugin/${file}`;
-    const old = fs.readFileSync(path.join(root, target));
-    write(root, target, 'Changed');
-    assert.ok(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])).includes('modified_file'));
-    write(root, target, old);
-  }
-  for (const flags of [['--plugin', 'sample.plugin', '--skill', 'sample'], ['--skill', 'sample', '--plugin', 'sample.plugin'], ['--plugin', 'sample.plugin', '--all'], ['--all', '--all-plugins'], ['--plugin', 'sample.plugin', '--plugin', 'sample.plugin']]) {
-    assert.equal(run('verify-skill-files', root, flags).code, 2);
-  }
-});
-
-test('plugin identity and selected entrypoint provenance cannot be silently substituted', t => {
-  const root = temporary(t); const manifest = putPlugin(root); index(root, [pluginEntry()]);
-  write(root, 'shared/ai-dotfiles/agents/plugins/sample.plugin/plugin.json', '{"name":"other"}');
-  assert.ok(codes(run('check-skill-index', root)).includes('plugin_identity_mismatch'));
-  assert.ok(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])).includes('plugin_identity_mismatch'));
-  putPlugin(root);
-  manifest.files = manifest.files.filter(f => f.path !== 'skills/sample/SKILL.md');
-  write(root, 'shared/ai-dotfiles/agents/plugins-state/manifests/sample.plugin.json', JSON.stringify(manifest));
-  assert.ok(codes(run('check-skill-index', root)).includes('selected_skill_unrecorded'));
-});
-
-test('plugin provenance has no selection and requires complete-package identity fields', t => {
-  const root = temporary(t); const manifest = putPlugin(root);
-  assert.equal(validateManifest(manifest, 'sample.plugin', 'plugin'), null);
-  for (const mutate of [m => delete m.kind, m => m.kind = 'skill', m => m.selected = ['sample'], m => m.files = m.files.filter(f => f.path !== 'plugin.json'), m => m.source.commit = 'main', m => m.files[0].path = '../plugin.json']) {
-    const changed = structuredClone(manifest); mutate(changed);
-    assert.ok(validateManifest(changed, 'sample.plugin', 'plugin'));
-  }
-  assert.equal(validateManifest(record(), 'sample'), null, 'Standalone schema 1 stays valid');
-});
-
-test('package-only MCP source needs no skills or selection and INDEX-only changes leave bytes untouched', t => {
-  const root = temporary(t); const manifest = putPlugin(root);
-  const file = 'shared/ai-dotfiles/agents/plugins/sample.plugin/skills';
-  fs.rmSync(path.join(root, file), { recursive: true });
-  manifest.files = manifest.files.filter(f => !f.path.startsWith('skills/'));
-  write(root, 'shared/ai-dotfiles/agents/plugins-state/manifests/sample.plugin.json', JSON.stringify(manifest));
-  index(root, []);
-  const before = snapshot(root);
-  assert.equal(run('check-skill-index', root).code, 0);
-  assert.equal(run('verify-skill-files', root, ['--plugin', 'sample.plugin']).code, 0);
-  assert.deepEqual(snapshot(root), before);
-});
 
 test('plugin missing and extra files are discrepancies, not adoption', t => {
   const root = temporary(t); putPlugin(root);
@@ -713,6 +526,7 @@ test('plugin missing and extra files are discrepancies, not adoption', t => {
   write(root, 'shared/ai-dotfiles/agents/plugins/sample.plugin/unrecorded.txt', 'Do not adopt me.');
   assert.ok(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])).includes('extra_file'));
 });
+
 
 test('plugin symlinks are discrepancies, not adoption', t => {
   const root = temporary(t); putPlugin(root);
@@ -729,6 +543,7 @@ test('plugin symlinks are discrepancies, not adoption', t => {
   assert.ok(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])).includes('unsupported_symlink'));
 });
 
+
 test('plugin hardlinks are discrepancies, not adoption', t => {
   const root = temporary(t); putPlugin(root);
   const target = path.join(root, 'shared/ai-dotfiles/agents/plugins/sample.plugin/shared.txt');
@@ -738,10 +553,11 @@ test('plugin hardlinks are discrepancies, not adoption', t => {
   assert.ok(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])).includes('unsupported_hardlink'));
 });
 
+
 test('migration-source inspection is explicit, bounded and does not read contents or choose a layout', t => {
   const root = temporary(t);
   const content = 'SYNTHETIC_LEGACY_CONTENT_MUST_NOT_APPEAR';
-  for (const file of ['.codex/AGENTS-private.md', '.agents/skills-state/INDEX.md', 'AGENTS.md', '.codex/dot-setup.md', '.agents/skills/INDEX.md', '.agents/skills/skills-manifest.json']) write(root, file, content);
+  for (const file of [`${CODEX}/AGENTS-private.md`, '.codex/AGENTS-private.md', '.agents/skills-state/INDEX.md', 'AGENTS.md', '.codex/dot-setup.md', '.agents/skills/INDEX.md', '.agents/skills/skills-manifest.json']) write(root, file, content);
   for (const dir of ['.agents/skills-state/manifests', '.agents/plugins-state/manifests']) fs.mkdirSync(path.join(root, dir), { recursive: true });
   const before = snapshot(root);
   const result = boot('inspect-computer', root, `
@@ -754,19 +570,23 @@ test('migration-source inspection is explicit, bounded and does not read content
   `, ['--migration-source']);
   assert.equal(result.code, 0);
   assert.equal(result.output.scope.mode, 'migration_source_presence');
-  assert.equal(result.output.data.locations.length, 10);
+  assert.equal(result.output.data.locations.length, 11);
+  assert.equal(result.output.data.locations.find(item => item.path === `${CODEX}/AGENTS-private.md`).role, 'legacy');
   assert.ok(result.output.data.locations.every(item => item.state === 'present'));
   assert.ok(!JSON.stringify(result.output).includes(content));
   assert.equal(result.output.data.writable, 'not_tested');
   assert.deepEqual(snapshot(root), before);
   const normal = run('inspect-computer', root);
-  assert.ok(normal.output.data.locations.every(item => item.state === 'missing'));
+  assert.equal(normal.code, 0);
+  assert.ok(normal.output.data.locations.every(item => item.state === (item.path === CODEX ? 'present' : 'missing')));
+  assert.ok(normal.output.data.locations.every(item => !item.path.endsWith('/AGENTS-private.md')));
   assert.equal(run('inspect-computer', root, ['--migration-source', '--migration-source']).code, 2);
   for (const command of ['check-skill-index', 'verify-skill-files']) {
     assert.equal(run(command, root, ['--migration-source']).code, 2);
   }
   for (const command of commands) assert.equal(run(command, root, ['--layout', 'legacy']).code, 2);
 });
+
 
 test('fixed deeper layout retains package-relative plugin entrypoint and unchanged INDEX grammar', () => {
   assert.equal(selectionTarget('sample').packageRelative, 'SKILL.md');
@@ -776,53 +596,6 @@ test('fixed deeper layout retains package-relative plugin entrypoint and unchang
   assert.equal(selected.link, '../plugins/sample.plugin/skills/sample/SKILL.md');
 });
 
-test('synthetic copied layout preserves sixteen mixed selections, bytes and schema without adopting extras', t => {
-  const root = temporary(t);
-  const entries = [];
-  const keys = [];
-  for (let i = 0; i < 8; i++) {
-    const name = `sample-${i}`;
-    putSkill(root, name, { 'SKILL.md': `Synthetic standalone ${i}\r\n`, 'reference/nested/value.txt': 'unchanged\n' });
-    putPlugin(root, `package-${i}`);
-    entries.push(entry(name), pluginEntry(`package-${i}`));
-    keys.push(name, `package-${i}:sample`);
-  }
-  putSkill(root, 'unselected');
-  index(root, entries);
-  // This is fixture construction, not a shipped migration command.
-  fs.cpSync(path.join(root, AGENTS), path.join(root, '.agents'), { recursive: true });
-  const before = snapshot(root);
-  const selected = run('check-skill-index', root);
-  assert.equal(selected.code, 0, selected.text);
-  assert.deepEqual(selected.output.data.entries.map(item => item.name), keys);
-  assert.equal(keys.length, 16);
-  assert.equal(run('verify-skill-files', root, ['--all']).code, 0);
-  assert.equal(run('verify-skill-files', root, ['--all-plugins']).code, 0);
-  assert.deepEqual(snapshot(root), before);
-  const tree = base => snapshot(base).filter(item => item.content !== null).map(({ path: file, content }) => ({ file, content }));
-  assert.deepEqual(tree(path.join(root, AGENTS)), tree(path.join(root, '.agents')));
-});
-
-test('missing, corrupt and interrupted new layout never falls back to complete legacy files', t => {
-  const root = temporary(t);
-  putSkill(root, 'sample', { 'SKILL.md': 'same bytes', 'reference/nested.txt': 'nested bytes' });
-  index(root);
-  fs.cpSync(path.join(root, AGENTS), path.join(root, '.agents'), { recursive: true });
-  fs.rmSync(path.join(root, AGENTS), { recursive: true });
-  assert.deepEqual(codes(run('check-skill-index', root)), ['index_missing']);
-  assert.deepEqual(codes(run('verify-skill-files', root, ['--all'])), ['manifest_directory_missing']);
-  fs.cpSync(path.join(root, '.agents'), path.join(root, AGENTS), { recursive: true });
-  write(root, `${state}/INDEX.md`, 'invalid selection');
-  assert.deepEqual(codes(run('check-skill-index', root)), ['index_title_invalid']);
-  index(root);
-  write(root, `${state}/manifests/sample.json`, '{');
-  assert.deepEqual(codes(run('check-skill-index', root)), ['manifest_json_invalid']);
-  write(root, `${state}/manifests/sample.json`, fs.readFileSync(path.join(root, '.agents/skills-state/manifests/sample.json')));
-  fs.unlinkSync(path.join(root, AGENTS, 'skills/sample/reference/nested.txt'));
-  const before = snapshot(root);
-  assert.ok(codes(run('verify-skill-files', root, ['--all'])).includes('missing_file'));
-  assert.deepEqual(snapshot(root), before);
-});
 
 test('linked new-root ancestors are rejected even with intact legacy data', t => {
   const root = temporary(t);
@@ -836,10 +609,227 @@ test('linked new-root ancestors are rejected even with intact legacy data', t =>
     return;
   }
   const before = snapshot(root);
-  for (const [command, args] of [['check-skill-index', []], ['verify-skill-files', ['--all']], ['inspect-computer', []]]) {
+  for (const [command, args] of [['check-skill-index', []], ['verify-skill-files', ['--skill', 'sample']], ['inspect-computer', []]]) {
     const result = run(command, root, args);
     assert.equal(result.code, 2);
     assert.ok(codes(result).includes('unsupported_symlink'));
   }
+  assert.deepEqual(snapshot(root), before);
+});
+
+
+test('INDEX use and tree comparison do not depend on adoption records or hash lists', t => {
+  const root = temporary(t); putSkill(root); index(root);
+  fs.unlinkSync(path.join(root, `${state}/manifests/sample.json`));
+  assert.equal(run('check-skill-index', root).code, 0);
+  assert.equal(run('verify-skill-files', root, ['--skill', 'sample']).code, 0);
+  assert.deepEqual(codes(run('check-skill-index', root, ['--records'])), ['manifest_missing']);
+  write(root, `${state}/manifests/sample.json`, '{');
+  assert.equal(run('check-skill-index', root).code, 0);
+  assert.deepEqual(codes(run('check-skill-index', root, ['--records'])), ['manifest_json_invalid']);
+  assert.equal(run('verify-skill-files', root, ['--skill', 'sample']).output.data.records, 'not_read');
+});
+
+test('schema 3 records keep source identity without files, selection or stale verification state', t => {
+  const root = temporary(t); const value = putSkill(root); index(root);
+  assert.equal(value.schemaVersion, 3);
+  assert.equal(validateManifest(value, 'sample'), null);
+  assert.equal(run('check-skill-index', root, ['--records']).code, 0);
+  for (const change of [m => m.files = [], m => m.verification = { summary: 'ok' }, m => m.selected = true,
+    m => m.source.commit = 'main', m => m.source.path = '../outside', m => m.name = 'other',
+    m => m.schemaVersion = 2, m => m.schemaVersion = 4, m => delete m.source, m => m.source.ref = 'bad\nref', m => m.localChanges = '']) {
+    const bad = structuredClone(value); change(bad);
+    assert.ok(validateManifest(bad, 'sample'));
+    write(root, `${state}/manifests/sample.json`, JSON.stringify(bad));
+    assert.equal(run('check-skill-index', root, ['--records']).code, 1);
+  }
+  const good = lightRecord(); good.localChanges = 'Retained customization; content kept separately.';
+  good.source.commit = 'b'.repeat(64); good.source.path = '.';
+  assert.equal(validateManifest(good, 'sample'), null);
+  const plugin = putPlugin(root);
+  assert.equal(validateManifest(plugin, 'sample.plugin', 'plugin'), null);
+  delete plugin.kind;
+  assert.equal(validateManifest(plugin, 'sample.plugin', 'plugin'), 'manifest_kind_invalid');
+});
+
+test('legacy records are checked only when requested and never rewritten or promoted to clean content', t => {
+  const root = temporary(t); const legacy = record(); putSkill(root, 'sample', { 'SKILL.md': 'sample' }, legacy); index(root);
+  const before = snapshot(root);
+  assert.equal(run('check-skill-index', root, ['--records']).code, 0);
+  assert.deepEqual(snapshot(root), before);
+  for (const mutate of [m => m.files = [], m => m.files[0].sha256 = 'bad', m => m.files[0].path = '../escape',
+    m => m.files.push(m.files[0]), m => m.verification = { selected: true }, m => m.files[0].path = '\ud800']) {
+    const bad = structuredClone(legacy); mutate(bad);
+    assert.ok(validateManifest(bad, 'sample'));
+  }
+  write(root, `${AGENTS}/skills/sample/SKILL.md`, 'local edit');
+  // Even a valid old hash inventory cannot replace the actual comparison base.
+  assert.equal(run('check-skill-index', root, ['--records']).code, 0);
+  assert.ok(codes(run('verify-skill-files', root, ['--skill', 'sample'])).includes('modified_file'));
+});
+
+test('comparison requires one explicit target and a separate absolute reference tree', t => {
+  const root = temporary(t); putSkill(root); putPlugin(root);
+  for (const args of [[], ['--all'], ['--all-plugins'], ['--skill', 'sample'],
+    ['--skill', 'sample', '--against', 'relative'], ['--skill', '../escape'],
+    ['--skill', 'sample', '--plugin', 'sample.plugin'], ['--skill', 'sample', '--skill', 'sample']]) {
+    assert.equal(execute('verify-skill-files', ['--root', root, ...args]).code, 2);
+  }
+  const actual = path.join(root, AGENTS, 'skills/sample');
+  for (const against of [actual, path.dirname(actual), path.join(actual, 'subtree')]) {
+    assert.deepEqual(codes(run('verify-skill-files', root, ['--skill', 'sample', '--against', against])), ['overlapping_comparison_roots']);
+  }
+  const missing = path.join(root, 'missing');
+  assert.equal(run('verify-skill-files', root, ['--skill', 'sample', '--against', missing]).code, 2);
+  fs.mkdirSync(missing);
+  assert.equal(run('verify-skill-files', root, ['--skill', 'sample', '--against', missing]).code, 2);
+  for (const against of [path.join(root, '.') + path.sep + '..', path.join(root, 'bad\ud800')]) {
+    assert.throws(() => parseArgs('verify-skill-files', ['--root', root, '--skill', 'sample', '--against', against]));
+  }
+});
+
+test('source baseline, main candidate and merged candidate expose different local-change decisions', t => {
+  const root = temporary(t);
+  putSkill(root, 'sample', { 'SKILL.md': 'v1\n', 'settings.txt': 'upstream settings\n', 'obsolete.txt': 'old\n' });
+  write(root, `${AGENTS}/skills/sample/settings.txt`, 'private local edit\n');
+  write(root, `${AGENTS}/skills/sample/local.txt`, 'retained extra\n');
+  fs.unlinkSync(path.join(root, AGENTS, 'skills/sample/obsolete.txt'));
+  const before = snapshot(root);
+  const differences = run('verify-skill-files', root, ['--skill', 'sample']);
+  assert.deepEqual(codes(differences).sort(), ['extra_file', 'missing_file', 'modified_file']);
+  assert.deepEqual(snapshot(root), before);
+  // A prepared candidate incorporates the agreed local changes, including deletion.
+  const candidate = path.join(root, 'candidate');
+  write(candidate, 'SKILL.md', 'v2\n'); write(candidate, 'settings.txt', 'private local edit\n'); write(candidate, 'local.txt', 'retained extra\n');
+  write(root, `${AGENTS}/skills/sample/SKILL.md`, 'v2\n');
+  const checked = run('verify-skill-files', root, ['--skill', 'sample', '--against', candidate]);
+  assert.equal(checked.code, 0);
+  assert.equal(checked.output.data.checkedFiles, 3);
+  assert.equal(checked.output.data.sourceIdentity, 'not_verified');
+  assert.ok(!checked.text.includes('private local edit'));
+  assert.ok(!checked.text.includes(candidate));
+  assert.equal(run('verify-skill-files', root, ['--skill', 'sample']).code, 1, 'Old source is still distinct; no baseline was regenerated');
+});
+
+test('comparison detects binary, BOM, line-ending, file type and exact path differences', t => {
+  const root = temporary(t);
+  putSkill(root, 'sample', { 'SKILL.md': '\ufeffsample\r\n', 'asset.bin': Buffer.from([0, 255, 1]), 'name.txt': 'case' });
+  write(root, `${AGENTS}/skills/sample/SKILL.md`, 'sample\n');
+  write(root, `${AGENTS}/skills/sample/asset.bin`, Buffer.from([0, 254, 1]));
+  fs.renameSync(path.join(root, AGENTS, 'skills/sample/name.txt'), path.join(root, AGENTS, 'skills/sample/NAME.txt'));
+  const result = run('verify-skill-files', root, ['--skill', 'sample']);
+  assert.deepEqual(codes(result).sort(), ['extra_file', 'missing_file', 'modified_file', 'modified_file']);
+  fs.unlinkSync(path.join(root, AGENTS, 'skills/sample/asset.bin'));
+  fs.mkdirSync(path.join(root, AGENTS, 'skills/sample/asset.bin'));
+  assert.ok(codes(run('verify-skill-files', root, ['--skill', 'sample'])).includes('file_type_mismatch'));
+});
+
+test('reference-side denial, hardlinks and changes remain unverified rather than missing installed files', t => {
+  const root = temporary(t); putSkill(root);
+  const source = path.join(root, 'comparison/skill/sample/SKILL.md');
+  const link = path.join(root, 'source-link'); fs.linkSync(source, link);
+  assert.equal(run('verify-skill-files', root, ['--skill', 'sample']).code, 2);
+  fs.unlinkSync(link);
+  const denied = boot('verify-skill-files', root, `
+    const original = fs.openSync;
+    fs.openSync = (target, ...args) => {
+      if (String(target) === ${JSON.stringify(source)}) { const error = new Error('private'); error.code = 'EACCES'; throw error; }
+      return original.call(fs, target, ...args);
+    };
+  `, ['--skill', 'sample']);
+  assert.equal(denied.code, 2);
+  assert.ok(denied.output.findings.some(f => f.code === 'read_denied' && f.side === 'reference'));
+  assert.ok(denied.output.findings.every(f => f.target.startsWith('<reference>')));
+  const changed = boot('verify-skill-files', root, `
+    const original = fs.openSync;
+    fs.openSync = (target, ...args) => {
+      if (String(target) === ${JSON.stringify(source)}) fs.writeFileSync(target, 'changed while opening');
+      return original.call(fs, target, ...args);
+    };
+  `, ['--skill', 'sample']);
+  assert.equal(changed.code, 2);
+  assert.ok(changed.output.findings.some(f => f.code === 'changed_during_read' && f.side === 'reference'));
+});
+
+test('reference root, its ancestors and nested directories cannot be links', t => {
+  const root = temporary(t); putSkill(root);
+  const reference = path.join(root, 'comparison/skill/sample');
+  const alias = path.join(root, 'reference-alias');
+  try { fs.symlinkSync(reference, alias, process.platform === 'win32' ? 'junction' : 'dir'); }
+  catch (error) {
+    if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) { t.skip('Directory links unavailable'); return; }
+    throw error;
+  }
+  for (const against of [alias, path.join(alias, 'child')]) {
+    const result = run('verify-skill-files', root, ['--skill', 'sample', '--against', against]);
+    assert.equal(result.code, 2);
+    assert.ok(result.output.findings.some(f => f.code === 'unsupported_symlink' && f.side === 'reference'));
+  }
+  const outside = path.join(root, 'outside-reference'); fs.mkdirSync(outside);
+  fs.symlinkSync(outside, path.join(reference, 'nested'), process.platform === 'win32' ? 'junction' : 'dir');
+  const result = run('verify-skill-files', root, ['--skill', 'sample']);
+  assert.equal(result.code, 2);
+  assert.ok(result.output.findings.some(f => f.code === 'unsupported_symlink' && f.side === 'reference'));
+  assert.ok(!codes(result).includes('missing_directory'));
+});
+
+test('whole-plugin comparison includes root resources and rejects wrong reference identity', t => {
+  const root = temporary(t); putPlugin(root); index(root, [pluginEntry()]);
+  for (const file of ['shared.txt', 'mcp.json', 'com.example.client/data.json']) {
+    const target = path.join(root, AGENTS, 'plugins/sample.plugin', file);
+    const saved = fs.readFileSync(target); fs.writeFileSync(target, 'changed');
+    assert.ok(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])).includes('modified_file'));
+    fs.writeFileSync(target, saved);
+  }
+  write(root, 'comparison/plugin/sample.plugin/plugin.json', '{"name":"other"}');
+  assert.deepEqual(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])), ['reference_identity_invalid']);
+  write(root, `${AGENTS}/plugins/sample.plugin/plugin.json`, '{"name":"other"}');
+  assert.ok(codes(run('check-skill-index', root)).includes('plugin_identity_mismatch'));
+});
+
+test('missing current layout never falls back to an intact legacy layout or replaces records', t => {
+  const root = temporary(t); putSkill(root); index(root);
+  fs.cpSync(path.join(root, AGENTS), path.join(root, '.agents'), { recursive: true });
+  fs.rmSync(path.join(root, AGENTS), { recursive: true });
+  const before = snapshot(root);
+  assert.deepEqual(codes(run('check-skill-index', root)), ['index_missing']);
+  assert.ok(codes(run('verify-skill-files', root, ['--skill', 'sample'])).includes('directory_missing'));
+  assert.deepEqual(snapshot(root), before);
+});
+
+test('unavailable management root is unverified while a missing package is a mismatch', t => {
+  const root = temporary(t); putSkill(root);
+  const managed = path.join(root, 'shared/ai-dotfiles');
+  const held = path.join(root, 'held-management');
+  fs.renameSync(managed, held);
+  const before = snapshot(root);
+  const unavailable = run('verify-skill-files', root, ['--skill', 'sample']);
+  assert.equal(unavailable.code, 2);
+  assert.deepEqual(codes(unavailable), ['management_root_missing']);
+  assert.equal(unavailable.output.data.checkedFiles, 0);
+  assert.deepEqual(snapshot(root), before);
+  fs.renameSync(held, managed);
+  const target = path.join(root, AGENTS, 'skills/sample');
+  fs.renameSync(target, path.join(root, 'held-package'));
+  const missing = run('verify-skill-files', root, ['--skill', 'sample']);
+  assert.equal(missing.code, 1);
+  assert.ok(codes(missing).includes('directory_missing'));
+});
+
+test('a returned old tree and valid old record cannot satisfy a newer supplied baseline', t => {
+  const root = temporary(t);
+  putSkill(root, 'sample', { 'SKILL.md': 'old content\n' }); index(root);
+  const managed = path.join(root, 'shared/ai-dotfiles');
+  const held = path.join(root, 'temporarily-unavailable');
+  fs.renameSync(managed, held);
+  assert.equal(run('verify-skill-files', root, ['--skill', 'sample']).code, 2);
+  fs.renameSync(held, managed);
+  write(root, 'comparison/skill/sample/SKILL.md', 'new adopted content\n');
+  const before = snapshot(root);
+  assert.equal(run('check-skill-index', root, ['--records']).code, 0);
+  const compared = run('verify-skill-files', root, ['--skill', 'sample']);
+  assert.equal(compared.code, 1);
+  assert.deepEqual(codes(compared), ['modified_file']);
+  assert.equal(compared.output.data.records, 'not_read');
   assert.deepEqual(snapshot(root), before);
 });

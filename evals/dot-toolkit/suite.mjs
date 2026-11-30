@@ -17,22 +17,56 @@ const references = value => referenceList(value) && value.length > 0;
 const verdicts = ['pass', 'fail', 'not_run', 'unobservable'];
 const modes = ['file-inspection', 'main-dot', 'simulation', 'delegated', 'codex'];
 const requiredLiveChecks = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-// This bundle is the acceptance target, independently of the editable manifest.
+// The public package contents are fixed independently of the editable manifest.
 const requiredSources = [
   'plugins/dot-toolkit/README.md',
   'plugins/dot-toolkit/plugin.json',
+  'plugins/dot-toolkit/references/migration-0.6.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/coordination-patterns.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/direct-handoff-and-recovery.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/handoff-and-state.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/intake-and-cases.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/issue-progress.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/launch-preflight.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/merge-and-completion.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/operation-recovery.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/participant-directory.md',
+  'plugins/dot-toolkit/skills/dot-codex-workflow/references/review-and-verification.md',
+  'plugins/dot-toolkit/skills/dot-configuration/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/deferred-work.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/maintenance-record.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/work-priority.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-file-operations/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/automations.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md',
+  'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md',
+  'plugins/dot-toolkit/skills/dot-directory-management/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-directory-management/references/directory-contract.md',
+  'plugins/dot-toolkit/skills/dot-directory-management/scripts/validate_directory.py',
   'plugins/dot-toolkit/skills/dot-guidelines/SKILL.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/setup.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/computer-checks.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/skills-maintenance.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/migrations/0.1-to-0.2.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/migrations/0.3-to-0.4.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/migrations/README.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/reference/migrations/0.4-to-0.5.md',
-  'plugins/dot-toolkit/skills/dot-guidelines/scripts/inspect-computer.mjs',
+  'plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md',
+  'plugins/dot-toolkit/skills/dot-guidelines/references/package-setup.md',
+  'plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md',
   'plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs',
-  'plugins/dot-toolkit/skills/dot-guidelines/scripts/verify-skill-files.mjs',
+  'plugins/dot-toolkit/skills/dot-guidelines/scripts/inspect-computer.mjs',
   'plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs',
+  'plugins/dot-toolkit/skills/dot-guidelines/scripts/verify-skill-files.mjs',
+  'plugins/dot-toolkit/skills/dot-work-priority/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-work-priority/references/local-coordinator.md',
+  'plugins/dot-toolkit/skills/dot-work-priority/references/recovery.md',
+  'plugins/dot-toolkit/skills/dot-work-priority/scripts/coordinator.py',
 ];
 
 export function checkDefinitions(definitions = { cases, criteria, manifest }) {
@@ -77,7 +111,7 @@ export function checkDefinitions(definitions = { cases, criteria, manifest }) {
   assert.equal(manifest.schemaVersion, 2, 'Unsupported source manifest version');
   assert.equal(manifest.kind, 'acceptance-definition', 'Invalid source manifest kind');
   assert(!Object.hasOwn(manifest, 'sourceCommit'), 'Source manifest version 2 uses content hashes, not sourceCommit');
-  assert.equal(manifest.pluginVersion, '0.5.1', 'This acceptance definition targets plugin version 0.5.1');
+  assert.equal(manifest.pluginVersion, '0.6.0', 'This acceptance definition targets plugin version 0.6.0');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert(object(manifest.liveChecks), 'Live check declarations must be an object');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), [...requiredLiveChecks].sort(), 'Live check declarations must contain exactly the required checks');
@@ -87,7 +121,7 @@ export function checkDefinitions(definitions = { cases, criteria, manifest }) {
   assert.equal(new Set(paths).size, paths.length, 'Source target paths must be unique');
   assert.deepEqual([...paths].sort(), [...requiredSources].sort(), 'Source targets must contain exactly the required public package files');
   for (const target of manifest.targets) {
-    assert.match(target.path, /^plugins\/dot-toolkit\//);
+    // Exact membership above excludes arbitrary paths outside the public package.
     assert(!target.path.split('/').some(part => !part || part === '.' || part === '..'));
     assert.match(target.sha256, /^[a-f0-9]{64}$/);
     assert(Number.isInteger(target.bytes) && target.bytes > 0);
@@ -104,7 +138,7 @@ export function checkCurrentSources(root = repository) {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), target.sha256, `Current candidate differs from the declared target: ${target.path}`);
   }
   const plugin = JSON.parse(readFileSync(resolve(root, 'plugins/dot-toolkit/plugin.json'), 'utf8'));
-  assert.equal(plugin.version, '0.5.1', 'Current candidate must declare plugin version 0.5.1');
+  assert.equal(plugin.version, '0.6.0', 'Current candidate must declare plugin version 0.6.0');
 }
 
 // This validates a human/observer's record, not the truth or authenticity of its evidence.

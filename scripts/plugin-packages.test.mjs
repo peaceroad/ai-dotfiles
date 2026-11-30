@@ -10,25 +10,78 @@ const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dotToolkitFiles = [
   'README.md',
   'plugin.json',
+  'references/migration-0.6.md',
+  'skills/dot-codex-workflow/SKILL.md',
+  'skills/dot-codex-workflow/references/comment-contract.md',
+  'skills/dot-codex-workflow/references/continuation-and-events.md',
+  'skills/dot-codex-workflow/references/coordination-patterns.md',
+  'skills/dot-codex-workflow/references/direct-handoff-and-recovery.md',
+  'skills/dot-codex-workflow/references/handoff-and-state.md',
+  'skills/dot-codex-workflow/references/intake-and-cases.md',
+  'skills/dot-codex-workflow/references/issue-progress.md',
+  'skills/dot-codex-workflow/references/launch-preflight.md',
+  'skills/dot-codex-workflow/references/merge-and-completion.md',
+  'skills/dot-codex-workflow/references/operation-recovery.md',
+  'skills/dot-codex-workflow/references/participant-directory.md',
+  'skills/dot-codex-workflow/references/review-and-verification.md',
+  'skills/dot-configuration/SKILL.md',
+  'skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
+  'skills/dot-configuration/assets/templates/automations/event-triggered.md',
+  'skills/dot-configuration/assets/templates/automations/scheduled.md',
+  'skills/dot-configuration/assets/templates/custom-instructions.md',
+  'skills/dot-configuration/assets/templates/pages/deferred-work.md',
+  'skills/dot-configuration/assets/templates/pages/maintenance-record.md',
+  'skills/dot-configuration/assets/templates/pages/work-priority.md',
+  'skills/dot-configuration/assets/templates/skills/dot-file-operations/SKILL.md',
+  'skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md',
+  'skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md',
+  'skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md',
+  'skills/dot-configuration/references/automations.md',
+  'skills/dot-configuration/references/initial-setup.md',
+  'skills/dot-configuration/references/operational-pages.md',
+  'skills/dot-configuration/references/private-guidance.md',
+  'skills/dot-configuration/references/setup-messages.md',
+  'skills/dot-directory-management/SKILL.md',
+  'skills/dot-directory-management/references/directory-contract.md',
+  'skills/dot-directory-management/scripts/validate_directory.py',
   'skills/dot-guidelines/SKILL.md',
-  'skills/dot-guidelines/reference/computer-checks.md',
-  'skills/dot-guidelines/reference/migrations/0.1-to-0.2.md',
-  'skills/dot-guidelines/reference/migrations/0.3-to-0.4.md',
-  'skills/dot-guidelines/reference/migrations/0.4-to-0.5.md',
-  'skills/dot-guidelines/reference/migrations/README.md',
-  'skills/dot-guidelines/reference/setup.md',
-  'skills/dot-guidelines/reference/skills-maintenance.md',
+  'skills/dot-guidelines/references/computer-checks.md',
+  'skills/dot-guidelines/references/package-setup.md',
+  'skills/dot-guidelines/references/skills-maintenance.md',
   'skills/dot-guidelines/scripts/check-skill-index.mjs',
   'skills/dot-guidelines/scripts/inspect-computer.mjs',
   'skills/dot-guidelines/scripts/lib.mjs',
   'skills/dot-guidelines/scripts/verify-skill-files.mjs',
+  'skills/dot-work-priority/SKILL.md',
+  'skills/dot-work-priority/references/local-coordinator.md',
+  'skills/dot-work-priority/references/recovery.md',
+  'skills/dot-work-priority/scripts/coordinator.py',
 ];
 const dotToolkitDirectories = [
+  'references',
   'skills',
+  'skills/dot-codex-workflow',
+  'skills/dot-codex-workflow/references',
+  'skills/dot-configuration',
+  'skills/dot-configuration/assets',
+  'skills/dot-configuration/assets/templates',
+  'skills/dot-configuration/assets/templates/automations',
+  'skills/dot-configuration/assets/templates/pages',
+  'skills/dot-configuration/assets/templates/skills',
+  'skills/dot-configuration/assets/templates/skills/dot-file-operations',
+  'skills/dot-configuration/assets/templates/skills/dot-handoff-operations',
+  'skills/dot-configuration/assets/templates/skills/dot-private-configuration',
+  'skills/dot-configuration/assets/templates/skills/dot-slack-operations',
+  'skills/dot-configuration/references',
+  'skills/dot-directory-management',
+  'skills/dot-directory-management/references',
+  'skills/dot-directory-management/scripts',
   'skills/dot-guidelines',
-  'skills/dot-guidelines/reference',
-  'skills/dot-guidelines/reference/migrations',
+  'skills/dot-guidelines/references',
   'skills/dot-guidelines/scripts',
+  'skills/dot-work-priority',
+  'skills/dot-work-priority/references',
+  'skills/dot-work-priority/scripts',
 ];
 
 function assertDotToolkitPackage(root) {
@@ -90,7 +143,7 @@ for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli
       }
     } else if (name === 'dot-toolkit') {
       const metadata = JSON.parse(readFileSync(join(plugin, 'plugin.json'), 'utf8'));
-      assert.equal(metadata.version, '0.5.1');
+      assert.equal(metadata.version, '0.6.0');
       const scriptRoot = join(plugin, 'skills', 'dot-guidelines', 'scripts');
       for (const script of ['inspect-computer.mjs', 'check-skill-index.mjs', 'verify-skill-files.mjs']) {
         const result = spawnSync(process.execPath, [join(scriptRoot, script), '--help'], {
@@ -125,7 +178,7 @@ for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli
   });
 }
 
-for (const extra of ['AGENTS-private.md', 'skills/dot-guidelines/private/notes.md', 'skills/dot-guidelines/INDEX.md', 'skills/dot-guidelines/manifests/alpha.json']) {
+for (const extra of ['AGENTS-private.md', 'skills/dot-configuration/private/notes.md', 'skills/dot-guidelines/private/notes.md', 'skills/dot-guidelines/INDEX.md', 'skills/dot-guidelines/manifests/alpha.json']) {
   test(`dot-toolkit rejects an additional package file: ${extra}`, t => {
     const root = mkdtempSync(join(tmpdir(), 'dot-package-boundary-test-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));

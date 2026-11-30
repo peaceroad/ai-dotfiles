@@ -47,13 +47,18 @@ Codexの設定例と、AIエージェントに仕事を頼むためのスキル�
 
 [dot-toolkit](plugins/dot-toolkit/README.md) は、普段使うメインのdotが、会話をまたいで利用者の個別指示やスキルを参照できるようにする非公式・実験的なプラグインです。dotのクラウド環境を設定・保守する手順も含みます。
 
-- [dot-guidelines](plugins/dot-toolkit/skills/dot-guidelines/SKILL.md) は、継続して使うメインのdotに、利用者の個別指示、登録したスキル、クラウド上の作業ファイルの保存先をどう扱うか伝えます。初期設定や更新が必要なときは、対応する手順を読み込みます。
+- [dot-guidelines](plugins/dot-toolkit/skills/dot-guidelines/SKILL.md) は、メインのdotがクラウドのINDEXから今回使うスキルを選ぶ入口です。パッケージの配置・保守は必要なときに参照します。
+- [dot-configuration](plugins/dot-toolkit/skills/dot-configuration/SKILL.md) は、初回セットアップや、依頼された個別指示・定期実行・イベント受信の設定変更と復旧を扱います。通常実行では採用済みの設定済みスキルを使います。
 
 ChatGPT Webで導入し、メインのdotからスキルを読めることを確認してください。[日本語ガイド](docs/dot-toolkit/README.md) · [定期保守のタスク例](docs/dot-cloud-maintenance.md)
 
 ### ブラウザ上の画面を開発・確認する
 
 [dot-frontend-development](plugins/dot-frontend-development/README.md) は、特定のプロジェクトに依存せず、画面の実装・プレビュー・検証・許可済みの反映を進めるためのスキルです。表示・操作の確認を基本とし、共通の起動処理、複数素材の対応、キャッシュ、セーブ互換性などは変更に関係する場合だけ詳しい手順を読みます。GitHubの共通許可やプロジェクト固有の公開許可は、カスタム指示・個別指示に残します。[全文日本語訳](docs/dot-frontend-development/README.md)
+
+### dotやWork／Codexの間で作業を受け渡す
+
+dot-toolkitには[dot-codex-workflow](plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md)、任意の名簿管理・優先順位管理も同梱します。必要な仕事だけで選び、既存の相談や短い回答へ一律に台帳を追加しません。個別の宛先・許可・受信記録は利用者の非公開保存先に残します。[全文日本語訳](docs/dot-toolkit/collaboration/README.md)
 
 ### Codexで使うには
 
