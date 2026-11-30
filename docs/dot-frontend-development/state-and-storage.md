@@ -1,6 +1,6 @@
 # 状態と保存：全文日本語訳
 
-[英語の参照](../../plugins/dot-frontend-development/skills/dot-frontend-development/references/state-and-storage.md)の各節・段落に対応します。[スキル本文の訳](README.md)から、必要な場合だけ読みます。
+[英語の参照](../../plugins/dot-toolkit/skills/dot-frontend-development/references/state-and-storage.md)の各節・段落に対応します。[スキル本文の訳](README.md)から、必要な場合だけ読みます。
 
 計算結果のキャッシュ、保存データ、履歴、競合する書込みを変更する場合に読む。隔離されたテスト用保存領域を使い、入口にある[テストデータの規則](README.md#変更の実装と検証)に従って、関係する節だけを適用する。
 

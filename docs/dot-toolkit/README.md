@@ -1,16 +1,17 @@
 # dot-toolkitの日本語ガイド
 
-`dot-toolkit`は、dotの初期設定、クラウドでのスキル管理、dotやWork／Codex間の協業をまとめた非公式・実験的なプラグインです。次の5スキルを`skills/`直下の同じ階層に同梱しています。
+`dot-toolkit`は、dotの初期設定、クラウドでのスキル管理、dotやWork／Codex間の協業、フロントエンド開発をまとめた非公式・実験的なプラグインです。次の6スキルを`skills/`直下の同じ階層に同梱しています。
 
 - [dot-guidelines](../../plugins/dot-toolkit/skills/dot-guidelines/SKILL.md)：メインのdotでのINDEXによるスキル選択と、依頼されたパッケージの配置・更新・保守。
 - [dot-configuration](../../plugins/dot-toolkit/skills/dot-configuration/SKILL.md)：初回セットアップと、カスタム指示・個別設定・定期実行・イベント受信・管理用Pagesの設定や復旧。
 - [dot-codex-workflow](../../plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md)：許可されたdot間の相談やWork／Codexとの受け渡し、依頼・結果の対応付け、待機と再開。
 - [dot-directory-management](../../plugins/dot-toolkit/skills/dot-directory-management/SKILL.md)：必要な場合の参加者名簿の作成・更新・確認。
 - [dot-work-priority](../../plugins/dot-toolkit/skills/dot-work-priority/SKILL.md)：競合する仕事の優先順位・保留・担当の調整。
+- [dot-frontend-development](../../plugins/dot-toolkit/skills/dot-frontend-development/SKILL.md)：画面の実装、ブラウザ確認、HTML・PDFの描画、保存データの保護を扱います。
 
 協業・名簿・優先管理の3スキルが、旧dot-handoffの共通機能です。配布・更新は一つのパッケージで扱い、各スキルと参照は必要な仕事で選んで読みます。dot-guidelinesには、通常の選択と、読込み済み内容・予備コピー・必要な指示の欠落時の判断をまとめています。設定・点検・保守・移行の詳しい手順は該当時だけ読みます。
 
-メインのdotのカスタム指示には、共通原則、権限・機密保護、参照基点と予備コピーの条件を置きます。そこからdot-guidelinesを読み、共通INDEXで公開・非公開の運用・タスク用スキルを選びます。AGENTS-private.mdの別ルートは設けません。ファイル操作などの共通スキルテンプレートはdot-configurationに同梱し、必要な設定済み版を採用します。`assets/templates/`内にある4つの`SKILL.md`は、そのためのひな形で、上記5スキルとは別です。未記入のひな形を通常の選択対象にはしません。
+メインのdotのカスタム指示には、共通原則、権限・機密保護、参照基点と予備コピーの条件を置きます。そこからdot-guidelinesを読み、共通INDEXで公開・非公開の運用・タスク用スキルを選びます。AGENTS-private.mdの別ルートは設けません。ファイル操作などの共通スキルテンプレートはdot-configurationに同梱し、必要な設定済み版を採用します。`assets/templates/`内にある4つの`SKILL.md`は、そのためのひな形で、上記6スキルとは別です。未記入のひな形を通常の選択対象にはしません。
 
 [カスタム指示の全文テンプレートと日本語訳](custom-instructions.md)を用意しています。初回は全文入りテンプレートから、利用しないGitHub操作・非公開バックアップ・dot間連携・Slackの節を外し、一つの完成文書にします。共通原則・権限・機密保護・クラウド参照は保持します。個別の値を設定した編集原本は指定された非公開の管理先に置き、設定欄への反映を別に確認します。既存のカスタム指示には必要な差分を取り込み、公開テンプレートやプラグイン更新で上書きしません。通常作業のたびにこのテンプレートを読む仕組みではありません。
 
@@ -20,7 +21,7 @@
 
 ## 0.6を採用する
 
-0.6.0では、通常のスキル選択、個別設定、運用スキルのテンプレートと保守を整理しました。旧dot-handoffの3スキルもdot-toolkitへ統合し、配布・更新は一つのパッケージで扱います。協業の手順は必要なときだけ使います。設定済みの個別指示の正本は、指定された非公開の場所に保ちます。
+0.6.0では、通常のスキル選択、個別設定、運用スキルのテンプレートと保守を整理しました。旧dot-handoffの3スキルとdot-frontend-developmentも同梱し、配布・更新は一つのパッケージで扱います。協業や開発の手順は必要なときだけ使います。設定済みの個別指示の正本は、指定された非公開の場所に保ちます。
 
 既存環境は[0.6への移行](migration-0.6.md)で、必要な差分だけを適用します。sharedの配置を採用済みなら再移動せず、旧配置からも途中の版を導入せずに進めます。既存の許可・選択を保持し、初回セットアップや連携の選択をやり直しません。
 
@@ -39,6 +40,7 @@
 - **個別指示や自動実行を設定・点検・復旧する**：[dot-configurationの日本語訳と使い方](configuration.md)。必要なひな形の選択、記入済み設定と実登録の照合を扱います。
 
 - **協業・名簿・優先管理の手順を読む**：[協業スキルの全文日本語訳](collaboration/README.md)。別のWork／Codexタスクの承認、既存の連携・待機・案件状態の扱いは維持します。
+- **画面の実装・ブラウザ確認・HTMLやPDFの描画を進める**：[開発スキルの全文日本語訳](../dot-frontend-development/README.md)。特定のプロジェクトに依存せず、必要な検証と既存データの保護を扱います。
 - **関連ソースの変更を検査する**：[現行ソースの横断検査](source-checks.md)。配布内容・参照・個別INDEX候補の対応を、過去の評価記録や実環境の確認と分けて調べます。
 
 ## 使い始める流れ

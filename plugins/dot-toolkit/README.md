@@ -1,18 +1,19 @@
 # dot-toolkit
 
-An unofficial, experimental plugin for dot setup, cloud-managed skills, and collaboration across dots and Work/Codex. It supports complete cloud-managed plugin packages and standalone skills.
+An unofficial, experimental plugin for dot setup, cloud-managed skills, collaboration across dots and Work/Codex, and frontend development. It supports complete cloud-managed plugin packages and standalone skills.
 
-The plugin contains five sibling skills under `skills/`, each with its own `SKILL.md` entrypoint and conditional references:
+The plugin contains six sibling skills under `skills/`, each with its own `SKILL.md` entrypoint and conditional references:
 
 - [dot-guidelines](skills/dot-guidelines/SKILL.md): ordinary operating- and task-skill selection and requested cloud skill/plugin setup, inspection, maintenance, or migration.
 - [dot-configuration](skills/dot-configuration/SKILL.md): first-use guided setup and requested custom-instruction, private-guidance, scheduled/event-triggered task, and operational-Page configuration, inspection, or recovery, with reusable templates.
 - [dot-codex-workflow](skills/dot-codex-workflow/SKILL.md): authorized consultations and handoffs across dots and Work/Codex, request/result correlation, routes, waiting, and recovery.
 - [dot-directory-management](skills/dot-directory-management/SKILL.md): requested work on optional participant directories; a directory is unnecessary when the participants and route are already clear.
 - [dot-work-priority](skills/dot-work-priority/SKILL.md): priority, deferral, and ownership when work competes; it uses the adopted runtime or Page, with an optional Linux local coordinator.
+- [dot-frontend-development](skills/dot-frontend-development/SKILL.md): frontend implementation, browser verification, local HTML/PDF rendering, and state preservation for applicable development work.
 
-The last three skills carry the former dot-handoff plugin's common functionality. All five share one distribution and update source, while remaining separate skill entrypoints.
+The collaboration, directory, and work-priority skills carry the former dot-handoff plugin's common functionality. All six share one distribution and update source, while remaining separate skill entrypoints.
 
-The main-dot-only scope belongs to dot-guidelines. Other agents can use an applicable collaboration skill without loading main-dot setup or cloud-management guidance. Installation does not require reading all five skills. Respect explicit skill exclusions; do not bypass them through an old package, INDEX entry, or backup.
+The main-dot-only scope belongs to dot-guidelines. Other agents can use an applicable collaboration skill without loading main-dot setup or cloud-management guidance. Installation does not require reading all six skills. Respect explicit skill exclusions; do not bypass them through an old package, INDEX entry, or backup.
 
 The package does not bundle your actual private instructions, task registrations, or additional plugins. Ordinary work does not load configuration procedures. The dot-guidelines entrypoint contains ordinary skill selection, read reuse, backup resolution, and missing-guidance decisions; no separate selection reference is required. Setup, diagnostics, maintenance, migration, and configuration references are loaded only for their applicable operations. The four SKILL.md files under template assets are output templates, not additional toolkit entrypoints.
 
@@ -28,7 +29,7 @@ Custom instructions also own the normal reference root and any backup read route
 
 ## Adopt 0.6
 
-Version **0.6.0** consolidates skill selection, configuration, private operating-skill templates, maintenance, and the three former dot-handoff skills in one package. Collaboration remains task-specific; no second plugin is needed. Filled private settings stay in their designated private source, independently of these package boundaries.
+Version **0.6.0** consolidates skill selection, configuration, private operating-skill templates, maintenance, the three former dot-handoff skills, and frontend development in one package. Collaboration and development guidance remain task-specific. Filled private settings stay in their designated private source, independently of these package boundaries.
 
 For an existing environment, use [0.6 adoption](references/migration-0.6.md). Keep a working shared-root layout and apply only missing changes. Older layouts can migrate directly without installing intermediate versions. Preserve adopted permissions and settings; do not repeat first-use setup or reset integrations.
 
@@ -65,6 +66,12 @@ Read [dot-codex-workflow](skills/dot-codex-workflow/SKILL.md) for applicable col
 [dot-directory-management](skills/dot-directory-management/SKILL.md) owns the participant JSON contract and optional Python 3 validator. [dot-work-priority](skills/dot-work-priority/SKILL.md) owns competing-work coordination; its optional Python coordinator requires Linux. Neither helper is required for ordinary toolkit use. An unavailable adopted Page is not permission to switch to a local ledger. No MCP server, scheduler, or delivery service is bundled.
 
 Package-wide transition guidance lives in `references/`; procedures, scripts, and templates with one owning skill stay under that skill. [Full Japanese collaboration translations](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/collaboration/README.md) are optional reader documentation. Synthetic helper tests live in `evals/dot-toolkit/helpers/` in the source repository; they do not establish real delivery or cross-host ownership.
+
+## Frontend development
+
+Use [dot-frontend-development](skills/dot-frontend-development/SKILL.md) to build, change, debug, or review browser interfaces and HTML/CSS rendering, including local previews, browser-driven PDF output, and save compatibility. It is project- and framework-independent and uses the environment's applicable design, browser, rendering, and hosting tools. Read its detailed references only for the affected work; ordinary toolkit use does not load them.
+
+Examples: “Fix this page's narrow-screen layout”, “Check all app entrypoints after this initialization change”, or “Preserve newer saves when opening an older app version”. Existing project guidance and permissions still govern the work. The skill does not authorize publication or external transmission. The [full Japanese translation](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-frontend-development/README.md) covers the skill and its references.
 
 ## Managed cloud files
 

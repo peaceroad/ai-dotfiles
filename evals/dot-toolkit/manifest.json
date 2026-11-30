@@ -4,13 +4,13 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "adc65105a9b48071d78aa8ef1bd7f6f4c95b3711470b5d357dc7b61cb7c9e4f6",
-      "bytes": 24795
+      "sha256": "042676216ee9e376927edc03df446e705d08c0529d8bcb2f7da89d8fd070ef66",
+      "bytes": 26023
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
-      "sha256": "7b3fa1e41d444267ff2fd391633ea4601a2d0d1a6d493368f682e3245ef121c8",
-      "bytes": 245
+      "sha256": "d3ac0e77adc88ab4215d77f4bfe7697478ca88e55831c195c09682ea01da3d5d",
+      "bytes": 251
     },
     {
       "path": "plugins/dot-toolkit/references/migration-0.6.md",
@@ -89,8 +89,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md",
-      "bytes": 9153,
-      "sha256": "4d7637820ee60be41218282939437961c12f1814b15a5e113134ab786408582c"
+      "sha256": "4d7637820ee60be41218282939437961c12f1814b15a5e113134ab786408582c",
+      "bytes": 9153
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
@@ -181,6 +181,26 @@
       "path": "plugins/dot-toolkit/skills/dot-directory-management/scripts/validate_directory.py",
       "sha256": "829e72f7d639b679e35794b6db1d16e8c2a6781edc01a4b14eecaadea4750100",
       "bytes": 5491
+    },
+    {
+      "path": "plugins/dot-toolkit/skills/dot-frontend-development/SKILL.md",
+      "sha256": "d8887ce9a545f7c023bb4f382fc8211f0bc33424c40e0e3ea7d28ff86c98a245",
+      "bytes": 5692
+    },
+    {
+      "path": "plugins/dot-toolkit/skills/dot-frontend-development/references/browser-checks.md",
+      "sha256": "5f2b5601abc73baff91140b7b26954ba7d1f24a6f8112018e20184362ec1614d",
+      "bytes": 2784
+    },
+    {
+      "path": "plugins/dot-toolkit/skills/dot-frontend-development/references/browser-rendering.md",
+      "sha256": "33de05e458e25e752958ac9e5194b782f76d9df7104b64789b7cc53fea72b42c",
+      "bytes": 4268
+    },
+    {
+      "path": "plugins/dot-toolkit/skills/dot-frontend-development/references/state-and-storage.md",
+      "sha256": "e938271a00fd64127f0d00607a50da8bbd23b813e035790db8707ee571cc8e5c",
+      "bytes": 2966
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/SKILL.md",

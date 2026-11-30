@@ -1,6 +1,6 @@
 # ブラウザ確認：全文日本語訳
 
-[英語の参照](../../plugins/dot-frontend-development/skills/dot-frontend-development/references/browser-checks.md)の各節・段落に対応します。[スキル本文の訳](README.md)から、必要な場合だけ読みます。
+[英語の参照](../../plugins/dot-toolkit/skills/dot-frontend-development/references/browser-checks.md)の各節・段落に対応します。[スキル本文の訳](README.md)から、必要な場合だけ読みます。
 
 プレビューの起動、共通の初期化、連動する表示素材、実行できない操作の説明を変更する場合に読む。変更に関係する節だけを適用する。
 

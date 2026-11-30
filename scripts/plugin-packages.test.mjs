@@ -44,6 +44,10 @@ const dotToolkitFiles = [
   'skills/dot-directory-management/SKILL.md',
   'skills/dot-directory-management/references/directory-contract.md',
   'skills/dot-directory-management/scripts/validate_directory.py',
+  'skills/dot-frontend-development/SKILL.md',
+  'skills/dot-frontend-development/references/browser-checks.md',
+  'skills/dot-frontend-development/references/browser-rendering.md',
+  'skills/dot-frontend-development/references/state-and-storage.md',
   'skills/dot-guidelines/SKILL.md',
   'skills/dot-guidelines/references/computer-checks.md',
   'skills/dot-guidelines/references/package-setup.md',
@@ -76,6 +80,8 @@ const dotToolkitDirectories = [
   'skills/dot-directory-management',
   'skills/dot-directory-management/references',
   'skills/dot-directory-management/scripts',
+  'skills/dot-frontend-development',
+  'skills/dot-frontend-development/references',
   'skills/dot-guidelines',
   'skills/dot-guidelines/references',
   'skills/dot-guidelines/scripts',
@@ -127,7 +133,7 @@ function assertLocalDocumentation(root) {
   }
 }
 
-for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli', 'agent-eval-tools', 'dot-toolkit', 'dot-frontend-development']) {
+for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli', 'agent-eval-tools', 'dot-toolkit']) {
   test(`${name} keeps local documentation dependencies inside its isolated package`, t => {
     const root = mkdtempSync(join(tmpdir(), 'agent-package-test-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));

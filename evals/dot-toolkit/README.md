@@ -46,6 +46,7 @@ node --test scripts/plugin-packages.test.mjs
 - 同設定スキルの`assets/templates/custom-instructions.md`（全文テンプレート）と`references/initial-setup.md`（初回の選択・設定フロー）
 - 同設定スキルの`assets/templates/skills/`内の4テンプレート（dot-file-operations、dot-slack-operations、dot-handoff-operations、dot-private-configuration）と、`assets/templates/automations/scheduled.md`、`event-triggered.md`、`cloud-maintenance.md`
 - プラグイン全体の`references/migration-0.6.md`と、協業・名簿・優先管理の3スキル・参照・補助スクリプト。補助スクリプトの合成テストは[helpers](helpers/README.md)に置き、通常のスキル選択確認とは区別します。
+- `skills/dot-frontend-development/SKILL.md`と、同スキルの`references/browser-checks.md`、`browser-rendering.md`、`state-and-storage.md`。ソースと参照の検査であり、実際のブラウザ動作を検証したものではありません。
 - dot-guidelinesの`references/package-setup.md`、`computer-checks.md`、`skills-maintenance.md`
 - dot-guidelinesの`scripts/inspect-computer.mjs`、`check-skill-index.mjs`、`verify-skill-files.mjs`、`lib.mjs`
 

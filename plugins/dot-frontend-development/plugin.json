@@ -1,6 +1,0 @@
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "dot-frontend-development",
-  "version": "0.1.0",
-  "description": "Frontend implementation, browser verification, and state-preservation guidance for dot."
-}

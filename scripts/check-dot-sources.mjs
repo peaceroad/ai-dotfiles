@@ -9,7 +9,7 @@ import { selectionTarget } from '../plugins/dot-toolkit/skills/dot-guidelines/sc
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const validator = resolve(repository, 'plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.mjs');
-export const publicPlugins = ['dot-toolkit', 'dot-frontend-development', 'agent-design-tools', 'agent-eval-tools', 'agent-plugin-tools'];
+export const publicPlugins = ['dot-toolkit', 'agent-design-tools', 'agent-eval-tools', 'agent-plugin-tools'];
 const ignored = new Set(['.git', '.tmp', 'node_modules', '__pycache__']);
 const text = path => readFileSync(path, 'utf8');
 const within = (root, path) => {

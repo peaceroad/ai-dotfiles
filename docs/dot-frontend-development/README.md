@@ -1,6 +1,6 @@
 # dot-frontend-development：全文日本語訳と使い分け
 
-[英語のスキル本文](../../plugins/dot-frontend-development/skills/dot-frontend-development/SKILL.md)と、必要なときだけ読む参照の日本語訳です。特定のプロジェクト、フレームワーク、公開サービスに依存しない開発手順を扱います。dot-toolkitの設定・保守とは別のパッケージです。
+[英語のスキル本文](../../plugins/dot-toolkit/skills/dot-frontend-development/SKILL.md)と、必要なときだけ読む参照の日本語訳です。特定のプロジェクト、フレームワーク、公開サービスに依存しない開発手順を扱います。dot-toolkitに同梱する独立スキルで、開発作業に適用するときだけ使います。
 
 GitHubの共通許可はカスタム指示に、プロジェクト固有の公開・プレビュー許可はその採用済み指示に残します。このスキルを導入しても許可範囲は広がりません。設定欄・稼働中のINDEX・クラウドへの導入は、ソースの作成とは別です。
 

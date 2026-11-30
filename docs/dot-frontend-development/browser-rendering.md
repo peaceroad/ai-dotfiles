@@ -1,6 +1,6 @@
 # ローカルのHTMLプレビューと描画処理：全文日本語訳
 
-[英語の参照](../../plugins/dot-frontend-development/skills/dot-frontend-development/references/browser-rendering.md)の各節・段落に対応します。[スキル本文の訳](README.md)から、必要な場合だけ読みます。
+[英語の参照](../../plugins/dot-toolkit/skills/dot-frontend-development/references/browser-rendering.md)の各節・段落に対応します。[スキル本文の訳](README.md)から、必要な場合だけ読みます。
 
 ローカルのHTMLを直接開く、開発サーバーでプレビューする、ブラウザを使う描画ツールで処理する前に読む。dotのクラウドか接続先のコンピューターかを区別し、実際に許可された環境で適用する。一方の環境への許可だけで、もう一方も許可されたとは扱わない。
 

@@ -2,5 +2,5 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dot-toolkit",
   "version": "0.6.0",
-  "description": "Skill selection, cloud setup and maintenance, and authorized collaboration for dots and Work/Codex."
+  "description": "Skill selection, cloud setup and maintenance, authorized collaboration, and frontend development for dot."
 }

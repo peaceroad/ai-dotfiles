@@ -82,9 +82,9 @@ test('one missing description or malformed heading is not hidden by other valid 
 
 test('a public candidate resolves to its package without substituting for a damaged private copy', t => {
   const f = fixture(t);
-  f.put(`${f.dot}/skill-selection.md`, '## [dot-frontend-development:example](../plugins/dot-frontend-development/skills/example/SKILL.md)\n\n> Use for synthetic work.\n');
+  f.put(`${f.dot}/skill-selection.md`, '## [agent-design-tools:example](../plugins/agent-design-tools/skills/example/SKILL.md)\n\n> Use for synthetic work.\n');
   assert.deepEqual(f.check().errors, []);
-  f.put(`${f.dot}/ai-dotfiles/agents/plugins/dot-frontend-development/plugin.json`, JSON.stringify({ name: 'dot-frontend-development' }));
+  f.put(`${f.dot}/ai-dotfiles/agents/plugins/agent-design-tools/plugin.json`, JSON.stringify({ name: 'agent-design-tools' }));
   assert.match(f.check().errors.join('\n'), /candidate source unavailable/);
 });
 

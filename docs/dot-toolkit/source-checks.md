@@ -10,7 +10,7 @@ ai-dotfilesのルートで実行します。Node.jsの要件はリポジトリ�
 npm run check:dot-sources
 ```
 
-検査処理自身の合成テストを実行してから、現行ソースを確認します。対象は協業スキルを含むdot-toolkit、dot-frontend-development、標準導入候補のagent-design-tools・agent-eval-tools・agent-plugin-toolsと、dot関連の日本語ガイド、共通の定期実行本文です。
+検査処理自身の合成テストを実行してから、現行ソースを確認します。対象は協業・開発スキルを含むdot-toolkit、標準導入候補のagent-design-tools・agent-eval-tools・agent-plugin-toolsと、dot関連の日本語ガイド、共通の定期実行本文です。
 
 ## 関連する非公開ソースも確認する
 
