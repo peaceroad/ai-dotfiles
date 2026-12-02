@@ -33,6 +33,8 @@ Version **0.6.0** consolidates skill selection, configuration, private operating
 
 Version **0.6.1** makes bot membership within a designated workspace the default channel scope for new Slack setups. Eligible requesters, triggers, and reply permissions remain explicit; actual receiving routes must support the selected scope. Existing restrictions and registrations stay in place unless their change is authorized. Updating from 0.6.0 does not require repeating setup.
 
+Version **0.6.2** clarifies storage on the user's local computer. Maintained sources, deliverables, and reusable tests stay in their normal locations; temporary work uses the designated directory, defaulting to `<project>/.tmp/`. Task writes outside the project require user authorization, while existing shared tools and caches retain their established controls. Setup preserves an adopted temporary-directory choice or uses the default without another question, then explains how to change it later. When adopting the new custom-instruction paragraph, preserve existing permissions and locations; installing the plugin alone does not replace configured instructions.
+
 For an existing environment, use [0.6 adoption](references/migration-0.6.md). Keep a working shared-root layout and apply only missing changes. Older layouts can migrate directly without installing intermediate versions. Preserve adopted permissions and settings; do not repeat first-use setup or reset integrations.
 
 The normal root remains `/workspace/shared/ai-dotfiles/{codex,agents}/`; the former `/workspace/.codex/` and `/workspace/.agents/` are migration sources or rollback material, not parallel active roots. INDEX grammar and existing adoption records remain supported. New records use compact schema 3; legacy schema 1 stays readable without a bulk conversion.
@@ -146,10 +148,10 @@ Use the maintainer's specified tag or commit, or the commit containing this guid
 ```sh
 git rev-parse HEAD
 git show HEAD:plugins/dot-toolkit/plugin.json
-git archive --format=zip --output=../dot-toolkit-0.6.1.zip HEAD:plugins/dot-toolkit
+git archive --format=zip --output=../dot-toolkit-0.6.2.zip HEAD:plugins/dot-toolkit
 ```
 
-Confirm version `0.6.1` before archiving. The ZIP contains committed `plugin.json`, `README.md`, `references/`, and `skills/` at its root, without an enclosing directory. Uncommitted edits are excluded. Choose a different output name if needed; do not commit generated ZIPs or include private files. Candidate packages can share a version label; retain the source commit and ZIP SHA-256 to distinguish their contents and keep verification results tied to the candidate actually checked.
+Confirm version `0.6.2` before archiving. The ZIP contains committed `plugin.json`, `README.md`, `references/`, and `skills/` at its root, without an enclosing directory. Uncommitted edits are excluded. Choose a different output name if needed; do not commit generated ZIPs or include private files. Candidate packages can share a version label; retain the source commit and ZIP SHA-256 to distinguish their contents and keep verification results tied to the candidate actually checked.
 
 ## Scope and background
 
