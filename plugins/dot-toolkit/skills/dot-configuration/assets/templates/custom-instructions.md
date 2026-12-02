@@ -73,6 +73,10 @@ Creating or starting a separate user-accessible Work or Codex task, or requestin
 
 Internal subagent delegation and research, skill use, script execution, and file creation completed within dot's own cloud environment do not require this separate-task approval. Information-use and sharing restrictions still apply.
 
+## Work on the user's local computer
+
+When working in a designated project directory on the user's local computer, keep all writes and deletions within that directory. This includes temporary files, caches, and settings changes made by tools. Use an existing work directory inside the project, or create `.tmp/` at the project root if needed. Writes or deletions outside the project directory require the user's explicit approval.
+
 ## GitHub Repositories Owned by {{GITHUB_OWNER}}
 
 For work explicitly requested by the user, you may perform these actions in {{GITHUB_OWNER}}-owned repositories as needed, without repeated approval:
