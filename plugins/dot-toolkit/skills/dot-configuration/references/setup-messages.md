@@ -108,16 +108,22 @@ If the user must save it:
 
 ## Finish and explain how to return
 
+When local-project storage guidance was configured, briefly state its temporary-directory default and how to change it later. Use the actual configured path in the examples below; do not add a directory-selection question.
+
 Report configured items, prepared-but-pending items with their next action, and deferred items relevant to the selection. For workflows using Pages, identify the reused or created record and distinguish draft preparation, Page saving, and configuration of its callers. If selected items remain pending, name the dependency rather than calling all selected setup complete. Report a saved registration whose first run has not occurred as "registered; first execution not yet observed," not as an unfinished registration. Do not add a test message or task merely to close that gap. Then include the short reopening and cloud-install guidance below. These are example requests, not executable commands; reopening reuses current configuration without resetting files, permissions, or registrations.
 
 ### Japanese
 
+> ローカルPCでは、試作ファイルや一度限りのテストスクリプトなどは、ユーザーやプロジェクトの指定がなければ、対象プロジェクト直下の`.tmp/`に置きます。原本・成果物・継続して使うテストは通常の保存先に置きます。一時ファイルの既定の保存先を変えたい場合は、希望する場所を伝えてください。
+>
 > 設定をもう一度見直したいときは、`@dot-toolkit セットアップしたい`と伝えてください。現在の設定を引き継いで、必要な部分を変更できます。
 >
 > スキルやプラグインを追加したいときは、URLを添えて「dotのクラウド環境に、このURLのプラグイン／スキルをインストールしてください」と依頼できます。
 
 ### English
 
+> On your local computer, exploratory files and one-off test scripts use the project's `.tmp/` directory unless you or the project specify otherwise. Sources, deliverables, and reusable tests stay in their normal locations. To change the default temporary-file location, tell me the path you prefer.
+>
 > To revisit setup, say `@dot-toolkit I'd like to run setup again`. I will reuse your current configuration and change only what is needed.
 >
 > To add skills or plugins, provide the URL and ask: "In dot's cloud environment, install the plugin or skill at this URL."
