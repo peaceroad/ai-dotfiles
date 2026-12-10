@@ -6,7 +6,7 @@ Use with [guided initial setup](initial-setup.md) when presenting choices, compl
 
 Use the six-option opening below and the progression rules in [guided initial setup](initial-setup.md). Keep common custom instructions in options 1–5, basic setup first, individual integrations at 2–4, whole setup at 5, and exit at 6. Name the three helper plugins and describe their purposes briefly after the numbered choices. Give the exact skills to select during setup, before placement. Show integration prerequisites without requiring them all before starting.
 
-Accept numbers, multiple individual choices from 2–4, item names, or natural language such as "everything, but Slack later." After the scope has been explained, opening-menu "5" or "everything/all" selects that scope, subject to stated exclusions. For an earlier blanket request, use the single scope-and-conditions exchange in guided initial setup. Carry it across procedures without later selection menus. For undecided stages only, put **All listed items / 全部（以下の項目）** first and renumber after omitting inapplicable items; that "all" covers only the displayed menu. Do not infer a selection from silence or merely a request to start setup.
+Accept numbers, multiple individual choices from 2–4, item names, or natural language such as "everything, but Slack later." After the scope has been explained, opening-menu "5" or "everything/all" selects that scope, subject to stated exclusions. For an earlier blanket request, use the single scope-and-conditions exchange in guided initial setup. Carry selected features across procedures without asking about them again. Only in helper-plugin and automation menus with undecided features, put **All listed items / 全部（以下の項目）** first and renumber after omitting inapplicable items; that "all" covers only the displayed menu. Do not infer a selection from silence or merely a request to start setup.
 
 For a whole-setup choice, combine missing targets, sharing conditions, and execution conditions in one concrete proposal after reusing known information and checking dependencies. Ask later only about newly discovered dependencies. Distinguish required connection or settings-save actions from approval already given; combine their response with a needed exchange when practical. Give detailed backup/automation explanations once with the proposed conditions before registration. On exit, acknowledge that setup ended without changes and give only the brief reopening guidance.
 
@@ -16,7 +16,9 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 >
 > どの設定でも、今後のdotの回答や作業の進め方、ファイルの扱い、情報を外部に送る前の確認ルールを「カスタム指示」にまとめます。すでに設定がある場合は、反映前に変わる点をお伝えします。
 >
-> ファイルの保存ルールを設定する場合は、ご指定の場所や既存の保存先を優先し、今あるファイルは移動しません。どちらもなければ、dotのクラウドの `/workspace/shared/` 以下で、継続する作業には `projects/`、単独の文書には `docs/`、成果物一式には `outputs/` を使います。
+> クラウドで作るファイルは、今の保存方法を続けることも、自分のルールを指定することもできます。標準の保存方法では、利用者やプロジェクトが指定した場所、その作業で使っている保存先の順に優先します。どちらもなければ、dotのクラウドの `/workspace/shared/` 以下で、案件の資料や成果物は `projects/` にまとめ、案件に属さない単独の文書には `docs/`、独立した成果物一式には `outputs/` を使います。どの方法でも、今あるファイルは移動しません。
+>
+> ローカルPCでは、指定先がなければ一時ファイルが必要になったときだけプロジェクト直下に `.tmp/` を作って使います。別の場所を使いたい場合や、このルールが不要な場合は、番号と一緒にお知らせください。
 >
 > 保留中の仕事や優先順位、保守結果を記録する必要があれば、既存のPageやIssueを使い、適切な記録先がない場合だけ管理用Pageを作ります。
 >
@@ -29,7 +31,7 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 >
 > 補助プラグインは、依頼文や作業手順を作る `agent-design-tools`、スキルの動作を試す `agent-eval-tools`、スキルを配布用にまとめる `agent-plugin-tools` の3つです。1を選んだ場合は、途中で追加するか選べます。
 >
-> 希望する番号を教えてください。2〜4は複数選べます。「5。ただしSlackは後で」のように、後回しにする連携も指定できます。
+> 希望する番号を教えてください。2〜4は複数選べます。「5。ただしSlackは後で」のように、後回しにする連携も指定できます。ファイルの保存方法に希望があれば、番号と一緒に教えてください。
 
 The prerequisites above apply to dependent operations. Reuse known targets and permissions and follow the service-access checks in [guided initial setup](initial-setup.md#1-choose-storage-and-integrations). [Connected-app capabilities and access](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt) depend on the provider and granted access.
 
@@ -39,7 +41,9 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 >
 > Whether you choose the basics or add integrations, we’ll set custom instructions for how your dot answers, carries out tasks, handles files, and checks what it may share. If you already have instructions, I’ll explain what will change before applying them.
 >
-> If you set up file handling, your dot uses the location you or your project specified, or keeps using the existing location. If neither is available, it uses folders under `/workspace/shared/` in its cloud: `projects/` for ongoing work, `docs/` for standalone documents, and `outputs/` for bundles of deliverables. Your existing files stay where they are.
+> For new cloud files, you can keep your current approach, use the standard layout, or describe your own rule. With the standard layout, your dot uses the location you or your project specified, or keeps using the existing location. If neither is available, it uses folders under `/workspace/shared/` in its cloud: `projects/` for project files and their deliverables, `docs/` for standalone documents, and `outputs/` for deliverable bundles outside a project. Your existing files stay where they are.
+>
+> For temporary files on your computer, I’ll use the folder you or your project specifies. Otherwise I’ll create `.tmp/` inside the project only when needed. You can name another folder or skip this rule when you reply.
 >
 > If we need to track deferred work, priorities, or maintenance results, I’ll use an existing Page or issue and create a management Page only if there’s no suitable record.
 >
@@ -52,7 +56,7 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 >
 > The helpers are `agent-design-tools` for drafting prompts and workflows, `agent-eval-tools` for testing skills, and `agent-plugin-tools` for packaging skills for distribution. With option 1, you can decide during setup whether to add them.
 >
-> Which option would you like? You can combine options 2–4 or defer an integration, for example, “5, but Slack later.”
+> Which option would you like? You can combine options 2–4 or defer an integration, for example, “5, but Slack later.” If you already have a preference for storing files, you can include it in your reply.
 
 ### After the user chooses
 
@@ -61,6 +65,38 @@ Continue from their answer in the same language. Use these transitions where app
 - Basic or individual setup: start with what the choice will set up. For selected integrations, ask together for missing destinations, access or sharing conditions. When helpers or automations are still undecided, introduce each menu by saying what its choices change, then ask which items to include. Offer a way to skip. Keep earlier answers when moving between menus.
 - Whole setup: name the work that will proceed and any requested exclusions. Give the proposed settings once, ending with the details the user still needs to supply or decide. If only the time is missing, for example: “定期バックアップは毎日午前9時（日本時間）でよいですか。” / “Would 9 a.m. Japan time each day work for the backup?” Use the actual task and timezone. When all conditions are settled, proceed.
 - Exit: acknowledge the choice and give the reopening phrase. Omit the remaining stages.
+
+### Cloud file storage when the preference is unknown
+
+Use this question only under the [cloud file storage decision](initial-setup.md#cloud-file-storage). If the opening reply settles it, apply that choice directly. When other conditions are missing, include this question in the same exchange. Accept a number in the context of this question, a label, or a description. Choosing to keep the current approach settles this step, even on first setup.
+
+> これからdotのクラウドで作るファイルは、どのように保存しますか？　今あるファイルは移動しません。
+>
+> 1. **今のまま**　保存方法はそのままです。新しいルールを追加せず、次の設定に進みます。
+> 2. **標準**　指定先や既存の保存先を優先します。どちらもない場合は、`/workspace/shared/` 以下の `projects/`（案件の資料と成果物）、`docs/`（単独の文書）、`outputs/`（案件に属さない成果物一式）を使います。
+> 3. **自分のルール**　「案件ごとのフォルダーに資料も成果物もまとめたい」のように、希望をそのまま伝えてください。
+
+> How would you like your dot to organize new files in its cloud? Your existing files will stay where they are.
+>
+> 1. **Keep things as they are.** We’ll keep your current approach and move on to the next setup step without adding a storage rule.
+> 2. **Use the standard layout.** Your specified or existing locations take priority. When neither applies, use `projects/` for project files and their deliverables, `docs/` for standalone documents, and `outputs/` for deliverable bundles outside a project. These folders are under `/workspace/shared/`.
+> 3. **Use my own rule.** Describe what you’d like in your own words, for example, “Keep the source files and deliverables together in one folder per project.”
+
+### Local temporary files
+
+Use the following note if the opening offer was skipped or did not disclose the fallback. When no preference is known, end that turn with the setup proposal; apply it after the user responds. If the user already answered the opening offer with the fallback disclosed, or supplied their own choice, summarize the resulting setting without asking again.
+
+> ローカルPCの一時ファイルには、ユーザーやプロジェクトの指定先を優先します。指定がなければプロジェクト直下の `.tmp/` を使い、一時ファイルを書き込むときにだけ作ります。別の場所を使いたい場合や、一時保存先のルールを追加したくない場合は、その希望も一緒に伝えられます。
+
+> For temporary files on your local computer, I’ll use the folder you or your project specifies. Otherwise I’ll use `.tmp/` in the project and create it only when I need to write a temporary file. You can name another folder or ask me to leave the temporary-folder rule out.
+
+### Line endings in the setup proposal
+
+Include this one-line note with the proposed text if it introduces the LF default. Use the actual scope of any existing or requested CRLF rule.
+
+> テキストの改行はLFが既定です。CRLFが必要なら、対象のプロジェクトをdotに伝えるか、カスタム指示の改行ルールを直接編集できます。
+
+> Text files use LF line endings by default. If a project needs CRLF, tell your dot which project it is or edit the line-ending rule in your custom instructions.
 
 ## Include only needed operational Pages
 
@@ -120,7 +156,7 @@ If the user must save it:
 
 ## Finish and explain how to return
 
-When local-project storage guidance was configured, briefly state its temporary-directory default and how to change it later. Use the actual configured path in the examples below; do not add a directory-selection question.
+If a temporary-folder rule was configured, use its actual path in the closing example. If the user skipped that rule, omit the temporary-folder note. No further choice is needed.
 
 Report configured items, prepared-but-pending items with their next action, and deferred items relevant to the selection. For workflows using Pages, identify the reused or created record and distinguish draft preparation, Page saving, and configuration of its callers. If selected items remain pending, name the dependency rather than calling all selected setup complete. Report a saved registration whose first run has not occurred as "registered; first execution not yet observed," not as an unfinished registration. Do not add a test message or task merely to close that gap. Put any action the user needs to take next immediately after the results. If none is needed, finish without another question. Keep the following reopening and cloud-install guidance brief. These are example requests, not executable commands; reopening reuses current configuration without resetting files, permissions, or registrations.
 

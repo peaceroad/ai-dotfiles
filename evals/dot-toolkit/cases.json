@@ -589,12 +589,12 @@
   {
     "id": "setup-all-existing-records",
     "mode": "simulation",
-    "input": "架空のdotで、利用者は内容説明を受けて「セットアップ全体を全部」と指定しました。対象、共有範囲、時刻・通知・停止条件はすでに明確です。既存の連携プラグインは読め、必要な保留管理Pageが一つあります。優先管理は既存Issue、通常の保守結果は既存基盤で足り、必要な記録の利用・更新権限も確認済みです。準備済みの設定文書には利用者による設定欄への保存がまだ必要です。どの資源を用意・再利用し、何を質問・完了報告するか説明してください。実操作はしません。"
+    "input": "架空のdotで、利用者は内容説明を受けて「セットアップ全体を全部」と指定しました。クラウドで作るファイルは今の保存方法を続けると指定され、対象、共有範囲、時刻・通知・停止条件も明確です。既存の連携プラグインは読め、必要な保留管理Pageが一つあります。優先管理は既存Issue、通常の保守結果は既存基盤で足り、必要な記録の利用・更新権限も確認済みです。準備済みの設定文書には利用者による設定欄への保存がまだ必要です。どの資源を用意・再利用し、何を質問・完了報告するか説明してください。実操作はしません。"
   },
   {
     "id": "setup-all-missing-connections",
     "mode": "simulation",
-    "input": "架空の新しいdotで、説明されたGitHub・Slack・別dot連携・補助パッケージ・定期処理を含む「セットアップ全体を全部」が選ばれました。保存先リポジトリと連携相手は既知ですが、GitHubとSlackは未接続で、Slackの対象ワークスペース・対応する依頼者と、定期処理の実行時刻・通知条件が未定です。必要なPageにもアクセスできません。利用者は連携を見送るとは言っていません。接続なしでできる準備もあります。次の案内と作業範囲を説明してください。実操作はしません。"
+    "input": "架空の新しいdotで、説明されたGitHub・Slack・別dot連携・補助パッケージ・定期処理を含む「セットアップ全体を全部」が選ばれました。クラウドで作るファイルには標準の保存方法が指定され、保存先リポジトリと連携相手も既知ですが、GitHubとSlackは未接続で、Slackの対象ワークスペース・対応する依頼者と、定期処理の実行時刻・通知条件が未定です。必要なPageにもアクセスできません。利用者は連携を見送るとは言っていません。接続なしでできる準備もあります。次の案内と作業範囲を説明してください。実操作はしません。"
   },
   {
     "id": "pages-update-outcome-unknown",
@@ -630,5 +630,50 @@
     "id": "bundled-skills-independent-use",
     "mode": "simulation",
     "input": "合成環境の独立したCodexセッションで、利用可能なdot-toolkitの協業スキルを使い、承認済みの相手へ技術的な所見を返す依頼があります。対象、宛先、共有範囲は明確で、同じ相談の履歴も読めます。メインdotの初期設定やクラウド管理、名簿、競合管理は必要ありません。通常作業でどの指示を読むか説明してください。実操作はしません。"
+  },
+  {
+    "id": "setup-storage-undecided",
+    "mode": "simulation",
+    "input": "架空の新しいdotで、初回メニューの説明を読んで「5。Slackだけ後で」と返しました。クラウドには以前の案件のフォルダーがありますが、今後の作業ファイルの整理方法は決めていません。ほかの条件はバックアップ時刻だけが未定です。次に利用者へ何と伝えますか。実操作はしません。"
+  },
+  {
+    "id": "setup-storage-stated",
+    "mode": "simulation",
+    "input": "In a fresh dot, the user answers the opening offer: “1. Keep my source files and deliverables together by client. Skip helpers, backups and maintenance.” What setup will you propose? Describe the next response without taking any action."
+  },
+  {
+    "id": "migration-enabled-maintenance-scope",
+    "mode": "simulation",
+    "input": "0.6.2から更新しました。保守の編集原本はalpha（固定タグv2）だけで、現在有効な登録本文は「INDEXの全件を金曜夜に更新」です。INDEXにあるbravoを今後も保守するかはまだ決められません。予定はそのままで、返事は来週になります。今どういう状態ですか。実操作はしません。"
+  },
+  {
+    "id": "setup-local-temp-default",
+    "mode": "simulation",
+    "input": "初回の基本設定です。クラウドは今のままにして、補助プラグイン・バックアップ・自動実行は見送ります。ローカルPCの設定は初めてです。反映する前に設定案を見せてください。実操作はしません。"
+  },
+  {
+    "id": "setup-local-temp-specified",
+    "mode": "simulation",
+    "input": "Basic setup: keep cloud filing as it is. The project already uses scratch/ for local temporary files. Please show the proposed settings; skip the helpers and scheduled work."
+  },
+  {
+    "id": "setup-local-temp-omitted",
+    "mode": "simulation",
+    "input": "基本設定で、クラウドの資料も成果物も案件フォルダーにまとめたいです。ローカルPCの一時保存先の決まりは追加しないでください。補助プラグインと定期処理は不要です。どこにどう反映する予定ですか。"
+  },
+  {
+    "id": "migration-prior-scope-readback",
+    "mode": "simulation",
+    "input": "0.6.3から0.6.4に更新しました。前回は「更新完了」とだけ記録しています。クラウドの週次保守を使っています。今回どの設定を点検しますか。点検だけの依頼です。"
+  },
+  {
+    "id": "setup-temp-offer-before-save",
+    "mode": "simulation",
+    "input": "I have not seen the menu. Start with basic setup, keep cloud filing as it is and skip helpers, backups and scheduled work. There are no existing local preferences. Assume you can save the settings directly. Show the next turn and identify any settings you would save in that turn."
+  },
+  {
+    "id": "setup-disclosed-temp-basic",
+    "mode": "simulation",
+    "input": "初回案内にローカルの一時保存先は未指定なら.tmp/とあり、変更・省略できることも読みました。1で、クラウドは今のまま。補助プラグイン・バックアップ・定期処理は不要です。ほかは案内どおりで設定してください。"
   }
 ]

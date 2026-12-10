@@ -29,15 +29,7 @@ Custom instructions also own the normal reference root and any backup read route
 
 ## Adopt 0.6
 
-Version **0.6.0** consolidates skill selection, configuration, private operating-skill templates, maintenance, the three former dot-handoff skills, and frontend development in one package. Collaboration and development guidance remain task-specific. Filled private settings stay in their designated private source, independently of these package boundaries.
-
-Version **0.6.1** makes bot membership within a designated workspace the default channel scope for new Slack setups. Eligible requesters, triggers, and reply permissions remain explicit; actual receiving routes must support the selected scope. Existing restrictions and registrations stay in place unless their change is authorized. Updating from 0.6.0 does not require repeating setup.
-
-Version **0.6.3** names the helper plugins in the opening setup menu and explains when they can be added. The custom-instruction template tells dot to create the local temporary directory only when it needs to write a temporary file. To adopt this rule in an existing setup, update the local-computer paragraph and keep any directory already chosen by the user or project.
-
-Version **0.6.2** clarifies storage on the user's local computer. Maintained sources, deliverables, and reusable tests stay in their normal locations; temporary work uses the designated directory, defaulting to `<project>/.tmp/`. Task writes outside the project require user authorization, while existing shared tools and caches retain their established controls. Setup preserves an adopted temporary-directory choice or uses the default without another question, then explains how to change it later. When adopting the new custom-instruction paragraph, preserve existing permissions and locations; installing the plugin alone does not replace configured instructions.
-
-For an existing environment, use [0.6 adoption](references/migration-0.6.md). Keep a working shared-root layout and apply only missing changes. Older layouts can migrate directly without installing intermediate versions. Preserve adopted permissions and settings; do not repeat first-use setup or reset integrations.
+For an existing installation, start with [changes by version and what to check](references/migration-0.6.md#changes-by-version). It covers registered cloud maintenance, custom instructions, and earlier layout changes. Apply only the differences that affect the current setup. You can skip intermediate releases.
 
 The normal root remains `/workspace/shared/ai-dotfiles/{codex,agents}/`; the former `/workspace/.codex/` and `/workspace/.agents/` are migration sources or rollback material, not parallel active roots. INDEX grammar and existing adoption records remain supported. New records use compact schema 3; legacy schema 1 stays readable without a bulk conversion.
 
@@ -152,10 +144,10 @@ Actual main-dot selection and continuity require separate observations. Source t
 Check out the tag or commit specified by the maintainer, or the commit containing this guide. From the repository root, create the ZIP with one command. It writes to the parent directory. If that filename is already in use, choose a different output name before running it.
 
 ```sh
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.6.3.zip HEAD:plugins/dot-toolkit
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.6.4.zip HEAD:plugins/dot-toolkit
 ```
 
-The command preserves the committed line endings for this archive. Its root contains `plugin.json`, `README.md`, `references/`, and `skills/` from the selected commit. Before distributing, check that `plugin.json` declares `0.6.3`. Keep the source commit and ZIP SHA-256 with the verification results so that candidates sharing a version can be distinguished. Keep generated ZIPs and private files out of the repository.
+The command preserves the committed line endings for this archive. Its root contains `plugin.json`, `README.md`, `references/`, and `skills/` from the selected commit. Before distributing, check that `plugin.json` declares `0.6.4`. Keep the source commit and ZIP SHA-256 with the verification results so that candidates sharing a version can be distinguished. Keep generated ZIPs and private files out of the repository.
 
 ## Scope and background
 

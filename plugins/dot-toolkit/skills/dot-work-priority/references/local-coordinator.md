@@ -6,6 +6,8 @@ The CLI uses no network and executes no jobs, tasks, or sends. It requires the P
 
 Mutable configuration and state live in `ledger.json` under the private directory required by `--state-dir`. Its parent must exist. The CLI rejects locations inside the plugin; also keep state outside repositories and other distribution sources. No fixed location, real channel, participant, or case is bundled.
 
+The CLI locks the state directory itself. `status` and `list` can inspect an empty directory without creating a lock file. Initialization checks confirmation and scope before creating a directory. Existing stores with a `.lock` file retain it and the CLI honors that lock as well. Use the updated CLI for all callers of a newly created store so they share the same lock.
+
 The ledger contains:
 
 - `schema_version`: currently 1. Do not guess unsupported formats.

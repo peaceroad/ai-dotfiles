@@ -63,6 +63,9 @@ class CoordinatorTests(unittest.TestCase):
 
     def test_init_is_explicit_and_not_history_confirmation(self):
         self.run_command('init', SCOPE, expected=2)
+        self.assertFalse(self.state.exists())
+        self.run_command('init', {'routes': []}, expected=2, extra=('--confirm-new-store',))
+        self.assertFalse(self.state.exists())
         result = self.init()
         self.assertEqual(result['claim_block'], 'history_unconfirmed')
         self.assertFalse(result['history']['confirmed'])
@@ -282,7 +285,6 @@ class CoordinatorTests(unittest.TestCase):
     def test_unsafe_lock_and_permissions_rejected(self):
         self.ready()
         lock = self.state / '.lock'
-        lock.unlink()
         target = self.root / 'target'
         target.write_text('untouched')
         lock.symlink_to(target)
@@ -299,6 +301,35 @@ class CoordinatorTests(unittest.TestCase):
         (self.state / 'old-state').write_text('preserve')
         self.run_command('init', SCOPE, expected=2, extra=('--confirm-new-store',))
         self.assertEqual((self.state / 'old-state').read_text(), 'preserve')
+        self.assertEqual(os.listdir(self.state), ['old-state'])
+
+    def test_inspection_and_failed_updates_leave_empty_directory_untouched(self):
+        self.state.mkdir(mode=0o700)
+        for command in ('status', 'list'):
+            self.assertEqual(self.run_command(command)['claim_block'], 'state_missing')
+        self.run_command('enqueue', EVENT, expected=2)
+        self.run_command('init', SCOPE, expected=2)
+        self.assertEqual(os.listdir(self.state), [])
+
+    def test_legacy_lock_is_reused(self):
+        import fcntl
+        self.init()
+        path = self.state / '.lock'
+        path.touch(mode=0o600)
+        lock_inode = path.stat().st_ino
+        with path.open('rb') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            with subprocess.Popen([sys.executable, '-B', str(SCRIPT), '--state-dir', str(self.state), 'list'],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as reader:
+                try:
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        reader.communicate(timeout=0.5)
+                finally:
+                    fcntl.flock(lock, fcntl.LOCK_UN)
+                output, error = reader.communicate(timeout=10)
+                self.assertEqual(reader.returncode, 0, error)
+                self.assertEqual(json.loads(output)['items'], [])
+        self.assertEqual(path.stat().st_ino, lock_inode)
 
     def test_source_package_state_is_rejected(self):
         copy = self.root / 'plugin'
