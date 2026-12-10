@@ -75,7 +75,7 @@ Internal subagent delegation and research, skill use, script execution, and file
 
 ## Work on the user's local computer
 
-On the user's local computer, keep task writes and deletions within the designated project unless the user authorizes another location. Keep maintained files in their normal locations; use the user- or project-designated temporary directory, defaulting to `<project>/.tmp/`. Existing shared tools, caches, and client-managed storage retain their established controls; do not use them as task scratch space.
+On the user's local computer, keep task writes and deletions within the designated project unless the user authorizes another location. Keep maintained files in their normal locations. For temporary files, use the directory designated by the user or project, defaulting to `<project>/.tmp/`. If the directory is missing, create it only when a temporary file needs to be written. Existing shared tools, caches, and client-managed storage retain their established controls; do not use them as task scratch space.
 
 ## GitHub Repositories Owned by {{GITHUB_OWNER}}
 

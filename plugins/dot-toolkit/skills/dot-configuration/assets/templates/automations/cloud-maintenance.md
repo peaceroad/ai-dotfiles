@@ -1,6 +1,6 @@
 # Scheduled cloud instruction and package maintenance
 
-In dot's own cloud, check the designated targets and recover confirmed missing content. Recover missing packages as complete targets from latest main; on designated update runs, also compare selected packages that are present with main. Honor explicitly specified branches, tags, or fixed versions. Do not perform this task in another environment.
+In dot's own cloud, check the designated targets and recover confirmed missing content. Recover missing packages as complete targets from latest main; on designated update runs, also compare listed packages that are present and still selected with main. Honor explicitly specified branches, tags, or fixed versions. Do not perform this task in another environment.
 
 ## Settings
 
@@ -11,6 +11,7 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 - Scheduled occurrence time for checking updates to packages that are present: {{UPDATE_SLOT}}
 - Management root: {{MANAGEMENT_ROOT}}
 - Fixed existence-check targets: {{EXISTENCE_TARGETS}}
+- Packages authorized for recovery and updates (names and source refs, or none): {{MAINTENANCE_PACKAGES}}
 - Instruction recovery map: destination, existing recovery source, source path, adopted ref, and current authoritative source: {{INSTRUCTION_RECOVERY_MAP}}
 - Files and references excluded from recovery: {{RECOVERY_EXCLUSIONS}}
 - Existing skill selection: {{SELECTION_INDEX}}
@@ -44,7 +45,7 @@ This does not include bulk main-tracking updates of instruction files, new backu
 
 ## 3. Recover and update packages
 
-Targets are limited to standalone skills selected in the existing INDEX and the complete plugins containing selected skills. Do not treat a missing INDEX as empty selection or regenerate it from adoption records.
+For every recovery, update, or resumed package operation, use only packages named in this registration that still contain a skill selected in the existing INDEX (or are themselves selected standalone skills). Honor each listed source ref. An empty package list enables no package maintenance. If the registration does not establish the target scope, hold package changes until it is resolved; the INDEX alone cannot supply it. Do not treat a missing INDEX as empty selection or regenerate it from adoption records.
 
 Only when recovery or updates are needed, read the adopted `dot-toolkit:dot-guidelines` maintenance procedure and required references. Reconcile the source, previously adopted revision, and actual files, then apply the common procedure within these conditions:
 
