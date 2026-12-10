@@ -45,9 +45,9 @@ Codexスキルを新しく作る、または構造を変えるなら、組み込
 
 ツールの選択条件や戻り値を説明するだけなら、このスキルとツール契約の確認で足りる場合があります。ジョブの寿命、並行実行、再試行、永続化、外部操作の回復まで設計するなら、`agent-workflow-design`を組み合わせます。
 
-Gemini向けの入口は、同じプラグイン内の[`gemini-instruction-design`](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)です。このスキルを指定すると、`prompt-design`の共通方針と、Apps Skills、CLI・Antigravity・API、媒体入力、画像・動画から必要な参照を読みます。委任・待機・復旧などの実行制御を設計するときは、`agent-workflow-design`も読みます。通常のAPIツール呼出しループを実装するだけなら、追加の併用は不要です。
+Gemini向けの入口は、同じプラグイン内の[`gemini-instruction-design`](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)です。このスキルを指定すると、`prompt-design`の共通方針と、Apps Skills、Workspace・minis、CLI・Antigravity・API、媒体入力、画像・動画から必要な参照を読みます。委任・待機・復旧などの実行制御を設計するときは、`agent-workflow-design`も読みます。通常のAPIツール呼出しループを実装するだけなら、追加の併用は不要です。
 
-共通2スキルのdescriptionや本文にGemini専用スキル名を固定する必要はありません。依存と選択条件はGemini側が所有し、共通側は別のモデル向けスキルとも組み合わせられます。個別導入では`prompt-design`、実行制御の設計にはさらに`agent-workflow-design`を用意します。これらは設計する側の依存であり、生成したApps Skillへそのまま転写しません。使い方と対象モデルは[プラグインのREADME](../../plugins/agent-design-tools/README.md#how-gemini-design-works)にまとめています。
+共通2スキルのdescriptionや本文にGemini専用スキル名を固定する必要はありません。依存と選択条件はGemini側が所有し、共通側は別のモデル向けスキルとも組み合わせられます。個別導入では`prompt-design`、実行制御の設計にはさらに`agent-workflow-design`を用意します。これらは設計する側の依存であり、生成したAppsやWorkspaceのSkillへそのまま転写しません。使い方と対象モデルは[プラグインのREADME](../../plugins/agent-design-tools/README.md#how-gemini-design-works)にまとめています。
 
 ### agent-workflow-design：許可された仕事が進む仕組みを整える
 
@@ -74,7 +74,7 @@ Gemini向けの入口は、同じプラグイン内の[`gemini-instruction-desig
 | モデルごとのプロンプト調整 | `prompt-design`の[対象モデル別の参照条件](../../plugins/agent-design-tools/skills/prompt-design/SKILL.md#reference-loading) |
 | OpenAI APIのツール経路、状態、機能の組み合わせ | `prompt-design`の[tools and runtime boundaries](../../plugins/agent-design-tools/skills/prompt-design/references/openai-tools-and-runtime.md)と公式資料。Codexなどの管理された製品では、公開されているツール契約を使う |
 | 進行・待機・再開・評価・権限の設計 | `agent-workflow-design`の[共通参照への入口](../../plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md#reference-routing) |
-| Gemini 4、Apps Skills、画像・動画生成向けの指示 | `gemini-instruction-design`を入口に、共通手法と必要な専用参照を読む。別モデルの事例を対象モデルの挙動の証拠や必須構成にはしない |
+| Gemini 4、Apps／WorkspaceのSkills、minis、画像・動画生成向けの指示 | `gemini-instruction-design`を入口に、共通手法と必要な専用参照を読む。別モデルの事例を対象モデルの挙動の証拠や必須構成にはしない |
 
 ### 実行用の参照と保守用の出典
 

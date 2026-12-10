@@ -20,7 +20,7 @@ Codexの設定例と、AIエージェントに仕事を頼むためのスキル�
 
 - [prompt-design](plugins/agent-design-tools/skills/prompt-design/SKILL.md) は、依頼文や `AGENTS.md`、スキルの指示を作成・レビューします。たとえば「元の要件を保ったまま、出力形式が明確になるように書き直して」と頼めます。Codexで利用先を指定せずにプロンプト作成を頼むと、GPT-6.2 Astra向けに設計します。GPT-6.2 Solや従来のGPT-6 Astraなど、利用先が決まっていればそちらを優先します。
 - [agent-workflow-design](plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md) は、定期作業や長時間の作業について、誰が何を担当し、どの結果を待ち、中断後にどこから再開するかを設計します。ワークフロー全体のモデルは固定せず、委任先のモデルを選べる場合は、仕事の難しさや必要な能力を考慮します。
-- [gemini-instruction-design](plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md) は、Gemini Appsのスキル、Gemini CLI・Antigravity・APIに渡す指示、画像・動画の生成や編集に使うプロンプトを作ります。利用する製品と欲しい成果物を伝えると、それに合う形式で指示をまとめます。
+- [gemini-instruction-design](plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md) は、Gemini AppsやWorkspaceのスキル、minis・Gemini CLI・Antigravity・APIに渡す指示、画像・動画の生成や編集に使うプロンプトを作ります。利用する製品と欲しい成果物を伝えると、それに合う形式で指示をまとめます。
 
 `prompt-design` のモデル指定は、作成する指示の設計基準です。実行中のモデルは利用先の設定で決まります。[対象モデルの選び方](plugins/agent-design-tools/README.md#model-targeting) · [依頼例で見るスキルの使い分け](docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)
 

@@ -1,11 +1,11 @@
 ---
 name: gemini-instruction-design
-description: "Design or review Gemini prompts, Apps Skills (including adapting a Gem), CLI or Antigravity instructions, and Nano Banana or Omni media prompts. Use for instruction authoring, not general Gemini questions, ordinary task execution, or media generation itself."
+description: "Design or review Gemini prompts, Apps or Workspace Skills, minis instructions, CLI or Antigravity instructions, and Nano Banana 3 or Omni media prompts. Includes adapting Gems. Use for instruction authoring, not general Gemini questions, ordinary task execution, or media generation itself."
 ---
 
 # Gemini Instruction Design
 
-Create or revise usable instructions for the established Gemini surface, or review them at the requested scope. General-purpose guidance targets **Gemini 4 Carbon, Neon, Argon, and Hydrogen**. Image/video families have separate versions; use the model identities in their references.
+Create or revise usable instructions for the established Gemini surface, or review them at the requested scope. General-purpose guidance targets **Gemini 4**. Use the selected surface's reference for model choice and lifecycle; image/video families have their own versions.
 
 ## Load the design method
 
@@ -20,11 +20,12 @@ For standalone use, resolve a missing sibling from the installed skill catalog. 
 Infer the artifact and surface from context. Read the applicable references completely; combine routes for mixed work. Ordinary text prompts need no additional reference unless a surface-specific capability affects the result.
 
 - **Apps Skills:** [apps-skills.md](references/apps-skills.md)—selection, resources, sharing, and adapting an existing Gem to a usable Apps Skill.
+- **Workspace Skills, Gemini agent, or minis:** [workspace-agents.md](references/workspace-agents.md)—agent identity, Skills, routines, flows, resources, approvals, and task lifecycle in Workspace. Use Apps guidance as well only when adapting an Apps artifact or targeting both products.
 - **Gemini CLI:** [cli-instructions.md](references/cli-instructions.md)—project context and on-demand skills.
 - **Antigravity:** [antigravity-instructions.md](references/antigravity-instructions.md)—Rules, Skills, and existing runtime controls.
 - **API instructions or migration:** [api-instructions.md](references/api-instructions.md)—system instructions, tools, schemas, settings, and state.
 - **Media extraction or interpretation:** [multimodal-inputs.md](references/multimodal-inputs.md)—images, documents, audio, and video as evidence.
-- **Image prompts:** [image-prompts.md](references/image-prompts.md)—creation, editing, and reference roles.
+- **Image prompts:** [image-prompts.md](references/image-prompts.md)—Nano Banana 3 creation, editing, and reference roles.
 - **Video prompts:** [video-prompts.md](references/video-prompts.md)—creation, editing, interpolation, and extension.
 
 An Apps Skill that writes image prompts needs Apps and image guidance. A generation reference image alone does not require input-analysis guidance. Capabilities of a model do not guarantee availability in the selected surface.

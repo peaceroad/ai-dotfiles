@@ -1,17 +1,21 @@
 # prompt-designとGemini指示設計の評価記録
 
-初回評価日：2026年9月5日。案内の最終更新：2026年11月21日。`prompt-design`の初回評価と、その後のモデル別参照・Gemini専用スキルの評価を案内します。
+初回評価日：2026年9月5日。`prompt-design`の初回評価と、その後のモデル別参照・Gemini専用スキルの評価を案内します。
 
 ## 現行版への案内
 
 使い方と導入は[プラグインのREADME](../../plugins/agent-design-tools/README.md)、共通スキルとの分担は[役割説明](skill-creator-prompt-design-agent-workflow-design.md)を参照してください。
 
 - **共通の指示設計：** [prompt-design](../../plugins/agent-design-tools/skills/prompt-design/SKILL.md)は、対象未指定のOpenAI／Codex向け指示にGPT-6.2 Astraを使います。[6.2 AstraとSolの共通参照](../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6.2-prompt-design.md)と、旧GPT-6 Astraの[9月12日のレビュー](history/astra-blog-review.md)を世代別に参照できます。以下のGPT-5.6参照の復元・評価は当時の版の記録です。
-- **Gemini向けの指示設計：** [gemini-instruction-design](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)。現行ソースはNeonを含むGemini 4を基準とする7参照、プラグイン版`0.4.0`です。[Neon対応と確認範囲](gemini-4-neon-review.md)を参照してください。[再構築](history/gemini-4-rewrite.md)、[使いやすさ評価](history/gemini-usability-review.md)、[公式仕様との再照合](history/gemini-4-prompt-audit.md)は、それぞれの評価時点の記録です。
+- **Gemini向けの指示設計：** [gemini-instruction-design](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)。汎用モデルはNeonを含むGemini 4、[画像プロンプト](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/image-prompts.md)はNano Banana 3が対象です。[Workspaceとminis](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/workspace-agents.md)には独立した参照を使います。[Neon対応と確認範囲](gemini-4-neon-review.md)、[再構築](history/gemini-4-rewrite.md)、[使いやすさ評価](history/gemini-usability-review.md)、[公式仕様との再照合](history/gemini-4-prompt-audit.md)は、それぞれの評価時点の記録です。
 
 6.2対応の採用判断は[両スキルの最終評価](gpt-6.2-design-review.md)にまとめています。[依頼・応答抜粋・対象版](../../evals/agent-design-tools/prompt-design/gpt-6.2-target-routing.md)で、参照の使い分けと生成した設計を確認できます。
 
 各記録の件数、参照数、ハッシュ、応答は評価時点のものです。後から行った文書整理や仕様補正を、過去の試行で検証済みとは扱いません。Gemini実機での取込み・自動選択・実行は未検証です。
+
+Workspaceとminisの仕様はApps参照へ混在させず、対象の依頼で読む独立した参照にまとめました。Skillsの所有先、Drive資料の権限、routineとflow、承認カード、実行中タスクと定期起動の停止を製品固有の条件として扱います。共通2スキルは変更していません。[指示生成2件の入力・応答抜粋・判定](../../evals/agent-design-tools/gemini-instruction-design/workspace-forward-checks.json)では、手動の文章Skillに不要な自動実行を加えず、team miniの設計では個人データやコネクターの利用条件と停止操作を区別できました。修正履歴を渡さない別担当による候補版の確認であり、新旧比較、実クライアントの自動選択、Workspaceでの保存・起動・承認・停止を試したものではありません。
+
+[Gemini指示設計の全体評価](gemini-instruction-review.md)では、入口と全参照の分担を維持し、stateless Interactionsの履歴、画像アップスケールと動画編集の条件を補正しました。現行スキルではArgonを対象外としています。スキル選択12依頼、Appsと画像を組み合わせた指示生成と下流試行、補正後の5依頼について、試験時の版と現行版の差を含めて検証範囲を記録しています。
 
 ## 初回評価の目的と結論
 
