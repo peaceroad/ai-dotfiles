@@ -335,7 +335,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.6.2');
+  assert.equal(manifest.pluginVersion, '0.6.3');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -418,6 +418,15 @@ test('result definitions cannot add or remove verdicts or omit their meaning', (
 });
 
 test('current candidate sources match the declared frozen target', () => checkCurrentSources());
+
+test('the documented Git ZIP contains the frozen package bytes', t => {
+  if (spawnSync('git', ['--version']).error?.code === 'ENOENT') return t.skip('Git unavailable');
+  const python = ['python3', 'python'].find(command =>
+    spawnSync(command, ['-c', 'import sys; sys.exit(sys.version_info.major != 3)']).status === 0);
+  if (!python) return t.skip('Python 3 unavailable');
+  const result = spawnSync(python, ['-B', join(directory, 'test_distribution_zip.py')], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.error?.message || result.stderr);
+});
 test('source checks work without a Git repository, history, or Git executable', t => {
   const root = sourceBundle(t);
   assert.equal(existsSync(join(root, '.git')), false);
@@ -676,7 +685,7 @@ test('main tracking boundaries stay explicit synthetic cases', () => {
 
 // Decision coverage only; actual comparisons are tested in scripts.test.mjs.
 test('compact maintenance keeps baseline protection and independent INDEX use', () => {
-  for (const id of ['local-change-baseline', 'compact-record-adoption', 'index-without-record']) {
+  for (const id of ['local-change-baseline', 'compact-record-adoption', 'index-without-record', 'maintenance-registration-targets']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
@@ -690,6 +699,7 @@ test('Pages and whole-setup boundary cases remain available as simulations', () 
     'pages-dependency-emerges',
     'pages-authorized-resumption',
     'setup-all-existing-records',
+    'setup-scope-before-menu',
     'setup-all-missing-connections',
     'pages-update-outcome-unknown',
     'pages-recovery-source-boundary',
