@@ -335,7 +335,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.6.3');
+  assert.equal(manifest.pluginVersion, '0.6.4');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -685,7 +685,7 @@ test('main tracking boundaries stay explicit synthetic cases', () => {
 
 // Decision coverage only; actual comparisons are tested in scripts.test.mjs.
 test('compact maintenance keeps baseline protection and independent INDEX use', () => {
-  for (const id of ['local-change-baseline', 'compact-record-adoption', 'index-without-record', 'maintenance-registration-targets']) {
+  for (const id of ['local-change-baseline', 'compact-record-adoption', 'index-without-record', 'maintenance-registration-targets', 'migration-enabled-maintenance-scope', 'migration-prior-scope-readback']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
@@ -700,6 +700,13 @@ test('Pages and whole-setup boundary cases remain available as simulations', () 
     'pages-authorized-resumption',
     'setup-all-existing-records',
     'setup-scope-before-menu',
+    'setup-storage-undecided',
+    'setup-storage-stated',
+    'setup-local-temp-default',
+    'setup-temp-offer-before-save',
+    'setup-disclosed-temp-basic',
+    'setup-local-temp-specified',
+    'setup-local-temp-omitted',
     'setup-all-missing-connections',
     'pages-update-outcome-unknown',
     'pages-recovery-source-boundary',

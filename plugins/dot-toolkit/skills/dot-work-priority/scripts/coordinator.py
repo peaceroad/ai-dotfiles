@@ -167,11 +167,19 @@ def regular(fd):
 
 
 @contextmanager
-def lock(directory_fd):
-    fd = os.open('.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=directory_fd)
+def lock(directory_fd, reading):
+    # The directory inode is stable across atomic ledger replacements.
+    mode = fcntl.LOCK_SH if reading else fcntl.LOCK_EX
+    fcntl.flock(directory_fd, mode)
+    try:
+        fd = os.open('.lock', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+    except FileNotFoundError:
+        yield
+        return
+    # Existing stores may also have callers using the previous file lock.
     try:
         regular(fd)
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        fcntl.flock(fd, mode)
         yield
     finally:
         os.close(fd)
@@ -242,9 +250,7 @@ def operate(args, fd, payload):
         return summary(obj, args.command == 'list')
     if args.command == 'init':
         require(obj is None, 'Store already exists; init never overwrites')
-        require(args.confirm_new_store, 'Explicit --confirm-new-store is required; missing state is not an empty queue')
         require(set(os.listdir(fd)) <= {'.lock'}, 'Unexpected files require inspection before initializing')
-        scope_validate(payload)
         obj = {'schema_version': 1, 'store_id': secrets.token_hex(16), 'revision': 0, 'scope': payload,
                'history': {'confirmed': False, 'evidence_ref': None}, 'primary': None, 'items': []}
     else:
@@ -325,13 +331,17 @@ def main():
             sub.add_argument('--replace-run', help='Exact previous run ID, only after reconciliation and required authorization')
     try:
         args = parser.parse_args()
-        payload = None if args.command in {'status', 'list'} else decode(sys.stdin.read(MAX_BYTES + 1) if args.json == '-' else args.json)
+        reading = args.command in {'status', 'list'}
+        payload = None if reading else decode(sys.stdin.read(MAX_BYTES + 1) if args.json == '-' else args.json)
+        if args.command == 'init':
+            require(args.confirm_new_store, 'Explicit --confirm-new-store is required; missing state is not an empty queue')
+            scope_validate(payload)
         with directory(args.state_dir, args.command == 'init') as fd:
             if fd is None:
                 require(args.command in {'status', 'list'}, 'State directory missing; no implicit initialization')
                 result = summary(None)
             else:
-                with lock(fd):
+                with lock(fd, reading):
                     result = operate(args, fd, payload)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return 0
