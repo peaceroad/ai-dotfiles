@@ -4,12 +4,12 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "f8793b88fb034fa48c7de448a82a36c4d856cf35555d8bfa142daa6c046c9208",
-      "bytes": 27081
+      "sha256": "803c1d9b68c02d3c1a686d6f87d64ab31c04ee198c9fd235d02e48259498c813",
+      "bytes": 27188
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
-      "sha256": "02c021ebeb1c7c887647b5eb38e4b04cdbb83fcb57201f69a9c24c846294ae5c",
+      "sha256": "7bf0490caa06aa7f7d04b6572e756decf8a2bfca53604d55e954ac885fe8595e",
       "bytes": 251
     },
     {
@@ -149,8 +149,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
-      "sha256": "6ea09aa5a4ac4afb68a5feea35e1909dd205da785ab62cd2e1d46ca7a73d36da",
-      "bytes": 15237
+      "sha256": "89bf884d05146fff9c454df8783367f786005a57bacbe16f3350f54d9e186c66",
+      "bytes": 15545
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md",
-      "sha256": "93ef2c560a6ba5b4623bd544fcd2ba5add95d7a29bc97064c03039955358904d",
-      "bytes": 19331
+      "sha256": "5420b3e1865acf60d8638e653a3de50b99eeff7f4088e4ffb52a79324a2a8266",
+      "bytes": 20355
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-directory-management/SKILL.md",
@@ -270,7 +270,7 @@
     "実モデルの呼び出し、main dotの新規作成、再起動、個別設定の変更、実環境の移行は含まない。",
     "liveChecksとbehavioralRunsはこの公開定義で未実施の範囲を示す。実際の観測記録は別に審査し、定義検査で合格へ書き換えない。"
   ],
-  "pluginVersion": "0.6.2",
+  "pluginVersion": "0.6.3",
   "liveChecks": {
     "installedEntry": "not_run",
     "installedReferences": "not_run",

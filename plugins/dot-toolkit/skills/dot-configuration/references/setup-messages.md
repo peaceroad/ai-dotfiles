@@ -4,9 +4,9 @@ Use with [guided initial setup](initial-setup.md) when presenting choices, compl
 
 ## Choice menus
 
-Use the six-option opening below and the progression rules in [guided initial setup](initial-setup.md). Keep common custom instructions in options 1–5, setup without integrations second, individual integrations at 3–5, and exit at 6. Explain helper functions by purpose first; give their exact package and skill names during the selected setup, before placement. Show integration prerequisites without requiring them all before starting.
+Use the six-option opening below and the progression rules in [guided initial setup](initial-setup.md). Keep common custom instructions in options 1–5, basic setup first, individual integrations at 2–4, whole setup at 5, and exit at 6. Name the three helper plugins and describe their purposes briefly after the numbered choices. Give the exact skills to select during setup, before placement. Show integration prerequisites without requiring them all before starting.
 
-Accept numbers, multiple individual choices from 3–5, item names, or natural language such as "everything, but Slack later." Opening-menu "1" or "everything/all" covers the described whole setup, subject to stated exclusions. Carry it across procedures without later selection menus. For undecided stages only, put **All listed items / 全部（以下の項目）** first and renumber after omitting inapplicable items; that "all" covers only the displayed menu. Do not infer a selection from silence or merely a request to start setup.
+Accept numbers, multiple individual choices from 2–4, item names, or natural language such as "everything, but Slack later." Opening-menu "5" or "everything/all" covers the described whole setup, subject to stated exclusions. Carry it across procedures without later selection menus. For undecided stages only, put **All listed items / 全部（以下の項目）** first and renumber after omitting inapplicable items; that "all" covers only the displayed menu. Do not infer a selection from silence or merely a request to start setup.
 
 For a whole-setup choice, combine missing targets, sharing conditions, and execution conditions in one concrete proposal after reusing known information and checking dependencies. Ask later only about newly discovered dependencies. Distinguish required connection or settings-save actions from approval already given; combine their response with a needed exchange when practical. Give detailed backup/automation explanations once with the proposed conditions before registration. On exit, acknowledge that setup ended without changes and give only the brief reopening guidance.
 
@@ -14,18 +14,20 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 
 > 1〜5のどれを選んでも、共通のカスタム指示を整えて設定します。設定済みなら必要な差分だけを扱います。そのうえで、連携も含めて全部進めるか、連携なしで進めるか、必要な連携を選べます。
 >
-> 補助プラグインは、指示・作業手順の設計、スキルの評価・改善、プラグイン作成を助ける3種類です。具体的な名前と配置内容は、採用する設定を進める際に案内します。
+> dot-toolkitでファイルの保存ルールを設定すると、既存の保存先や指定がない場合は、dotのクラウドの `/workspace/shared/` 以下にファイルを置きます。継続する作業は `projects/`、単独の文書は `docs/`、成果物一式は `outputs/` です。
 >
 > 選んだ運用で、保留案件・優先順位・保守結果などの管理が必要なら、管理用Pageの設定も含めます。既存のPageやIssueなどを再利用し、適切な管理先がない場合だけ必要なPageを作ります。
 >
-> 1. **セットアップ全体を全部（GitHub・Slack・別dot連携を含む）**：補助プラグインと、該当するバックアップ・定期保守・継続受信もまとめて進める
-> 2. **連携なしでセットアップを進める**：共通のカスタム指示を設定し、補助プラグインやクラウド内のバックアップ・保守は未決のものだけ後で選ぶ
-> 3. **GitHubへの非公開保存**：カスタム指示と設定済みスキルを保存します。必要なのは、保存先のプライベートリポジトリURL（`owner/repo`でも可）、GitHubへの接続、対象への保存に必要なアクセス権です。通常はGitHubプラグインで接続し、保存先がまだなければ用意するところから案内します。
-> 4. **Slack対応**：指定したワークスペース内でボットが参加しているチャンネルのメンションに対応する形を基本に、依頼者の範囲と素材の保護条件を定め、許可された回答や成果物を元スレッドへ返します。Slackへの接続が必要です。既存の対象制限や希望があれば引き継ぎます。
-> 5. **別dotとの連携**：指定する相手とGitHub上で相談・所見をやり取りします。相手のdot名、GitHubへの接続、連携先のリポジトリ・受付PR（既存ならURL）が必要です。dot-toolkitに同梱された協業スキルを使います。受付が未作成なら準備から案内し、GitHub保存と同じリポジトリも使えます。
+> 1. **基本設定だけで始める**：共通のカスタム指示を設定し、クラウド内のバックアップ・保守は未決のものだけ後で選ぶ
+> 2. **GitHubへの非公開保存**：カスタム指示と設定済みスキルを保存します。必要なのは、保存先のプライベートリポジトリURL（`owner/repo`でも可）、GitHubへの接続、対象への保存に必要なアクセス権です。通常はGitHubプラグインで接続し、保存先がまだなければ用意するところから案内します。
+> 3. **Slack対応**：指定したワークスペース内でボットが参加しているチャンネルのメンションに対応する形を基本に、依頼者の範囲と素材の保護条件を定め、許可された回答や成果物を元スレッドへ返します。Slackへの接続が必要です。既存の対象制限や希望があれば引き継ぎます。
+> 4. **別dotとの連携**：指定する相手とGitHub上で相談・所見をやり取りします。相手のdot名、GitHubへの接続、連携先のリポジトリ・受付PR（既存ならURL）が必要です。dot-toolkitに同梱された協業スキルを使います。受付が未作成なら準備から案内し、GitHub保存と同じリポジトリも使えます。
+> 5. **連携も含めてまとめて設定する（GitHub・Slack・別dot）**：補助プラグイン3つをdotのクラウド環境に追加し、該当するバックアップ・定期保守・継続受信もまとめて設定する
 > 6. **セットアップせずに終了する**
+>
+> 補助プラグインは、依頼文や作業手順を作る `agent-design-tools`、スキルの動作を試す `agent-eval-tools`、スキルを配布用のプラグインにまとめる `agent-plugin-tools` の3つです。1では、セットアップの途中で補助プラグインを追加するか選べます。
 
-> 「1」なら、途中で採用するか聞き直さず、不足する対象や実行条件だけをまとめて確認します。「2」ならGitHub・Slack・相手のdotを用意せずに進められます。3〜5は複数選べます。
+> 「5」なら、途中で採用するか聞き直さず、不足する対象や実行条件だけをまとめて確認します。「1」ならGitHub・Slack・相手のdotを用意せずに進められます。2〜4は複数選べます。
 >
 > GitHub・Slack・別dotとの連携は、後から追加できます。未接続でもセットアップは始められ、「全部。ただしSlackは後で」のように指定できます。後回しにする部分を保留し、進められる設定を先に整えます。
 
@@ -35,18 +37,20 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 
 > Options 1–5 all include preparing and applying common custom instructions. If they are already configured, I will handle only the needed changes. Choose whether to include everything, proceed without integrations, or add selected integrations.
 >
-> The three helper plugins support instruction and workflow design, skill evaluation and improvement, and plugin creation. I will explain their exact names and placement when proceeding with the selected setup.
+> If you configure file handling with dot-toolkit and there is no existing or specified destination, your dot saves files in its cloud under `/workspace/shared/`: `projects/` for ongoing work, `docs/` for standalone documents, and `outputs/` for bundles of deliverables.
 >
 > When a selected workflow needs records for deferred work, priorities, or maintenance results, setup also covers its management Pages. I will reuse existing Pages, issues, or other records and create only needed Pages where no suitable record exists.
 >
-> 1. **Set up everything, including GitHub, Slack, and another-dot collaboration**: include the helper plugins and applicable backups, scheduled maintenance, and event receipt
-> 2. **Set up without integrations**: configure common custom instructions, then choose only undecided helper plugins and cloud-only backups or maintenance
-> 3. **Private GitHub storage:** Save custom instructions and configured skills. You will need the private repository URL (`owner/repo` also works), a GitHub connection, and access that supports saving there. Normally, connect through the GitHub plugin; if you do not yet have a repository, I can guide you through preparing one.
-> 4. **Slack operation:** By default, handle mentions in channels the bot has joined within your designated workspace. We will establish requester eligibility and material protection, and return authorized replies and deliverables to the originating thread. A Slack connection is required. Existing scope restrictions and your preferences will be preserved.
-> 5. **Another-dot collaboration:** Exchange consultations and findings with the intended partner on GitHub. You will need the partner's dot name, a GitHub connection, and a communication repository and intake PR (URLs if already available). I will use the collaboration skill bundled with dot-toolkit. I can also guide intake preparation if needed; the repository may also serve GitHub storage.
+> 1. **Start with basic setup**: configure common custom instructions, then choose any undecided cloud-only backups or maintenance
+> 2. **Private GitHub storage:** Save custom instructions and configured skills. You will need the private repository URL (`owner/repo` also works), a GitHub connection, and access that supports saving there. Normally, connect through the GitHub plugin; if you do not yet have a repository, I can guide you through preparing one.
+> 3. **Slack operation:** By default, handle mentions in channels the bot has joined within your designated workspace. We will establish requester eligibility and material protection, and return authorized replies and deliverables to the originating thread. A Slack connection is required. Existing scope restrictions and your preferences will be preserved.
+> 4. **Another-dot collaboration:** Exchange consultations and findings with the intended partner on GitHub. You will need the partner's dot name, a GitHub connection, and a communication repository and intake PR (URLs if already available). I will use the collaboration skill bundled with dot-toolkit. I can also guide intake preparation if needed; the repository may also serve GitHub storage.
+> 5. **Set up everything, including GitHub, Slack, and another-dot collaboration**: add the three helper plugins to your dot’s cloud environment and set up applicable backups, scheduled maintenance, and event receipt
 > 6. **Exit without setup**
+>
+> The three helper plugins are `agent-design-tools` for drafting prompts and workflows, `agent-eval-tools` for testing how skills behave, and `agent-plugin-tools` for packaging skills for distribution. With option 1, you can choose whether to add them during setup.
 
-> With "1," I will not ask again whether to include those features; I will ask together for missing targets or execution conditions. With "2," you can proceed without preparing GitHub, Slack, or another dot. You can select multiple items from 3–5.
+> With "5," I will not ask again whether to include those features; I will ask together for missing targets or execution conditions. With "1," you can proceed without preparing GitHub, Slack, or another dot. You can select multiple items from 2–4.
 >
 > You can add GitHub, Slack, or another-dot collaboration later. Setup can start before they are connected; you can say "everything, but Slack later." I will defer that part and proceed with the setup that can continue.
 
@@ -138,4 +142,6 @@ If GitHub storage or Slack operation remains unconfigured because it was skipped
 
 > You can add private GitHub storage or Slack later by asking me to set it up. I can also propose the matching additions to your custom instructions.
 
-Give this deferred-integration note at setup completion, not on subsequent ordinary tasks or merely because a service becomes available. Do not ask the user to reconsider their choice in the closing message.
+If the user skipped the helper plugins, also mention at setup completion that they can request them later: “補助プラグインは、必要になったときに追加を依頼できます。” / “You can ask to add the helper plugins later if you need them.”
+
+Give these closing notes at setup completion, not on subsequent ordinary tasks or merely because a service becomes available. Do not ask the user to reconsider their choice in the closing message.
