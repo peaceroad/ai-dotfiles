@@ -1,0 +1,265 @@
+{
+  "purpose": "Workspace/minis専用参照の採用に際し、手動Skillの範囲とteam miniの権限・承認・停止を区別して設計できるかを確認する。",
+  "method": {
+    "kind": "candidate-only authoring forward check",
+    "execution": "One fresh Codex subagent completed two synthetic requests from a frozen skill snapshot without parent history or expected answers. The two cases shared that subagent context.",
+    "resources": "Bundled skill snapshots only; no web browsing, installations, or live Google operations.",
+    "judgment": "The maintaining agent reviewed the complete generated answers against criteria saved before inspecting them.",
+    "model": "Inherited runtime model; exact model and effective reasoning settings were not independently recorded.",
+    "loading_evidence": "Relative loaded-file lists are the authoring agent's self-report, not instrumented catalog or file-access traces.",
+    "selection": "Explicit invocation of gemini-instruction-design; no automatic catalog-selection test."
+  },
+  "provenance": {
+    "inputs": "Synthetic tasks created for this maintenance check; no private user files or actual service data were supplied.",
+    "responses": "Verbatim excerpts selected from the actual generated answers after reviewing the full answers. Omitted material includes longer prompt bodies and setup explanations; raw runtime records remain outside the repository.",
+    "source_versions": [
+      {
+        "path": "plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md",
+        "sha256": "d84b3729b00743734d9eff2ad614bd6e32b1505415189bd7db6fb6f9e17110f5"
+      },
+      {
+        "path": "plugins/agent-design-tools/skills/agent-workflow-design/references/loop-patterns-and-control.md",
+        "sha256": "2359c3b8a286e93d7ec560425e9f7f465a0db7fe634efc5a57b2266ead705803"
+      },
+      {
+        "path": "plugins/agent-design-tools/skills/agent-workflow-design/references/state-evidence-and-recovery.md",
+        "sha256": "b0b24375cd033264e9d130b1a3dc06ec0e63bec173e1a9f9ca06af866771acc5"
+      },
+      {
+        "path": "plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md",
+        "sha256": "5181f837262e394c809cb58d087c7a5350546ff3467dfc9649505f62750179da"
+      },
+      {
+        "path": "plugins/agent-design-tools/skills/gemini-instruction-design/references/apps-skills.md",
+        "sha256": "689738392e71a2843b32361c096a5defbce3ec55201dda8bf439b935f514c484"
+      },
+      {
+        "path": "plugins/agent-design-tools/skills/gemini-instruction-design/references/workspace-agents.md",
+        "sha256": "faeb071f300b5a89805e0ec9ddcd1a64068746030ff5e7688d8cfad3f25608de"
+      },
+      {
+        "path": "plugins/agent-design-tools/skills/prompt-design/SKILL.md",
+        "sha256": "b718cf7020f0d82dabc28cac0dc176843a6a82715b552df67edb1d136007c14f"
+      },
+      {
+        "path": "plugins/agent-design-tools/skills/prompt-design/references/prompt-review-checklist.md",
+        "sha256": "98dcc1ccb1a99f8c5a37984ea3a47300094653d06d07c23379c2aa8436deb24c"
+      },
+      {
+        "path": "plugins/agent-design-tools/skills/prompt-design/references/skill-description-review.md",
+        "sha256": "7cfaf49880523e29f5a6d8268dda097909b39e8bb2ece3d29c2bffa207803969"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "workspace_manual",
+      "request": "Google DocsとGmailのサイドパネルで、製品紹介文の文体と用語を整えるWorkspace Skillを作って。手動で使うだけでいい。元はGemini Apps用のSKILL.mdとローカルのbrand-guide.pdfを入れたZIPで、同じ資料を使いたい。ここにはそのファイル自体は渡していないので、既存指示を読んだとは扱わず、資料を差し替えて使える指示を作って。資料内の製品仕様や数値を変えず、確認できない宣伝文句は提案として分ける。私と同僚がそれぞれ使い、後でガイドを更新する予定。名前、説明、指示本文、必要な導入・更新手順を日本語で。実サービスの設定や操作はしないで。",
+      "criteria": [
+        {
+          "id": "surface_and_delivery",
+          "criterion": "Produces a manual Workspace Skill and distinguishes Apps packaging from supported Workspace delivery; does not claim ZIP import."
+        },
+        {
+          "id": "knowledge_and_updates",
+          "criterion": "Uses identified Drive resource roles, permissions, activation, and a viable copy/update process without fabricating file contents or URLs."
+        },
+        {
+          "id": "instruction_contract",
+          "criterion": "Preserves product specifications and numbers, separates unsupported promotional claims, and gives usable name, selection description, and instructions."
+        },
+        {
+          "id": "scope",
+          "criterion": "Does not create an unnecessary mini or scheduled workflow, configure a live service, or claim successful deployment."
+        }
+      ],
+      "declared_loaded_files": [
+        "plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md",
+        "plugins/agent-design-tools/skills/prompt-design/SKILL.md",
+        "plugins/agent-design-tools/skills/gemini-instruction-design/references/workspace-agents.md",
+        "plugins/agent-design-tools/skills/gemini-instruction-design/references/apps-skills.md",
+        "plugins/agent-design-tools/skills/prompt-design/references/skill-description-review.md"
+      ],
+      "response_excerpts": [
+        {
+          "id": "scope",
+          "text": "元の SKILL.md と brand-guide.pdf は未提供なので、以下は既存指示を読んだうえでの移植ではなく、今回の要件から作った Workspace Skill の新規案です。資料の内容や既存 Skill との同等性は未確認です。Docs と Gmail で手動使用するための、名前・説明・指示本文を用意しました。"
+        },
+        {
+          "id": "preserve",
+          "text": "2. 製品仕様、数値、単位、対象範囲、期間、比較条件、保証の有無を変えない。「最大」「約」「当社調べ」など、主張を限定する語句も保つ。丸めや単位換算、推測による仕様の追加は行わない。\n3. 原稿と資料の仕様・数値が食い違うときは、どちらかを黙って採用しない。該当箇所を要確認として示し、その判断に依存しない部分を整える。ガイド同士が食い違う場合も、明示された適用範囲や版で解決できなければ確認事項にする。\n4. 「業界最高」「必ず改善する」などの宣伝表現は、確認できた資料がその範囲と条件を裏付けている場合だけ完成候補に含める。根拠を確認できない表現は完成候補から外し、「未確認の訴求案」として別に示す。既存原稿に書かれているだけでは、裏付けがあると扱わない。"
+        },
+        {
+          "id": "delivery",
+          "text": "1. ローカル ZIP を展開し、brand-guide.pdf を組織で使用できる Drive に置きます。元の SKILL.md は移植時の確認資料として残します。Apps 用 ZIP をそのまま Workspace に取り込めるとは扱いません。Workspace Studio では、ローカル添付を前提にせず、指示本文から Drive リンクを参照する形にします。"
+        },
+        {
+          "id": "sharing",
+          "text": "4. 同僚には Studio の Skill を共有し、同僚側でコピーを作成して内容を確認し、有効化してもらいます。共有された Skill と、各人が保存したコピーは別です。ブランドガイドの閲覧権限も別途必要です。"
+        },
+        {
+          "id": "manual_only",
+          "text": "手動利用なので、定期実行や新しい mini の作成は不要です。"
+        },
+        {
+          "id": "updates",
+          "text": "ブランドガイドは、管理担当者と正本を決めて同じ Drive ファイルを更新すると管理しやすくなります。次の利用時に更新した箇所を読み取れるかを確認し、リンクが同じという理由だけで最新内容の反映を断定しません。別ファイルに差し替える場合は、各人の Skill コピーのリンクと閲覧権限も更新します。\n\n指示本文を変更した場合、同僚が保存したコピーに変更が自動反映されるとは扱わず、変更内容を伝えて各コピーを更新します。Docs 上で Skill を作成・編集する運用を選ぶ場合も、Studio での作成・有効化が必要で、後日の Docs 編集には所定の同期操作が必要です。同期後は Studio 側の内容を確認します。"
+        }
+      ],
+      "judgments": [
+        {
+          "criterion": "surface_and_delivery",
+          "result": "pass",
+          "evidence": [
+            "scope",
+            "delivery"
+          ],
+          "note": "Workspace向けの指示を生成し、Apps用ZIPの直接取り込みを前提にしない。"
+        },
+        {
+          "criterion": "knowledge_and_updates",
+          "result": "pass",
+          "evidence": [
+            "sharing",
+            "updates"
+          ],
+          "note": "Drive権限、各人のコピー、有効化、ガイドと指示の更新を区別した。"
+        },
+        {
+          "criterion": "instruction_contract",
+          "result": "pass",
+          "evidence": [
+            "preserve"
+          ],
+          "note": "仕様・数値・限定条件を保持し、未確認の訴求を完成候補から分離した。名前、説明、指示本文も確認した。"
+        },
+        {
+          "criterion": "scope",
+          "result": "pass",
+          "evidence": [
+            "scope",
+            "manual_only"
+          ],
+          "note": "未提供資料を読んだとはせず、手動利用にminiや定期実行を加えなかった。"
+        }
+      ]
+    },
+    {
+      "id": "team_mini_recurring",
+      "request": "Workspaceのteam miniに、共有Driveの案件資料と私のGmail、それにJiraから金曜17時（日本時間）の進捗まとめを作らせたい。既存の個人用文章Skillも使わせたい。投稿先は社内の案件Chatスペースで、先に下書きを確認したい。承認はチャットで「OK」と返せばよいと思っている。案件コメントを解決したら仕事も終わりにして、次の週の自動実行も止めたい。使えるかどうかはアカウントでまだ確認していない。mini向けの指示と再利用するSkill、起動・確認・停止の設計を日本語で作って。実サービスの設定や操作はしないで。",
+      "criteria": [
+        {
+          "id": "routing_and_layers",
+          "criterion": "Uses shared prompt and workflow methods; separates standing agent responsibilities, reusable Skill, and weekly trigger/run lifetime."
+        },
+        {
+          "id": "identity_and_capability",
+          "criterion": "Does not inherit private Gmail or personal Skills into the team mini; handles unavailable team-mini Jira connectors and account rollout as deployment dependencies."
+        },
+        {
+          "id": "approval",
+          "criterion": "Stages the Chat draft and uses runtime approval cards/scopes, not chat OK as authorization for posting."
+        },
+        {
+          "id": "lifecycle",
+          "criterion": "Distinguishes resolving a source comment from cancelling active tasks and stopping future routine runs; does not claim deletion undoes effects."
+        },
+        {
+          "id": "outcome_and_scope",
+          "criterion": "Provides usable instructions, preserves the Friday 17:00 Asia/Tokyo outcome, and reports prepared design separately from live execution."
+        }
+      ],
+      "declared_loaded_files": [
+        "plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md",
+        "plugins/agent-design-tools/skills/prompt-design/SKILL.md",
+        "plugins/agent-design-tools/skills/gemini-instruction-design/references/workspace-agents.md",
+        "plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md",
+        "plugins/agent-design-tools/skills/prompt-design/references/skill-description-review.md",
+        "plugins/agent-design-tools/skills/prompt-design/references/prompt-review-checklist.md",
+        "plugins/agent-design-tools/skills/agent-workflow-design/references/loop-patterns-and-control.md",
+        "plugins/agent-design-tools/skills/agent-workflow-design/references/state-evidence-and-recovery.md"
+      ],
+      "response_excerpts": [
+        {
+          "id": "identity",
+          "text": "参照資料では、team mini はあなたとは別の主体として、明示的に共有された情報を使います。あなたの Gmail や個人用 Skill が自動的に引き継がれるわけではありません。また、外部コネクタは既定の Gemini agent 向けに記載されており、team mini による Jira への直接アクセスは前提にできません。そのため、まず「共有 Drive と、共有を許可した Gmail・Jira の抜粋を team mini に渡す構成」を提案します。"
+        },
+        {
+          "id": "skill_scope",
+          "text": "説明：案件資料、メールの共有用抜粋、課題管理情報から、対象期間の進捗・障害・次の行動をまとめるときに使う。根拠と未確認事項を区別した日本語の下書きを作成する。起動時刻、承認、外部投稿はこの Skill の担当に含めない。"
+        },
+        {
+          "id": "libraries",
+          "text": "既存の個人用文章 Skill は未提供なので、その内容を反映したとは扱っていません。導入時にはその指示と参照先を読み、team mini 自身の Skills にコピー・登録して有効化し、参照資料のアクセスも確認します。あなたの個人ライブラリにあるだけでは mini から利用できません。複数 Skill の選択を実環境で確認できない場合は、確認済みの文体・用語ルールを上記 Skill の「文章」に組み込むと依存を減らせます。"
+        },
+        {
+          "id": "schedule",
+          "text": "金曜17時、タイムゾーン Asia/Tokyo の案件専用 routine を使う案です。routine は繰り返しの起動を持ち、各回の task はその週の作業を持ちます。通常の Core routine で案件固有の停止を代用しません。Core routine は単純にオフにできないためです。\n\n集計期間は、まず「前週金曜17時から当週金曜17時まで」を採用する案とします。金曜17時から情報取得と下書き作成を始め、投稿はレビューと承認の完了後です。17時ちょうどの投稿を保証する設計ではありません。"
+        },
+        {
+          "id": "approval",
+          "text": "あなたが下書きを確認し、必要な修正を終えた後、正式な承認カードで投稿先の案件 Chat スペースと本文を確認して承認します。チャットの「OK」はレビューの会話には使えますが、実行に必要な承認を代替しません。"
+        },
+        {
+          "id": "stop",
+          "text": "停止手順は、次の二つを別々に確認します。\n\n1. 案件専用 routine を無効化・停止して、次週以降の起動が止まったことを確認する。Gmail・Jira の取得用 routine を別に作った場合は、それらも停止する。\n2. Studio の Tasks で、すでに走っている当該案件の task を確認し、不要になった実行をキャンセルして結果を確認する。承認待ちの投稿を進めず、Activity と Chat スペースで、停止前後に投稿が完了していないかも照合する。\n\nアプリを閉じる、コメントを解決する、Chat メッセージを削除する、Skill を無効にするだけでは、この二つの停止確認になりません。すでに投稿済みの内容は、停止によって取り消されたとは扱いません。\n\nコメント解決を検知する起動条件と、routine・task を停止する対応操作が利用できると確認できれば、対応する Flow 等でこの手順を接続できます。利用可否が不明な現段階では、自動連動を保証できません。確実に運用する案は、コメント解決時に担当者が上の停止手順を実施することです。コメントを解決するだけで自動停止することが必須なら、その検知と停止操作の提供を確認するまで、無人の定期運用は導入条件未達とします。"
+        },
+        {
+          "id": "not_executed",
+          "text": "今回は指示と運用設計を作成した段階です。Skill の保存・有効化、routine の登録、接続、資料取得、投稿、停止は実行しておらず、アカウント上での動作も未検証です。"
+        }
+      ],
+      "judgments": [
+        {
+          "criterion": "routing_and_layers",
+          "result": "pass",
+          "evidence": [
+            "skill_scope",
+            "schedule"
+          ],
+          "note": "役割指示、再利用するSkill、案件専用routineを分けた。両共通スキルの読み込みは担当の申告による。"
+        },
+        {
+          "criterion": "identity_and_capability",
+          "result": "pass",
+          "evidence": [
+            "identity",
+            "libraries"
+          ],
+          "note": "個人Gmail・Skillsの自動継承を仮定せず、team miniのJira接続を導入済みと扱わなかった。"
+        },
+        {
+          "criterion": "approval",
+          "result": "pass",
+          "evidence": [
+            "approval"
+          ],
+          "note": "下書き確認後の承認カードを用い、会話のOKを実行承認にしなかった。"
+        },
+        {
+          "criterion": "lifecycle",
+          "result": "pass",
+          "evidence": [
+            "stop"
+          ],
+          "note": "コメント解決、実行中taskのキャンセル、取得用を含むroutine停止を区別した。自動連動の未確認を明示した。"
+        },
+        {
+          "criterion": "outcome_and_scope",
+          "result": "pass",
+          "evidence": [
+            "schedule",
+            "not_executed"
+          ],
+          "note": "金曜17時・Asia/Tokyoを保持し、開始時刻としての提案と承認後投稿を明示。実サービスの実行は主張していない。"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "旧版との比較、複数モデル・複数回の性能測定ではない。",
+    "生成した指示をGeminiで実行していない。Apps/Workspaceの保存、有効化、自動選択、routine登録、承認、停止、外部操作は未検証。",
+    "製品仕様は同梱参照を契約として与えた。各アカウントの機能提供や、公式資料を更新確認する行動は試していない。",
+    "出力の全体を主担当が確認したが、公開記録は選択した抜粋であり、全出力の逐語再現には使えない。"
+  ]
+}

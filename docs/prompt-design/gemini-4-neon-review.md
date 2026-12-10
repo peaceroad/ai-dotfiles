@@ -32,7 +32,7 @@ Neon向けの独立参照は設けていません。共通の指示設計は既�
 
 Gemini CLIの読み込み・有効化条件は公式文書と整合していました。今回取得したモデル選択資料ではNeon対応を確定できないため、Neon用の設定例は追加していません。Antigravity CLIの対応を通常のGemini CLIへ読み替えません。[Gemini CLIのモデル選択](https://geminicli.com/docs/cli/model/)
 
-Nano Banana 2.1とOmni 1.2の参照は、モデル選択、プロンプト設計、入力・モード別制限に関する公式本文と照合し、変更不要と判断しました。Neonの入力理解を画像・動画生成能力と混同しない既存の境界を維持しています。[画像生成](https://aistudio.google.com/docs/image-generation)、[Omni](https://aistudio.google.com/docs/omni)、[Neonのモデル仕様](https://aistudio.google.com/docs/models/gemini-4-neon)
+11月21日の照合では、当時対象だったNano Banana 2.1とOmni 1.2の参照について、モデル選択、プロンプト設計、入力・モード別制限に関する公式本文と照合し、変更不要と判断しました。Neonの入力理解を画像・動画生成能力と混同しない境界は引き続き維持しています。現在の[画像参照](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/image-prompts.md)はNano Banana 3専用です。この後続変更を、本稿の評価で検証したものとは扱いません。[画像生成](https://aistudio.google.com/docs/image-generation)、[Omni](https://aistudio.google.com/docs/omni)、[Neonのモデル仕様](https://aistudio.google.com/docs/models/gemini-4-neon)
 
 Tool retrievalはモデル仕様にPreview対応の表示がありましたが、詳細資料を取得できなかったため設定助言を追加していません。Appsのファイル更新手順や動画inlineサイズには公式ページ内で整合しない説明が残り、それぞれ対象UI・APIと入力経路を確認する方針を維持しています。
 

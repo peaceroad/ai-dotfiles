@@ -16,7 +16,7 @@ Separate camera movement from subject movement. Fit the events to the duration. 
 
 ## Apply the selected mode's contract
 
-The checked Omni 1.2 API supports new clips up to 15 seconds. First/last-frame interpolation and each extension use 3–10 seconds; extended clips can total up to 30 seconds. Do not apply the new-clip ceiling to every mode or assume an extension preserves every original frame. Its join can modify the source clip's final frames, and extension timing starts with the new segment.
+The checked Omni 1.2 API supports new clips up to 15 seconds. Editing inputs, whether uploaded or model-generated, must also be at most 15 seconds; a longer extended result is not therefore a valid editing input. First/last-frame interpolation and each extension use 3–10 seconds; extended clips can total up to 30 seconds. Do not apply the new-clip ceiling to every mode or assume an extension preserves every original frame. Its join can modify the source clip's final frames, and extension timing starts with the new segment.
 
 Extension uses the source's final 10 seconds as context. Reintroduce earlier-only characters or objects through the prompt or a reference image. Reference videos are supported for new generation, not editing or extension; reference images can support all three operations.
 
@@ -30,7 +30,7 @@ For an explicitly selected Cloud Veo target, inspect that Cloud model and operat
 
 Distinguish speech, music, effects, and ambience. Identify speakers and exact spoken words when required, and distinguish captions from dialogue. State silence or absence of music when it is a requirement.
 
-Omni audio generation does not establish audio-reference support: the checked API rejects audio-file inputs/references and ignores audio from reference videos. Do not promise to clone or preserve a supplied soundtrack through that path. If exact source audio is essential, keep it as an explicit unresolved execution requirement or use an appropriate separately authorized workflow.
+Omni does not support editing an existing voice; distinguish that request from generating new dialogue. Its audio generation does not establish audio-reference support: the checked API rejects audio-file inputs/references and ignores audio from reference videos. Do not promise to clone or preserve a supplied soundtrack through that path. If exact source audio is essential, keep it as an explicit unresolved execution requirement or use an appropriate separately authorized workflow.
 
 ## Deliver and review
 

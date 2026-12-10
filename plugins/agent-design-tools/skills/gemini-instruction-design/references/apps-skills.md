@@ -1,6 +1,6 @@
 # Gemini Apps Skills
 
-Use for reusable Gemini Apps instructions. An Apps Skill that authors prompts for another tool needs that tool's prompt guidance too; designing such a skill does not establish that Apps can execute the tool.
+Use for reusable Gemini Apps instructions. For Skills inside Gmail, Docs, or Workspace Studio, or for Gemini agent/minis instructions, use [Workspace guidance](workspace-agents.md); Apps packaging and attachment support do not establish Workspace support. An Apps Skill that authors prompts for another tool needs that tool's prompt guidance too; designing such a skill does not establish that Apps can execute the tool.
 
 ## Design selection and the recurring job
 
@@ -14,7 +14,7 @@ Put recurring behavior, essential constraints, output expectations, and resource
 
 For an ordinary Gem, start from its recurring job and any Skill Google already created. Compare instructions, knowledge files, and default tools against what the job needs. Automatic migration can omit unsupported files and drop the largest files first above the total size limit. If an essential source is missing, identify it and adapt the affected output. Verify feature support for tools such as Deep Research before promising the same behavior.
 
-Use the [Gemini Apps transition guide](https://support.google.com/gemini/answer/18560919?hl=en) for personal-account dates and recovery options, and the [Workspace transition guide](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/about-the-transition-to-skills) for managed accounts. A converted Gem lives in Gemini Apps. For use inside Gmail or Docs, prepare the skill for Workspace separately. For a [Gem made by Labs (Opal)](https://developers.google.com/opal/faq), recover the prompts from the original Drive file and redesign any tool or media steps the user still needs. Opal mini-apps do not convert automatically.
+Use the [Gemini Apps transition guide](https://support.google.com/gemini/answer/18560919?hl=en) for personal-account dates and recovery options, and the [Workspace transition guide](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/about-the-transition-to-skills) for managed accounts. A converted Gem lives in Gemini Apps; use the Workspace route above when adapting it for Gmail or Docs. For a [Gem made by Labs (Opal)](https://developers.google.com/opal/faq), recover the prompts from the original Drive file and redesign any tool or media steps the user still needs. Opal mini-apps do not convert automatically.
 
 ## Assign resources a role
 
@@ -28,6 +28,8 @@ Model and thinking-level selection belongs to the Apps UI, not the skill text. F
 
 For editor content, provide the name, description, instructions, and any necessary attachment mapping. For a portable file package, place `SKILL.md` at its root, with YAML `name` and `description` followed by Markdown instructions. Use a lowercase hyphenated name matching the folder and relative paths to bundled resources. Follow the Agent Skills format for portability, but verify destination support for optional fields; do not copy Codex's `agents/openai.yaml` into the Apps contract.
 
+Apps can create and update a skill conversationally. Activation, deactivation, and deletion use the Skills page; creating or editing in chat does not establish enablement. Give these setup steps only when the requested delivery includes operating Apps.
+
 The upload contract accepts one skill at a time as a file, folder, or ZIP, with `SKILL.md` at the skill root. Limits are 100 files per skill, 10 MB for `SKILL.md`, and 100 MB total; these are ceilings, not useful instruction-length targets. A multi-skill repository or plugin is not one Apps upload. Import companions separately and exclude build/cache artifacts and nested archives. ZIP packaging does not make archives valid reference attachments.
 
 Check every resource's format: `.py` and `.js` are supported, while `.ts`, `.tsx`, `.jsx`, `.sql`, audio/video, and legacy Office files are among the unsupported types. Adapt an unsupported resource to a usable supported form; renaming its extension does not make code executable. Scripts cannot depend on internet access. Skills work with Keep Activity off, but connected features requiring it do not.
@@ -35,6 +37,8 @@ Check every resource's format: `.py` and `.js` are supported, while `.ts`, `.tsx
 The help documents Drive, Photos, and Notebooks attachment selectors. Downloaded ZIPs exclude connected Drive files and notebooks, so identify those dependencies separately rather than claiming the ZIP contains everything needed. The help gives differing instructions for updating files; verify the target UI when that operation matters. For text-only authorship, keep setup uncertainty in delivery notes.
 
 On automatic Gem conversion, existing sharing permissions carry over. A recipient's shared skill starts inactive and needs review and acceptance before automatic use. Viewers can read the instructions and uploaded files. Check access to connected files separately. When sharing a new Apps Skill, an attached notebook currently prevents sharing; choose a shareable source with the user if that material is essential.
+
+Distinguish a shared skill from a separately saved copy. A copy does not automatically receive changes to the original; preserve that distinction when planning updates for collaborators.
 
 ## Check selection separately from task success
 

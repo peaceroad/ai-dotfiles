@@ -4,7 +4,7 @@
 
 追加の[使いやすさ評価](../prompt-design/history/gemini-usability-review.md)では5種類の同条件比較、生成物の下流試行、カタログ判定、追加確認を行い、共通手法との重複を減らした入口を採用した。Gemini実機での検証とは区別する。
 
-改修対象は`agent-design-tools`の旧`prompt-gemini-reference`と、その設計に必要な共通スキルとの接続だった。この改修の完了時点では`gemini-instruction-design`、7参照、プラグイン版`0.4.0`。最終的な仕様照合、併用条件、案内の修正は[追加監査](../prompt-design/history/gemini-4-prompt-audit.md)に記録している。この改修では共通2スキルを変更していない。その後の変更は[Gemini 4 Neon対応](../prompt-design/gemini-4-neon-review.md)と[GPT-6.2対応後の共通スキルの評価](../prompt-design/gpt-6.2-design-review.md)を参照。
+改修対象は`agent-design-tools`の旧`prompt-gemini-reference`と、その設計に必要な共通スキルとの接続だった。この改修の完了時点では`gemini-instruction-design`、7参照、プラグイン版`0.4.0`。最終的な仕様照合、併用条件、案内の修正は[追加監査](../prompt-design/history/gemini-4-prompt-audit.md)に記録している。この改修では共通2スキルを変更していない。その後の変更は[Gemini 4 Neon対応](../prompt-design/gemini-4-neon-review.md)と[GPT-6.2対応後の共通スキルの評価](../prompt-design/gpt-6.2-design-review.md)を参照。現在の対象モデルと使い方は[プラグインのREADME](../../plugins/agent-design-tools/README.md#how-gemini-design-works)を参照。
 
 ## 1. 対象と今回の確認範囲
 

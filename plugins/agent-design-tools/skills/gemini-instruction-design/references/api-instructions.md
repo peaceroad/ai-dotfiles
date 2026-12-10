@@ -16,12 +16,11 @@ Keep the established model unless selection or migration is part of the request.
 
 - **Carbon (`gemini-4-carbon`):** deepest reasoning for difficult problems, with more work on hypotheses and verification. Supports `low`, `medium`, and `high`; default `medium`.
 - **Neon (`gemini-4-neon`):** complex coding, analysis, and knowledge work between Hydrogen's speed and Carbon's depth. Supports `low`, `medium`, `high`, and `xhigh`; default `high`. `minimal` is unsupported.
-- **Argon (`gemini-4-argon`):** advanced sustained work with less token use and latency than Carbon's positioning. Supports `low`, `medium`, and `high`; default `medium`.
 - **Hydrogen (`gemini-4-hydrogen`):** efficient everyday coding and tool use. Supports `low`, `medium`, `high`, and `xhigh`; default `high`. `minimal` is unsupported.
 
 Use the exact API's supported thinking setting when tuning is requested. A prompt saying “use xhigh” is not configuration. Compare the lowest setting that meets the quality requirement; do not add maximum effort to every prompt. Do not request hidden reasoning to verify thinking level.
 
-Within Gemini 4, migration to Neon keeps the request schema but can change the effective thinking level when Carbon or Argon defaults were implicit. Check that setting and paid-tier access; reserve `xhigh` for problems where the added reasoning justifies its latency and token use. Model selection or tuning needs representative evaluations, not an effort sweep for ordinary wording edits.
+Within Gemini 4, migration from Carbon to Neon keeps the request schema but can change the effective thinking level when Carbon defaults were implicit. Check that setting and paid-tier access; reserve `xhigh` for problems where the added reasoning justifies its latency and token use. Model selection or tuning needs representative evaluations, not an effort sweep for ordinary wording edits.
 
 For Gemini 4, remove custom `temperature`, `top_p`, and `top_k` settings rather than treating low temperature as an accuracy fix. Hydrogen's guide specifies that in-range values are ignored and out-of-range values produce a 400 error. Diagnose poor source evidence or task ambiguity separately from sampling.
 
@@ -33,7 +32,7 @@ The default combined output budget is 65,536 tokens; distinguish it from each co
 
 For client-side Interactions continuation, use a compatible SDK or the documented token protocol. Keep the model, tools, instructions, and generation settings unchanged across hops; asking “continue” is a different operation. `requires_continuation` is not completion. Save the merged result from SDK `create`: fetching its final hop's ID returns only that hop, not the merged output. If designing compaction around long decode, compact after the turn completes and use the selected API's context measure rather than cumulative billed input tokens. Define intermediate artifacts only when durable progress is needed.
 
-For Interactions, use the supported `previous_interaction_id` chain when server-side state is intended. For client-managed `generateContent`, preserve the required model turns, tool responses, and thought signatures using the SDK's documented representation. Do not synthesize signatures or copy one across parallel calls. A transcript summary and a cache entry are not equivalent to complete tool-call state.
+For Interactions, use the supported `previous_interaction_id` chain when server-side state is intended. For stateless Interactions, resend the full input/output history with thought blocks and built-in-tool signatures unchanged; preserve the application's storage choice. For client-managed `generateContent`, preserve the required model turns, tool responses, and thought signatures using the SDK's documented representation. Do not synthesize signatures or copy one across parallel calls. A transcript summary and a cache entry are not equivalent to complete tool-call state.
 
 Gemini 4 and the Interactions API use implicit caching, not explicit cache management. Keep caching distinct from conversation storage and retention. Verify storage and retention requirements against the selected API when they affect the application; do not import Apps history settings.
 
@@ -47,7 +46,7 @@ Use representative requests to check output meaning, tool results, unavailable e
 
 Recheck exact parameter names, supported features, state handling, and limits for a migration or implementation. These are API contracts, not universal prompt requirements.
 
-- [Carbon](https://aistudio.google.com/docs/whats-new-gemini-4-carbon), [Neon](https://aistudio.google.com/docs/whats-new-gemini-4-neon), [Argon](https://aistudio.google.com/docs/whats-new-gemini-4-argon), and [Hydrogen](https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen): roles, settings, migration.
+- [Carbon](https://aistudio.google.com/docs/whats-new-gemini-4-carbon), [Neon](https://aistudio.google.com/docs/whats-new-gemini-4-neon), and [Hydrogen](https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen): roles, settings, migration.
 - [Thinking](https://aistudio.google.com/docs/thinking): API-specific signatures and controls.
 - [Tool retrieval](https://aistudio.google.com/docs/tool-retrieval): deferred declarations and API availability.
 - [Long decode](https://aistudio.google.com/docs/long-decode): limits and continuation.
