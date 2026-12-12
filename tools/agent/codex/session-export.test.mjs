@@ -1,5 +1,6 @@
 import { supportsZstdRuntime } from './session-rollout-io.mjs';
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -462,6 +463,57 @@ test('search, project filters and ranged read use only saved files and expose re
   assert.equal(await runHistory(['projects', '--in', f.output, '--json'], { log }), 0);
   assert.equal(JSON.parse(output.pop()).results[0].project.id, 'project-1');
   assert.equal(await runHistory(['check', '--in', f.output], { log }), 0);
+});
+
+test('history sees a saved version only until the next export, and signals result limits', async t => {
+  const f = setup(t);
+  const history = async (...args) => {
+    const output = [];
+    assert.equal(await runHistory([...args, '--in', f.output, '--json'], { log: s => output.push(s) }), 0);
+    const parsed = JSON.parse(output[0]);
+    assert.equal(parsed.scope, 'saved-exports-only');
+    return parsed;
+  };
+  await f.save();
+  writeFileSync(f.path, line(meta(id)) + line(msg('appended after export')));
+  assert.equal((await history('search', 'appended')).results.length, 0);
+  assert.equal((await history('search', 'keyword')).results.length, 1);
+  await f.save();
+  const fresh = await history('search', 'appended', '--limit', '1');
+  assert.equal(fresh.results.length, 1);
+  assert.equal(fresh.limitReached, true);
+  assert.equal((await history('search', 'keyword')).results.length, 0);
+  assert.equal((await history('search', 'keyword', '--all-versions')).results.length, 1);
+  const list = await history('list', '--all-versions', '--limit', '1');
+  assert.equal(list.total, 2);
+  assert.equal(list.truncated, true);
+  assert.equal(list.results[0].key, fresh.results[0].key);
+  assert.equal((await history('projects')).truncated, false);
+});
+
+test('history streams a split UTF-8 character, CRLF and final line, and verifies beyond the requested range', async t => {
+  const f = setup(t); await f.save();
+  const [bundle] = listBundles(f.output);
+  const path = join(bundle.folder, 'conversation.md');
+  const content = 'first hit\r\n' + 'x'.repeat(65535 - 'first hit\r\n'.length) + '日本語\r\n' + 'z'.repeat(70000) + '\nlast hit';
+  const member = bundle.manifest.files.find(file => file.file === 'conversation.md');
+  member.bytes = Buffer.byteLength(content);
+  member.sha256 = createHash('sha256').update(content).digest('hex');
+  bundle.manifest.contentDigest = snapshotDigest(bundle.manifest);
+  writeFileSync(join(bundle.folder, 'manifest.json'), JSON.stringify(bundle.manifest));
+  writeFileSync(path, content);
+  const output = [], log = value => output.push(value);
+  assert.equal(await runHistory(['search', '日本語', '--in', f.output, '--json'], { log }), 0);
+  const [hit] = JSON.parse(output.pop()).results;
+  assert.equal(hit.line, 2); assert.match(hit.text, /日本語/);
+  assert.equal(await runHistory(['read', bundle.key, '--from', '4', '--in', f.output, '--json'], { log }), 0);
+  assert.deepEqual(JSON.parse(output.pop()).results, [{ line: 4, text: 'last hit' }]);
+  writeFileSync(path, content.replace('last hit', 'last bad'));
+  for (const args of [['search', 'first hit', '--limit', '1'], ['read', bundle.key, '--lines', '1']]) {
+    assert.equal(await runHistory([...args, '--in', f.output, '--json'], { log }), 1);
+    assert.equal(output.length, 1);
+    assert.match(output.pop(), /^Error: .*integrity verification[.]$/);
+  }
 });
 
 test('tampering stops reads and deduplication; manifest paths cannot escape the bundle', async t => {

@@ -18,7 +18,8 @@ const checkHistoryVersions = home => {
 export const sourceIdentity = home => fingerprint(pathIdentity(realpathSync(home)));
 export function writeBatch(directory, snapshot, plan, entries, selection) {
   const folder = join(directory, 'batches');
-  if (exists(folder) && (!lstatSync(folder).isDirectory() || lstatSync(folder).isSymbolicLink())) reject('Batch directory must be a real directory.');
+  const stat = lstatSync(folder, { throwIfNoEntry: false });
+  if (stat && (!stat.isDirectory() || stat.isSymbolicLink())) reject('Batch directory must be a real directory.');
   mkdirSync(folder, { recursive: true });
   const createdAt = new Date().toISOString(), id = `${createdAt.replace(/[:.]/g, '-')}_${randomUUID()}`;
   const receipt = { format: FORMAT, schemaVersion: entries.every(entry => entry.artifactSetDigest) ? 2 : 1, complete: true, id, createdAt,
@@ -63,8 +64,9 @@ function readBatchAtRoot(root, id) {
 }
 export function listBatches(directory) {
   const root = realpathSync(directory), folder = join(root, 'batches');
-  if (!exists(folder)) return [];
-  if (!lstatSync(folder).isDirectory() || lstatSync(folder).isSymbolicLink()) reject('Batch directory must be a real directory.');
+  const stat = lstatSync(folder, { throwIfNoEntry: false });
+  if (!stat) return [];
+  if (!stat.isDirectory() || stat.isSymbolicLink()) reject('Batch directory must be a real directory.');
   return readdirSync(folder).filter(name => !name.startsWith('.') && name.endsWith('.json'))
     .map(name => readBatchAtRoot(root, name.slice(0, -5))).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
 }
@@ -104,12 +106,15 @@ export async function openHistoryReader(home, sessions) {
         return [table, query, columns];
       });
     }
-    if (sessions.some(row => !['legacy', 'paginated'].includes(row.historyMode) || (row.historyMode === 'paginated' && !db))) reject('Indexed history is required for paginated sessions; operation stopped.');
+    function requireFor(rows) {
+      if (rows.some(row => !['legacy', 'paginated'].includes(row.historyMode) || (row.historyMode === 'paginated' && !db))) reject('Indexed history is required for paginated sessions; operation stopped.');
+    }
+    requireFor(sessions);
     const selectedIds = ids => {
       if (!Array.isArray(ids) || !ids.length || ids.some(id => !UUID.test(id))) reject('Invalid indexed history ID set.');
       return [...new Set(ids.map(id => id.toLowerCase()))].sort();
     };
-    return { present: !!db,
+    return { present: !!db, requireFor,
       *lines(ids) {
         const selected = selectedIds(ids);
         for (const [table, query, columns] of queries) for (const id of selected) {

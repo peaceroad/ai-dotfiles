@@ -54,6 +54,22 @@ Object.defineProperty(process.stdout, 'isTTY', { value: true });\n`);
   return { home, path, before, env, cli, read: () => fs.readFileSync(path), replace: (next, options = {}) => replaceKnownFile(sha256(bytes), next, sha256(next), { path, ...options }) };
 }
 
+test('reviewed upstream UTF-8 is left intact by every command with LF or CRLF', t => {
+  const fixed = variants.find(v => v.name === 'formatted').original.toString()
+    .replace(originalLine, 'content = skill_md.read_text(encoding="utf-8")');
+  for (const text of [fixed, fixed.replaceAll('\r\n', '\n')]) {
+    const bytes = Buffer.from(text), f = fixture(t, bytes);
+    assert.equal(classifyValidator(bytes).kind, 'upstream-utf8');
+    for (const command of ['status', 'apply', 'restore']) {
+      const result = f.cli(command, { interactive: false });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /official validator/);
+      assert.deepEqual(f.read(), bytes);
+      assert.equal(fs.statSync(f.path).mtimeMs, f.before.mtimeMs);
+    }
+  }
+});
+
 for (const variant of variants) {
   test(`${variant.name} public fixture matches both reviewed hashes`, () => {
     assert.equal(sha256(variant.original), variant.originalHash);
@@ -78,6 +94,24 @@ for (const variant of variants) {
   });
 }
 
+test('the candidate probe detects missing PyYAML before any write or confirmation', t => {
+  const f = fixture(t, variants[0].original);
+  fs.appendFileSync(join(f.home, 'confirm.mjs'), `
+import childProcess from 'node:child_process';
+childProcess.spawnSync = (command, args) => {
+  if (command !== 'python' || args[0] !== '-X' || args[1] !== 'utf8=0') throw new Error('unexpected subprocess');
+  return { status: 1, stderr: "ModuleNotFoundError: No module named 'yaml'" };
+};
+readline.createInterface = () => { throw new Error('unexpected confirmation'); };
+syncBuiltinESMExports();
+`);
+  const result = f.cli('apply');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /requires PyYAML.*python -m pip install PyYAML/);
+  assert.deepEqual(f.read(), variants[0].original);
+  assert.equal(fs.statSync(f.path).mtimeMs, f.before.mtimeMs);
+});
+
 test('CLI apply rejects a hard-linked known version before writing either name', t => {
   const f = fixture(t, variants[0].original);
   const alias = join(f.home, 'alias.py');
@@ -87,6 +121,22 @@ test('CLI apply rejects a hard-linked known version before writing either name',
   assert.match(result.stderr, /hard links/);
   assert.deepEqual(f.read(), variants[0].original);
   assert.deepEqual(fs.readFileSync(alias), variants[0].original);
+});
+
+test('a validator changed during confirmation is left untouched by restore', t => {
+  const f = fixture(t, variants[0].patched);
+  fs.appendFileSync(join(f.home, 'confirm.mjs'), `
+import { writeFileSync } from 'node:fs';
+readline.createInterface = () => ({ question: async () => {
+  writeFileSync(${JSON.stringify(f.path)}, 'new version');
+  return 'y';
+}, close() {} });
+syncBuiltinESMExports();
+`);
+  const changed = f.cli('restore');
+  assert.equal(changed.status, 1);
+  assert.match(changed.stderr, /changed after the preflight/);
+  assert.equal(f.read().toString(), 'new version');
 });
 
 test('CLI cancellation and non-interactive restore leave a known patch unchanged', t => {

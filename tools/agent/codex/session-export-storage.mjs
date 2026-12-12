@@ -31,13 +31,14 @@ export function snapshotDigest(manifest) {
 }
 export const HISTORY_TABLES = ['thread_turns', 'thread_items', 'thread_realtime_items', 'thread_history_projection_state'];
 export const BOARD_TABLES = ['channels', 'posts', 'subscriptions', 'subscription_opt_outs', 'deleted_boards'];
-export const boardCoverage = (id, present) => ({ policy: 'root-board-v1', id, tables: BOARD_TABLES,
+export const boardCoverage = (id, present, templates = false) => ({
+  policy: templates ? 'root-board-v2' : 'root-board-v1', id, tables: templates ? [...BOARD_TABLES, 'board_templates'] : BOARD_TABLES,
   integers: 'tagged-decimal', present, member: present ? 'message-board.jsonl' : null });
 export function verifyBoardCoverage(manifest) {
   const coverage = manifest.coverage?.messageBoard;
   if (coverage === undefined) return; // Legacy exports remain readable.
   const file = manifest.files.find(file => file.file === 'message-board.jsonl');
-  if (fingerprint(coverage) !== fingerprint(boardCoverage(manifest.session.id, !!file))
+  if (fingerprint(coverage) !== fingerprint(boardCoverage(manifest.session.id, !!file, !!file && coverage?.policy === 'root-board-v2'))
     || (file && (!Number.isSafeInteger(file.records) || file.records < 0))) reject('Invalid agent message-board coverage.');
 }
 export const attachmentMetadataCoverage = (id, present) => ({ policy: 'thread-attachments-v1', id,
@@ -57,6 +58,19 @@ export function verifyDynamicToolsCoverage(manifest) {
   const file = manifest.files.find(file => file.file === 'dynamic-tools.jsonl');
   if (fingerprint(coverage) !== fingerprint(dynamicToolsCoverage(manifest.session.id, !!file))
     || (file && (!Number.isSafeInteger(file.records) || file.records < 0))) reject('Invalid dynamic tool coverage.');
+}
+export const SESSION_STATE_TABLES = Object.freeze(['guardian_review_feedback', 'thread_read_receipts', 'session_model_ids']);
+export const sessionStateCoverage = (id, tables) => ({ policy: 'session-state-v1', id, tables,
+  integers: 'tagged-decimal', blobs: 'tagged-base64', member: tables.length ? 'session-state.jsonl' : null });
+function verifySessionStateCoverage(manifest) {
+  const coverage = manifest.coverage?.sessionState;
+  const file = manifest.files.find(file => file.file === 'session-state.jsonl');
+  if (coverage === undefined && !file) return; // Older exports remain readable.
+  const tables = SESSION_STATE_TABLES.filter(name => Array.isArray(coverage?.tables) && coverage.tables.includes(name));
+  if (!coverage || fingerprint(coverage) !== fingerprint(sessionStateCoverage(manifest.session.id, tables))
+    || Boolean(file) !== Boolean(tables.length) || (file && (!Number.isSafeInteger(file.records) || file.records < 0))) {
+    reject('Invalid session state coverage.');
+  }
 }
 
 export function indexedHistoryCoverage(ids, present) {
@@ -87,8 +101,10 @@ export function verifyIndexedHistory(manifest) {
 }
 export const configPath = () => resolve(process.env.AGENT_CODEX_EXPORT_CONFIG || join(homedir(), '.agents', 'ai-dotfiles', 'codex-session-export.json'));
 export function safeText(value) {
-  return String(value).replaceAll(homedir(), '~').replaceAll(homedir().replaceAll('\\', '/'), '~')
-    .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ');
+  const home = homedir();
+  let text = String(value).replaceAll(home, '~');
+  if (home.includes('\\')) text = text.replaceAll(home.replaceAll('\\', '/'), '~');
+  return text.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ');
 }
 export function readExportSettings(path = configPath()) {
   if (!exists(path)) return { directory: null, previousDirectories: [] };
@@ -168,11 +184,13 @@ export function syncExportBundle(bundle) {
 export async function digestFile(path, progress) {
   return digestChunks(createReadStream(path), progress);
 }
-export async function digestChunks(chunks, progress) {
+export async function digestChunks(chunks, progress, onChunk) {
   const digest = createHash('sha256');
   let bytes = 0;
   for await (const chunk of chunks) {
-    digest.update(chunk); bytes += Buffer.byteLength(chunk); progress?.(bytes);
+    digest.update(chunk);
+    if (progress) { bytes += Buffer.byteLength(chunk); progress(bytes); }
+    onChunk?.(chunk);
   }
   return digest.digest('hex');
 }
@@ -211,9 +229,31 @@ function rawJsonScalars(text) {
   return { scalarStrings, finiteNumbers };
 }
 
+// Lineage validation needs raw tokens for every record. A read-only projection
+// can request them by record type, without a reviver walk over every message.
+// Always choose on parsed JSON, including escaped keys and duplicate fields.
+function parseHistoryRecord(text, numberTokens, line, end) {
+  if (numberTokens !== true) {
+    const value = JSON.parse(text);
+    if (!numberTokens || !numberTokens(value)) return { value, line, end };
+  }
+  const tokens = new WeakMap();
+  const value = JSON.parse(text, function(key, value, context) {
+    if (typeof value === 'number') {
+      let fields = tokens.get(this);
+      if (!fields) tokens.set(this, fields = {});
+      fields[key] = context?.source;
+    }
+    return value;
+  });
+  return { value, line, end, numberTokens: tokens, ...rawJsonScalars(text) };
+}
+
 // Bounded line parsing preserves byte offsets; never silently drop malformed records.
-export async function* jsonLines(path, { maxLine = 128 * 1024 * 1024, progress, endByte, numberTokens = false, onChunk, ...io } = {}) {
+export async function* jsonLines(path, { maxLine = 128 * 1024 * 1024, progress, endByte, numberTokens = false, onChunk, expectedOwner, ...io } = {}) {
   let pieces = [], length = 0, offset = 0, line = 0;
+  let first = true;
+  const compressedOwner = expectedOwner && rolloutCodec(path) === 'zstd';
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   let read = 0;
   for await (const chunk of rolloutChunks(path, { ...io, endByte })) {
@@ -225,24 +265,22 @@ export async function* jsonLines(path, { maxLine = 128 * 1024 * 1024, progress, 
       const tail = chunk.subarray(start, end + 1);
       const bytes = pieces.length ? Buffer.concat([...pieces, tail], length + tail.length) : tail;
       offset += bytes.length; line++;
-      let text, value;
+      let text, record;
       try { text = decoder.decode(bytes); }
       catch { reject(`Invalid UTF-8 in history record at line ${line}.`); }
       // Only JSON whitespace may form a blank line. Preserve BOM/NBSP and all
       // other bytes for JSON.parse instead of normalizing malformed records.
       if (!/^[ \t\r\n]*$/.test(text)) {
         // JSON.parse diagnostics can quote private record contents. Report only the location.
-        const tokens = numberTokens ? new WeakMap() : null;
-        try { value = JSON.parse(text, tokens ? function(key, value, context) {
-          if (typeof value === 'number') {
-            let fields = tokens.get(this);
-            if (!fields) tokens.set(this, fields = {});
-            fields[key] = context?.source;
-          }
-          return value;
-        } : undefined); }
+        try { record = parseHistoryRecord(text, numberTokens, line, offset); }
         catch { reject(`Invalid JSON in history record at line ${line}.`); }
-        yield { value, line, end: offset, ...(tokens ? { numberTokens: tokens, ...rawJsonScalars(text) } : {}) };
+        if (first && expectedOwner) {
+          const { value } = record;
+          if (compressedOwner && (value?.type !== 'session_meta' || !UUID.test(value.payload?.id ?? ''))) reject('Compressed history has no valid session metadata.');
+          if (value?.type === 'session_meta' && (typeof value.payload?.id !== 'string' || value.payload.id.toLowerCase() !== expectedOwner.toLowerCase())) reject('Rollout metadata does not match its owner.');
+        }
+        first = false;
+        yield record;
       }
       pieces = []; length = 0;
       start = end + 1;
@@ -251,6 +289,7 @@ export async function* jsonLines(path, { maxLine = 128 * 1024 * 1024, progress, 
     if (length > maxLine) reject(`A history record exceeds the supported size at line ${line + 1}.`);
   }
   if (length) reject(`History ends in an incomplete record at line ${line + 1}; close writers and retry.`);
+  if (first && compressedOwner) reject('Compressed history has no session metadata.');
 }
 export function readBundle(directory, key) {
   return readBundleAtRoot(realpathSync(directory), key);
@@ -266,17 +305,19 @@ function readBundleAtRoot(root, key, manifestPresent = false) {
   if (!UUID.test(manifest.session?.id ?? '') || !Array.isArray(manifest.files) || !Number.isFinite(Date.parse(manifest.exportedAt))) reject('Invalid session export manifest.');
   return { folder, key, manifest };
 }
-export function listBundles(directory) {
-  const root = realpathSync(directory), bundles = [];
+export function* iterateBundles(directory) {
+  const root = realpathSync(directory);
   for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith('.')) continue;
     if (!exists(join(root, entry.name, 'manifest.json'))) continue;
     const bundle = readBundleAtRoot(root, entry.name, true);
-    if (bundle) bundles.push(bundle);
+    if (bundle) yield bundle;
   }
-  return bundles;
 }
-export async function verifyBundle(bundle, progress) {
+export const listBundles = directory => [...iterateBundles(directory)];
+// The optional history reader sees the very bytes being hashed. Its results
+// are provisional until every member, including the final chunk, passes.
+export async function verifyBundle(bundle, progress, onConversationChunk) {
   if (snapshotDigest(bundle.manifest) !== bundle.manifest.contentDigest) reject('Saved export metadata failed integrity verification.');
   const names = new Set();
   const members = [];
@@ -293,6 +334,7 @@ export async function verifyBundle(bundle, progress) {
   verifyBoardCoverage(bundle.manifest);
   verifyAttachmentMetadataCoverage(bundle.manifest);
   verifyDynamicToolsCoverage(bundle.manifest);
+  verifySessionStateCoverage(bundle.manifest);
   const verified = bundle.manifest.schemaVersion === 3 ? await verifyArtifacts(bundle, progress) : new Set();
   // Bound disk pressure and await both workers even if one fails. No background
   // verification can continue after this function returns or throws.
@@ -302,7 +344,9 @@ export async function verifyBundle(bundle, progress) {
       const { path, file } = members[next++];
       if (verified.has(file.file)) continue; // Decoder pass already verified physical SHA as well.
       try {
-        if (await digestFile(path, read => progress?.(read, file.bytes)) !== file.sha256) reject('Saved export failed integrity verification.');
+        const report = progress && (read => progress(read, file.bytes));
+        const observe = file.file === 'conversation.md' ? onConversationChunk : undefined;
+        if (await digestChunks(createReadStream(path), report, observe) !== file.sha256) reject('Saved export failed integrity verification.');
       } catch (error) { failed = true; throw error; }
     }
   };
@@ -311,16 +355,10 @@ export async function verifyBundle(bundle, progress) {
   if (error) throw error.reason;
 }
 
-export async function inspectRollout(path, root, progress, expectedOwner) {
+async function inspectRollout(path, root, progress, expectedOwner) {
   const info = {};
-  let first = true;
-  for await (const { value } of jsonLines(path, { root, info, progress })) {
-    if (!first) continue;
-    first = false;
-    if (rolloutCodec(path) === 'zstd' && (value?.type !== 'session_meta' || !UUID.test(value.payload?.id ?? ''))) reject('Compressed history has no valid session metadata.');
-    if (expectedOwner && value?.type === 'session_meta' && value.payload?.id?.toLowerCase() !== expectedOwner.toLowerCase()) reject('Rollout metadata does not match its owner.');
-  }
-  if (first && rolloutCodec(path) === 'zstd') reject('Compressed history has no session metadata.');
+  // Consume through EOF even when only the first record identifies the owner.
+  for await (const _ of jsonLines(path, { root, info, progress, expectedOwner })) { /* drain */ }
   return info;
 }
 

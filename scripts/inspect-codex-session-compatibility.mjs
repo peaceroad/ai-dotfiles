@@ -54,13 +54,30 @@ export async function scanHistory(home, progress = () => {}) {
   const result = { scope: 'recognized-rollout-filenames', discovered: paths.length, completed: 0,
     compressed: paths.filter(p => p.endsWith('.zst')).length, records: 0, unsupportedRecords: 0,
     signatures: [], errors: [], detailsTruncated: false, complete: true,
-    interpretation: 'Record schema scan only; lineage, ownership and deletion eligibility are not validated.' };
+    projectionHints: { itemsWithoutPriorTurnStart: 0, files: 0, limitedFiles: 0 },
+    interpretation: 'File-local item_completed checks cannot resolve inherited turns, rollovers or replay. No lineage, ownership or deletion authorization.' };
   const signatures = new Map();
   await withRolloutBudget(async () => {
     for (const [index, path] of paths.entries()) {
       try {
+        // The official projection can drop items it cannot associate with a turn.
+        // Count only file-local signals. Never report IDs or assume a lost message.
+        const started = new Set();
+        let unmatched = false, limited = false;
         for await (const record of jsonLines(path, { root: home, numberTokens: true })) {
           result.records++;
+          const event = record.value?.type === 'event_msg' && record.value.payload;
+          if (!limited && typeof event?.turn_id === 'string') {
+            const id = event.turn_id;
+            if (id.length > 256 || started.size >= 100000) {
+              limited = true; result.projectionHints.limitedFiles++;
+            } else if (event.type === 'task_started' || event.type === 'turn_started') started.add(id);
+            else if (event.type === 'item_completed' && !started.has(id)) {
+              result.projectionHints.itemsWithoutPriorTurnStart++;
+              if (!unmatched) result.projectionHints.files++;
+              unmatched = true;
+            }
+          }
           const issue = historyRecordIssue(record);
           if (!issue) continue;
           result.unsupportedRecords++;
@@ -154,7 +171,8 @@ export async function audit({ home, exportRoot, sourceOnly = false, scan = false
       'Export integrity does not prove source coverage, durability or restoration.',
       'Only default CODEX_HOME database layout is inspected; custom SQLite locations need separate review.'],
     implementationHashes: {}, complete: true };
-  for (const name of ['manage-codex-sessions.mjs', 'session-record-schema.mjs', 'session-rollout-io.mjs']) {
+  for (const name of ['manage-codex-sessions.mjs', 'session-record-schema.mjs', 'session-rollout-io.mjs',
+    'session-dynamic-tools.mjs', 'session-owned-state.mjs', 'session-message-board.mjs']) {
     report.implementationHashes[name] = createHash('sha256').update(readFileSync(join(repository, 'tools/agent/codex', name))).digest('hex');
   }
   try {
@@ -163,7 +181,8 @@ export async function audit({ home, exportRoot, sourceOnly = false, scan = false
     for (const { historyMode } of s.sessions) historyModes.set(historyMode, (historyModes.get(historyMode) ?? 0) + 1);
     report.metadata = { status: 'read', sessions: s.sessions.length, issueCount: s.issues.length,
       exportIssueCount: s.exportIssues.length,
-      historyModes: Object.fromEntries(historyModes) };
+      historyModes: Object.fromEntries(historyModes), stateMigration: s.migration,
+      indexedAttachedThreads: s.attachedParents.size };
     if (s.issues.length) report.complete = false;
   } catch (error) { report.metadata = { status: 'unreadable', code: errorCode(error) }; report.complete = false; }
   try {

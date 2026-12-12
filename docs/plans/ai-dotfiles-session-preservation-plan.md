@@ -36,15 +36,17 @@ state DBでは、`threads`からたどれる外部キーと、スレッドやセ
 
 #### 0.177.3の差分と未対応の範囲
 
-**0.177.3はアーカイブ・削除の対応版に加えていません。** [公式の削除処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/threads.rs#L1210-L1258)と移行ファイルを照合し、現行の保全範囲から外れる次の項目を確認しました。
+**0.177.3をWindowsのアーカイブ・削除に追加しました。** 版の一致だけで削除を許可しません。一覧、計画、export、保存済み履歴の閲覧は公式CLIを起動せず、実際のファイルとDBの構造を検査します。アーカイブと削除は[公式CLIがサーバーを起動する](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/tui/src/session_archive_commands.rs#L275-L297)ため、操作の対象外にある履歴も起動時に変換されるおそれがあります。オプションの存在を調べるだけでは、変換の抑止が有効か判断できません。
 
-- [レビューへのフィードバック](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0060_guardian_review_feedback.sql)は外部キーの連動削除、[既読情報](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0061_thread_read_state.sql)は明示的な削除の対象です。どちらも`thread_id`を持つため、既存の検査でも未分類の行を検出できます。
-- [セッション内のID対応表](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0063_session_model_ids.sql)は外部キーを持たず、[削除時に`session_id`を使います](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/model_ids.rs#L207-L213)。外部キーと`thread_id`系の列だけを調べる方法では、この行を検出できません。検査する列に`session_id`を加え、そのテーブルを参照するテーブルとトリガーも調べます。
-- [親に紐づくスレッド](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0062_threads_attached_parent.sql)は通常の子孫や`history_base`だけでは判断できません。公式実装は[履歴のメタデータで`attached_thread`と`forked_from_id`を組み合わせ](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/rollout/src/rollout_reference_index.rs#L123-L137)、[削除対象外の子が残るか検査します](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/thread-store/src/local/delete_thread.rs#L39-L58)。現段階では、DBにこの親子関係があればアーカイブと削除を止めます。履歴の検査でも、索引外を含めて`attached_thread`が真または不正な値なら削除を止めます。
+起動に使うCLIと、state DBの適用済み移行の最終番号を組にして検証します。0.159.2と0.160.1は58、0.162.1は59、0.177.3は64です。未検証の組み合わせ、移行記録の欠落・失敗、必要なテーブルや列の不一致、対象コマンドのインターフェースの違いがあれば操作を止めます。これは全DDLの同一性の証明ではありません。さらに[公式の削除処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/threads.rs#L1210-L1258)に合わせて、対象ごとに次の情報を検査します。
 
-[合成試験](../../tools/agent/codex/manage-codex-sessions.test.mjs)で、未分類の行を確認時に追加した場合と、アーカイブ済みで索引外の履歴だけに親子関係がある場合を再現しました。変更前には、対応版を模した削除処理まで進む条件がありました。実際の0.177.3で版の検査を通ったことや、既存データの消失を示す結果ではありません。
+- [レビューへのフィードバック](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0060_guardian_review_feedback.sql)は外部キーの連動削除、[既読情報](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0061_thread_read_state.sql)は明示的な削除の対象です。どちらも対象の行を`session-state.jsonl`に保存し、バイナリ、NULL、空文字列を区別します。
+- [セッション内のID対応表](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0063_session_model_ids.sql)は外部キーを持たず、[削除時に`session_id`を使います](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/model_ids.rs#L207-L213)。この表も同じファイルに保存します。所有者を示す列名に`session_id`を含め、参照テーブルとトリガーも調べます。
+- [親に紐づくスレッド](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0062_threads_attached_parent.sql)は通常の子孫や`history_base`だけでは判断できません。公式実装は[履歴のメタデータで`attached_thread`と`forked_from_id`を組み合わせ](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/rollout/src/rollout_reference_index.rs#L123-L137)、[削除対象外の子が残るか検査します](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/thread-store/src/local/delete_thread.rs#L39-L58)。DBと現在の履歴で親子関係を照合します。親だけの選択で子を巻き込まず、別々に保存・選択した子を先に削除します。情報が不一致なら関係する対象を保護します。両者の直接削除とアーカイブ、同一の連動削除グループでの処理には対応しません。
 
-今回の変更は未対応データを検出する範囲までです。これらの行を新たに保存する処理は含みません。対応版に加えるには、各データの保全要否、親子の選択範囲と削除順、初回と再試行時の照合、起動時の更新抑止を確認し、候補版で隔離試験を行う必要があります。
+[合成試験](../../tools/agent/codex/manage-codex-sessions.test.mjs)は、確認後に増えた行、索引外の履歴に残る参照、削除後や再試行時に残った行を検出します。[ボードの初期化](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/message-board/src/local/pool.rs#L22-L90)と[削除処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/message-board/src/local/lifecycle.rs#L64-L89)では旧DBに加える項目が異なるため、テンプレート表だけを追加した状態も検証します。[ターンのキャッシュ](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/turn_metadata/worker.rs#L32-L72)は履歴から作られるため、保全対象には含めません。キャッシュや診断ログの完全消去は保証しません。
+
+Windows版の公式CLIを使った[隔離試験](../../tools/agent/codex/session-cli-compatibility.test.mjs)では、自動圧縮・移行が実際に起きる対照条件と、起動設定で抑止した条件を比較しました。6種類の合成履歴をそれぞれplainとZstdで保存し、公式CLIによる移行と表示内容、保存後の削除、無関係な行の保持を確認しました。別の試験で親だけの削除の拒否と子からの削除、アーカイブ先での元バイト列と所有情報の保持も確認しています。全履歴型、他OS、個々の導入先や実際の保存媒体の受入は含みません。
 
 ### 2. 履歴schemaと診断を更新する
 
@@ -91,6 +93,7 @@ CLI runtimeの変更は`tools/agent/`に置き、installerが対応する版を�
 
 - どちらの範囲でもセッションmetadata、home直下のSQLiteテーブル構造と外部キーを調べます。`--export-root`を指定したときは保存先直下のsnapshot manifestも読みます。カスタムDB配置とbatch receiptの完全検証は対象外です。
 - `--scan-history`で、active/archive内の認識可能なrolloutファイル名を持つ全ファイルを読みます。同じrollout IDの複数ファイルもそれぞれ数えます。レコードschemaの走査であり、系譜・所有者・全保存範囲の検証ではありません。
+- `projectionHints`は、同じファイルの先行するターン開始記録と結び付かない`item_completed`の件数と該当ファイル数を示します。`limitedFiles`が正なら一部のファイルで集計上限に達しています。継承や別ファイルはたどりません。[表示用の履歴を作る処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server-protocol/src/protocol/thread_history.rs#L1689-L1698)で項目が省かれても、元ファイルや保存物には残る場合があります。件数を消失の判定に使いません。
 - `--verify-exports`で保存済みsnapshotのdigestと既存readerによる整合性検査を追加します。容量に応じて時間がかかり、既存の処理量上限に達した場合は未完了として報告します。元データとの一致や復元可能性までは証明しません。
 - レポートには本文やDB行の値を保存せず、型とフィールド名、件数、検査結果を出します。それでも実環境の情報なので、リポジトリへ取り込みません。読み取り不能と空の一覧を区別し、一部だけ読めた状態を成功と扱いません。
 
@@ -104,15 +107,23 @@ CLI runtimeの変更は`tools/agent/`に置き、installerが対応する版を�
 
 ### 実装と受入の状態
 
-2026年10月15日の更新では、0.162.1をWindows向けの対応版に追加しました。公式配布物はnpmの`@openai/codex@0.162.1-win32-x64`を使用し、registryのSHA-512 integrityと配布アーカイブを照合する手順で確認します。候補版の試験は、runtimeを使い捨てディレクトリへコピーし、そのコピーだけに候補を追加します。本番コマンドには環境変数による版ガード解除を設けません。
+Windows向けの0.177.3ではnpmの`@openai/codex@0.177.3-win32-x64`を使い、registryのSHA-512 integrityと配布アーカイブを照合しました。試験対象のCLIをPATHで選択してから、次のコマンドを実行します。候補版の試験は、runtimeを使い捨てディレクトリへコピーし、そのコピーだけに候補を追加します。本番コマンドには環境変数による版ガード解除を設けません。
 
 ```powershell
 $env:AGENT_TEST_CODEX_COMPAT = '1'
-$env:AGENT_TEST_CODEX_CANDIDATE = '0.162.1'
+$env:AGENT_TEST_CODEX_CANDIDATE = '0.177.3'
 node --test --test-concurrency=1 tools/agent/codex/session-cli-compatibility.test.mjs
 ```
 
-対応版へ追加済みの実装を試す場合は`AGENT_TEST_CODEX_CANDIDATE`を削除し、同じ試験を実行します。どちらも実データに対する削除試験ではありません。
+対応版への追加後は`Remove-Item Env:AGENT_TEST_CODEX_CANDIDATE`で候補指定を外し、同じ試験を実行します。どちらも隔離した合成データを使います。0.177.3の検証範囲は[差分と未対応の範囲](#01773の差分と未対応の範囲)を参照してください。
+
+#### 0.177.3での受入記録
+
+- Windows版の候補を追加した試験用コピーと、登録後の通常の実装で、起動時の変換抑止、ページ分割された履歴の保存と削除、親に紐づくスレッドの削除順、アーカイブの4試験を通過しました。通常の`npm run check`ではこの公式CLI試験を省略するため、版を追加するときは別に実行します。
+- 一時インストール先のCodex用モジュールが配布元と一致することを確認し、そこから合成履歴をexportして、保存済みバッチを指定した削除計画を検査しました。調査スクリプトでは、元の履歴だけを調べる経路と、保存済みスナップショットの整合性も調べる経路を確認しました。
+- 個々の導入先での配布、書き込み元を閉じた状態での診断、実際の保存先にある既存データの再検査は別途必要です。隔離試験の成功は、実データの削除を許可する根拠にはなりません。
+
+#### 0.162.1での受入記録（2026年10月15日）
 
 - **ソース監査と保全の追加：実装済み。** 動的ツール定義の保存・変更検出・確認後再比較・削除後と再試行時の残存検査、旧coverageとの互換判定、未知のstate所有行・triggerの停止を合成fixtureで検証しています。
 - **履歴schemaと診断：実装済み。** 追加のplan種別、turn attribution、Guardian metadata、終了時error、サブエージェント情報、任意のsummaryを対応型として追加しました。フィールド位置と型を示す診断を加え、未知variant・不正な整数token・入れ子の不整合を拒否する条件は維持しています。
@@ -218,7 +229,7 @@ node --test --test-concurrency=1 tools/agent/codex/session-cli-compatibility.tes
 
 最後のinventory・SHA照合後に起動workerがplainをzstdへ変換すると、新しい物理表現を保存しないまま削除する順序があり得ます。この更新経路は固定した公式コードで確認し、0.159.2の隔離homeでも起動時圧縮を再現しました。実データの消失事故を確認したという意味ではありません。
 
-- CLI起動を共通adapterへ集約し、対応する実行ファイル・版、source-home、一回限りの設定上書き、接続方式を検査する。採用した起動設定は `features.local_thread_store_compression=false` と `features.background_paginated_rollout_migration=false` を `-c` で渡す方式です。[overrideの読取経路](https://github.com/openai/codex/blob/822e58cc3d666166c7446c5b1ea2e52f5d09594c/codex-rs/tui/src/session_archive_commands.rs#L237-L243)だけを根拠に、配布CLIでも効くと断定しない。
+- CLI起動を共通処理に集約し、実行ファイル・版、source-home、一回限りの設定上書き、接続方式を検査します。0.177.3では`--no-daemon --disable local_thread_store_compression --disable background_paginated_rollout_migration`を使います。従来の対応版では`--no-daemon`と各featureを無効にする`-c`指定を使います。[設定の読取経路](https://github.com/openai/codex/blob/822e58cc3d666166c7446c5b1ea2e52f5d09594c/codex-rs/tui/src/session_archive_commands.rs#L237-L243)を確認し、配布CLIで抑止の効果を検証します。
 
 - 新規のローカルapp-server起動を基本にし、既存daemon・remoteへの暗黙接続で設定やsource-homeが変わらないことを確認する。`--no-daemon` 等の対応状況・引数順も版別に検証する。固定commitの [daemon再利用の判定](https://github.com/openai/codex/blob/822e58cc3d666166c7446c5b1ea2e52f5d09594c/codex-rs/tui/src/daemon_startup.rs#L90-L139)は、この二つのfeature overrideを再利用許可対象にしていません。
 
@@ -235,7 +246,7 @@ node --test --test-concurrency=1 tools/agent/codex/session-cli-compatibility.tes
 
 ### CLI対応版の追加
 
-対応版は`manage-codex-sessions.mjs`の`MAINTENANCE_CLI_VERSIONS`に集約し、help・実行時判定・互換試験が同じ一覧を使います。0.159.2以降の未検証版を、版番号だけで削除に使うことはありません。Nodeの最低版判定とは別の契約です。
+[起動設定の一覧](../../tools/agent/codex/manage-codex-sessions.mjs)（`CLI_PROFILES`）に公式CLIごとの起動引数とstate DBの移行番号を定義します。help、実行時の検査、互換試験で同じ一覧を使います。CLIの版から履歴の形式は推定しません。現在の対応版では`_sqlx_migrations`が1から所定の番号まで連続し、すべて成功していることを確認します。Nodeの最低版判定は別に行います。
 
 0.160.1では、公式配布物のdigestを照合したCLIを使い、起動時の圧縮・移行のON/OFF対照試験と、4種の履歴fixtureそれぞれのplain/zstd読取・export・公式削除・残存確認を通しました。0.159.2からの主要な起動・削除・圧縮経路に変更がないことも公式ソースで照合しています。追加された[SQLite回収worker](https://github.com/openai/codex/blob/rust-v0.160.1/codex-rs/state/src/runtime/reclamation.rs)は、[DB別設定](https://github.com/openai/codex/blob/rust-v0.160.1/codex-rs/state/src/sqlite.rs)でログDBだけが有効であり、履歴・状態・キュー等のDBは対象外です。CLIの版が新しいことだけでは起動時挙動を判断できない例として区別します。
 
@@ -321,9 +332,9 @@ ordinal免除はlegacyかつhistory_baseがない既存セッションだけに�
 
 公式0.159.2は[thread storeの削除処理](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/thread-store/src/local/delete_thread.rs)からhostのcleanupを呼び、[coreの登録処理](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/core/src/thread_manager.rs)を通じて[ボードを削除](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/ext/agent-message-board/src/local/lifecycle.rs)します。対象は`agent_message_board_1.sqlite`のroot IDに属する`channels`、`posts`、`subscriptions`、`subscription_opt_outs`です。`deleted_boards`には再作成防止のtombstoneを残します。子IDだけでは親rootのボードに一致せず、archiveはこのcleanupを呼びません。破損DBを公式側が退避・再作成する経路もあるため、読めないDBを「対象データなし」と扱えません。
 
-`session-message-board.mjs`は既知5テーブルの列・型・主キーと、未知のtrigger・view・外部キー、DB整合性を検査します。読み取り専用transactionから対象IDの行を主キー順で逐次取得し、テーブル名付きJSONLへ保存します。64bit整数は`$integer`の十進文字列として丸めずに保持します。本文中のJSONやパスを解釈して操作・外部収集することはありません。
+`session-message-board.mjs`は従来の5テーブルと、存在する場合は`board_templates`の列・型・主キーを検査します。未知のtrigger・view・外部キーやDB整合性の問題があれば停止します。読み取り専用transactionから対象IDの行を主キー順で逐次取得し、テーブル名付きJSONLへ保存します。64bit整数は`$integer`の十進文字列として丸めずに保持します。本文中のJSONやパスを解釈して操作・外部収集することはありません。
 
-保存範囲は`coverage.messageBoard`の`root-board-v1`として既存のdigestに含め、DBの有無・対象ID・テーブル・member・整数表現を記録します。直接削除はボードを持つ対象を保護し、exported deletionは保存行と元DBを照合してから許可します。DB接続・prepared queryを一回のexport／削除計画内で共有し、確認後と各操作前は作り直します。別接続からのcommit、DBの出現・差し替え、未知版の出現も検査します。Windowsでは開いたSQLiteファイルの差し替えをOSが拒否することを確認しています。
+保存範囲は`coverage.messageBoard`の`root-board-v1`、テンプレート表がある場合は`root-board-v2`としてdigestに含めます。DBの有無・対象ID・テーブル・member・整数表現を記録し、チャンネルの説明欄があれば保存します。直接削除はボードを持つ対象を保護し、保存済みの削除は対象の全行を元DBと照合してから許可します。別のボードの削除で空のテンプレート表だけが追加された場合、v1の保存内容と現在の対象の全行が一致すれば再利用できます。DB接続とクエリは一回のexport／削除計画内で共有し、確認後と各操作前は作り直します。別接続からのcommit、DBの出現・差し替え、未知版の出現も検査します。
 
 旧保存物は読み続けます。ボードcoverageがなければ、最新のtransactionで未保存のボード情報がないことを確認できる場合だけ削除可能です。新coverageがある場合はDBの有無と対象行の一致を要求します。削除後と索引消去済みの再計画では投稿・チャンネル・購読情報の残存を検出し、tombstoneだけなら完了を妨げません。公式CLIの合成fixtureでも、対象ボードの削除と無関係なボードの保持を検証しました。
 

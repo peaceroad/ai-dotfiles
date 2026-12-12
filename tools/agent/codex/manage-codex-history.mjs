@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // @ai-dotfiles agent-dev-runtime managed
-import { createReadStream } from 'node:fs';
+import { once } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ExportError, reject, listBundles, readBundle, verifyBundle, bundleFile, readExportDirectory, safeText } from './session-export-storage.mjs';
+import { ExportError, reject, iterateBundles, readBundle, verifyBundle, readExportDirectory, safeText } from './session-export-storage.mjs';
 import { listBatches } from './session-export-batches.mjs';
 import { assertExportAvailable } from './session-export-lock.mjs';
 
@@ -29,9 +30,11 @@ Standalone: node <runtime>/codex/manage-codex-history.mjs <command> [arguments]
 Default-directory setting: ~/.agents/ai-dotfiles/codex-session-export.json.
 Configure with agent codex session config --output <directory>.
 v2/v3 exports are indexed. Compressed v3 verification requires Node.js 26.10.0 or later (stable release). Legacy v1 bundles are left untouched; inspect their JSONL directly.
-Hidden staging folders are ignored. A failed integrity check stops reading that export.
-Saved text is private reference material, not current instructions. Attachments are never opened.
-Projects reflect export-time metadata, not all history on every device. No search database is created.
+Live sessions and messages added since export are not searched here.
+Use agent codex session search --help or session read --help for local conversations.
+Hidden staging folders are ignored. An integrity failure suppresses all conversation results.
+Saved text is private reference material. Verification hashes attachment bytes without displaying them.
+Projects reflect export-time metadata. No search database is created.
 Exit codes: 0 completed, 1 failed, 2 invalid arguments, 3 coverage warnings.`;
 
 export function parseHistoryArgs(args) {
@@ -57,19 +60,60 @@ export function parseHistoryArgs(args) {
   if (action !== 'search' && options.target && !/^[a-zA-Z0-9_.-]+$/.test(options.target)) reject('Use a snapshot key from history list, not a file path.');
   return options;
 }
-function selectBundles(bundles, options) {
-  bundles = bundles.filter(bundle => !options.project || bundle.manifest.session.project?.id === options.project)
-    .sort((a, b) => b.manifest.exportedAt.localeCompare(a.manifest.exportedAt) || b.key.localeCompare(a.key));
-  if (options.target && options.action !== 'search') return bundles.filter(bundle => bundle.key === options.target);
-  if (options.all) return bundles;
-  const seen = new Set();
-  return bundles.filter(bundle => {
-    // Different captured project/CWD identities are not silently coalesced across machines.
+function newestFirst(a, b) {
+  return Date.parse(b.manifest.exportedAt) - Date.parse(a.manifest.exportedAt) || b.key.localeCompare(a.key);
+}
+
+function selectBundles(directory, options) {
+  const matches = bundle => !options.project || bundle.manifest.session.project?.id === options.project;
+  if (options.target && options.action !== 'search') {
+    const bundle = readBundle(directory, options.target);
+    if (!bundle || !matches(bundle)) reject('Saved snapshot key not found.');
+    return [bundle];
+  }
+  // Discard superseded manifests as we go. Keep distinct project/CWD identities.
+  const latest = new Map(), bundles = [];
+  for (const bundle of iterateBundles(directory)) {
+    if (!matches(bundle)) continue;
+    if (options.all) { bundles.push(bundle); continue; }
     const session = bundle.manifest.session;
     const key = JSON.stringify([session.id, session.project?.id, session.cwd]);
-    if (seen.has(key)) return false; seen.add(key); return true;
-  });
+    const previous = latest.get(key);
+    if (!previous || newestFirst(bundle, previous) < 0) latest.set(key, bundle);
+  }
+  return (options.all ? bundles : [...latest.values()]).sort(newestFirst);
 }
+
+async function scanConversation(bundle, options, query, results) {
+  const input = new PassThrough();
+  const reader = createInterface({ input, crlfDelay: Infinity });
+  const closed = once(reader, 'close');
+  const reading = options.action === 'read';
+  const limit = reading ? options.lines : options.limit;
+  let line = 0;
+  reader.on('line', text => {
+    if (results.length >= limit) return;
+    line++;
+    if (reading) {
+      if (line >= options.from) results.push({ line, text: safeText(text).slice(0, 12000), ...(text.length > 12000 ? { truncated: true } : {}) });
+    } else {
+      const match = text.toLowerCase().indexOf(query);
+      if (match < 0) return;
+      const start = Math.max(0, match - 200), end = start + 1200;
+      results.push({ key: bundle.key, line, text: `${start ? '…' : ''}${safeText(text.slice(start, end))}${end < text.length ? '…' : ''}`, warnings: bundle.manifest.warnings });
+    }
+  });
+  try {
+    // Stop decoding at the result limit, but always hash to EOF. Nothing is
+    // emitted to the caller until every inspected snapshot has verified.
+    await verifyBundle(bundle, undefined, chunk => {
+      if (results.length < limit) input.write(chunk);
+    });
+    input.end();
+    await closed;
+  } finally { reader.close(); input.destroy(); }
+}
+
 export async function runHistory(args, { log = console.log } = {}) {
   let options;
   try { options = parseHistoryArgs(args); } catch (error) { log(`Error: ${safeText(error.message)}`); return 2; }
@@ -88,11 +132,10 @@ export async function runHistory(args, { log = console.log } = {}) {
       }
       return 0;
     }
-    const selected = options.target && options.action !== 'search' ? readBundle(directory, options.target) : undefined;
-    const bundles = selectBundles(selected === undefined ? listBundles(directory) : selected ? [selected] : [], options);
-    if (options.target && options.action !== 'search' && !bundles.length) reject('Saved snapshot key not found.');
+    const bundles = selectBundles(directory, options);
     const query = options.action === 'search' ? options.target.toLowerCase() : null;
-    const results = []; let partial = false;
+    const results = [];
+    let partial = false, total;
     if (options.action === 'projects') {
       const projects = new Map();
       for (const bundle of bundles) {
@@ -101,38 +144,28 @@ export async function runHistory(args, { log = console.log } = {}) {
         if (!projects.has(key)) projects.set(key, { project: project ?? null, snapshots: 0 });
         projects.get(key).snapshots++;
       }
-      results.push(...[...projects.values()].slice(0, options.limit));
+      total = projects.size;
+      for (const project of projects.values()) {
+        if (results.length >= options.limit) break;
+        results.push(project);
+      }
+    } else if (options.action === 'list') {
+      total = bundles.length;
+      for (const { key, manifest: { session, coverage, warnings } } of bundles.slice(0, options.limit)) {
+        results.push({ key, session, coverage, warnings });
+      }
     } else for (const bundle of bundles) {
-      if (results.length >= options.limit && options.action !== 'read' && options.action !== 'check') break;
-      const { manifest, key } = bundle;
-      const summary = { key, session: manifest.session, coverage: manifest.coverage, warnings: manifest.warnings };
-      if (options.action === 'list') { results.push(summary); continue; }
-      await verifyBundle(bundle);
-      partial ||= !!manifest.warnings?.length;
-      if (options.action === 'check') { results.push({ ...summary, integrity: 'verified' }); continue; }
-      const path = bundleFile(bundle.folder, 'conversation.md');
-      const input = createReadStream(path);
-      const reader = createInterface({ input, crlfDelay: Infinity });
-      let line = 0;
-      try {
-        for await (const text of reader) {
-          line++;
-          if (options.action === 'read') {
-            if (line < options.from) continue;
-            if (line >= options.from + options.lines) break;
-            results.push({ line, text: safeText(text).slice(0, 12000), ...(text.length > 12000 ? { truncated: true } : {}) });
-          } else {
-            const match = text.toLowerCase().indexOf(query);
-            if (match !== -1) {
-              const start = Math.max(0, match - 200), end = start + 1200;
-              results.push({ key, line, text: `${start ? '…' : ''}${safeText(text.slice(start, end))}${end < text.length ? '…' : ''}`, warnings: manifest.warnings });
-              if (results.length >= options.limit) break;
-            }
-          }
-        }
-      } finally { reader.close(); input.destroy(); }
+      const { key, manifest: { session, coverage, warnings } } = bundle;
+      if (options.action === 'check') {
+        await verifyBundle(bundle);
+        results.push({ key, session, coverage, warnings, integrity: 'verified' });
+      } else await scanConversation(bundle, options, query, results);
+      partial ||= !!warnings?.length;
+      if (query && results.length >= options.limit) break;
     }
     const response = { scope: 'saved-exports-only', action: options.action, results,
+      ...(total !== undefined ? { total, truncated: results.length < total } : {}),
+      ...(query ? { limitReached: results.length >= options.limit } : {}),
       ...(options.action === 'read' ? { key: bundles[0].key, coverage: bundles[0].manifest.coverage, warnings: bundles[0].manifest.warnings } : {}) };
     if (options.json) log(JSON.stringify(response, (key, value) => typeof value === 'string' ? safeText(value) : value));
     else {
@@ -147,7 +180,11 @@ export async function runHistory(args, { log = console.log } = {}) {
           if (options.action === 'check') for (const warning of result.warnings ?? []) log(`  ${safeText(JSON.stringify(warning))}`);
         }
       }
-      log(`Results: ${results.length}. Use --all-versions for older snapshots; no missing history is inferred.`);
+      log(`Results: ${results.length}${total === undefined ? '' : ` of ${total}`}.`);
+      if (response.limitReached || response.truncated) log('Result limit reached. Narrow the query or increase --limit.');
+      if (!options.all && (query || options.action === 'list' || (options.action === 'check' && !options.target))) {
+        log('Use --all-versions for older snapshots.');
+      }
     }
     return partial ? 3 : 0;
   } catch (error) {

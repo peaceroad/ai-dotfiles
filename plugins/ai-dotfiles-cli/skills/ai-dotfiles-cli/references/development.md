@@ -6,15 +6,15 @@ Use for source links and developer plugin targets, not shared distribution or co
 
 ## Skill source links
 
-Inspect `agent dev skill link help`. `link` is canonical; `links` is an alias. The bare command opens a human-facing menu.
+Inspect `agent dev skill link help`. The bare command opens a terminal menu. Respect `AGENT_DEV_SKILL_LINKS` for the declaration file. Sources must be local directories under the user's home containing `SKILL.md`.
 
-- `status` and `check` inspect declarations and links; `validate` checks declarations only.
+- `status` displays drift. `check` also exits unsuccessfully on drift. `validate` checks declarations only.
 - `sync` creates missing links without replacing existing paths.
 - `add <name> <source-directory>` records a declaration; a later `sync` creates its link.
 - `update` changes a declaration and retargets an existing matching link.
 - `remove` removes the declaration and matching link, never the source.
 
-The shorter `agent dev skill status|check|sync` commands address the same links, not Skills copied from a Marketplace. The mutating declaration commands prompt; use their `--yes` only for an already-authorized scripted change. A declaration and its link are one management relationship: changing just the link can leave drift or let sync recreate it.
+The shorter `agent dev skill status|check|sync` commands address the same links. Check pending declarations before sync because it covers all missing links. If that would affect unrelated targets outside the request, stop before sync and report the remaining work. Use `--yes` only for authorized scripted declaration changes. Keep other editors closed during changes. Inspect a leftover lock before retrying. Changing just a link can leave drift or let sync recreate it.
 
 Use one active discovery path for a same-named skill. For an authorized plugin installation test, inspect only relevant standalone copies/links, preserve their contents and declarations, and make the selected path inactive before installing the plugin. Do not assume duplicate-name precedence. Removing a declaration is not a temporary disable; plan restoration explicitly. Prefer isolated test storage when possible.
 

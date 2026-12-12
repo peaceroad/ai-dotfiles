@@ -106,7 +106,7 @@ export async function collectDependencies(folder, row, snapshot, getIndex, progr
       ...(owned ? { physical: true } : { endByte: copyBytes }) })), path, progress);
     if (saved.bytes !== copyBytes) reject('Inherited history changed while copying.');
     files.push({ ...saved, file });
-    checks.push({ source, file, bytes: stat.size, sha256: info.storedSha256, size: stat.size, modified: stat.mtimeMs });
+    checks.push({ source, file, sha256: info.storedSha256, size: stat.size, modified: stat.mtimeMs });
     sources.unshift({ path, file, id });
     meta = await metadata(path, file);
     if (!meta || meta.id?.toLowerCase() !== rolloutIdentity(source)?.thread || meta.history_mode !== 'paginated') reject('Unsupported inherited session metadata.');
@@ -129,7 +129,7 @@ export async function collectOwnedRollouts(folder, row, snapshot, getIndex, coll
     if (meta?.id?.toLowerCase() !== row.id.toLowerCase()) reject('Additional rollout metadata does not match the session.');
     collected.files.push({ ...saved, file });
     collected.sources.push({ path, file, id });
-    collected.checks.push({ source, file, bytes: saved.bytes, sha256: saved.sha256, size: stat.size, modified: stat.mtimeMs });
+    collected.checks.push({ source, file, sha256: saved.sha256, size: stat.size, modified: stat.mtimeMs });
   }
 }
 export async function checkDependencySources(checks, home, progress) {
@@ -142,7 +142,7 @@ export async function checkDependencySources(checks, home, progress) {
 }
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-function message(value, warn) {
+export function conversationMessage(value, warn) {
   if (!object(value)) { warn('unsupported-message-record'); return null; }
   const p = value.payload === undefined ? value : value.payload;
   if (!object(p)) { warn('unsupported-message-record'); return null; }
@@ -182,6 +182,7 @@ const mediaTypes = new Map([
 ]);
 export async function renderConversation(folder, row, sources, { attachmentRoots = [], progress } = {}) {
   const files = [], attachments = [], warnings = [], seenMedia = new Map(), sourceChecks = [];
+  const sourceInfo = new Map();
   let messageCount = 0;
   async function media(part, origin) {
     const value = part.image_url ?? part.imageUrl ?? part.audio_url ?? part.audioUrl ?? part.url;
@@ -240,9 +241,14 @@ export async function renderConversation(folder, row, sources, { attachmentRoots
     for (const source of sources) {
       const formats = new Set();
       try {
-        for await (const record of jsonLines(source.path, { progress })) {
+        // Rendering already visits every retained byte. Capture both digests
+        // on this pass, with the same ownership check as saved verification.
+        const info = {};
+        const expectedOwner = source.file.startsWith('dependencies/') ? undefined : row.id;
+        sourceInfo.set(source.file, info);
+        for await (const record of jsonLines(source.path, { root: folder, info, expectedOwner, progress })) {
           const origin = `${source.file}:${record.line}`;
-          const m = message(record.value, reason => warnings.push({ kind: 'rendering', reason, origin }));
+          const m = conversationMessage(record.value, reason => warnings.push({ kind: 'rendering', reason, origin }));
           if (!m) continue;
           formats.add(m.event ? 'event' : 'response');
           messageCount++;
@@ -270,7 +276,7 @@ export async function renderConversation(folder, row, sources, { attachmentRoots
   }
   const conversation = await writeVerifiedFile(Readable.from(chunks()), join(folder, 'conversation.md'), progress);
   if (!messageCount) warnings.push({ kind: 'rendering', reason: 'no-supported-messages' });
-  return { files: [...files, conversation], attachments, warnings, sourceChecks };
+  return { files: [...files, conversation], attachments, warnings, sourceChecks, sourceInfo };
 }
 export async function checkAttachmentSources(sourceChecks, progress) {
   for (const check of sourceChecks) {

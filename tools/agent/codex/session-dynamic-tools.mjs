@@ -1,7 +1,8 @@
 // @ai-dotfiles agent-dev-runtime managed
 // rust-v0.162.1 state migrations 0004/0019/0026. Tool schemas remain opaque text.
 import { join } from 'node:path';
-import { regularFile, UUID, reject } from './session-export-storage.mjs';
+import { regularFile, UUID, SESSION_STATE_TABLES, reject } from './session-export-storage.mjs';
+import { sessionStateReader } from './session-owned-state.mjs';
 
 const columns = ['thread_id', 'position', 'name', 'description', 'input_schema', 'defer_loading', 'namespace'];
 const integerColumns = new Set(['position', 'defer_loading']);
@@ -13,7 +14,7 @@ export function stateDeletionIssues(db) {
   const schema = db.prepare('SELECT type, name, tbl_name FROM sqlite_master').all();
   const tables = schema.filter(r => r.type === 'table').map(r => r.name);
   const quoted = name => '"' + name.replaceAll('"', '""') + '"';
-  const reviewed = new Set(['threads', 'thread_spawn_edges', 'thread_attachments', 'thread_dynamic_tools']);
+  const reviewed = new Set(['threads', 'thread_spawn_edges', 'thread_attachments', 'thread_dynamic_tools', ...SESSION_STATE_TABLES]);
   const linked = new Set(reviewed);
   // Some session data (e.g. session_model_ids) is removed explicitly, without a foreign key.
   const ownerColumns = new Set(['thread_id', 'session_id', 'parent_thread_id', 'child_thread_id']);
@@ -28,6 +29,8 @@ export function stateDeletionIssues(db) {
     for (const [name, rows] of refs) if (rows.some(row => linked.has(row.table.toLowerCase()))) linked.add(name.toLowerCase());
   }
   const issues = [];
+  try { sessionStateReader(db, schema); }
+  catch { issues.push('Unreviewed thread-owned session state schema blocks mutation.'); }
   if (tables.some(name => !reviewed.has(name) && linked.has(name.toLowerCase())
     && db.prepare(`SELECT 1 FROM ${quoted(name)} LIMIT 1`).get())) {
     issues.push('Unreviewed thread-owned state rows require preservation review before deletion.');
@@ -65,7 +68,7 @@ export async function openDynamicToolsReader(home) {
       query = db.prepare(`SELECT ${select} FROM thread_dynamic_tools WHERE thread_id = ? COLLATE BINARY ORDER BY position`);
       query.setReadBigInts(true);
     }
-    return { present,
+    return { present, sessionState: sessionStateReader(db, schema),
       owners() {
         const ids = new Set();
         if (present) for (const { thread_id } of db.prepare('SELECT DISTINCT thread_id FROM thread_dynamic_tools').iterate()) {

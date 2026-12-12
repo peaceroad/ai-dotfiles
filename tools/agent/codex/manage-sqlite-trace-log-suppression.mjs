@@ -1,14 +1,15 @@
 // @ai-dotfiles agent-dev-runtime managed
 
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline/promises";
 
 const homePath = homedir();
-const databasePath = join(homePath, ".codex", "logs_2.sqlite");
-const databaseDisplayPath = "~/.codex/logs_2.sqlite";
+const codexHome = process.env.CODEX_HOME || join(homePath, ".codex");
+const databasePath = join(codexHome, "logs_2.sqlite");
+const databaseDisplayPath = process.env.CODEX_HOME ? "$CODEX_HOME/logs_2.sqlite" : "~/.codex/logs_2.sqlite";
 const triggerName = "codex_suppress_trace_logs";
 const validCommands = new Set(["status", "suppress", "restore"]);
 const standardLevels = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"];
@@ -58,7 +59,8 @@ Usage:
 Commands:
   status
     Read-only inspection of logs_2.sqlite, its schema, managed trigger,
-    file sizes, visible levels, and recent TRACE evidence.
+    occupied and reusable pages, visible levels, and recent TRACE evidence.
+    Counts recognized projection warnings without printing messages or IDs.
 
   suppress [trace|debug|info|warn|error|none]
     Select the minimum standard level to retain. Without an argument, an
@@ -89,9 +91,10 @@ Choosing a level:
 
 Target:
   ${databaseDisplayPath}
+  Custom log_dir or SQLite routing requires manual review.
 
 Safety:
-  - Fully exit the ChatGPT app before "suppress" or "restore".
+  - Fully exit the Codex app, CLI and other writers before "suppress" or "restore".
   - Changes require an interactive "y" confirmation.
   - Missing databases are never created; changed schemas block suppression.
   - Existing rows are never deleted; VACUUM and WAL/SHM deletion are never run.
@@ -149,16 +152,37 @@ function maskHomePath(value) {
   return masked;
 }
 
+// In rust-v0.177.3 explicit log_dir can move the SQLite log independently
+// of state_5. Avoid editing an old file even when its schema still matches.
 function assertDatabaseExists() {
+  if (!isAbsolute(codexHome) || process.env.CODEX_SQLITE_HOME) {
+    throw new Error("Custom SQLite routing or relative CODEX_HOME requires manual review.");
+  }
+  for (const file of ["config.toml", "requirements.toml"]) {
+    let text;
+    try { text = readFileSync(join(codexHome, file), "utf8"); }
+    catch (error) {
+      if (error.code === "ENOENT") continue;
+      throw new Error("Cannot verify Codex log routing.");
+    }
+    // Conservative check, including quoted keys. Avoid guessing TOML precedence.
+    if (text.split(/\r?\n/).some(line => !/^\s*#/.test(line) && /\b(?:log_dir|sqlite_home)\b|^\s*"[^"]*\\[uU]/.test(line))) {
+      throw new Error("Custom log_dir or sqlite_home may redirect logs. Review the active database manually.");
+    }
+  }
+  if (existsSync(codexHome) && readdirSync(codexHome).some(name => /^logs_\d+\.sqlite$/i.test(name) && name !== "logs_2.sqlite")) {
+    throw new Error("Unverified SQLite log database version. Review the active database manually.");
+  }
   if (!existsSync(databasePath)) {
     throw new Error(
       `Codex log database does not exist; refusing to create it: ${databaseDisplayPath}`,
     );
   }
 
-  if (!statSync(databasePath).isFile()) {
+  const stat = lstatSync(databasePath);
+  if (!stat.isFile() || stat.nlink !== 1 || realpathSync(databasePath) !== resolve(databasePath)) {
     throw new Error(
-      `Codex log database is not a file: ${databaseDisplayPath}`,
+      `Codex log database is linked or not a regular file: ${databaseDisplayPath}`,
     );
   }
 }
@@ -332,9 +356,7 @@ function getPolicyDetails(minimumRetainedLevel) {
   };
 }
 
-function formatPolicyStatus(trigger) {
-  const level = getMinimumRetainedLevel(trigger);
-
+function formatPolicyStatus(level) {
   if (level === null) return "UNRECOGNIZED managed trigger SQL";
   if (level === "trace") return "inactive; all levels are retained";
   if (level === "none") return `active; no future rows retained (${triggerName})`;
@@ -439,7 +461,10 @@ function formatFileSize(path) {
     return "missing";
   }
 
-  const bytes = statSync(path).size;
+  return formatBytes(statSync(path).size);
+}
+
+function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MiB (${bytes} bytes)`;
 }
 
@@ -455,9 +480,9 @@ function getRecentEvidence(database) {
     .prepare("SELECT process_uuid FROM logs ORDER BY id DESC LIMIT 1")
     .get();
   const processUuid = latestRow?.process_uuid ?? null;
-  const rows = database
+  const rows = processUuid === null ? [] : database
     .prepare(
-      `SELECT id, ts, level
+      `SELECT ts, level
        FROM logs
        WHERE process_uuid = ?
        ORDER BY id DESC
@@ -465,17 +490,15 @@ function getRecentEvidence(database) {
     )
     .all(processUuid);
   const counts = new Map();
-
+  let newestTimestamp = rows.length ? -Infinity : null;
   for (const row of rows) {
     const level = String(row.level ?? "(null)");
     counts.set(level, (counts.get(level) ?? 0) + 1);
+    newestTimestamp = Math.max(newestTimestamp, Number(row.ts));
   }
 
   const traceCount = counts.get("TRACE") ?? 0;
   const traceRatio = rows.length === 0 ? 0 : traceCount / rows.length;
-  const newestTimestamp = rows.length === 0
-    ? null
-    : Math.max(...rows.map((row) => Number(row.ts)));
   const newestAgeSeconds = Number.isFinite(newestTimestamp)
     ? Math.floor(Date.now() / 1000) - newestTimestamp
     : null;
@@ -517,7 +540,6 @@ function getRecentEvidence(database) {
 
   return {
     counts,
-    newestAgeSeconds,
     newestTimestamp,
     qualifies: rejectionReasons.length === 0,
     rejectionReasons,
@@ -566,16 +588,37 @@ function printRecentEvidence(evidence) {
   }
 }
 
+function printStorageUsage(database) {
+  const size = database.prepare("PRAGMA page_size").get().page_size;
+  const total = database.prepare("PRAGMA page_count").get().page_count;
+  const free = database.prepare("PRAGMA freelist_count").get().freelist_count;
+  console.log(`  occupied pages: ${formatBytes((total - free) * size)}`);
+  console.log(`  reusable pages: ${formatBytes(free * size)} (inside the database, not free disk space)`);
+}
+
+function printProjectionWarnings(database) {
+  const { count } = database.prepare(`
+    SELECT COUNT(*) AS count FROM logs
+    WHERE ts >= unixepoch() - 86400 AND level = 'WARN'
+      AND target = 'codex_app_server_protocol::protocol::thread_history'
+      AND instr(feedback_log_body, 'dropping turn-scoped item for unknown turn id') > 0
+  `).get();
+  console.log(`Unknown-turn projection warnings in retained logs (24h): ${count}.`);
+  if (count) console.log("Repeated replays can count the same item. This does not establish missing rollout bytes.");
+}
+
 function printStatus(DatabaseSync) {
   const database = openDatabase(DatabaseSync, true);
 
   try {
     printDatabaseFiles();
+    printStorageUsage(database);
     const actualSchema = getLogsSchema(database);
     const schemaIsExpected = schemasMatch(actualSchema, expectedLogsSchema);
     console.log(
       `Logs schema: ${schemaIsExpected ? "matches the reviewed schema" : "CHANGED or missing"}`,
     );
+    if (schemaIsExpected) printProjectionWarnings(database);
 
     if (!schemaIsExpected) {
       console.log(`  actual: ${formatSchema(actualSchema)}`);
@@ -584,7 +627,7 @@ function printStatus(DatabaseSync) {
 
     const trigger = getTrigger(database);
     const minimumRetainedLevel = getMinimumRetainedLevel(trigger);
-    console.log(`Log retention: ${formatPolicyStatus(trigger)}`);
+    console.log(`Log retention: ${formatPolicyStatus(minimumRetainedLevel)}`);
 
     const triggers = getLogTableTriggers(database);
     console.log("Triggers on the logs table:");
@@ -676,7 +719,7 @@ export async function configureLogRetention(
       console.log(
         currentLevel === "trace"
           ? "All future log levels are already retained; no changes were made."
-          : `The selected policy is already active: ${formatPolicyStatus(preflightTrigger)}`,
+          : `The selected policy is already active: ${formatPolicyStatus(currentLevel)}`,
       );
       return;
     }

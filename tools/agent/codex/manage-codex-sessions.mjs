@@ -8,7 +8,7 @@ import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { FORMAT, MAX_MANIFEST_BYTES, UUID, filesystemPath, rolloutIdentity, regularFile, exists, fingerprint as hash, snapshotDigest, indexedHistoryCoverage, verifyIndexedHistory, boardCoverage, attachmentMetadataCoverage, dynamicToolsCoverage, safeText as displayText, ExportError, digestFile, digestChunks, writeVerifiedFile, listBundles, readBundle, verifyBundle, syncExportBundle, syncExportFile, syncExportDirectory, readExportSettings, readExportDirectory, writeExportDirectory, jsonLines, inspectRollout, pathIdentity } from './session-export-storage.mjs';
+import { FORMAT, MAX_MANIFEST_BYTES, UUID, filesystemPath, rolloutIdentity, regularFile, exists, fingerprint as hash, snapshotDigest, indexedHistoryCoverage, verifyIndexedHistory, boardCoverage, attachmentMetadataCoverage, dynamicToolsCoverage, sessionStateCoverage, SESSION_STATE_TABLES, safeText as displayText, ExportError, digestFile, digestChunks, writeVerifiedFile, iterateBundles, readBundle, verifyBundle, syncExportBundle, syncExportFile, syncExportDirectory, readExportSettings, readExportDirectory, writeExportDirectory, jsonLines, pathIdentity } from './session-export-storage.mjs';
 import { collectDependencies, collectOwnedRollouts, ownedRollouts, ownedHistoryIds, checkDependencySources, checkAttachmentSources, createRolloutIndex, renderConversation } from './session-export-content.mjs';
 import { LINEAGE_POLICY, validateSavedLineage } from './session-lineage.mjs';
 import { ROLLOUT_POLICY, rolloutChunks, rolloutCodec, digestRollout, assertZstdRuntime, withRolloutBudget } from './session-rollout-io.mjs';
@@ -21,12 +21,25 @@ import { createProgress } from './session-progress.mjs';
 import { SidebarCacheError, inspectSidebarRefresh, requestSidebarRefresh, sidebarRefreshError } from './session-sidebar-cache.mjs';
 import { acquireExportLock, assertExportAvailable } from './session-export-lock.mjs';
 import { runRelocation, relocationHelp } from './session-export-relocation.mjs';
+import { conversationHelp, parseConversationArgs, runConversation } from './session-conversation.mjs';
 
 const bytes = value => `${(value / 1024 ** 2).toFixed(2)} MiB`;
 class SessionError extends Error {}
 const fail = message => { throw new SessionError(message); };
 // Extend only after source review and isolated startup/deletion acceptance tests.
-export const MAINTENANCE_CLI_VERSIONS = Object.freeze(['0.159.2', '0.160.1', '0.162.1']);
+// A CLI may migrate state on startup. Require a matching, already migrated
+// database and inspect its real tables, relationships and rows independently.
+const configOverrides = ['-c', 'features.local_thread_store_compression=false', '-c', 'features.background_paginated_rollout_migration=false'];
+const featureOverrides = ['--disable', 'local_thread_store_compression', '--disable', 'background_paginated_rollout_migration'];
+const CLI_PROFILES = Object.freeze({
+  '0.159.2': { migration: 58, overrides: configOverrides },
+  '0.160.1': { migration: 58, overrides: configOverrides },
+  '0.162.1': { migration: 59, overrides: configOverrides },
+  '0.177.3': { migration: 64, overrides: featureOverrides },
+});
+export const MAINTENANCE_CLI_VERSIONS = Object.freeze(Object.keys(CLI_PROFILES));
+const cliProfile = version => CLI_PROFILES[version.slice('codex-cli '.length)];
+const reviewedMigrations = new Set(Object.values(CLI_PROFILES).map(profile => profile.migration));
 const RETAINED_RAW_WARNINGS = new Set([
   'rendering/multiple-record-representations', 'rendering/unsupported-content-part',
   'rendering/unsupported-message-content', 'rendering/no-supported-messages',
@@ -43,6 +56,7 @@ export { displayText };
 
 const isHelp = value => ['help', '--help', '-h'].includes(value);
 const actionHelp = {
+  ...conversationHelp,
   relocate: relocationHelp,
   list: `Usage: agent codex session list [--before DATE|Nw] [--limit N]
 Example: agent codex session list --before 4w --limit 0
@@ -60,6 +74,7 @@ Save private reference copies; originals remain. This is not an importable backu
 New exports use v3: original .jsonl or .jsonl.zst bytes plus readable conversation.md.
 Root-owned agent message boards are saved separately as message-board.jsonl.
 Thread attachment metadata is saved as attachment-metadata.jsonl; linked payloads are not followed.
+Session state includes Guardian feedback, read receipts and model-facing ID mappings when present.
 Thread dynamic tool definitions are saved as dynamic-tools.jsonl without executing tools.
 Saved files are flushed to the OS before publication/reuse and confirmed exported deletion.
 Flush failures block deletion. Windows directory sync and physical power-loss durability are not guaranteed.
@@ -89,16 +104,19 @@ Eligible referencing forks are deleted before their ancestors within the same re
 References outside the eligible deletion set retain the ancestor; referencing session IDs are shown.
 Unreadable/corrupt reference metadata or coexisting plain/zstd variants block deletion.
 Compressed history requires v3 export and a v2 batch receipt; direct archive/delete is unsupported.
+Paginated history also requires verified exported deletion. Attached forks must be selected
+separately and deleted before their parents. Unrelated sessions remain eligible.
 Verified deletion schedules a full local app sidebar scan on its next startup when the cache is supported.
 Exported deletion requires owned-rollout indexed history coverage; older snapshots must be exported again.
 Roots with message-board content require a matching board export; direct deletion is blocked.
-The same protection applies to thread attachment metadata and dynamic tool definitions.
+The same protection applies to thread attachment metadata, session state and dynamic tool definitions.
 Confirmed exported deletion flushes saved files to the OS; a flush error stops before deletion.
 Protected, changed, or incompletely exported families remain excluded; exit 3 reports exclusions or sidebar refresh issues.`,
   archive: `Usage: agent codex session archive <UUID | --before DATE|Nw> [--confirm <token>]
 Example: agent codex session archive --before 4w
 Archive sessions and eligible descendants using the official CLI. Rollout bytes remain on disk.
 Preserve needed worktree changes first; the app may separately clean managed worktrees.
+Compressed history and attached conversations cannot be archived by this command.
 For non-interactive use: review plan archive with the same selection, then pass its token.
 Requires Windows, PowerShell 7, compatible CLI/storage, and closed clients/background writers.
 Inspect blockers with agent codex process status from an external terminal.
@@ -122,7 +140,7 @@ For non-interactive use: review --dry-run, then pass its --confirm token.`,
 const actions = Object.keys(actionHelp);
 
 function help(log, action) {
-  if (action === 'relocate') { log(relocationHelp); return; }
+  if (action === 'relocate' || Object.hasOwn(conversationHelp, action)) { log(actionHelp[action]); return; }
   if (action) {
     log(`${actionHelp[action]}
 
@@ -132,12 +150,14 @@ Exit codes: 0 completed/cancelled, 1 blocked/failed, 2 invalid arguments${['dele
 Full requirements and safety boundaries: agent codex session help`);
     return;
   }
-  log(`Inspect, archive, delete, or export local Codex sessions, including spawned descendants.
+  log(`Inspect, search, read, archive, delete, or export local Codex sessions.
 Experimental local storage integration; compatibility checks do not guarantee future Codex formats.
-Usage: agent codex session <list|plan|archive|delete|export|config|relocate|refresh-sidebar> [arguments]
+Usage: agent codex session <list|search|read|plan|archive|delete|export|config|relocate|refresh-sidebar> [arguments]
 Standalone: node <runtime>/codex/manage-codex-sessions.mjs <command> [arguments]
 
   list [--before DATE|Nw] [--limit N]
+  search <text> [--current | --thread UUID | --cwd DIR]  Search indexed local conversations.
+  read <UUID> | --current [--last N]        Read local text without exporting. See read --help.
   plan [archive|delete|export] <selection>    Read-only preview (default: delete).
   archive <selection>                      Archive using the official CLI.
   delete <selection>                       Permanently delete using the official CLI.
@@ -179,9 +199,12 @@ Rollout reading is streamed: 8 GiB stored, 32 GiB decoded per file, 128 MiB wind
 New v3 exports retain physical bytes and decoded hashes; v2 snapshots stay readable.
 Coexisting plain/zstd variants are not supported. Re-export changed physical history.
 Unknown paginated schemas warn and exclude exported deletion for either codec.
+Paginated sessions require delete --exported. Attached conversations need separate selection
+and verified exported deletion in child-first order. A remaining child protects its parent.
 CODEX_HOME is respected (default: ~/.codex). Custom SQLite locations are unsupported.
 Archive/delete require Windows, PowerShell 7, and a compatible Codex CLI.
-Archive/delete startup profiles: codex-cli ${MAINTENANCE_CLI_VERSIONS.join(', ')}; unverified versions stop.
+Archive/delete startup profiles (Codex CLI / state migration): ${MAINTENANCE_CLI_VERSIONS.map(v => v + ' / ' + CLI_PROFILES[v].migration).join(', ')}.
+Unverified combinations stop. Read-only plans and export do not launch Codex.
 The local invocation disables daemon reuse, background migration and compression without
 changing config. Remote execution environments are unsupported. The CLI must also advertise
 the selected command with <SESSION> and, for delete, --force.
@@ -219,13 +242,14 @@ Progress updates one line in a terminal; redirected logs report phase boundaries
 one intermediate update per 30 seconds. Warnings and completed results remain as ordinary lines.
 The output parent must exist, outside CODEX_HOME and outside Git repositories. Originals stay intact.
 No --force/--yes bypass, automatic retry, direct source-file deletion, or source database repair.
-Deletion success requires absent index entries, owned rollouts, owned indexed history rows and board content.
-Board exports retain root-owned channels, posts, subscriptions and tombstones with exact tagged integers.
-Old snapshots without board coverage require re-export if the source still has board content.
+Deletion requires verified absence of owned rollouts, history rows, board content, attachment
+metadata, dynamic tools and session state. Board exports include templates where present.
+Session state preserves review feedback, read receipts and model ID mappings.
+Re-export before deleting if earlier coverage omits data that is still present.
 An unreadable inventory or unknown post-operation state cannot establish success. Rechecking an absent
 exported family also requires intact ownership metadata; residual data or missing evidence is reported.
 Exit codes: 0 completed/cancelled, 1 blocked/failed, 2 invalid arguments,
-3 export coverage warnings, excluded deletion families, or a sidebar refresh issue (verified absence is not a warning).`);
+3 partial conversation results, export coverage warnings, excluded deletion families, or a sidebar refresh issue (verified absence is not a warning).`);
 }
 
 export function parseSessionArgs(args, now = Date.now()) {
@@ -233,6 +257,7 @@ export function parseSessionArgs(args, now = Date.now()) {
   if (isHelp(action) && !rest.length) return { action: 'help' };
   if (isHelp(action) && rest.length === 1 && actions.includes(rest[0])) return { action: 'help', topic: rest[0] };
   if (actions.includes(action) && rest.length === 1 && isHelp(rest[0])) return { action: 'help', topic: action };
+  if (Object.hasOwn(conversationHelp, action)) return parseConversationArgs(action, rest);
   const tokenValue = value => {
     if (!/^[0-9a-f]{64}$/.test(value)) fail('--confirm requires the 64-character lowercase hexadecimal token printed by the matching plan. Replace any placeholder with that token.');
     return value;
@@ -353,6 +378,8 @@ export async function inspectSessions(home, { progress = () => {} } = {}) {
   // A single transaction provides a consistent view of rows and cascade edges.
   const db = new DatabaseSync(join(home, 'state_5.sqlite'), { readOnly: true });
   let rows, edges;
+  let migration = null;
+  const attachedParents = new Map();
   const projects = new Map();
   try {
     db.exec('BEGIN');
@@ -365,13 +392,32 @@ export async function inspectSessions(home, { progress = () => {} } = {}) {
     const columns = requiredColumns('threads', ['id', 'rollout_path', 'name', 'title', 'updated_at',
       'updated_at_ms', 'recency_at_ms', 'archived', 'is_pinned', 'thread_section_id', 'history_mode']);
     requiredColumns('thread_spawn_edges', ['parent_thread_id', 'child_thread_id']);
-    if (columns.has('attached_thread_parent_id') && db.prepare('SELECT 1 FROM threads WHERE attached_thread_parent_id IS NOT NULL LIMIT 1').get()) {
-      protectionIssues.push('Attached thread relationships require preservation review before archive or deletion.');
+    if (columns.has('attached_thread_parent_id')) {
+      for (const { id, parent } of db.prepare('SELECT id, attached_thread_parent_id AS parent FROM threads WHERE attached_thread_parent_id IS NOT NULL').iterate()) {
+        if (!UUID.test(parent) || parent !== parent.toLowerCase() || parent === id) protectionIssues.push('Invalid attached thread parent.');
+        else attachedParents.set(id, parent);
+      }
     }
     rows = db.prepare(`SELECT id, rollout_path, name, title, updated_at, updated_at_ms,
       recency_at_ms, archived, is_pinned, thread_section_id, history_mode,
       ${columns.has('cwd') ? 'cwd' : 'NULL AS cwd'}, ${columns.has('project_id') ? 'project_id' : 'NULL AS project_id'} FROM threads ORDER BY id`).all();
     const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
+    if (tables.has('_sqlx_migrations')) {
+      try {
+        // A matching final number can conceal a missing or failed earlier migration.
+        const applied = db.prepare('SELECT version, success FROM _sqlx_migrations ORDER BY version LIMIT ?')
+          .all(Math.max(...reviewedMigrations) + 1);
+        if (reviewedMigrations.has(applied.length) && applied.every((row, i) => row.version === i + 1 && row.success === 1)) {
+          migration = applied.length;
+        }
+      } catch { /* Unsupported migration metadata cannot authorize mutation. */ }
+    }
+    const additions = [columns.has('attached_thread_parent_id'), ...SESSION_STATE_TABLES.map(name => tables.has(name))];
+    if (!migration) {
+      protectionIssues.push('Unverified state database migration; archive/delete are blocked.');
+    } else if (migration === 64 ? !additions.every(Boolean) : additions.some(Boolean)) {
+      protectionIssues.push('Session state tables do not match a reviewed database migration.');
+    }
     if (tables.has('projects') && tables.has('project_roots')) {
       for (const project of db.prepare('SELECT id, name FROM projects').all()) projects.set(project.id, { ...project, roots: [] });
       for (const root of db.prepare('SELECT project_id, path FROM project_roots ORDER BY position').all()) projects.get(root.project_id)?.roots.push(root.path);
@@ -468,19 +514,20 @@ export async function inspectSessions(home, { progress = () => {} } = {}) {
     progress('Inspect indexed session files', ++inspected, rows.length);
     return { id: row.id, title: row.name || row.title || '(untitled)', updated,
       recency: row.recency_at_ms, archived: Boolean(row.archived), historyMode: row.history_mode, size, modified,
+      ...(attachedParents.has(row.id) ? { attachedParent: attachedParents.get(row.id) } : {}),
       path, project: row.project_id ? projects.get(row.project_id) ?? { id: row.project_id, name: null, roots: [] } : null,
       cwd: row.cwd, reasons: reasons.sort() };
   });
-  return { home, sessions, edges, issues: [...new Set([...issues, ...protectionIssues])].sort(), exportIssues: [...new Set(issues)].sort() };
+  return { home, sessions, edges, attachedParents, migration, issues: [...new Set([...issues, ...protectionIssues])].sort(), exportIssues: [...new Set(issues)].sort() };
 }
 
 export const inspectDeletionReferences = (...args) => withRolloutBudget(() => inspectDeletionReferencesWithinBudget(...args));
 async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () => {} } = {}) {
   const references = [], issues = [];
-  let boardOwners, attachmentMetadataOwners, dynamicToolOwners;
+  let boardOwners, boardTemplates, attachmentMetadataOwners, dynamicToolOwners, sessionStateOwners;
   try {
     const reader = await openBoardReader(snapshot.home);
-    try { boardOwners = reader.owners(); reader.check(); } finally { reader.close(); }
+    try { boardOwners = reader.owners(); boardTemplates = reader.templates; reader.check(); } finally { reader.close(); }
   }
   catch (error) {
     const reason = error instanceof SessionError || error instanceof ExportError ? error.message : errorTag(error);
@@ -495,15 +542,18 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
   }
   try {
     const reader = await openDynamicToolsReader(snapshot.home);
-    try { dynamicToolOwners = reader.owners(); reader.check(); } finally { reader.close(); }
+    try { dynamicToolOwners = reader.owners(); sessionStateOwners = reader.sessionState.owners(); reader.check(); } finally { reader.close(); }
   } catch (error) {
     const reason = error instanceof ExportError ? error.message : errorTag(error);
-    issues.push(`Dynamic tools could not be inspected: ${reason}; deletion is blocked.`);
+    issues.push(`Dynamic tools or session state could not be inspected: ${reason}; deletion is blocked.`);
   }
   const owners = new Map(snapshot.sessions.map(row => [rolloutIdentity(row.path)?.rollout ?? row.id, row.id]));
   const indexedPaths = new Map(snapshot.sessions.map(row => [row.id, row.path]));
   const deletionIssuesBySession = new Map();
-  let inspectingId, deletionRollouts, hasAttachedThread = false;
+  const attached = new Map(snapshot.attachedParents);
+  const confirmed = new Set();
+  const paginatedOwners = new Set();
+  let inspectingId, deletionRollouts;
   try {
     // Scan both history directories, including rollouts absent from the state index.
     // An attached fork can depend on its parent even without a history_base.
@@ -530,8 +580,16 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
           if (value.type === 'session_meta' && value.payload?.id?.toLowerCase() !== identity.thread) fail('Rollout metadata does not match its filename; deletion is blocked.');
           if (identity.thread !== identity.rollout && (value.type !== 'session_meta' || value.payload?.id?.toLowerCase() !== identity.thread)) fail('Rollover metadata does not match its filename; deletion is blocked.');
           const owner = value.type === 'session_meta' ? value.payload?.id?.toLowerCase() : null;
-          if (value.type === 'session_meta' && Object.hasOwn(value.payload, 'attached_thread') && value.payload.attached_thread !== false) {
-            hasAttachedThread = true;
+          if (owner && value.payload.history_mode === 'paginated') paginatedOwners.add(owner);
+          const flag = value.type === 'session_meta' ? value.payload.attached_thread : undefined;
+          if (flag !== undefined && typeof flag !== 'boolean') fail('Invalid attached thread metadata.');
+          if (flag) {
+            const parent = value.payload.forked_from_id;
+            if (!UUID.test(parent) || parent !== parent.toLowerCase() || parent === owner) fail('Invalid attached thread reference.');
+            if (attached.has(owner) && attached.get(owner) !== parent) fail('Conflicting attached thread parents.');
+            attached.set(owner, parent);
+            if (snapshot.attachedParents?.get(owner) === parent && indexedPaths.has(owner)
+              && pathIdentity(indexedPaths.get(owner)) === pathIdentity(path)) confirmed.add(owner);
           }
           if (indexedPaths.has(owner) && resolve(indexedPaths.get(owner)).toLowerCase() !== resolve(path).toLowerCase()) {
             if (!deletionIssuesBySession.has(owner)) deletionIssuesBySession.set(owner, []);
@@ -552,9 +610,18 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
     const reason = error instanceof SessionError || error instanceof ExportError ? error.message : errorTag(error);
     issues.push(`Fork history references could not be inspected${inspectingId ? ` for rollout ${inspectingId}` : ''}: ${reason}; deletion is blocked.`);
   }
-  if (hasAttachedThread) issues.push('Unverified attached thread metadata blocks deletion.');
+  // An attached fork has its own selection and confirmation. Never expand a
+  // parent's spawn cascade to include it. Require the DB and live head to agree.
+  const attachedIssues = new Set();
+  for (const [source, target] of attached) {
+    if (!confirmed.has(source) || !indexedPaths.has(target)) {
+      attachedIssues.add(source); attachedIssues.add(target);
+    }
+    references.push({ source, rollout: source, target, attached: true });
+  }
   references.sort((a, b) => a.target.localeCompare(b.target) || a.rollout.localeCompare(b.rollout) || a.source.localeCompare(b.source));
-  return { ...snapshot, deletionReferences: references, deletionIssues: issues, deletionIssuesBySession, deletionRollouts, boardOwners, attachmentMetadataOwners, dynamicToolOwners };
+  return { ...snapshot, deletionReferences: references, deletionIssues: issues, deletionIssuesBySession, deletionRollouts,
+    paginatedOwners, boardOwners, boardTemplates, attachmentMetadataOwners, dynamicToolOwners, sessionStateOwners, attachedIssues };
 }
 
 function indexSnapshot(snapshot) {
@@ -570,7 +637,9 @@ function indexSnapshot(snapshot) {
     if (!referencesByTarget.has(reference.target)) referencesByTarget.set(reference.target, []);
     referencesByTarget.get(reference.target).push(reference);
   }
-  return { byId, children, parents, referencesByTarget };
+  const attachedIds = new Set();
+  for (const [child, parent] of snapshot.attachedParents ?? []) { attachedIds.add(child); attachedIds.add(parent); }
+  return { byId, children, parents, referencesByTarget, attachedIds };
 }
 
 export function makePlan(snapshot, root, operation = 'delete', index = indexSnapshot(snapshot)) {
@@ -587,12 +656,22 @@ export function makePlan(snapshot, root, operation = 'delete', index = indexSnap
     visiting.delete(id);
   }
   visit(root);
+  if (operation !== 'export') for (const id of selected) {
+    if (snapshot.attachedIssues?.has(id)) problems.push('Unverified attached thread relationship blocks this operation.');
+    if (!index.verifyOwnedRollouts && index.attachedIds.has(id)) problems.push('Attached thread relationships require verified exported deletion; direct archive/delete is unsupported.');
+  }
   if (operation === 'delete') {
     problems.push(...snapshot.deletionIssues ?? []);
-    if (!index.verifyOwnedRollouts) for (const id of selected) if (snapshot.attachmentMetadataOwners?.has(id)) problems.push(`Session ${id} owns attachment metadata; use verified exported deletion.`);
-    if (!index.verifyOwnedRollouts) for (const id of selected) if (snapshot.dynamicToolOwners?.has(id)) problems.push(`Session ${id} owns dynamic tools; use verified exported deletion.`);
-    if (!index.verifyOwnedRollouts) for (const id of selected) if (snapshot.boardOwners?.has(id)) problems.push(`Session ${id} owns agent message-board data; use verified exported deletion to preserve and compare it.`);
-    if (!index.verifyOwnedRollouts) for (const id of selected) if (snapshot.deletionIssuesBySession?.has(id)) problems.push('Additional rollout files belong to this session; use verified exported deletion to cover all files deleted by Codex.');
+    for (const id of selected) {
+      if (selected.has(snapshot.attachedParents?.get(id))) problems.push('Attached threads cannot be deleted as part of a spawn cascade.');
+      if (index.verifyOwnedRollouts) continue;
+      if (byId.get(id)?.historyMode === 'paginated' || snapshot.paginatedOwners?.has(id)) problems.push('Paginated history requires verified exported deletion.');
+      if (snapshot.attachmentMetadataOwners?.has(id)) problems.push(`Session ${id} owns attachment metadata; use verified exported deletion.`);
+      if (snapshot.dynamicToolOwners?.has(id)) problems.push(`Session ${id} owns dynamic tools; use verified exported deletion.`);
+      if (snapshot.sessionStateOwners?.has(id)) problems.push(`Session ${id} owns session state; use verified exported deletion.`);
+      if (snapshot.boardOwners?.has(id)) problems.push(`Session ${id} owns agent message-board data; use verified exported deletion to preserve and compare it.`);
+      if (snapshot.deletionIssuesBySession?.has(id)) problems.push('Additional rollout files belong to this session; use verified exported deletion to cover all files deleted by Codex.');
+    }
     for (const id of selected) for (const reference of index.checkExternalReferences === false ? [] : referencesByTarget.get(id) ?? []) {
       if (!selected.has(reference.rollout)) {
         problems.push(`Retain session ${reference.target}: fork session ${reference.source} (rollout ${reference.rollout}) outside this deletion family still references its history. Review and export the referencing session separately before considering its deletion.`);
@@ -622,7 +701,7 @@ function orderDeletionGroups(snapshot, groups, skipped) {
   const excluded = new Map();
   const retain = (root, references) => {
     if (!excluded.has(root)) excluded.set(root, new Set());
-    for (const reference of references) excluded.get(root).add(`Retain session ${reference.target}: fork session ${reference.source} (rollout ${reference.rollout}) is outside the eligible deletion set and still references its history. Review and export the referencing session separately before considering its deletion.`);
+    for (const reference of references) excluded.get(root).add(`Retain session ${reference.target}: ${reference.attached ? 'attached thread' : 'fork session'} ${reference.source} (rollout ${reference.rollout}) is outside the eligible deletion set and still references its history. Review and export the referencing session separately before considering its deletion.`);
   };
   // Build once: only fully eligible groups can satisfy a dependency.
   for (const reference of snapshot.deletionReferences ?? []) {
@@ -739,6 +818,41 @@ async function writeCountedLines(input, path, progress) {
   return { ...await writeVerifiedFile(Readable.from(lines(), { objectMode: false }), path, progress), records };
 }
 
+// Keep the manifest order stable. Each owner-scoped reader defines the same
+// ordered rows for export and for comparison before deletion.
+function ownedDataSources(boards, attachments, tools) {
+  return [
+    // A previous delete can add an empty template table to a v1 board.
+    // Compare every current row even when retaining that older coverage.
+    { key: 'messageBoard', label: 'Agent message-board', reader: boards,
+      coverage: (id, saved) => boardCoverage(id, boards.present, boards.templates && saved?.policy !== 'root-board-v1') },
+    { key: 'attachmentMetadata', label: 'Attachment metadata', reader: attachments,
+      coverage: id => attachmentMetadataCoverage(id, attachments.present) },
+    { key: 'dynamicTools', label: 'Dynamic tools', reader: tools,
+      coverage: id => dynamicToolsCoverage(id, tools.present) },
+    { key: 'sessionState', label: 'Session state', reader: tools.sessionState,
+      coverage: id => sessionStateCoverage(id, tools.sessionState.tables) },
+  ];
+}
+
+async function compareOwnedData(manifest, sources, owners, progress) {
+  const id = manifest.session.id;
+  for (const { key, label, reader, coverage } of sources) {
+    const saved = manifest.coverage?.[key];
+    if (saved === undefined) {
+      if (owners[key].has(id)) fail(`Export lacks ${label.toLowerCase()} coverage; export again before deletion.`);
+      continue;
+    }
+    const current = coverage(id, saved);
+    if (hash(saved) !== hash(current)) fail(`${label} coverage changed; export again before deletion.`);
+    if (!current.member) continue;
+    const file = manifest.files.find(f => f.file === current.member);
+    if (!file || await digestChunks(reader.lines(id), read => progress.bytes(read, file.bytes)) !== file.sha256) {
+      fail(`${label} changed after export; export again before deletion.`);
+    }
+  }
+}
+
 export const exportSessions = (...args) => withRolloutBudget(() => exportSessionsWithinBudget(...args));
 async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = inspectSessions, log = console.log, attachmentRoots = [], selection = null } = {}) {
   if (plan.operation !== 'export' || plan.problems.length || !plan.sessions.length) fail('Export requires a nonempty, unblocked export plan.');
@@ -788,9 +902,13 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
   const releaseExport = acquireExportLock(destination);
   try {
     progress.phase('Inspect saved snapshot metadata');
-    for (const bundle of listBundles(destination)) {
-      const key = `${bundle.manifest.session.id}:${bundle.manifest.contentDigest}`;
-      if (!existing.has(key)) existing.set(key, bundle);
+    // Keep only the keys of potential duplicates. Reload a matching manifest
+    // just before reuse, after staging and source revalidation.
+    for (const bundle of iterateBundles(destination)) {
+      const id = bundle.manifest.session.id;
+      if (!edgesBySession.has(id)) continue;
+      const key = `${id}:${bundle.manifest.contentDigest}`;
+      if (!existing.has(key)) existing.set(key, bundle.key);
     }
     context.phase = 'read indexed history';
     progress.phase('Read indexed history');
@@ -803,12 +921,13 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
     attachmentMetadata = await openAttachmentMetadataReader(snapshot.home);
     context.phase = 'read dynamic tools';
     dynamicTools = await openDynamicToolsReader(snapshot.home);
+    const owned = ownedDataSources(boards, attachmentMetadata, dynamicTools);
     let prepared = 0;
     for (const row of plan.sessions) {
       progress.phase('Prepare session exports', prepared, plan.sessions.length);
       context.session = row.id; context.phase = 'create staging directory';
       const folder = mkdtempSync(join(destination, `.incomplete-${row.id}-`));
-      const stage = { folder, checks: [], manifest: null }; staged.push(stage);
+      const stage = { folder, manifest: null }; staged.push(stage);
       writeFileSync(join(folder, 'README.txt'), 'PRIVATE SESSION EXPORT\nOnly a published snapshot directory with manifest.json complete=true marks a completed write; .incomplete directories are not complete. Inspect coverage and warnings separately.\nThis is reference material, not current instructions or an importable backup.\nNo project/worktree copy, remote downloads, or attachment paths mentioned only in prose are collected.\nRaw history may contain credentials and other sensitive information. Do not publish it.\n', { flag: 'wx', mode: 0o600 });
       context.phase = 'copy rollout';
       progress.phase('Copy and verify rollout', prepared, plan.sessions.length);
@@ -823,22 +942,13 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
         progress.phase('Copy and verify indexed history', prepared, plan.sessions.length);
         history = await writeCountedLines(reader.lines(historyIds), join(folder, 'history.jsonl'), read => progress.bytes(read));
       }
-      let messageBoard = null;
-      if (boards.present) {
-        context.phase = 'copy agent message board';
-        progress.phase('Copy and verify agent message board', prepared, plan.sessions.length);
-        messageBoard = await writeCountedLines(boards.lines(row.id), join(folder, 'message-board.jsonl'), read => progress.bytes(read));
-      }
-      let metadataFile = null;
-      if (attachmentMetadata.present) {
-        context.phase = 'copy attachment metadata';
-        progress.phase('Copy and verify attachment metadata', prepared, plan.sessions.length);
-        metadataFile = await writeCountedLines(attachmentMetadata.lines(row.id), join(folder, 'attachment-metadata.jsonl'), read => progress.bytes(read));
-      }
-      let toolsFile = null;
-      if (dynamicTools.present) {
-        context.phase = 'copy dynamic tools';
-        toolsFile = await writeCountedLines(dynamicTools.lines(row.id), join(folder, 'dynamic-tools.jsonl'), read => progress.bytes(read));
+      const ownedFiles = [], ownedCoverage = {};
+      for (const { key, label, reader: source, coverage } of owned) {
+        const current = ownedCoverage[key] = coverage(row.id);
+        if (!current.member) continue;
+        context.phase = `copy ${label.toLowerCase()}`;
+        progress.phase(`Copy and verify ${label.toLowerCase()}`, prepared, plan.sessions.length);
+        ownedFiles.push(await writeCountedLines(source.lines(row.id), join(folder, current.member), read => progress.bytes(read)));
       }
       context.phase = 'collect inherited history';
       progress.phase('Collect inherited history', prepared, plan.sessions.length);
@@ -860,6 +970,10 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
       context.phase = 'render conversation and attachments';
       progress.phase('Render conversation and attachments', prepared, plan.sessions.length);
       const rendered = await renderConversation(folder, row, inherited.sources, { attachmentRoots, progress: read => progress.bytes(read) });
+      for (const file of [rollout, ...inherited.files]) {
+        const info = rendered.sourceInfo.get(file.file);
+        if (info?.storedBytes !== file.bytes || info.storedSha256 !== file.sha256) fail('Staged history changed before rendering completed.');
+      }
       stage.attachments = rendered.sourceChecks;
       stage.source = { path: row.path, sha256: rollout.sha256 };
       const warnings = [...inherited.warnings, ...rendered.warnings];
@@ -877,16 +991,17 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
         warningSessionsByReason.set(reason, (warningSessionsByReason.get(reason) ?? 0) + 1);
         log(`Warning: session ${row.id}; ${warning.kind}/${warning.reason}; count ${count}${warning.origin ? `; first source ${warning.origin}` : ''}${warning.message ? `; ${warning.message}` : ''}`);
       }
-      const files = [rollout, ...(history ? [history] : []), ...(messageBoard ? [messageBoard] : []), ...(metadataFile ? [metadataFile] : []), ...(toolsFile ? [toolsFile] : []), ...inherited.files, ...rendered.files];
+      const files = [rollout, ...(history ? [history] : []), ...ownedFiles, ...inherited.files, ...rendered.files];
       const session = { id: row.id, title: row.title, updated: row.updated, archived: row.archived,
-        historyMode: row.historyMode, project: row.project ?? null, cwd: row.cwd ?? null };
+        historyMode: row.historyMode, ...(row.attachedParent ? { attachedParent: row.attachedParent } : {}), project: row.project ?? null, cwd: row.cwd ?? null };
       const spawnEdges = edgesBySession.get(row.id);
       const sourceArtifacts = [];
       const sourcePaths = new Map(inherited.checks.map(check => [check.file, check.source]));
       sourcePaths.set(primary, row.path);
-      for (const source of inherited.sources.filter(source => !source.file.startsWith('dependencies/'))) {
+      for (const source of inherited.sources) {
+        if (source.file.startsWith('dependencies/')) continue;
         const sourcePath = sourcePaths.get(source.file);
-        const decoded = await inspectRollout(source.path, folder, read => progress.bytes(read), row.id);
+        const decoded = rendered.sourceInfo.get(source.file);
         sourceArtifacts.push({ threadId: row.id, rolloutId: source.id,
           sourcePath: relative(snapshot.home, sourcePath).split(sep).join('/'), retainedFile: source.file,
           retention: 'full-physical', ...decoded });
@@ -895,8 +1010,7 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
       stage.manifest = { format: FORMAT, schemaVersion: 3, complete: true, restorable: false,
         exportedAt: new Date().toISOString(), session, files,
         coverage: { history: inherited.warnings.length ? 'partial' : 'collected', attachments: 'supported-inputs-only', conversation: 'record-view-not-exact-ui',
-          indexedHistory: indexedHistoryCoverage(historyIds, reader.present), messageBoard: boardCoverage(row.id, boards.present),
-          attachmentMetadata: attachmentMetadataCoverage(row.id, attachmentMetadata.present), dynamicTools: dynamicToolsCoverage(row.id, dynamicTools.present), lineage },
+          indexedHistory: indexedHistoryCoverage(historyIds, reader.present), ...ownedCoverage, lineage },
         sources: inherited.sources.map(({ path, ...source }) => source), attachments: rendered.attachments, warnings,
         spawnEdges, sourceArtifacts, artifactSetDigest: hash(sourceArtifacts),
         validation: { policy: ROLLOUT_POLICY, decoder: 'node-zstd-strict', node: process.versions.node } };
@@ -939,8 +1053,11 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
     for (const stage of staged) {
       progress.phase('Publish verified exports', published, staged.length);
       context.session = stage.manifest.session.id; context.phase = 'publish snapshot';
-      const duplicate = existing.get(`${stage.manifest.session.id}:${stage.manifest.contentDigest}`);
-      if (duplicate) {
+      const duplicateKey = existing.get(`${stage.manifest.session.id}:${stage.manifest.contentDigest}`);
+      if (duplicateKey) {
+        const duplicate = readBundle(destination, duplicateKey);
+        if (!duplicate || duplicate.manifest.session.id !== stage.manifest.session.id
+          || duplicate.manifest.contentDigest !== stage.manifest.contentDigest) fail('Saved export changed before reuse.');
         await verifyBundle(duplicate, (read, size) => progress.bytes(read, size));
         // Only the exact private staging directory created by this invocation is removed.
         if (relative(destination, stage.folder).includes(sep) || !basename(stage.folder).startsWith('.incomplete-')) fail('Invalid staging directory.');
@@ -1003,9 +1120,8 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
   if (batch.source !== sourceIdentity(snapshot.home)) fail('Export batch belongs to a different Codex home.');
   const entries = new Map(batch.entries.map(entry => [entry.id, entry]));
   const groups = [], skipped = [];
-  let absentHistory, boards, attachmentMetadata, dynamicTools;
+  let reader, boards, attachmentMetadata, dynamicTools;
   const progress = createProgress(log);
-  log = progress.log;
   try {
     if (!snapshot.deletionReferences) snapshot = await inspectDeletionReferences(snapshot,
       { progress: (label, done, total) => progress.phase(label, done, total) });
@@ -1016,21 +1132,22 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
     index.verifyOwnedRollouts = true;
     boards = await openBoardReader(snapshot.home);
     attachmentMetadata = await openAttachmentMetadataReader(snapshot.home);
-    const currentAttachmentOwners = attachmentMetadata.owners();
     dynamicTools = await openDynamicToolsReader(snapshot.home);
-    const currentToolOwners = dynamicTools.owners();
-    const currentBoardOwners = boards.owners();
+    const owned = ownedDataSources(boards, attachmentMetadata, dynamicTools);
+    const owners = Object.fromEntries(owned.map(({ key, reader }) => [key, reader.owners()]));
     index.checkExternalReferences = false;
     const selected = onlyRoot ? batch.groups.filter(group => group.root === onlyRoot) : batch.groups;
     let checked = 0;
     progress.phase('Verify exported deletion families', 0, selected.length);
     for (const saved of selected) {
-      const present = saved.ids.filter(id => index.byId.has(id));
+      const present = saved.ids.some(id => index.byId.has(id));
       try {
-        if (!present.length) {
-          if (saved.ids.some(id => currentToolOwners.has(id))) fail('Absent from the local index, but dynamic tools remain; deletion is not verified.');
-          if (saved.ids.some(id => currentAttachmentOwners.has(id))) fail('Absent from the local index, but attachment metadata remains; deletion is not verified.');
-          if (saved.ids.some(id => currentBoardOwners.has(id))) fail('Absent from the local index, but agent message-board data remains; deletion is not verified.');
+        if (!present) {
+          if (saved.ids.some(id => snapshot.attachedIssues?.has(id))) fail('Absent from the local index, but an attached thread relationship remains.');
+          if (saved.ids.some(id => owners.sessionState.has(id))) fail('Absent from the local index, but session state remains; deletion is not verified.');
+          if (saved.ids.some(id => owners.dynamicTools.has(id))) fail('Absent from the local index, but dynamic tools remain; deletion is not verified.');
+          if (saved.ids.some(id => owners.attachmentMetadata.has(id))) fail('Absent from the local index, but attachment metadata remains; deletion is not verified.');
+          if (saved.ids.some(id => owners.messageBoard.has(id))) fail('Absent from the local index, but agent message-board data remains; deletion is not verified.');
           const remaining = saved.ids.filter(id => ownedRollouts(getIndex(), id).length);
           if (remaining.length) fail(`Absent from the local index, but owned rollout files remain for session(s): ${remaining.join(', ')}. Review residual history; deletion is not verified.`);
           // This branch authorizes no mutation. Digest-bound ownership metadata
@@ -1044,8 +1161,8 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
             verifyIndexedHistory(bundle.manifest);
             return bundle.manifest.coverage.indexedHistory.ids;
           });
-          absentHistory ??= await openHistoryReader(snapshot.home, []);
-          if (absentHistory.hasRows(ids)) fail('Absent from the local index, but owned indexed history rows remain. Review residual history; deletion is not verified.');
+          reader ??= await openHistoryReader(snapshot.home, []);
+          if (reader.hasRows(ids)) fail('Absent from the local index, but owned indexed history rows remain. Review residual history; deletion is not verified.');
           skipped.push({ root: saved.root, alreadyAbsent: true, problems: ['Already absent from the local index; no owned rollout files or indexed history rows remain.'] });
           continue;
         }
@@ -1053,91 +1170,68 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
         if (exported.fingerprint !== saved.fingerprint) fail('Source session metadata or descendant membership changed after export.');
         const group = makePlan(snapshot, saved.root, 'delete', index);
         if (group.problems.length) fail(group.problems.join(' '));
-        const reader = await openHistoryReader(snapshot.home, group.sessions);
-        try {
-          for (const row of group.sessions) {
-            const entry = entries.get(row.id), bundle = entry && readBundle(directory, entry.key);
-            if (!bundle || bundle.manifest.session.id !== row.id || bundle.manifest.contentDigest !== entry.digest) fail('Required exported snapshot is missing or changed.');
-            const historyIds = ownedHistoryIds(row, getIndex);
-            const savedHistory = bundle.manifest.coverage?.indexedHistory;
-            if (!savedHistory) fail('Export lacks owned-rollout indexed history coverage; export again before deletion.');
-            if (hash(savedHistory) !== hash(indexedHistoryCoverage(historyIds, reader.present))) fail('Indexed history coverage or owned rollout IDs changed; export again before deletion.');
-            const savedTools = bundle.manifest.coverage?.dynamicTools;
-            if (savedTools) {
-              if (hash(savedTools) !== hash(dynamicToolsCoverage(row.id, dynamicTools.present))) fail('Dynamic tool coverage changed; export again before deletion.');
-              if (dynamicTools.present) {
-                const file = bundle.manifest.files.find(file => file.file === 'dynamic-tools.jsonl');
-                if (!file || await digestChunks(dynamicTools.lines(row.id), read => progress.bytes(read, file.bytes)) !== file.sha256) fail('Dynamic tools changed after export; export again before deletion.');
-              }
-            } else if (currentToolOwners.has(row.id)) fail('Export lacks dynamic tool coverage; export again before deletion.');
-            const savedMetadata = bundle.manifest.coverage?.attachmentMetadata;
-            if (savedMetadata) {
-              if (hash(savedMetadata) !== hash(attachmentMetadataCoverage(row.id, attachmentMetadata.present))) fail('Attachment metadata coverage changed; export again before deletion.');
-              if (attachmentMetadata.present) {
-                const file = bundle.manifest.files.find(file => file.file === 'attachment-metadata.jsonl');
-                if (await digestChunks(attachmentMetadata.lines(row.id), read => progress.bytes(read, file.bytes)) !== file.sha256) fail('Attachment metadata changed after export; export again before deletion.');
-              }
-            } else if (currentAttachmentOwners.has(row.id)) fail('Export lacks attachment metadata coverage; export again before deletion.');
-            const savedBoard = bundle.manifest.coverage?.messageBoard;
-            if (savedBoard) {
-              if (hash(savedBoard) !== hash(boardCoverage(row.id, boards.present))) fail('Agent message-board coverage changed; export again before deletion.');
-            } else if (currentBoardOwners.has(row.id)) fail('Export lacks agent message-board coverage; export again before deletion.');
-            const warnings = bundle.manifest.warnings;
-            // Rendering limitations and bytes already absent from embedded media do
-            // not lose additional data when the exact raw history is retained.
-            if (!Array.isArray(warnings) || warnings.some(w => !RETAINED_RAW_WARNINGS.has(`${w.kind}/${w.reason}`))) fail('Export has unresolved history or external attachment warnings; excluded from batch deletion.');
-            for (const warning of warnings) if (warning.reason === 'local-reference-missing-at-export') {
-              if (typeof warning.source !== 'string' || !isAbsolute(warning.source) || exists(warning.source)) fail('A previously absent attachment is now present or its absence evidence is invalid; export again before deletion.');
-            }
-            const savedLineage = bundle.manifest.coverage?.lineage;
-            // Missing/unsupported coverage can only reject a candidate. Eligible candidates
-            // still require all file hashes and a fresh semantic boundary calculation.
-            if (savedLineage?.policy !== LINEAGE_POLICY || savedLineage.status !== 'verified') fail('Export lacks verified history boundary coverage; export again with supported history records before deletion.');
-            await verifyBundle(bundle, (read, size) => progress.bytes(read, size));
-            const lineage = await validateSavedLineage(bundle.folder, bundle.manifest.sources, row.id, row.historyMode, (read, size) => progress.bytes(read, size));
-            if (hash(lineage) !== hash(savedLineage)) fail('Saved history boundary coverage does not match the saved records; export again before deletion.');
-            if (bundle.manifest.schemaVersion === 3) {
-              if (batch.schemaVersion !== 2 || entry.policy !== ROLLOUT_POLICY || entry.artifactSetDigest !== bundle.manifest.artifactSetDigest) fail('Export batch lacks physical rollout coverage; export again before deletion.');
-              const actual = ownedRollouts(getIndex(), row.id).map(path => pathIdentity(path)).sort();
-              const artifacts = bundle.manifest.sourceArtifacts;
-              const savedPaths = artifacts.map(a => pathIdentity(join(snapshot.home, a.sourcePath))).sort();
-              if (hash(actual) !== hash(savedPaths)) fail('Owned physical rollout inventory changed after export; export again before deletion.');
-              for (const artifact of artifacts) {
-                const source = join(snapshot.home, artifact.sourcePath);
-                if (rolloutIdentity(source)?.rollout !== artifact.rolloutId || regularFile(source, snapshot.home).size !== artifact.storedBytes
-                  || await digestRollout(source, snapshot.home, read => progress.bytes(read)) !== artifact.storedSha256) fail('Source physical rollout content changed after export.');
-              }
-            } else {
-              if (ownedRollouts(getIndex(), row.id).some(path => rolloutCodec(path) === 'zstd')) fail('Compressed deletion requires a v3 export.');
-              for (const source of snapshot.deletionIssuesBySession?.get(row.id) ?? []) {
-                const file = bundle.manifest.files.find(file => file.file === `rollouts/${rolloutIdentity(source).rollout}.jsonl`);
-                if (!file || await digestFile(source, read => progress.bytes(read, file.bytes)) !== file.sha256) fail('Additional rollout is missing from the export or changed after export.');
-              }
-              const rollout = bundle.manifest.files.find(file => file.file === 'rollout.jsonl');
-              if (await digestFile(row.path, read => progress.bytes(read, row.size)) !== rollout.sha256) fail('Source rollout content changed after export.');
-            }
-            const history = bundle.manifest.files.find(file => file.file === 'history.jsonl');
-            if (reader.present !== !!history || (history && await digestChunks(reader.lines(historyIds), read => progress.bytes(read, history.bytes)) !== history.sha256)) fail('Indexed history changed after export.');
-            if (savedBoard && boards.present) {
-              const file = bundle.manifest.files.find(file => file.file === 'message-board.jsonl');
-              if (await digestChunks(boards.lines(row.id), read => progress.bytes(read, file.bytes)) !== file.sha256) fail('Agent message-board changed after export; export again before deletion.');
-            }
+        // One consistent indexed-history snapshot per plan, including absent
+        // families. Confirmation and each official operation use a new plan.
+        reader ??= await openHistoryReader(snapshot.home, []);
+        reader.requireFor(group.sessions);
+        for (const row of group.sessions) {
+          const entry = entries.get(row.id), bundle = entry && readBundle(directory, entry.key);
+          if (!bundle || bundle.manifest.session.id !== row.id || bundle.manifest.contentDigest !== entry.digest) fail('Required exported snapshot is missing or changed.');
+          const historyIds = ownedHistoryIds(row, getIndex);
+          const savedHistory = bundle.manifest.coverage?.indexedHistory;
+          if (!savedHistory) fail('Export lacks owned-rollout indexed history coverage; export again before deletion.');
+          if (hash(savedHistory) !== hash(indexedHistoryCoverage(historyIds, reader.present))) fail('Indexed history coverage or owned rollout IDs changed; export again before deletion.');
+          await compareOwnedData(bundle.manifest, owned, owners, progress);
+          const warnings = bundle.manifest.warnings;
+          // Rendering limitations and bytes already absent from embedded media do
+          // not lose additional data when the exact raw history is retained.
+          if (!Array.isArray(warnings) || warnings.some(w => !RETAINED_RAW_WARNINGS.has(`${w.kind}/${w.reason}`))) fail('Export has unresolved history or external attachment warnings; excluded from batch deletion.');
+          for (const warning of warnings) if (warning.reason === 'local-reference-missing-at-export') {
+            if (typeof warning.source !== 'string' || !isAbsolute(warning.source) || exists(warning.source)) fail('A previously absent attachment is now present or its absence evidence is invalid; export again before deletion.');
           }
-          reader.check();
-        } finally { reader.close(); }
+          const savedLineage = bundle.manifest.coverage?.lineage;
+          // Missing/unsupported coverage can only reject a candidate. Eligible candidates
+          // still require all file hashes and a fresh semantic boundary calculation.
+          if (savedLineage?.policy !== LINEAGE_POLICY || savedLineage.status !== 'verified') fail('Export lacks verified history boundary coverage; export again with supported history records before deletion.');
+          await verifyBundle(bundle, (read, size) => progress.bytes(read, size));
+          const lineage = await validateSavedLineage(bundle.folder, bundle.manifest.sources, row.id, row.historyMode, (read, size) => progress.bytes(read, size));
+          if (hash(lineage) !== hash(savedLineage)) fail('Saved history boundary coverage does not match the saved records; export again before deletion.');
+          if (bundle.manifest.schemaVersion === 3) {
+            if (batch.schemaVersion !== 2 || entry.policy !== ROLLOUT_POLICY || entry.artifactSetDigest !== bundle.manifest.artifactSetDigest) fail('Export batch lacks physical rollout coverage; export again before deletion.');
+            const actual = ownedRollouts(getIndex(), row.id).map(path => pathIdentity(path)).sort();
+            const artifacts = bundle.manifest.sourceArtifacts;
+            const savedPaths = artifacts.map(a => pathIdentity(join(snapshot.home, a.sourcePath))).sort();
+            if (hash(actual) !== hash(savedPaths)) fail('Owned physical rollout inventory changed after export; export again before deletion.');
+            for (const artifact of artifacts) {
+              const source = join(snapshot.home, artifact.sourcePath);
+              if (rolloutIdentity(source)?.rollout !== artifact.rolloutId || regularFile(source, snapshot.home).size !== artifact.storedBytes
+                || await digestRollout(source, snapshot.home, read => progress.bytes(read)) !== artifact.storedSha256) fail('Source physical rollout content changed after export.');
+            }
+          } else {
+            if (ownedRollouts(getIndex(), row.id).some(path => rolloutCodec(path) === 'zstd')) fail('Compressed deletion requires a v3 export.');
+            for (const source of snapshot.deletionIssuesBySession?.get(row.id) ?? []) {
+              const file = bundle.manifest.files.find(file => file.file === `rollouts/${rolloutIdentity(source).rollout}.jsonl`);
+              if (!file || await digestFile(source, read => progress.bytes(read, file.bytes)) !== file.sha256) fail('Additional rollout is missing from the export or changed after export.');
+            }
+            const rollout = bundle.manifest.files.find(file => file.file === 'rollout.jsonl');
+            if (await digestFile(row.path, read => progress.bytes(read, row.size)) !== rollout.sha256) fail('Source rollout content changed after export.');
+          }
+          const history = bundle.manifest.files.find(file => file.file === 'history.jsonl');
+          if (reader.present !== !!history || (history && await digestChunks(reader.lines(historyIds), read => progress.bytes(read, history.bytes)) !== history.sha256)) fail('Indexed history changed after export.');
+        }
         groups.push(group);
       } catch (error) {
         skipped.push({ root: saved.root, problems: [error instanceof SessionError || error instanceof ExportError ? error.message : 'Export verification failed; inspect saved files and source state.'] });
       } finally { progress.phase('Verify exported deletion families', ++checked, selected.length); }
     }
-    absentHistory?.check(); boards.check(); attachmentMetadata.check(); dynamicTools.check();
+    reader?.check(); boards.check(); attachmentMetadata.check(); dynamicTools.check();
     groups.splice(0, groups.length, ...orderDeletionGroups(snapshot, groups, skipped));
     const sessions = groups.flatMap(group => group.sessions), problems = [...snapshot.issues, ...(snapshot.deletionIssues ?? [])];
     if (new Set(sessions.map(row => row.id)).size !== sessions.length) problems.push('Overlapping descendant groups.');
     return { operation: 'delete', groups, sessions, problems, skipped, batchDigest: batch.digest,
       size: groups.reduce((sum, group) => sum + group.size, 0),
       fingerprint: hash({ batch: batch.digest, groups: groups.map(group => group.fingerprint), skipped, problems }) };
-  } finally { absentHistory?.close(); boards?.close(); attachmentMetadata?.close(); dynamicTools?.close(); progress.clear(); }
+  } finally { reader?.close(); boards?.close(); attachmentMetadata?.close(); dynamicTools?.close(); progress.clear(); }
 }
 
 // Only the reviewed Windows process check and CLI invocation are enabled for archive/delete.
@@ -1146,11 +1240,14 @@ export function assertClientsClosed({ platform = process.platform, spawn = spawn
   return checkClientsClosed({ platform, spawn });
 }
 
+export function maintenanceStartupArgs(version) {
+  assertMaintenanceCli(version);
+  return ['--no-daemon', ...cliProfile(version).overrides];
+}
+
 export function runOfficialCodex(args, home, spawn = spawnSync, expectedVersion) {
   if (['archive', 'delete'].includes(args[0]) && args[1] !== '--help') {
-    assertMaintenanceCli(expectedVersion);
-    args = ['--no-daemon', '-c', 'features.local_thread_store_compression=false',
-      '-c', 'features.background_paginated_rollout_migration=false', ...args];
+    args = [...maintenanceStartupArgs(expectedVersion), ...args];
   }
   // Fixed command name and validated UUID only; no user strings are interpolated into shell code.
   return spawn('pwsh', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
@@ -1217,6 +1314,9 @@ export function inspectCliCompatibility(action, home, cli = runOfficialCodex, lo
   // Match the selected command's own usage and an option declaration, not prose or global help.
   const usage = new RegExp(`^Usage: codex ${action} \\[OPTIONS\\] <(?:SESSION|SESSION_ID)>[ \\t]*$`, 'm');
   const force = /^\s+--force(?:[ \t]|\r?$)/m;
+  if (maintenanceStartupArgs(version).includes('--disable') && !/^\s+--disable\s+<FEATURE>\s*$/m.test(text)) {
+    fail('Codex CLI does not advertise the required --disable feature switch. No operation was started.');
+  }
   if (!usage.test(text.replaceAll('\r\n', '\n')) || (action === 'delete' && !force.test(text))) {
     fail(`Codex CLI ${version} does not advertise the required interface: codex ${action} <SESSION>${action === 'delete' ? ' --force' : ''}. The next archive/delete operation was not started.`);
   }
@@ -1237,16 +1337,18 @@ export async function runSessions(args, {
   closed = assertClientsClosed, cli = runOfficialCodex,
 } = {}) {
   if (args[0] === 'relocate') return runRelocation(args.slice(1), { home, interactive, log, ask });
-  let options, reviewedPlan, operationStarted = false, sidebarRefreshAttempted = false, sidebarAttention = false;
+  let options;
+  const now = Date.now();
+  try { options = parseSessionArgs(args, now); } catch (error) { log(`Error: ${error.message}`); return 2; }
+  if (options.action === 'help') { help(log, options.topic); return 0; }
+  if (Object.hasOwn(conversationHelp, options.action)) return runConversation(options, { home, log });
+  let reviewedPlan, operationStarted = false, sidebarRefreshAttempted = false, sidebarAttention = false;
   let releaseExports;
   const completed = [];
   const progress = createProgress(log);
   log = progress.log;
   const prompt = ask;
   ask = question => { progress.clear(); return prompt(question); };
-  const now = Date.now();
-  try { options = parseSessionArgs(args, now); } catch (error) { log(`Error: ${error.message}`); return 2; }
-  if (options.action === 'help') { help(log, options.topic); return 0; }
   try {
     if (options.action === 'refresh-sidebar') {
       if (platform !== 'win32') fail('Sidebar refresh is currently supported only on Windows.');
@@ -1349,8 +1451,16 @@ export async function runSessions(args, {
     progress.phase('Inspect local session metadata');
     const inspectState = async () => {
       const state = await inspect(home, { progress: (label, done, total) => progress.phase(label, done, total) });
-      return options.operation === 'delete' ? inspectDeletionReferences(state,
-        { progress: (label, done, total) => progress.phase(label, done, total) }) : state;
+      if (mutation && state.migration !== cliProfile(inspectedCliVersion).migration) {
+        fail(`State migration ${state.migration ?? 'unknown or incomplete'} does not match ${inspectedCliVersion} (requires ${cliProfile(inspectedCliVersion).migration}). Check agent codex session help for reviewed combinations. Do not edit migration records.`);
+      }
+      if (options.operation !== 'delete') return state;
+      const scanned = await inspectDeletionReferences(state,
+        { progress: (label, done, total) => progress.phase(label, done, total) });
+      if (mutation && scanned.boardTemplates && state.migration !== 64) {
+        fail('This CLI cannot clean up the current message-board templates. Use a matching reviewed CLI.');
+      }
+      return scanned;
     };
     const snapshot = await inspectState();
     if (options.action === 'list') {
@@ -1470,7 +1580,9 @@ export async function runSessions(args, {
       const byId = new Map(current.sessions.map(row => [row.id, row]));
       if (options.action === 'delete' && (!current.deletionRollouts || current.deletionIssues.length)) fail(`Deletion returned success but remaining storage could not be verified. ${current.deletionIssues.join(' ')} No retry was attempted.`);
       const incomplete = group.sessions.find(row => options.action === 'delete'
-        ? byId.has(row.id) || exists(row.path) || ownedRollouts(current.deletionRollouts, row.id).length || current.boardOwners?.has(row.id) || current.attachmentMetadataOwners?.has(row.id) || current.dynamicToolOwners?.has(row.id)
+        ? byId.has(row.id) || exists(row.path) || ownedRollouts(current.deletionRollouts, row.id).length
+          || current.boardOwners?.has(row.id) || current.attachmentMetadataOwners?.has(row.id)
+          || current.dynamicToolOwners?.has(row.id) || current.sessionStateOwners?.has(row.id) || current.attachedIssues?.has(row.id)
         : !byId.get(row.id)?.archived || byId.get(row.id)?.size !== row.size || byId.get(row.id)?.size === null ||
           relative(snapshot.home, byId.get(row.id).path).split(sep)[0] !== 'archived_sessions' || (!row.archived && exists(row.path)));
       if (incomplete) fail(`Official operation returned success but descendant verification is incomplete for session ${incomplete.id}. No retry was attempted.`);

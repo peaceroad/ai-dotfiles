@@ -52,11 +52,11 @@ export const CODEX_TOOLS = [
   },
   {
     name: "session", key: "e", title: "Session management",
-    description: "Inspect, archive, delete, or export sessions selected by UUID, date, or weeks of age.",
-    requirements: "Node.js 24. Archive/delete require Windows, PowerShell 7, and a Codex CLI with compatible commands and storage. Export is not an importable backup. Linux reader/export fixtures are verified; macOS is not yet validated.",
+    description: "Search or read local conversations, inspect sessions, archive, delete, or export.",
+    requirements: "Node.js 24 (26.10.0+ stable for compressed history). Archive/delete require Windows, PowerShell 7, and a Codex CLI with compatible commands and storage. Export is not an importable backup. Linux reader/export fixtures are verified; macOS is not yet validated.",
     file: "manage-codex-sessions.mjs",
-    actions: [["list", "l", "List sessions (read-only)"], ["plan", "p", "Preview an operation plan (read-only)"], ["archive", "a", "Confirm archive"], ["delete", "d", "Confirm permanent deletion (period, UUID, or export batch)"], ["export", "e", "Export private session history"], ["config", "c", "Inspect/change export directories"], ["relocate", "v", "Move saved exports and update the default directory"], ["refresh-sidebar", "r", "Schedule a full app sidebar scan"]],
-    supportFiles: ['session-export-storage.mjs', 'session-export-content.mjs', 'session-export-lock.mjs', 'session-export-relocation.mjs', 'session-message-board.mjs', 'session-attachment-metadata.mjs', 'session-dynamic-tools.mjs', 'session-export-batches.mjs', 'session-lineage.mjs', 'session-record-schema.mjs', 'session-rollout-io.mjs', 'manage-codex-processes.mjs', 'session-progress.mjs', 'session-sidebar-cache.mjs'],
+    actions: [["list", "l", "List sessions (read-only)"], ["plan", "p", "Preview an operation plan (read-only)"], ["archive", "a", "Confirm archive"], ["delete", "d", "Confirm permanent deletion (period, UUID, or export batch)"], ["export", "e", "Export private session history"], ["config", "c", "Inspect/change export directories"], ["relocate", "v", "Move saved exports and update the default directory"], ["refresh-sidebar", "r", "Schedule a full app sidebar scan"], ["search", "s", "Search active local conversations (read-only)"], ["read", "i", "Read a local conversation by UUID or current thread (read-only)"]],
+    supportFiles: ['session-conversation.mjs', 'session-indexed-history.mjs', 'session-export-storage.mjs', 'session-export-content.mjs', 'session-export-lock.mjs', 'session-export-relocation.mjs', 'session-message-board.mjs', 'session-attachment-metadata.mjs', 'session-dynamic-tools.mjs', 'session-owned-state.mjs', 'session-export-batches.mjs', 'session-lineage.mjs', 'session-record-schema.mjs', 'session-rollout-io.mjs', 'manage-codex-processes.mjs', 'session-progress.mjs', 'session-sidebar-cache.mjs'],
   },
   {
     name: "history", key: "h", title: "Saved session history",
@@ -71,7 +71,7 @@ export const CODEX_TOOLS = [
     description: "Compare config files, Desktop saved choices, and an exact task's recorded permissions. Read-only.",
     requirements: "Node.js 24 and Python 3.11+; compressed history needs Node.js 26.10.0+. Reports missing evidence; no repairs.",
     file: "manage-codex-permissions.mjs",
-    supportFiles: ['inspect-codex-permissions.py', 'permission-history.mjs', 'session-export-storage.mjs', 'session-export-content.mjs', 'session-rollout-io.mjs', 'session-lineage.mjs', 'session-record-schema.mjs'],
+    supportFiles: ['inspect-codex-permissions.py', 'permission-history.mjs', 'session-indexed-history.mjs', 'session-export-storage.mjs', 'session-export-content.mjs', 'session-rollout-io.mjs', 'session-lineage.mjs', 'session-record-schema.mjs'],
     actions: [["status", "s", "Inspect permission and approval settings"]],
   },
   {
@@ -98,7 +98,8 @@ function operationResult(tool, action, status) {
   if (status === 2) return `Invalid arguments (exit 2). Next: agent codex ${tool.name}${tool.name === 'session' ? ` ${action} --help` : ' help'}`;
   if (status === 3) {
     const meaning = {
-      session: 'Coverage warnings, excluded deletion families, or sidebar refresh issues remain; completed effects are retained.',
+      session: ['search', 'read'].includes(action) ? 'Local conversation coverage is partial. Review skipped sessions and warnings.'
+        : 'Coverage warnings, excluded deletion families, or sidebar refresh issues remain; completed effects are retained.',
       history: 'Saved history has coverage warnings; output is not an unconditional completeness check.',
       process: 'Blocking processes remain. Next: agent codex process status',
       permission: 'The diagnostic reports differences or incomplete evidence; this alone does not mean corruption.',
@@ -121,7 +122,15 @@ function printHelp(log, platform, tool) {
         : entry.name === "process" ? (action === "status" ? " [--json]" : action === "stop" ? " --pid NUMBER" : " [--pid NUMBER]")
         : entry.name === "permission" ? " [--thread UUID] [--turn UUID] [--project DIRECTORY] [--json]"
         : entry.repository ? " <repository> [-CodexHome <directory>]"
-        : entry.name === "session" ? (action === "relocate" ? " --from <directory> --to <directory> [--resume] [--dry-run | --confirm <token>]" : action === "refresh-sidebar" ? " [--dry-run | --confirm <token>]" : action === "config" ? " [--output <directory>] [--dry-run | --confirm <token>]" : action === "list" ? " [--before DATE|Nw] [--limit N]" : action === "delete" ? " [UUID | --before DATE|Nw | --exported [batch-id]]" : " [UUID | --before DATE|Nw]")
+        : entry.name === "session" ? ({
+          search: " <text> [--current | --thread UUID | --cwd DIR] [--include-archived] [--limit N] [--json]",
+          read: " <UUID | --current> [--from N --lines N | --last N] [--json]",
+          relocate: " --from <directory> --to <directory> [--resume] [--dry-run | --confirm <token>]",
+          "refresh-sidebar": " [--dry-run | --confirm <token>]",
+          config: " [--output <directory>] [--dry-run | --confirm <token>]",
+          list: " [--before DATE|Nw] [--limit N]",
+          delete: " [UUID | --before DATE|Nw | --exported [batch-id]]",
+        }[action] ?? " [UUID | --before DATE|Nw]")
         : entry.name === "history" ? (action === "search" ? " <text>" : action === "read" ? " <snapshot-key>" : "")
         : action === "suppress" ? " [trace|debug|info|warn|error|none]" : "";
       log(`  agent codex ${entry.name} ${action}${argumentsHint} - ${description}`);
@@ -220,11 +229,13 @@ async function menu(initialTool, { ask, run, log, platform }) {
       if (!/^[1-9]\d*$/.test(value.trim())) { log('Enter a positive numeric PID.'); continue; }
       args.push('--pid', value.trim());
     }
-    if (tool.name === 'history' && ['search', 'read'].includes(action)) {
-      const value = await ask(`${action === 'search' ? 'Search text' : 'Snapshot key from history list'} (Enter cancels): `);
-      if (value === null) return lastFailure;
-      if (!value.trim()) continue;
-      args.push(value.trim());
+    if (['history', 'session'].includes(tool.name) && ['search', 'read'].includes(action)) {
+      const localRead = tool.name === 'session' && action === 'read';
+      const prompt = action === 'search' ? 'Search text' : localRead ? 'Thread UUID or current' : 'Snapshot key from history list';
+      const value = (await ask(`${prompt} (Enter cancels): `))?.trim();
+      if (value == null) return lastFailure;
+      if (!value) continue;
+      args.push(localRead && value === 'current' ? '--current' : value);
     }
     if (tool.repository && action !== "help") {
       log("Use a local Git checkout, not a repository URL. Example: C:/projects/example-repo");

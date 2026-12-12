@@ -23,6 +23,7 @@ import { attachmentMetadataFixture } from './fixtures/attachment-metadata.mjs';
 import { openAttachmentMetadataReader } from './session-attachment-metadata.mjs';
 import { dynamicToolsFixture } from './fixtures/dynamic-tools.mjs';
 import { openDynamicToolsReader } from './session-dynamic-tools.mjs';
+import { sessionStateFixture } from './fixtures/session-state.mjs';
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 
@@ -39,6 +40,9 @@ function fixture(t) {
   db.exec(`CREATE TABLE threads (id TEXT PRIMARY KEY, rollout_path TEXT, name TEXT, title TEXT,
     updated_at INTEGER, updated_at_ms INTEGER, recency_at_ms INTEGER, archived INTEGER,
     is_pinned INTEGER, thread_section_id TEXT, history_mode TEXT DEFAULT 'legacy');
+    CREATE TABLE _sqlx_migrations(version INTEGER PRIMARY KEY, success INTEGER NOT NULL);
+    WITH RECURSIVE steps(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM steps WHERE n < 58)
+      INSERT INTO _sqlx_migrations SELECT n, 1 FROM steps;
     CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT);`);
   const insert = db.prepare("INSERT INTO threads VALUES (?, ?, NULL, ?, 100, 100000, 100000, 0, 0, NULL, 'legacy')");
   for (const id of [parent, child, other]) {
@@ -129,26 +133,159 @@ test('unreviewed state ownership blocks mutation without blocking raw export', a
   assert.match((await inspectSessions(f.home)).issues.join('\n'), /trigger/);
 });
 
+function currentState(f) {
+  f.update('ALTER TABLE threads ADD COLUMN attached_thread_parent_id TEXT');
+  f.update('INSERT INTO _sqlx_migrations VALUES (59,1),(60,1),(61,1),(62,1),(63,1),(64,1)');
+  return sessionStateFixture(f.home);
+}
+
+function currentCli(args) {
+  if (args[0] === '--version') return { status: 0, stdout: 'codex-cli 0.177.3' };
+  assert.equal(args.at(-1), '--help');
+  return { status: 0, stdout: `Usage: codex ${args[0]} [OPTIONS] <SESSION>\n  --force\n  --disable <FEATURE>\n` };
+}
+
+test('versions, migration success and actual tables must agree before mutation, independently of export', async t => {
+  for (const mode of ['mismatch', 'missing', 'gap', 'incomplete', 'future', 'failed']) {
+    const f = renderableFixture(t), base = deletionOptions(f);
+    let called = false;
+    if (mode === 'mismatch') currentState(f);
+    if (mode === 'missing') f.update('DROP TABLE _sqlx_migrations');
+    if (mode === 'incomplete') f.update('ALTER TABLE threads ADD COLUMN attached_thread_parent_id TEXT');
+    if (mode === 'future') f.update('INSERT INTO _sqlx_migrations VALUES (59,1),(60,1)');
+    if (mode === 'gap') f.update('DELETE FROM _sqlx_migrations WHERE version=15');
+    if (mode === 'failed') f.update('UPDATE _sqlx_migrations SET success=0 WHERE version=37');
+    const snapshot = await inspectSessions(f.home);
+    assert.deepEqual(makePlan(snapshot, parent, 'export').problems, []);
+    const result = await runSessions(['archive', parent], { ...base, ask: async () => { called = true; return ''; } });
+    assert.equal(result, 1, mode);
+    assert.equal(called, false);
+  }
+});
+
+test('new rows after confirmation or residual state after apparent success prevent completed deletion', async t => {
+  for (const phase of ['confirmation', 'residual']) {
+    const f = renderableFixture(t), output = exportParent(t), state = currentState(f);
+    const { batch } = await saveBatch(f, output), logs = [];
+    let calls = 0;
+    const status = await runSessions(['delete', '--exported', batch.id, '--in', output], {
+      ...deletionOptions(f), log: line => logs.push(line),
+      ask: async prompt => {
+        if (phase === 'confirmation') state.put(child);
+        return confirmPrompt(prompt);
+      },
+      cli: args => {
+        if (args[0] === '--version' || args.at(-1) === '--help') return currentCli(args);
+        calls++; state.put(child);
+        for (const id of [parent, child]) {
+          f.update('DELETE FROM threads WHERE id=?', id);
+          rmSync(join(f.home, 'sessions', id + '.jsonl'));
+        }
+        f.update('DELETE FROM thread_spawn_edges');
+        return { status: 0 };
+      },
+    });
+    assert.equal(status, 1, phase);
+    assert.equal(calls, phase === 'confirmation' ? 0 : 1, logs.join('\n'));
+    assert.match(logs.join('\n'), phase === 'confirmation' ? /plan changed/ : /verification is incomplete/);
+  }
+});
+
+test('session state is byte preserving, per owner and digest bound at deletion and retry', async t => {
+  const f = renderableFixture(t), output = exportParent(t);
+  const state = currentState(f);
+  state.put(parent); state.put(other);
+  const snapshot = await inspectDeletionReferences(await inspectSessions(f.home));
+  assert.match(makePlan(snapshot, parent).problems.join('\n'), /owns session state/);
+  assert.deepEqual(makePlan(snapshot, child).problems, []);
+  const { batch } = await saveBatch(f, output);
+  const bundle = listBundles(output).find(b => b.manifest.session.id === parent);
+  await verifyBundle(bundle);
+  const file = join(bundle.folder, 'session-state.jsonl');
+  const raw = readFileSync(file, 'utf8');
+  const rows = raw.trim().split('\n').map(JSON.parse);
+  assert.deepEqual(rows.map(r => r.table), bundle.manifest.coverage.sessionState.tables);
+  assert.deepEqual(rows[0].row.record, { $base64: 'AP+A' });
+  assert.equal(rows[1].row.first_unread_turn, '');
+  assert.equal(rows[1].row.last_published_turn, null);
+  assert.equal(rows[1].row.revision, 'rev\0日本語');
+  assert.deepEqual(rows[2].row.ordinal, { $integer: '9007199254740993' });
+  const plan = async () => planExportedDeletion(await inspectSessions(f.home), output, batch.id);
+  assert.equal((await plan()).sessions.length, 2);
+  writeFileSync(file, raw.replace('AP+A', 'AP+B'));
+  assert.equal((await plan()).sessions.length, 0);
+  writeFileSync(file, raw);
+  f.update('UPDATE guardian_review_feedback SET record=? WHERE thread_id=?', Buffer.from([1]), other);
+  assert.equal((await plan()).sessions.length, 2);
+  f.update('UPDATE guardian_review_feedback SET record=? WHERE thread_id=?', Buffer.from([1]), parent);
+  assert.match((await plan()).skipped[0].problems.join('\n'), /Session state changed/);
+  for (const id of [parent, child]) {
+    f.update('DELETE FROM threads WHERE id=?', id);
+    rmSync(join(f.home, 'sessions', id + '.jsonl'));
+  }
+  f.update('DELETE FROM thread_spawn_edges');
+  assert.match((await plan()).skipped[0].problems.join('\n'), /session state remains/);
+  assert.deepEqual(state.counts(other), [1, 1, 1]);
+});
+
+test('state table changes, invalid owners and malformed values cannot pass reviewed coverage', async t => {
+  for (const sql of ['ALTER TABLE session_model_ids ADD COLUMN future TEXT',
+    'CREATE TRIGGER future AFTER DELETE ON thread_read_receipts BEGIN SELECT 1; END',
+    'UPDATE session_model_ids SET session_id=\'invalid\'',
+    'UPDATE session_model_ids SET session_id=session_id || char(0)',
+    'UPDATE guardian_review_feedback SET record=\'text\'',
+    'UPDATE thread_read_receipts SET revision=CAST(x\'ff\' AS TEXT)']) {
+    const f = renderableFixture(t), state = currentState(f);
+    state.put(parent); f.update(sql);
+    await assert.rejects(async () => {
+      const r = await openDynamicToolsReader(f.home);
+      try { r.sessionState.owners(); [...r.sessionState.lines(parent)]; } finally { r.close(); }
+    }, /session state|UTF-8/i);
+  }
+});
+
+test('attached forks require matching heads, separate selection and child-first deletion', async t => {
+  const f = renderableFixture(t), output = exportParent(t);
+  currentState(f);
+  f.update('UPDATE threads SET attached_thread_parent_id=? WHERE id=?', parent, other);
+  const path = join(f.home, 'sessions', other + '.jsonl');
+  const records = readFileSync(path, 'utf8').trim().split('\n').map(JSON.parse);
+  Object.assign(records[0].payload, { attached_thread: true, forked_from_id: parent });
+  writeFileSync(path, encodeTurn(records));
+  const snapshot = await inspectDeletionReferences(await inspectSessions(f.home));
+  assert.match(makePlan(snapshot, parent).problems.join('\n'), /[Aa]ttached thread/);
+  assert.deepEqual(makePlan(snapshot, child).problems, []);
+  const saved = await saveBatch(f, output);
+  const isolated = await planExportedDeletion(snapshot, output, saved.batch.id);
+  assert.equal(isolated.sessions.length, 0);
+  assert.match(isolated.skipped[0].problems.join('\n'), /attached thread/);
+  const all = await saveBatch(f, output, ['--before', '2020-01-01']);
+  assert.deepEqual((await planExportedDeletion(snapshot, output, all.batch.id)).groups.map(g => g.root), [other, parent]);
+  f.update('UPDATE threads SET attached_thread_parent_id=NULL');
+  const changed = await planExportedDeletion(await inspectSessions(f.home), output, all.batch.id);
+  assert.equal(changed.sessions.length, 0);
+});
+
 test('unreviewed session ownership and attached parents block mutations but allow raw export', async t => {
   const f = renderableFixture(t);
-  f.update('CREATE TABLE session_model_ids(session_id TEXT NOT NULL, external_key TEXT)');
-  f.update('ALTER TABLE threads ADD COLUMN attached_thread_parent_id TEXT');
+  f.update('CREATE TABLE future_session_aliases(session_id TEXT NOT NULL, external_key TEXT)');
+  currentState(f);
   assert.deepEqual((await inspectSessions(f.home)).issues, []);
-  f.update('INSERT INTO session_model_ids VALUES (?, ?)', parent, 'synthetic key');
+  f.update('INSERT INTO future_session_aliases VALUES (?, ?)', parent, 'synthetic key');
   const snapshot = await inspectSessions(f.home);
   assert.match(snapshot.issues.join('\n'), /Unreviewed thread-owned/);
   assert.deepEqual(snapshot.exportIssues, []);
   const output = exportParent(t);
   const { batch } = await saveBatch(f, output);
   assert.match((await planExportedDeletion(snapshot, output, batch.id)).problems.join('\n'), /Unreviewed thread-owned/);
-  f.update('DELETE FROM session_model_ids');
+  f.update('DELETE FROM future_session_aliases');
   f.update('UPDATE threads SET attached_thread_parent_id=? WHERE id=?', parent, other);
   const attached = await inspectSessions(f.home);
   assert.match(makePlan(attached, parent).problems.join('\n'), /attached thread/i);
   assert.deepEqual(attached.exportIssues, []);
   f.update('UPDATE threads SET attached_thread_parent_id=NULL');
   assert.deepEqual((await inspectSessions(f.home)).issues, []);
-  f.update('CREATE TRIGGER future_cleanup AFTER DELETE ON session_model_ids BEGIN SELECT 1; END');
+  f.update('CREATE TRIGGER future_cleanup AFTER DELETE ON future_session_aliases BEGIN SELECT 1; END');
   assert.match((await inspectSessions(f.home)).issues.join('\n'), /trigger/);
 });
 
@@ -192,7 +329,7 @@ test('an attached fork without a history base blocks deletion even outside the i
       const saved = await planExportedDeletion(snapshot, output, batch.id);
       for (const plan of [direct, saved]) {
         if (attached_thread === false) assert.deepEqual(plan.problems, []);
-        else assert.match(plan.problems.join('\n'), /attached thread/i);
+        else assert.match([...plan.problems, ...(plan.skipped ?? []).flatMap(g => g.problems)].join('\n'), /attached thread/i);
       }
     }
     rmSync(path);
@@ -345,6 +482,7 @@ test('unknown, corrupt and altered board schemas cannot establish deletion safet
     board => board.run('CREATE TABLE future_data (board TEXT)'),
     board => board.run('CREATE TRIGGER future_delete AFTER DELETE ON posts BEGIN DELETE FROM channels; END'),
     board => board.put('posts', 'invalid-owner'),
+    board => board.put('posts', parent + '\0'),
     board => writeFileSync(board.path, 'not a database'),
     board => renameSync(board.path, board.path.replace('_1.sqlite', '_2.sqlite')),
   ]) {
@@ -352,6 +490,40 @@ test('unknown, corrupt and altered board schemas cannot establish deletion safet
     const snapshot = await inspectDeletionReferences(await inspectSessions(f.home));
     assert.match(makePlan(snapshot, parent).problems.join('\n'), /message-board/);
   }
+});
+
+test('upgrading another board does not invalidate unchanged v1 rows or conceal new templates', async t => {
+  const f = renderableFixture(t), output = exportParent(t), board = boardFixture(f.home);
+  currentState(f);
+  board.put('channels', parent);
+  const { batch } = await saveBatch(f, output);
+  board.run('CREATE TABLE board_templates (board TEXT PRIMARY KEY NOT NULL, template TEXT NOT NULL)');
+  board.run('INSERT INTO board_templates VALUES (?, ?)', other, 'other');
+  const plan = async () => planExportedDeletion(await inspectSessions(f.home), output, batch.id);
+  assert.equal((await plan()).sessions.length, 2);
+  board.run('INSERT INTO board_templates VALUES (?, ?)', parent, 'new');
+  assert.equal((await plan()).sessions.length, 0);
+});
+
+test('board templates and nullable channel descriptions are preserved and rechecked per owner', async t => {
+  const f = renderableFixture(t), output = exportParent(t), board = boardFixture(f.home, { templates: true });
+  board.put('channels', parent); board.put('channels', child); board.put('board_templates', child, 'fixture template');
+  board.run('UPDATE channels SET description=? WHERE board=?', 'description\0日本語', parent);
+  const { batch } = await saveBatch(f, output);
+  const bundles = listBundles(output);
+  for (const bundle of bundles) {
+    await verifyBundle(bundle);
+    assert.equal(bundle.manifest.coverage.messageBoard.policy, 'root-board-v2');
+    const rows = readFileSync(join(bundle.folder, 'message-board.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+    const isParent = bundle.manifest.session.id === parent;
+    assert.equal(rows[0].row.description, isParent ? 'description\0日本語' : null);
+    if (!isParent) assert.equal(rows[1].row.template, 'fixture template');
+  }
+  board.run('UPDATE board_templates SET template=? WHERE board=?', 'changed', child);
+  assert.equal((await planExportedDeletion(await inspectSessions(f.home), output, batch.id)).sessions.length, 0);
+  board.run('DELETE FROM channels');
+  const snapshot = await inspectDeletionReferences(await inspectSessions(f.home));
+  assert.match(makePlan(snapshot, child).problems.join('\n'), /message-board/);
 });
 
 test('board exports retain scoped rows and exact integers, verify coverage, and reuse unchanged copies', async t => {
@@ -545,6 +717,20 @@ test('exported deletion verifies every additional rollout owned by the session',
   const changed = await planExportedDeletion(await inspectSessions(f.home), output, batch.id);
   assert.equal(changed.sessions.length, 0);
   assert.match(changed.skipped[0].problems[0], /physical rollout content changed/);
+});
+
+test('plain paginated targets require verified export even when compressed files are absent', async t => {
+  const f = renderableFixture(t);
+  for (const metadata of ['file', 'database']) {
+    const path = join(f.home, 'sessions', child + '.jsonl');
+    const original = readFileSync(path, 'utf8');
+    if (metadata === 'file') writeFileSync(path, original.replace('"history_mode":"legacy"', '"history_mode":"paginated"'));
+    else f.update("UPDATE threads SET history_mode='paginated' WHERE id=?", child);
+    const snapshot = await inspectDeletionReferences(await inspectSessions(f.home));
+    assert.match(makePlan(snapshot, parent).problems.join('\n'), /Paginated history requires/, metadata);
+    assert.deepEqual(makePlan(snapshot, parent, 'export').problems, []);
+    writeFileSync(path, original);
+  }
 });
 
 test('reviewed paginated plain and compressed turns export, search and authorize verified deletion', async t => {
@@ -855,17 +1041,25 @@ test('every registered maintenance profile checks the interface and keeps startu
     const label = `codex-cli ${version}`, calls = [];
     assert.equal(inspectCliCompatibility(action, 'fixture-home', args => {
       calls.push(args);
-      return { status: 0, stdout: args[0] === '--version' ? label : `Usage: codex ${action} [OPTIONS] <SESSION>\n  --force\n` };
+      return { status: 0, stdout: args[0] === '--version' ? label : `Usage: codex ${action} [OPTIONS] <SESSION>\n  --force\n  --disable <FEATURE>\n` };
     }), label);
     assert.deepEqual(calls, [['--version'], [action, '--help']]);
     runOfficialCodex([action, parent], 'fixture-home', (_command, _args, options) => {
       assert.equal(options.env.AGENT_CODEX_EXPECTED_VERSION, label);
-      assert.deepEqual(JSON.parse(options.env.AGENT_CODEX_SESSION_ARGS), ['--no-daemon', '-c',
-        'features.local_thread_store_compression=false', '-c', 'features.background_paginated_rollout_migration=false', action, parent]);
+      const overrides = version === '0.177.3'
+        ? ['--disable', 'local_thread_store_compression', '--disable', 'background_paginated_rollout_migration']
+        : ['-c', 'features.local_thread_store_compression=false', '-c', 'features.background_paginated_rollout_migration=false'];
+      assert.deepEqual(JSON.parse(options.env.AGENT_CODEX_SESSION_ARGS), ['--no-daemon', ...overrides, action, parent]);
       return { status: 0 };
     }, label);
   }
-  for (const version of ['0.159.1', '0.159.3', '0.160.1-alpha.1', '0.999.0', '1.0.0']) {
+  for (const action of ['archive', 'delete']) {
+    assert.throws(() => inspectCliCompatibility(action, 'fixture-home', args => {
+      const reply = currentCli(args);
+      return { ...reply, stdout: reply.stdout.replace('  --disable <FEATURE>', 'Help mentions --disable in prose') };
+    }), /required --disable/);
+  }
+  for (const version of ['0.159.1', '0.159.3', '0.160.1-alpha.1', '0.177.4', '0.999.0', '1.0.0']) {
     const calls = [];
     assert.throws(() => inspectCliCompatibility('delete', 'fixture-home', args => {
       calls.push(args); return { status: 0, stdout: `codex-cli ${version}` };
@@ -1673,6 +1867,61 @@ test('failed revalidation leaves an explicitly incomplete export, with no comple
   assert.ok(folder);
   assert.equal(existsSync(join(output, folder, 'manifest.json')), false);
   assert.ok(existsSync(join(output, folder, 'README.txt')));
+});
+
+test('a duplicate must still have the matching manifest at reuse time', async t => {
+  const f = renderableFixture(t), output = exportParent(t);
+  const { batch } = await saveBatch(f, output);
+  const path = join(output, batch.entries.find(entry => entry.id === parent).key, 'manifest.json');
+  const snapshot = await inspectSessions(f.home), plan = selectPlan(snapshot, parseSessionArgs(['export', parent]));
+  await assert.rejects(exportSessions(snapshot, plan, output, { log(line) {
+    if (line === 'Progress: Read indexed history') writeFileSync(path, '{}');
+  } }), /Saved export changed before reuse/);
+  assert.deepEqual(listBatches(output).map(b => b.id), [batch.id]);
+  assert.equal((await inspectSessions(f.home)).sessions.length, 3);
+});
+
+test('rendering rejects a valid but different staged rollout before publication', async t => {
+  const f = renderableFixture(t), output = exportParent(t);
+  const original = fs.createWriteStream;
+  let changed = false;
+  fs.createWriteStream = (path, ...options) => {
+    if (!changed && path.endsWith('conversation.md')) {
+      const copy = join(path, '..', 'rollout.jsonl');
+      const contents = readFileSync(copy, 'utf8');
+      writeFileSync(copy, contents.replace('Fixture conversation', 'Changed conversation'));
+      changed = true;
+    }
+    return original(path, ...options);
+  };
+  syncBuiltinESMExports();
+  try { await assert.rejects(saveBatch(f, output), /Staged history changed/); }
+  finally { fs.createWriteStream = original; syncBuiltinESMExports(); }
+  assert.equal(changed, true);
+  assert.deepEqual(listBundles(output), []);
+  assert.deepEqual(listBatches(output), []);
+});
+
+test('a history commit to the first family while checking the second invalidates the plan', async t => {
+  const f = renderableFixture(t), output = exportParent(t);
+  historyFixture(f);
+  const { batch } = await saveBatch(f, output, ['--before', '4w']);
+  assert.deepEqual(batch.groups.map(group => group.root), [parent, other]);
+  const second = join(output, batch.entries.find(entry => entry.id === other).key, 'manifest.json');
+  const writer = new DatabaseSync(join(f.home, 'thread_history_1.sqlite'));
+  const original = fs.readFileSync;
+  try {
+    writer.exec('PRAGMA journal_mode=WAL');
+    fs.readFileSync = (path, ...options) => {
+      if (path === second) writer.prepare('UPDATE thread_items SET item_json=? WHERE thread_id=?').run('"changed"', parent);
+      return original(path, ...options);
+    };
+    syncBuiltinESMExports();
+    await assert.rejects(planExportedDeletion(await inspectSessions(f.home), output, batch.id), /Indexed history changed during operation/);
+  } finally { fs.readFileSync = original; syncBuiltinESMExports(); writer.close(); }
+  const next = await planExportedDeletion(await inspectSessions(f.home), output, batch.id);
+  assert.deepEqual(next.groups.map(group => group.root), [other]);
+  assert.deepEqual(next.skipped.map(group => group.root), [parent]);
 });
 
 test('export detects history-only WAL commits and a newly created history database', async t => {

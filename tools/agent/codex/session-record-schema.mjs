@@ -7,6 +7,7 @@
 // Additions reviewed against rust-v0.162.1 (092d3acd): protocol/{account,
 // turn_input,codex_error_info,protocol,items}.rs and history/{lib,guardian_history,
 // compaction_resume_metadata}.rs. Unknown variants remain outside this subset.
+// rust-v0.177.3 (58a34cde) protocol/src/protocol.rs: session, turn and settings fields.
 import { UUID } from './session-export-storage.mjs';
 
 const rules = new WeakMap();
@@ -90,14 +91,21 @@ const managedFs = tagged({ restricted: [{ entries: fsEntries }, { glob_scan_max_
 const permissions = tagged({ managed: [{ file_system: managedFs, network }], disabled: [{}], external: [{ network }] });
 const activeProfile = shape({ id: text }, { extends: text });
 const rawFs = shape({ kind: choice('restricted', 'unrestricted', 'external-sandbox') }, { glob_scan_max_depth: uint }, { entries: fsEntries });
-const turnContext = shape({ cwd: absolute, approval_policy: approval, sandbox_policy: sandbox, model: text }, {
+const contextFields = { cwd: absolute, approval_policy: approval, model: text };
+const contextOptions = {
   summary,
-  turn_id: text, root_turn_id: text, disabled_plugin_ids: strings, workspace_roots: array(absolute), current_date: text, timezone: text,
-  approvals_reviewer: reviewer, permission_profile: permissions, active_permission_profile: activeProfile,
+  turn_id: text, root_turn_id: text, direct_only_tool_namespaces: strings, disabled_plugin_ids: strings, workspace_roots: array(absolute), current_date: text, timezone: text,
+  approvals_reviewer: reviewer, active_permission_profile: activeProfile,
   network: shape({ allowed_domains: strings, denied_domains: strings }), file_system_sandbox_policy: rawFs,
   comp_hash: text, personality, collaboration_mode: collaboration, multi_agent_version: multiAgent,
   multi_agent_mode: choice('explicit_request_only', 'proactive'), realtime_active: bool, cyber_access_program: cyberProgram, effort,
-});
+};
+// 0.177.3 can decode a profile alone and may write compatibility sandbox
+// fields alongside it. Validate each representation when present.
+const turnContext = either(
+  shape({ ...contextFields, permission_profile: permissions }, contextOptions),
+  shape({ ...contextFields, sandbox_policy: sandbox }, { ...contextOptions, permission_profile: permissions }),
+);
 const permissionContext = shape({}, { turn_id: text, cwd: absolute, approval_policy: approval,
   approvals_reviewer: reviewer, sandbox_policy: sandbox, permission_profile: permissions });
 export const knownPermissionContext = (value, tokens, source) => {
@@ -109,6 +117,8 @@ const threadSettings = shape({ model: text, model_provider_id: text, approval_po
   permission_profile: permissions, cwd: absolute, collaboration_mode: collaboration }, {
   service_tier: text, active_permission_profile: activeProfile, runtime_workspace_roots: array(absolute), reasoning_effort: effort,
   reasoning_summary: summary, personality,
+  spawn_environment_ids: strings, spawn_service_tier_override: shape({}, { inherited_service_tier: text }),
+  requested_approvals_reviewer: reviewer, guardian_retention: shape({}, { assistant_record_bytes: uint, user_record_bytes: uint }),
 }, { disabled_plugin_ids: strings });
 
 const imageFields = { image_url: text, file_id: text, detail };
@@ -120,26 +130,29 @@ const passthrough = shape({}, { turn_id: text, create_time: number, cell_id: tex
   // Officially default-on-error or skip_deserializing; these cannot establish tool authority.
   content_item_kinds: json, executed_tool_calls: json,
 });
-const responseCommon = { id: text, internal_chat_message_metadata_passthrough: passthrough };
+// history/src/rollout_payload.rs flattens the generator allocation into the item.
+const allocation = shape({ salt: text, ordinal: uint, value: uint }, { prefix: text, suffix: text });
+const responseCommon = { id: text, id_allocation: allocation, internal_chat_message_metadata_passthrough: passthrough };
 // Hosted web-search uses snake_case action tags; the extension uses camelCase.
 const webAction = (openPage, findInPage) => tagged({ search: [{}, { query: text, queries: strings }],
   [openPage]: [{}, { url: text }], [findInPage]: [{}, { url: text, pattern: text }], other: [{}] });
 const responseVariants = {
-  message: [{ role: text, content: array(checkedContent) }, { ...responseCommon, phase, end_turn: bool }],
+  additional_tools: [{ role: text, tools: array(json) }, { id: text, id_allocation: allocation }],
+  message: [{ role: text, content: array(checkedContent) }, { ...responseCommon, phase, encrypted_content: text, status: text, end_turn: bool }],
   agent_message: [{ author: text, recipient: text, content: array(tagged({ input_text: [{ text }],
     encrypted_content: [{ encrypted_content: text }] })) }, responseCommon],
   local_shell_call: [{ status: choice('completed', 'in_progress', 'incomplete'), action: tagged({ exec: [{ command: strings },
-    { timeout_ms: uint, working_directory: text, env: dictionary(text, text), user: text }] }) }, { ...responseCommon, call_id: text }],
-  web_search_call: [{}, { ...responseCommon, status: text, action: webAction('open_page', 'find_in_page') }],
-  image_generation_call: [{ status: text, result: text }, { ...responseCommon, revised_prompt: text }],
+    { timeout_ms: uint, working_directory: text, env: dictionary(text, text), user: text }] }) }, { ...responseCommon, encrypted_content: text, call_id: text }],
+  web_search_call: [{}, { ...responseCommon, encrypted_content: text, status: text, action: webAction('open_page', 'find_in_page') }],
+  image_generation_call: [{ status: text, result: text }, { ...responseCommon, encrypted_content: text, revised_prompt: text }],
   configuration_update: [{ reasoning: shape({ effort }) }],
   reasoning: [{ summary: array(tagged({ summary_text: [{ text }] })) }, { ...responseCommon,
     content: array(tagged({ reasoning_text: [{ text }], text: [{ text }] })), encrypted_content: text }],
-  function_call: [{ call_id: text, name: text, arguments: text }, { ...responseCommon, namespace: text, encrypted_function_args: strings }],
+  function_call: [{ call_id: text, name: text, arguments: text }, { ...responseCommon, encrypted_content: text, status: text, namespace: text, encrypted_function_args: strings }],
   function_call_output: [{ output }, { ...responseCommon, call_id: text, name: text, namespace: text }],
-  custom_tool_call: [{ call_id: text, name: text, input: text }, { ...responseCommon, status: text, namespace: text }],
+  custom_tool_call: [{ call_id: text, name: text, input: text }, { ...responseCommon, encrypted_content: text, status: text, namespace: text }],
   custom_tool_call_output: [{ call_id: text, output }, { ...responseCommon, name: text }],
-  tool_search_call: [{ execution: text, arguments: json }, { ...responseCommon, call_id: text, status: text }],
+  tool_search_call: [{ execution: text, arguments: json }, { ...responseCommon, encrypted_content: text, call_id: text, status: text }],
   tool_search_output: [{ status: text, execution: text, tools: array(json) }, { ...responseCommon, call_id: text }],
   compaction: [{ encrypted_content: text }, responseCommon],
   compaction_summary: [{ encrypted_content: text }, responseCommon],
@@ -149,11 +162,18 @@ const response = tagged(responseVariants);
 const retainedSource = shape({ id: shape({ message_id: text, turn_id: text, role: choice('user', 'assistant') }), revision: text, complete: bool });
 const senderFields = { receiver_turn_id: text, receiver_message_id: text, text };
 const harness = shape({}, { fallback_token_limit_override: uint, delivered_assistant_message: text, compaction_model_hash: text,
+  history_sequence: uint, sampled_through_sequence: uint, retain_across_windows: bool, retain_in_children: bool,
+  guardian_mcp_handoff: shape({}, { recipient: agentPath }),
+  realtime_session_input: shape({ event_id: text, realtime_session_id: text, observed_at_ms: int, source_event_ids: strings }),
   user_input_order: uint, retained_source: retainedSource, sender_user_messages: shape(senderFields),
   guardian_retained_omissions: shape({ user_instructions: bool, assistant_context: bool }),
   // The official checkpoint decoder maps invalid JSON values to an error checkpoint.
   // Retain those bytes without interpreting them as provenance or authorization.
   mcp_attribution: json }, { client_authored: bool, guardian_source_order_guidance: bool, guardian_sources: array(retainedSource), guardian_review_ids: strings,
+  image_replay_sources: array(shape({ prepared_url_digest: array(integer(0, 255)), original_data_url: text }, { detail })),
+  file_audio_transcripts: dictionary(text, text), inline_audio_transcripts: array(maybe(text)), omitted_tool_audio_transcripts: strings,
+  realtime_session_end_input: bool, additional_context_tool_output: bool, tool_audio_budget_applied: bool,
+  delivered_assistant_message_incomplete: bool, compaction_without_file_error_sources: bool,
   harness_authored_configuration: bool, compaction_output: bool, inherited_user_message: bool });
 const guardianEntry = tagged(Object.fromEntries(Object.entries(responseVariants).map(([name, [required, optional, defaults]]) =>
   [name, [required, { ...optional, guardian_metadata: harness }, defaults]])));
@@ -175,7 +195,7 @@ const extension = tagged({
   'clock.sleep': [{ type: extensionType, id: text, durationMs: uint }],
   'web.search': [{ type: extensionType, id: text, query: text }, { results: array(json), action: webAction('openPage', 'findInPage') }],
   'image_gen.generation': [{ type: extensionType, id: text, status: text, result: text }, { revisedPrompt: text, transparentBackground: bool,
-    savedPath: absolute, failure: imageFailure }],
+    savedPath: absolute, failure: imageFailure, generationId: text }, { imageMetadata: object }],
 }, 'kind');
 const parsedCommand = tagged({ read: [{ cmd: text, name: text, path: text }], list_files: [{ cmd: text }, { path: text }],
   search: [{ cmd: text }, { query: text, path: text }], unknown: [{ cmd: text }] });
@@ -224,30 +244,43 @@ const turnItem = tagged({
 const usage = shape({ input_tokens: int, cached_input_tokens: int, output_tokens: int, reasoning_output_tokens: int, total_tokens: int },
   { codex_rollout_budget_units: number }, { cache_write_input_tokens: int });
 const usageRecord = shape({ thread_id: uuid, turn_id: text, session_id: uuid, root_turn_id: text, response_id: text,
-  usage, turn_token_usage: usage, thread_token_usage: usage });
+  usage, turn_token_usage: usage, thread_token_usage: usage }, { model: text });
 const answerFields = { turn_id: text, call_id: text, questions: array(shape({ question: text, answer: text })) };
 const retainedMessageFields = { turn_id: text, text, complete: bool };
 const retainedMessageOptions = { message_id: text, phase };
 const retainedMessageDefaults = { origin: choice('user', 'heartbeat') };
 const ordered = (required, optional = {}, defaults = {}) => shape(required, { ...optional, revision: text }, { ...defaults, inherited: bool, order: uint });
 const retainedMessages = array(ordered(retainedMessageFields, retainedMessageOptions, retainedMessageDefaults));
-const retainedContext = shape({ verified_answers: array(ordered(answerFields)), incomplete: bool }, {}, {
+const acceptedAudio = shape({ turn_id: text, model: text, provider: text, file_ids: strings });
+const retainedContext = shape({ verified_answers: array(ordered(answerFields)), incomplete: bool }, {
+  accepted_file_audio: acceptedAudio,
+  message_retention: shape({ thread_id: uuid }, { assistant_record_bytes: uint, user_record_bytes: uint }),
+}, {
   user_messages: retainedMessages, user_messages_incomplete: bool,
   assistant_messages: retainedMessages, assistant_messages_incomplete: bool,
   sender_deliveries: array(ordered(senderFields)), next_order: uint,
 });
 const retainedEvent = tagged({
+  accepted_file_audio: [{ evidence: acceptedAudio }],
   verified_answer: [answerFields, { acceptance_order: uint }],
-  delivered_assistant_message: [{ ...retainedMessageFields, acceptance_order: uint }, retainedMessageOptions, retainedMessageDefaults],
+  delivered_assistant_message: [{ ...retainedMessageFields, acceptance_order: uint }, { ...retainedMessageOptions, retained_source: retainedSource }, retainedMessageDefaults],
 });
-const turnAttribution = shape({ turn_id: text }, { turn_trigger: text, parent_turn_id: text, initiating_agent_path: agentPath, root_turn_id: text });
+const toolFunction = { name: text, description: text, inputSchema: json };
+const canonicalTool = tagged({ function: [toolFunction, { outputSchema: json }, { deferLoading: bool }],
+  namespace: [{ name: text, description: text, tools: array(tagged({ function: [toolFunction, { outputSchema: json }, { deferLoading: bool }] })) }] });
+const legacyTool = shape(toolFunction, { outputSchema: json, namespace: text, deferLoading: bool, exposeToContext: bool });
+const dynamicTools = either(array(canonicalTool), array(legacyTool));
+const turnAttribution = shape({ turn_id: text }, { client_turn_id: text, turn_trigger: text, parent_turn_id: text, initiating_agent_path: agentPath, root_turn_id: text });
 const compacted = shape({ message: text }, {
   replacement_history: array(response), replacement_history_metadata: array(harness), guardian_history: array(guardianEntry), retained_context: retainedContext,
   mcp_resource_origins: shape({ origins: array(shape({ call_id: text, tool: text, connector_id: text, uri: text },
     { turn_id: text, link_id: text }, { ambiguous_account: bool })), turns: strings }, { current_turn_id: text }),
   window_number: uint, first_window_id: text, previous_window_id: text, window_id: either(text, uint), compaction_response_id: text,
   latest_token_usage_record: usageRecord, resume_metadata: shape({}, { multi_agent_version: multiAgent, last_started_turn_id: text, turn_attribution: turnAttribution,
-    previous_turn_settings: shape({ model: text }, { cyber_access_program: cyberProgram, comp_hash: text, realtime_active: bool }) }),
+    next_item_ordinal: uint, observation_clock_floor_ms: int,
+    spawn_environment_grant: shape({ thread_id: uuid, environment_ids: strings }),
+    dynamic_tools: shape({ thread_id: uuid, tools: array(canonicalTool) }),
+    previous_turn_settings: shape({ model: text }, { cyber_access_program: cyberProgram, comp_hash: text, realtime_active: bool }) }, { rejected_audio_file_ids: strings }),
 });
 const checkedCompacted = described((v, tokens) => compacted(v, tokens) && (v.replacement_history_metadata == null
   || (Array.isArray(v.replacement_history) && v.replacement_history.length === v.replacement_history_metadata.length)), { kind: 'consistent-checkpoint', check: compacted });
@@ -268,8 +301,8 @@ const errorInfo = either(choice('context_window_exceeded', 'session_budget_excee
     'response_too_many_failed_attempts'].map(name => [name, shape({}, { http_status_code: integer(0, 65535) })])),
     active_turn_not_steerable: shape({ turn_kind: choice('review', 'compact') }) }));
 const errorEvent = shape({ message: text }, { codex_error_info: errorInfo });
-const terminal = { root_turn_id: text, error: errorEvent, last_agent_message: text, started_at: int, completed_at: int, duration_ms: int, time_to_first_token_ms: int };
-const started = [{ turn_id: text }, { root_turn_id: text, trace_id: text, turn_attribution: turnAttribution, started_at: int, model_context_window: int }, { collaboration_mode_kind: mode }];
+const terminal = { client_turn_id: text, root_turn_id: text, error: errorEvent, last_agent_message: text, started_at: int, completed_at: int, duration_ms: int, time_to_first_token_ms: int };
+const started = [{ turn_id: text }, { client_turn_id: text, root_turn_id: text, trace_id: text, turn_attribution: turnAttribution, started_at: int, model_context_window: int }, { collaboration_mode_kind: mode }];
 const events = tagged({
   thread_goal_updated: [{ threadId: uuid, goal: shape({ threadId: uuid, objective: text,
     status: choice('active', 'paused', 'blocked', 'usageLimited', 'budgetLimited', 'complete'),
@@ -283,13 +316,13 @@ const events = tagged({
     link_id: text, app_name: text, action_name: text, plugin_id: text, read_only_hint: bool }, { turn_id: text }],
   web_search_end: [{ call_id: text, query: text, action: webAction('open_page', 'find_in_page') }, { results: array(json) }],
   image_generation_end: [{ call_id: text, status: text, result: text }, { revised_prompt: text, transparent_background: bool,
-    failure: imageFailure, saved_path: absolute }],
+    failure: imageFailure, saved_path: absolute, generation_id: text }, { image_metadata: object }],
   task_started: started, turn_started: started, task_complete: [{ turn_id: text }, terminal], turn_complete: [{ turn_id: text }, terminal],
-  token_count: [{}, { info: shape({ total_token_usage: usage, last_token_usage: usage }, { model_context_window: int }), rate_limits: rateLimits }],
-  item_completed: [{ thread_id: uuid, turn_id: text, item: turnItem }, { started_at_ms: int }, { completed_at_ms: int }],
+  token_count: [{}, { info: shape({ total_token_usage: usage, last_token_usage: usage }, { model_context_window: int, last_usage_includes_reasoning: bool }), rate_limits: rateLimits }],
+  item_completed: [{ thread_id: uuid, turn_id: text, item: turnItem }, { content_token_count: uint, started_at_ms: int }, { completed_at_ms: int }],
   thread_settings_applied: [{ thread_settings: threadSettings }, { thread_id: uuid }],
   thread_rolled_back: [{ num_turns: uint32 }], turn_aborted: [{ reason: choice('interrupted', 'replaced', 'review_ended', 'budget_limited') },
-    { turn_id: text, root_turn_id: text, error: errorEvent, started_at: int, completed_at: int, duration_ms: int }],
+    { turn_id: text, client_turn_id: text, root_turn_id: text, error: errorEvent, started_at: int, completed_at: int, duration_ms: int }],
   agent_message: [{ message: text }, agentOptional], agent_reasoning: [{ text }], agent_reasoning_raw_content: [{ text }],
   user_message: [{ message: text }, { client_id: text, images: strings, file_ids: strings, audio: strings },
     { local_images: strings, local_audio: strings, text_elements: textElements, image_details: array(maybe(detail)),
@@ -301,11 +334,6 @@ const events = tagged({
 const subagent = either(choice('review', 'compact', 'memory_consolidation'), external({ other: text,
   thread_spawn: shape({ parent_thread_id: uuid, depth: int32 }, { agent_path: agentPath, agent_nickname: text, agent_role: text, agent_type: text }) }));
 const sessionSource = either(choice('cli', 'vscode', 'exec', 'mcp', 'unknown'), external({ custom: text, internal: choice('memory_consolidation', 'guardian'), subagent }));
-const toolFunction = { name: text, description: text, inputSchema: json };
-const canonicalTool = tagged({ function: [toolFunction, {}, { deferLoading: bool }],
-  namespace: [{ name: text, description: text, tools: array(tagged({ function: [toolFunction, {}, { deferLoading: bool }] })) }] });
-const legacyTool = shape(toolFunction, { namespace: text, deferLoading: bool, exposeToContext: bool });
-const dynamicTools = either(array(canonicalTool), array(legacyTool));
 const sessionMeta = shape({ id: uuid, timestamp: text, cwd: text, originator: text, cli_version: text }, {
   creator_user_id: text, creator_account_id: text, forked_from_id: uuid, forked_from_ordinal_exclusive: uint, parent_thread_id: uuid,
   runtime_workspace_roots: strings, thread_source: text, agent_nickname: text, agent_role: text, agent_type: text, agent_path: text,
@@ -314,7 +342,7 @@ const sessionMeta = shape({ id: uuid, timestamp: text, cwd: text, originator: te
   subagent_history_start_ordinal: uint, multi_agent_version: multiAgent, context_window: shape({ window_id: text }),
   // The official legacy URL decoder accepts strings and maps invalid URLs to None.
   git: shape({}, { commit_hash: text, branch: text, repository_url: text }),
-}, { session_id: uuid, source: sessionSource, history_mode: choice('legacy', 'paginated'),
+}, { session_id: uuid, account_scoped: bool, attached_thread: bool, source: sessionSource, history_mode: choice('legacy', 'paginated'),
   selected_capability_roots: array(shape({ id: text, location: tagged({ environment: [{ environmentId: text, path: either(absolute, fileUri) }] }) })) });
 // Conservative RFC3339 subset for chrono::DateTime<Utc>. Date.parse alone also
 // accepts normalized invalid dates (e.g. February 30); those cannot prove decode.
@@ -336,6 +364,7 @@ const record = tagged({
   security_risk_score: [{ timestamp: text, payload: shape({ scores: dictionary(text, number) },
     { call_id: text, action: json, sampled_at: dateTime }) }, { ordinal: uint }],
   session_meta: [{ timestamp: text, payload: sessionMeta }, { ordinal: uint }],
+  dynamic_tools_updated: [{ timestamp: text, payload: shape({ thread_id: uuid, tools: array(canonicalTool) }) }, { ordinal: uint }],
   response_item: [{ timestamp: text, payload: response }, { ordinal: uint, metadata: harness }],
   turn_context: [{ timestamp: text, payload: turnContext }, { ordinal: uint }],
   event_msg: [{ timestamp: text, payload: events }, { ordinal: uint }],
@@ -348,7 +377,9 @@ const record = tagged({
   inter_agent_communication_metadata: [{ timestamp: text, payload: shape({ trigger_turn: bool }) }, { ordinal: uint }],
 });
 export const knownHistoryRecord = ({ value, numberTokens, scalarStrings, finiteNumbers }) => scalarStrings !== false && finiteNumbers !== false && record(value, numberTokens)
-  && (value.type !== 'session_meta' || (noRoleAliasConflict(value.payload) && noRoleAliasConflict(value.payload.source?.subagent?.thread_spawn)));
+  && (value.type !== 'session_meta' || ((!value.payload.attached_thread
+    || (uuid(value.payload.forked_from_id) && value.payload.forked_from_id.toLowerCase() !== value.payload.id.toLowerCase()))
+    && noRoleAliasConflict(value.payload) && noRoleAliasConflict(value.payload.source?.subagent?.thread_spawn)));
 
 // Diagnostics contain schema locations and types only, never scalar values. The
 // predicate remains authoritative; this traversal runs only for a rejected record.

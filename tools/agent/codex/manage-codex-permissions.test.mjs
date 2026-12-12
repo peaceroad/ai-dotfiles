@@ -254,6 +254,22 @@ test('inherited generations honor byte/ordinal boundaries and do not attribute p
   }
 });
 
+test('selective token parsing still checks escaped turn fields and exact JSON integers', async t => {
+  const f = fixture(t);
+  const options = { home: f.home, thread, project: f.project };
+  f.rows.at(-1).payload.permission_profile.file_system = { type: 'restricted', entries: [], glob_scan_max_depth: 8 };
+  f.save();
+  const raw = readFileSync(f.session, 'utf8').replaceAll('"type":"turn_context"', '"ty\\u0070e":"turn_\\u0063ontext"');
+  writeFileSync(f.session, raw);
+  assert.equal((await permissionSessionEvidence(options)).turn.turn_id, second);
+  for (const token of ['8e0', '8.0', '8.00000000000000001']) {
+    writeFileSync(f.session, raw.replace('"glob_scan_max_depth":8', `"glob_scan_max_depth":${token}`));
+    const result = await permissionSessionEvidence(options);
+    assert.equal(result.reason, 'unsupported-turn-context');
+    assert.equal(result.turn, undefined);
+  }
+});
+
 test('rollback and unsupported permission variants cannot publish stale recorded settings', t => {
   const f = fixture(t);
   f.rows.push({ type: 'event_msg', payload: { type: 'thread_rolled_back', num_turns: 1 } }); f.save();

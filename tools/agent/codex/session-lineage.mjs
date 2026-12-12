@@ -34,7 +34,7 @@ function historyMetadata(record, owner) {
 }
 
 // Validate exactly the retained prefix, never count records after its byte boundary.
-export async function validateHistoryPrefix(path, { owner, endByte, endOrdinal, progress, root, onRecord }) {
+export async function validateHistoryPrefix(path, { owner, endByte, endOrdinal, progress, root, onMetadata, onRecord }) {
   if ((endByte !== undefined && (!Number.isSafeInteger(endByte) || endByte <= 0))
     || (endOrdinal !== undefined && (!Number.isSafeInteger(endOrdinal) || endOrdinal < 1))) reject('Invalid inherited history boundary.');
   const digest = createHash('sha256');
@@ -56,6 +56,8 @@ export async function validateHistoryPrefix(path, { owner, endByte, endOrdinal, 
       if (issue) unverified('unsupported-session-metadata', record.line, issue);
       if (ordinal === null) unverified('missing-ordinal', record.line);
       else if (ordinal !== baseOrdinal) reject('History metadata ordinal does not match its base.');
+      // A reader can consume the preceding generation before this one's messages.
+      if (verified && onMetadata) await onMetadata(record);
     } else {
       // Once unverified, later schemas cannot restore verification. Keep parsing
       // every record and checking integer tokens so invalid data still fails.

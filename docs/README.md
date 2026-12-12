@@ -22,7 +22,7 @@
 - **指示や設定がどう適用されるか調べる。** [共通AGENTS.mdの設計理由](codex/settings/codex-agents-md-instruction-rationale.md) · [ユーザー設定とプロジェクト設定](codex/settings/codex-config-toml.md) · [サブエージェントの委任と待機](codex/settings/codex-subagent-runtime.md)
 - **モデルや承認設定が反映されない。** [新規チャットのモデル選択](codex/troubleshooting/codex-new-chat-model-selection.md) · [承認設定の診断](codex/troubleshooting/codex-desktop-permission-diagnostics.md)
 - **ブラウザーやGitの権限を確認する。** [ブラウザー設定](codex/settings/codex-browser-config-and-security.md) · [Git操作の設定](codex/settings/git-operations.md) · [WindowsでGitの書き込みが拒否された場合](codex/troubleshooting/codex-windows-git-write-acl-recovery.md)
-- **会話を整理する・後から探す。** [セッションの選択と保護条件](codex/codex-session-management.md) · [書き出した会話を検索する](agent-codex.md#manage-codex-historymjs)。ほかの診断・修復機能は [Codex保守ガイド](agent-codex.md)にまとまっています。
+- **会話を整理する・後から探す。** [今の会話や別のセッションを検索する](agent-codex.md#ローカルの会話を検索する) · [書き出した履歴を検索・検査する](agent-codex.md#manage-codex-historymjs) · [セッションの選択と保護条件](codex/codex-session-management.md) · [エージェントに操作を頼む](../plugins/ai-dotfiles-cli/README.md#codex-sessions-and-saved-history)。診断や修復には[Codex保守ガイド](agent-codex.md)を参照してください。
 
 ## メインのdotを使う
 

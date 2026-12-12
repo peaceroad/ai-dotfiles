@@ -3,7 +3,6 @@
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
-  existsSync,
   lstatSync,
   realpathSync,
 } from "node:fs";
@@ -62,11 +61,17 @@ const reviewedVariants = [
       "60d7a11365c2f3f1ec22e57f749c18aaa50177e62f9e284de2f03fa46e3c2ce7",
   },
 ];
+// openai/codex#63343, rust-v0.177.3 quick_validate.py (LF and CRLF).
+// Neither apply nor restore should replace an upstream fix.
+const upstreamUtf8 = new Set([
+  "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+  "d5f7765b4453b98cee2f32e40f1019a55c5208547d73408ed97adb6c034cc608",
+]);
 const explicitUtf8Pattern =
   /^[ \t]+content\s*=\s*skill_md\.read_text\(\s*encoding\s*=\s*(["'])utf-8\1\s*\)\s*(?:#.*)?$/m;
 
 function printHelp() {
-  console.log(`Manage the UTF-8 patch for Codex skill validation.
+  console.log(`Check Codex skill validation and manage the legacy UTF-8 patch.
 
 Usage:
   node "$HOME/.agents/ai-dotfiles/runtime/codex/manage-skill-validator-utf8-patch.mjs" <command>
@@ -74,7 +79,7 @@ Usage:
 Commands:
   status
     Inspect quick_validate.py without changing it. Reports whether the file is
-    a reviewed unpatched version, this script's patched version, an unknown
+    an upstream UTF-8 fix, a reviewed legacy version, this script's patched version, an unknown
     version containing UTF-8-related source text, or an unknown version requiring
     review.
 
@@ -106,7 +111,7 @@ When needed:
 Validation dependency:
   "apply" runs the target quick_validate.py with the "python" command.
   quick_validate.py imports the PyYAML package as "yaml".
-  This Node.js manager checks that import but never installs Python packages.
+  The validation probe checks this dependency. No packages are installed.
   Check the same Python environment with:
     python -c "import yaml; print(yaml.__version__)"
   If the import fails, install PyYAML manually for that environment:
@@ -170,11 +175,10 @@ function maskHomePath(value) {
 }
 
 function assertValidatorExists(path = validatorPath) {
-  if (!existsSync(path)) {
+  const stats = lstatSync(path, { throwIfNoEntry: false });
+  if (!stats) {
     throw new Error(`Validator does not exist: ${validatorDisplayPath}`);
   }
-
-  const stats = lstatSync(path);
 
   if (stats.isSymbolicLink()) {
     throw new Error(
@@ -212,30 +216,16 @@ function decodeUtf8(buffer) {
 
 export function classifyValidator(buffer) {
   const hash = sha256(buffer);
-  const unpatchedVariant = reviewedVariants.find(
-    (variant) => variant.originalHash === hash,
-  );
-
-  if (unpatchedVariant) {
-    return {
-      description: "reviewed unpatched version",
-      hash,
-      kind: "known-unpatched",
-      variant: unpatchedVariant,
-    };
+  if (upstreamUtf8.has(hash)) {
+    return { description: "reviewed upstream UTF-8 fix", hash, kind: "upstream-utf8" };
   }
-
-  const patchedVariant = reviewedVariants.find(
-    (variant) => variant.patchedHash === hash,
-  );
-
-  if (patchedVariant) {
-    return {
-      description: "exact local UTF-8 patch",
-      hash,
-      kind: "known-patched",
-      variant: patchedVariant,
-    };
+  for (const variant of reviewedVariants) {
+    if (hash === variant.originalHash) {
+      return { description: "reviewed unpatched version", hash, kind: "known-unpatched", variant };
+    }
+    if (hash === variant.patchedHash) {
+      return { description: "exact local UTF-8 patch", hash, kind: "known-patched", variant };
+    }
   }
 
   const text = decodeUtf8(buffer);
@@ -268,7 +258,9 @@ async function printStatus() {
   console.log(`SHA-256:   ${state.hash}`);
   console.log(`State:     ${state.description}`);
 
-  if (state.kind === "known-unpatched") {
+  if (state.kind === "upstream-utf8") {
+    console.log("Action:    none. The official validator reads SKILL.md as UTF-8.");
+  } else if (state.kind === "known-unpatched") {
     console.log("Action:    consider apply only if UTF-8 skill reading fails in this Python environment");
   } else if (state.kind === "known-patched") {
     console.log("Action:    none; the local patch is active");
@@ -422,28 +414,6 @@ export async function replaceKnownFile(expectedHash, nextBuffer, nextHash, {
   }
 }
 
-function assertPythonValidationRuntimeAvailable() {
-  const result = spawnSync("python", ["-c", "import yaml"], {
-    encoding: "utf8",
-    windowsHide: true,
-  });
-
-  if (result.error) {
-    throw new Error(
-      `Could not start Python for the PyYAML check: ${result.error.message}`,
-    );
-  }
-
-  if (result.status !== 0) {
-    throw new Error(
-      'The target quick_validate.py requires PyYAML, but the "python" command '
-      + 'could not import "yaml". This manager does not install Python '
-      + "packages. Install it manually for the same Python environment with: "
-      + "python -m pip install PyYAML",
-    );
-  }
-}
-
 function assertSafeTemporaryDirectory(path) {
   const resolvedPath = resolve(path);
   const actualParent = dirname(resolvedPath);
@@ -500,6 +470,13 @@ description: 日本語を含むUTF-8検証用スキル
     }
 
     if (result.status !== 0) {
+      // Every reviewed validator imports yaml. The candidate probe runs before
+      // confirmation, in the same Python environment as the final validation.
+      if (/ModuleNotFoundError: No module named ['"]yaml['"]/.test(result.stderr)) {
+        throw new Error(
+          'The target quick_validate.py requires PyYAML. Install it for the same Python environment with python -m pip install PyYAML.',
+        );
+      }
       const details = [result.stdout, result.stderr]
         .filter(Boolean)
         .join("\n")
@@ -514,136 +491,60 @@ description: 日本語を含むUTF-8検証用スキル
   }
 }
 
-async function applyPatch() {
-  const currentBuffer = await readValidator();
-  const state = classifyValidator(currentBuffer);
+async function updateValidator(command) {
+  const applying = command === "apply";
+  const current = await readValidator();
+  const state = classifyValidator(current);
 
-  if (state.kind === "known-patched") {
+  if (state.kind === "upstream-utf8") {
+    console.log("The official validator already reads UTF-8. No local patch is needed.");
+    return;
+  }
+  if (applying && state.kind === "known-patched") {
     console.log("The exact local UTF-8 patch is already active.");
     return;
   }
-
-  if (state.kind === "unknown-with-utf8-text") {
-    throw new Error(
-      "Unknown validator with UTF-8-related text; refusing to apply the local patch until the source is reviewed.",
-    );
-  }
-
-  if (state.kind === "unknown") {
-    throw new Error(
-      "The validator is an unknown version; refusing to apply the local patch.",
-    );
-  }
-
-  assertPythonValidationRuntimeAvailable();
-
-  const nextBuffer = replaceExactlyOnce(
-    currentBuffer,
-    originalLine,
-    patchedLine,
-  );
-
-  if (sha256(nextBuffer) !== state.variant.patchedHash) {
-    throw new Error(
-      "The generated patch does not match the reviewed patched SHA-256.",
-    );
-  }
-
-  await testValidatorWithUtf8Disabled(nextBuffer);
-
-  console.log(`Validator: ${validatorDisplayPath}`);
-  console.log(`Current:   ${state.description}`);
-  console.log("Preflight: patched candidate passed the UTF-8 validation probe");
-
-  if (!(await confirmMutation("apply"))) {
+  if (!applying && state.kind === "known-unpatched") {
+    console.log("The validator is already the reviewed unpatched version.");
     return;
   }
-
-  const recheckedBuffer = await readValidator();
-
-  if (sha256(recheckedBuffer) !== state.variant.originalHash) {
-    throw new Error(
-      "The validator changed after confirmation; refusing to apply the patch.",
-    );
+  if (!state.variant) {
+    throw new Error(state.kind === "unknown-with-utf8-text"
+      ? "Unknown validator with UTF-8-related text. Review the source before modifying it."
+      : "Unknown validator version. The file was left unchanged.");
   }
 
-  await replaceKnownFile(
-    state.variant.originalHash,
-    nextBuffer,
-    state.variant.patchedHash,
-  );
+  const next = applying
+    ? replaceExactlyOnce(current, originalLine, patchedLine)
+    : replaceExactlyOnce(current, patchedLine, originalLine);
+  const expected = applying ? state.variant.patchedHash : state.variant.originalHash;
+  if (sha256(next) !== expected) {
+    throw new Error("The generated validator does not match the reviewed SHA-256.");
+  }
+
+  if (applying) {
+    await testValidatorWithUtf8Disabled(next);
+    console.log("Preflight: patched candidate passed the UTF-8 validation probe");
+  }
+  console.log(`Validator: ${validatorDisplayPath}`);
+  console.log(`Current:   ${state.description}`);
+  if (!(await confirmMutation(command))) return;
+
+  // Recheck the complete input hash on the handle that will perform the write.
+  await replaceKnownFile(state.hash, next, expected);
+  if (!applying) {
+    console.log("The reviewed original validator was restored.");
+    return;
+  }
 
   try {
     await testValidatorWithUtf8Disabled();
   } catch (error) {
-    await replaceKnownFile(
-      state.variant.patchedHash,
-      currentBuffer,
-      state.variant.originalHash,
-    );
-    throw new Error(
-      `${error.message} The original validator was restored.`,
-    );
+    await replaceKnownFile(expected, current, state.hash);
+    throw new Error(`${error.message} The original validator was restored.`);
   }
-
   console.log("The local UTF-8 patch is active.");
   console.log("The UTF-8 validation probe passed with Python UTF-8 mode disabled.");
-}
-
-async function restorePatch() {
-  const currentBuffer = await readValidator();
-  const state = classifyValidator(currentBuffer);
-
-  if (state.kind === "known-unpatched") {
-    console.log("The validator is already the reviewed unpatched version.");
-    return;
-  }
-
-  if (state.kind === "unknown-with-utf8-text") {
-    throw new Error(
-      "Unknown validator with UTF-8-related text; refusing to restore an unreviewed version.",
-    );
-  }
-
-  if (state.kind === "unknown") {
-    throw new Error(
-      "The validator is an unknown version; refusing to restore it.",
-    );
-  }
-
-  const originalBuffer = replaceExactlyOnce(
-    currentBuffer,
-    patchedLine,
-    originalLine,
-  );
-
-  if (sha256(originalBuffer) !== state.variant.originalHash) {
-    throw new Error(
-      "The generated restoration does not match the reviewed original SHA-256.",
-    );
-  }
-
-  console.log(`Validator: ${validatorDisplayPath}`);
-  console.log(`Current:   ${state.description}`);
-
-  if (!(await confirmMutation("restore"))) {
-    return;
-  }
-
-  const recheckedBuffer = await readValidator();
-
-  if (sha256(recheckedBuffer) !== state.variant.patchedHash) {
-    throw new Error(
-      "The validator changed after confirmation; refusing to restore it.",
-    );
-  }
-
-  await replaceKnownFile(
-    state.variant.patchedHash,
-    originalBuffer,
-    state.variant.originalHash,
-  );
-  console.log("The reviewed original validator was restored.");
 }
 
 async function main() {
@@ -676,10 +577,8 @@ async function main() {
 
   if (command === "status") {
     await printStatus();
-  } else if (command === "apply") {
-    await applyPatch();
   } else {
-    await restorePatch();
+    await updateValidator(command);
   }
 }
 

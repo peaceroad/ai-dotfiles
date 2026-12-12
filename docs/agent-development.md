@@ -65,7 +65,11 @@ ai-dotfiles/
     └── agent.cmd  ← Windowsの起動入口
 ```
 
-AI向けの操作案内は、別途[`ai-dotfiles-cli`プラグイン](../plugins/ai-dotfiles-cli/README.md)から導入できます。`ai-dotfiles-cli`と`codex-history`の正本は同プラグイン内にあり、スキルディレクトリ単位で導入することもできます。CLIはどちらのスキルもなくても動作します。
+CLIの操作をエージェントに頼む場合は、必要なスキルを[ai-dotfiles-cliプラグイン](../plugins/ai-dotfiles-cli/README.md)またはスキル単位で導入できます。CLI本体とスキルは別々に更新します。
+
+- [ai-dotfiles-cli](../plugins/ai-dotfiles-cli/skills/ai-dotfiles-cli/SKILL.md)は、開発用リンクの管理、対象を絞った配布、Codexの診断や書き出しを担当します。
+- [codex-history](../plugins/ai-dotfiles-cli/skills/codex-history/SKILL.md)は、[ローカルに記録された会話](agent-codex.md#ローカルの会話を検索する)と[書き出した履歴](agent-codex.md#manage-codex-historymjs)を区別し、過去の判断を発言の前後と出典から確かめます。
+- プラグインのソースを作る場合は[agent-plugin-tools](../plugins/agent-plugin-tools/README.md)を使います。既存の管理対象に反映する段階で、その管理コマンドに戻ります。
 
 旧インストーラーが配置した`~/.agents/skills/codex-history/`は自動更新・削除しません。プラグイン版へ切り替える場合は、既存コピーやリンクの管理元と変更内容を確認し、復旧できるよう保全したうえで、同名スキルの発見経路を一つにします。CLIの再インストールだけでは旧スキルは更新されません。
 
@@ -157,7 +161,7 @@ pwsh -NoProfile -File scripts/test-manage-git-write-acl.ps1
 
 CLIが実行する共通managerは、`~/.agents/skills/`の発見リンクから読み込みません。直接リンクを一時的に外してプラグイン統合を確認する場合もCLI自身の依存が失われず、インストール済みCLIとmanagerの版もそろいます。スキルに同梱したスクリプトは、単独利用とプラグイン側の正本として引き続き保持します。
 
-インストーラーはファイルごとの所有マーカーを検査します。`@ai-dotfiles`マーカーはCLIとスキルリンク管理など、このリポジトリ固有のファイルだけに使います。汎用plugin manager、validator、Marketplace assembler、schemaは`@plugin-creator-agent-plugins`のマーカーを保持し、他のプラグインリポジトリへ生成したrunnerへ`ai-dotfiles`固有の所有情報を持ち込みません。以前インストールしたランタイムに限り、更新時の移行判定で旧`@ai-dotfiles`マーカーも受け付けます。
+インストーラーはファイルごとの所有マーカーを検査します。`@ai-dotfiles`マーカーはCLIとスキルリンク管理など、このリポジトリ固有のファイルだけに使います。汎用のプラグイン管理、検証、配布用コピーの作成、参照型カタログの編集に使うスクリプトとスキーマは`@plugin-creator-agent-plugins`のマーカーを保持し、他のプラグインリポジトリへ生成したrunnerへ`ai-dotfiles`固有の所有情報を持ち込みません。以前インストールしたランタイムに限り、更新時の移行判定で旧`@ai-dotfiles`マーカーも受け付けます。
 
 マシン固有のリポジトリやUNCパスを含む設定は、`~/.agents/ai-dotfiles/development.json`に置きます。開発設定と`state/`はGitと公開用エクスポートから除外します。`skill-links.json`はこのリポジトリ内を参照する宣言だけを書き出し、公開するschemaの正本は`tools/agent/development.schema.json`に置きます。
 

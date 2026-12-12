@@ -23,6 +23,9 @@ function fixture(t) {
 test('schema scan reads plain and compressed records without retaining scalar content', async t => {
   const f = fixture(t), records = paginatedTurn();
   const secret = 'PRIVATE_BODY_SHOULD_NEVER_APPEAR';
+  const orphan = structuredClone(records.find(r => r.payload.item?.type === 'CommandExecution'));
+  orphan.payload.turn_id = secret;
+  records.push(orphan);
   records.push({ timestamp: '2000-01-01T00:00:00Z', type: 'event_msg', payload: { type: 'future_event', text: secret, future_field: 7 } });
   const bytes = encodeTurn(records);
   const plain = join(f.home, 'sessions', `rollout-${id}.jsonl`);
@@ -31,6 +34,7 @@ test('schema scan reads plain and compressed records without retaining scalar co
   const result = await scanHistory(f.home);
   assert.equal(result.discovered, 2); assert.equal(result.completed, 2);
   assert.equal(result.compressed, 1); assert.equal(result.complete, true);
+  assert.deepEqual(result.projectionHints, { itemsWithoutPriorTurnStart: 2, files: 2, limitedFiles: 0 });
   assert.equal(result.unsupportedRecords, 2);
   assert.equal(result.signatures[0].payloadFields.text, 'string');
   assert.equal(JSON.stringify(result).includes(secret), false);

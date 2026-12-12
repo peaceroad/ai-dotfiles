@@ -12,8 +12,8 @@ AIエージェント向けのスキル、Codexの設定例、管理用の `agent
 
 - **プロンプトや作業手順を設計する** — [agent-design-tools](plugins/agent-design-tools/README.md) で、モデルに渡す指示や、複数の担当者が仕事を引き継ぐ手順を作れます。Gemini向けの指示にも対応しています。
 - **スキルの変更を評価する** — [agent-eval-tools](plugins/agent-eval-tools/README.md) の [agent-improve](plugins/agent-eval-tools/skills/agent-improve/SKILL.md) を使って、同じ課題で変更前後の結果を比べます。テキストの応答を比較するツールも入っています。
-- **自作のスキルやMCPサーバーを配る** — [agent-plugin-tools](plugins/agent-plugin-tools/README.md) には、パッケージの作成・検証、ローカルへの導入、配布用カタログの作成に使う[スキル](plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/SKILL.md)とツールが入っています。`agent` コマンドは不要です。
-- **CLIの操作をエージェントに頼む** — [ai-dotfiles-cli](plugins/ai-dotfiles-cli/README.md) と [agentコマンド](#agentコマンド)を別々に導入します。[開発中のプラグインの管理](plugins/ai-dotfiles-cli/skills/ai-dotfiles-cli/SKILL.md)や、[codex-history](plugins/ai-dotfiles-cli/skills/codex-history/SKILL.md) を使った検索を頼めます。検索対象は、書き出し済みのCodexの会話です。
+- **スキルやMCPサーバーをプラグインにまとめる** — [agent-plugin-tools](plugins/agent-plugin-tools/README.md)で、作成・検証・移行、ローカルへの導入、配布用コピーやGitHub参照型カタログの作成ができます。単独で使えます。
+- **CLIの操作をエージェントに頼む** — [ai-dotfiles-cli](plugins/ai-dotfiles-cli/README.md)と[agentコマンド](#agentコマンド)を別々に導入します。開発対象の管理やCodexの診断・書き出しには[ai-dotfiles-cliスキル](plugins/ai-dotfiles-cli/skills/ai-dotfiles-cli/SKILL.md)、今の会話や過去の判断の検索、書き出した履歴の検査には[codex-history](plugins/ai-dotfiles-cli/skills/codex-history/SKILL.md)を使います。
 - **dotで作業を続ける** — [dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) は、会話の合間も作業を進められるChatGPTのアシスタントです。[dot-toolkit](plugins/dot-toolkit/README.md) は、dotの初期設定、クラウドでのスキル管理、WorkやCodexとの作業の引き継ぎ、フロントエンド開発に使える非公式・実験的なプラグインです。[ChatGPT Webからの導入手順](docs/dot-toolkit/setup.md) · [6つのスキルと使い方](docs/dot-toolkit/README.md)
 
 ### Codexで使うには
@@ -74,7 +74,7 @@ CodexやOpenAIのモデル向けに指示を書くとき、対象モデルが未
 
 - 開発中のスキルやプラグインは、[初回設定](docs/agent-development.md#初回設定と更新)で開発対象に登録し、`agent dev status` で登録内容を確認します。[開発ガイド](docs/agent-development.md)では共有Marketplaceへの同期や、GitHub上のプラグインを参照するカタログの編集も説明しています。
 - 配布された単体スキルを使うには、[Marketplaceへの接続を設定](docs/agent-development.md#初回設定と更新)し、`agent marketplace skill list` で一覧を確認します。接続先が複数ある場合は末尾に対象名を付けます。[単体スキルの導入と更新](docs/agent-development.md#別マシンで単体skillを利用する)
-- Codexの保守機能は `agent codex --help` で確認できます。実験的な `session` は会話の整理と書き出し、`history` は書き出した会話の検索・参照に使います。[Codex保守ガイド](docs/agent-codex.md)
+- Codexの保守機能は `agent codex --help` で確認できます。実験的な `session` は[ローカルの会話の検索・参照](docs/agent-codex.md#ローカルの会話を検索する)と整理・書き出し、`history` は[書き出した履歴の検索・検査](docs/agent-codex.md#manage-codex-historymjs)に使います。
 
 **書き出した会話は閲覧用です。** 元のセッションを復元する機能はありません。アーカイブや削除の前に、[対象と履歴の保護条件](docs/codex/codex-session-management.md)を確認してください。
 

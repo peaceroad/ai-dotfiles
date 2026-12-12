@@ -73,7 +73,7 @@ export async function digestRollout(path, root, progress) {
 
 // endByte always refers to decoded bytes. Drain the container even after a prefix
 // is delivered; a valid prefix must never conceal a truncated final frame.
-export async function* rolloutChunks(path, { root, endByte, physical = false, info = {}, signal,
+export async function* rolloutChunks(path, { root, endByte, physical = false, info, signal,
   limits = ROLLOUT_LIMITS, highWaterMark = 64 * 1024 } = {}) {
   const codec = rolloutCodec(path);
   if (!physical && codec === 'zstd') assertZstdRuntime();
@@ -84,8 +84,10 @@ export async function* rolloutChunks(path, { root, endByte, physical = false, in
   const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   let source, output, completion;
   let storedBytes = 0, decodedBytes = 0;
-  const storedHash = createHash('sha256');
-  const decodedHash = !physical && codec === 'zstd' ? createHash('sha256') : null;
+  // Header scans, rendering without a digest, and callers hashing their own
+  // prefix still enforce all I/O limits and file identity checks.
+  const storedHash = info && createHash('sha256');
+  const decodedHash = info && !physical && codec === 'zstd' ? createHash('sha256') : null;
   try {
     if (identity(before) !== identity(fstatSync(fd))) reject('SOURCE_CHANGED: history changed while opening.');
     // Keep descriptor ownership here even when pipeline destroys a stream early.
@@ -97,7 +99,7 @@ export async function* rolloutChunks(path, { root, endByte, physical = false, in
         storedBytes += chunk.length;
         chargeRolloutBytes('stored', chunk.length);
         if (storedBytes > limits.stored) reject('STORED_LIMIT_EXCEEDED: history input exceeds the supported limit.');
-        storedHash.update(chunk); callback(null, chunk);
+        storedHash?.update(chunk); callback(null, chunk);
       } catch (error) { callback(error); }
     } });
     const stages = [source, count];
@@ -121,9 +123,11 @@ export async function* rolloutChunks(path, { root, endByte, physical = false, in
     if (storedBytes !== before.size || identity(before) !== identity(fstatSync(fd))
       || identity(before) !== identity(regularFile(path, root))) reject('SOURCE_CHANGED: history changed while reading.');
     if (endByte !== undefined && decodedBytes < endByte) reject('Inherited history boundary exceeds the decoded source.');
-    const storedSha256 = storedHash.digest('hex');
-    Object.assign(info, { codec, storedBytes, storedSha256,
-      ...(!physical || codec === 'identity' ? { decodedBytes, decodedSha256: decodedHash ? decodedHash.digest('hex') : storedSha256 } : {}) });
+    if (info) {
+      const storedSha256 = storedHash.digest('hex');
+      Object.assign(info, { codec, storedBytes, storedSha256,
+        ...(!physical || codec === 'identity' ? { decodedBytes, decodedSha256: decodedHash ? decodedHash.digest('hex') : storedSha256 } : {}) });
+    }
   } catch (error) {
     if (error instanceof ExportError) throw error;
     // Native errors can expose paths. Never forward decompressor messages or data.

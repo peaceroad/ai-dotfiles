@@ -15,6 +15,8 @@ New Codex entries use `AVAILABLE`/`ON_INSTALL` policy and the `Productivity` cat
 
 ## Inspect before applying
 
+For example, preview a new reference in an existing, human-owned Codex catalog with `agent dev marketplace catalog add ./catalog widget --format codex --repo example/widget --ref main --dry-run`. Use `--sha` instead of `--ref` to pin an exact commit. Check the selected native manifest after an authorized edit.
+
 Inspect the proposal using `--dry-run` before noninteractive application, or review the built-in confirmation in an interactive terminal. Use `--yes` only for an already-authorized noninteractive change. It skips the prompt, not ownership, path, baseline, or lock checks.
 
 Preserve unrelated entries, extension fields, and recorded identities. Resolve a conflicting name or ambiguous source change rather than replacing the whole catalog. Do not bypass an assembler-ownership refusal by invoking another helper or editing generated JSON. A format flag chooses serialization, not ownership.

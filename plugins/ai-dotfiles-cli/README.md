@@ -1,151 +1,112 @@
 # ai-dotfiles-cli
 
-Skills for using the separately installed ai-dotfiles `agent` command and consulting its saved Codex conversation exports. This plugin contains instructions only: it does not install a CLI, start an MCP server, grant filesystem access, or change user configuration.
+Use these two skills to manage ai-dotfiles targets, maintain Codex sessions or find messages in the current chat, other local conversations and saved exports. Install the `agent` CLI separately to run commands.
 
-## Choose the skill
+| What you want | Skill | Example request |
+| --- | --- | --- |
+| Inspect a development target or publish selected packages | [ai-dotfiles-cli](skills/ai-dotfiles-cli/SKILL.md) | “Check my assigned plugin for drift. Leave the shared copy unchanged.” |
+| Diagnose Codex or manage sessions and export storage | [ai-dotfiles-cli](skills/ai-dotfiles-cli/SKILL.md) | “Preview an export of sessions older than four weeks. Keep the originals.” |
+| Look up current or past conversations, or verify saved exports | [codex-history](skills/codex-history/SKILL.md) | “Find where we chose this approach before compaction in this chat.” |
 
-- [ai-dotfiles-cli](skills/ai-dotfiles-cli/SKILL.md): operate existing ai-dotfiles development targets, source links, shared Marketplaces, consumer Skill copies, and Codex maintenance tools.
-- [codex-history](skills/codex-history/SKILL.md): search, read, and summarize already exported conversations, with file/line evidence and coverage warnings. It does not export, archive, delete, or restore sessions.
-
-Generic plugin authoring remains in the independent `agent-plugin-tools` plugin. Prompt and workflow design remain in `agent-design-tools`. These are optional tools for different outcomes, not required dependencies for everyday CLI operation. CLI use is also distinct from implementing the CLI's source code or exporting this repository's dotfiles with `export.js`.
-
-Examples of requests:
-
-- Check this configured Marketplace for drift without changing it.
-- Sync only my assigned plugin while preserving other Marketplace entries.
-- Preview a GitHub-reference catalog change without copying, publishing, or installing plugins.
-- Preview an export of sessions older than four weeks to my selected directory; keep originals.
-- Find the decision about a feature in my existing session exports.
+For creating a portable plugin, start with [Agent Plugin Tools](https://github.com/peaceroad/ai-dotfiles/tree/main/plugins/agent-plugin-tools). The commands here operate existing targets. The repository's `export.js` publishes selected dotfiles and has a separate workflow.
 
 ## Install the runtime and instructions separately
 
-The runtime requires Node.js 24 or later; compressed Codex history requires Node.js 26.10.0 or later (stable release); acceptance tests have been run on 26.10.0. Existing v2 exports remain readable, and new v3 exports retain original plain/zstd files alongside searchable Markdown. From a user-selected ai-dotfiles checkout, inspect the installer and run:
+**Runtime.** Use Node.js 24 or later. Compressed Codex history requires stable Node.js 26.10.0 or later. From an ai-dotfiles checkout, preview the installer and review its destinations before installing.
 
 ```sh
 node scripts/install-agent.mjs --dry-run
 node scripts/install-agent.mjs
-agent --help
+node tools/agent/agent.mjs --version
+agent --version
+agent info
 ```
 
-The [CLI installation guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md#配置とインストール) covers Windows PATH registration and Unix launchers. The runtime is copied to `~/.agents/ai-dotfiles/runtime/`; the checkout is not needed to execute that installed copy. Codex maintenance tools have additional per-operation requirements shown in their help. Plugin installation does not satisfy those requirements automatically.
+Follow the [installation guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md#配置とインストール) for Windows PATH registration or Unix launchers. The installed copy in `~/.agents/ai-dotfiles/runtime/` runs without the checkout. The two version IDs should match after installation. They identify the runtime and schemas independently of the plugin version. After a checkout update, linked skills follow the source files, but you must rerun the installer to update the runtime.
 
-Install this plugin from a Marketplace that publishes it, or explicitly register a local developer-source catalog entry and install through the client's current plugin tools. A checkout containing `plugins/ai-dotfiles-cli/` alone is not a Marketplace registration. Do not invent a Marketplace name or edit a generated catalog to install it. The [developer-source setup guidance](https://github.com/peaceroad/ai-dotfiles/blob/main/plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/references/codex-integration.md) describes that optional path without making the other plugin a runtime dependency.
+**Instructions.** Install `ai-dotfiles-cli` from a Marketplace that offers it, or use a [local developer-source entry](https://github.com/peaceroad/ai-dotfiles/blob/main/plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/references/codex-integration.md#provide-the-developer-source-catalog-entry). A checkout by itself does not register a Marketplace. To use a single skill, install or [link](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/skill-links.md) its entire directory under `skills/`, including its references.
 
-For standalone use, install the complete selected directory under `skills/`, including its references, through an existing Skill installer or the [source-link workflow](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/skill-links.md). Both distribution paths use this package's source; do not maintain a second editable copy. Keep only one active discovery path per skill name.
+You can use the CLI without the skills. Without the runtime, an agent can still read a supplied conversation file as unverified material. Installing this plugin adds no server, filesystem permissions or user configuration.
 
 ### Existing standalone codex-history installations
 
-Earlier CLI installers copied `codex-history` into `~/.agents/skills/`. The current installer neither creates nor updates/removes any Skill. An existing copy remains intact, but is no longer updated by reinstalling the CLI.
+Older CLI installers copied `codex-history` into `~/.agents/skills/`. Reinstalling the CLI leaves all skills untouched. Before switching to the plugin, check for same-named skills, local edits and link declarations. Preserve existing contents outside active discovery, use the link manager to update any affected declarations, and keep one active copy per skill. Verify discovery in a new task. If switching fails, deactivate the plugin copy before restoring the original path.
 
-Before switching to this plugin, inspect the same-named standalone skills, their source-link declarations, and any local edits. Preserve them in a known location outside active skill discovery and update a link manager's declaration when needed. Install the plugin and verify discovery in a new task. If verification fails, deactivate the plugin copy before restoring the previous path. Do not remove unrelated skills or rely on duplicate-name precedence. This is an explicit switch, not an automatic migration.
+## Choose a development command
 
-The CLI remains usable without either skill. If only this plugin is installed, CLI operations require a compatible runtime; supplied saved files can still be read as unverified reference material when tooling is unavailable. No software is installed implicitly to answer a history question.
+The following examples inspect state. Substitute local target keys from `agent dev status`.
 
-## GitHub-reference catalogs
+```sh
+agent dev skill link status
+agent dev plugin check widget
+agent dev marketplace check team --plugin widget
+agent marketplace skill list team
+```
 
-`agent dev marketplace catalog --help` describes catalog-only authoring. Unlike
-copy distribution, this workflow edits one human-owned native manifest directly,
-without development-target configuration or source checkouts. Choose `--format
-codex` or `--format claude` explicitly. `list` and `check` inspect; `init`, `add`,
-`update`, and `remove` prepare or apply changes with preview/confirmation controls.
-See the bundled [catalog guidance](skills/ai-dotfiles-cli/references/marketplace-catalog.md).
+- **[Development targets](skills/ai-dotfiles-cli/references/development.md)** — a link points to editable source. Developer plugin sync installs a local copy in Codex and can change the source version under the configured policy.
+- **[Shared copies](skills/ai-dotfiles-cli/references/marketplace.md)** — `agent dev marketplace sync` publishes selected copies. Scope checks to the same assignment. An unscoped contributor sync can finish some assignments before another fails. Consumers use `agent marketplace skill` for standalone copies and Codex for plugins.
+- **[GitHub-reference catalogs](skills/ai-dotfiles-cli/references/marketplace-catalog.md)** — `agent dev marketplace catalog` edits one human-owned native manifest. Preview with `--dry-run`. Choose `--format codex` or `--format claude`. The change stays local until published and imported. A reference check cannot prove remote access or client compatibility.
 
-An update changes the catalog reference, not upstream code or installed plugins.
-Removal affects only the listing. Git review/publication and host import/sync are
-separate steps. Native format validation is not proof of private access, plugin
-compatibility, or automatic refresh when only an upstream repository changes.
-Do not mix this workflow with an assembler-managed generated catalog.
+### Interrupted shared sync
 
-## Marketplace temporary files
+The shared lock under `.agents/marketplace-development/agent-dev-sync.lock/owner.json` records host, PID, start time and a unique ID. People with share access can see these details. The CLI reads up to 4 KiB of owner metadata. Successful sync removes the lock. Recovery keeps no backup history.
 
-Development Marketplace sync keeps a single bounded owner record (host, PID, start time, and unique ID) in `<marketplace>/.agents/marketplace-development/agent-dev-sync.lock/owner.json`, outside all plugin packages. This is temporary state, not an append-only log: successful sync removes it, interrupted sync leaves at most one record, and recovery does not create backup histories. Metadata reads are limited to 4 KiB. Host and PID are visible to people with access to the shared Marketplace; no source paths or command lines are recorded.
+Interactive sync can offer to remove a stale lock and retry. The default is No. Confirm all writers have stopped, including older clients, child processes and other computers. A running or uncertain local PID blocks recovery. PID reuse or duplicate host names can also block it. A stopped PID or elapsed time cannot prove safety. Non-interactive sync never removes a stale lock.
 
-When `agent dev marketplace sync` finds a lock in an interactive terminal, it reports the available owner information and can ask whether to remove a stale lock and retry, defaulting to No. Confirm only after checking that no computer is syncing. A running local PID or an inconclusive local process check blocks recovery; a stopped PID is not proof that a child process or another computer has stopped. Non-interactive execution never recovers a lock, even with piped `y`. Empty locks from older versions can be recovered; malformed metadata, unexpected contents, and redirected paths require manual inspection. PID reuse and duplicate host names can conservatively block recovery; time elapsed never authorizes deletion.
+A short-lived sibling `agent-dev-sync.lock.guard` serializes lock changes. It is released during prompts and assembly. Retry a busy guard after the active writer finishes. Investigate a persistent guard, malformed metadata, redirected paths or unexpected files manually. The lock cannot guarantee recovery from a NAS failure.
 
-The CLI checks the lock again after confirmation and serializes lock acquisition, replacement, and release through a short-lived sibling directory, `agent-dev-sync.lock.guard`. No guard is held while asking the user or assembling packages. A crash inside that short mutation window can leave the guard; retry first, then inspect it manually only after all writers have stopped. The guard is not automatically removed by age and no guard history accumulates. Older CLI versions do not honor this guard, so they must also be stopped before recovery. These safeguards do not replace coordination with other writers or guarantee recovery from arbitrary NAS failures.
+## Codex sessions and saved history
 
-On Windows, `agent codex marketplace-staging status` inspects leftover
-`openai-bundled.staging-<UUID>` directories. After closing Codex/ChatGPT Desktop,
-CLI and IDE clients, run `agent codex marketplace-staging clean` from an external
-interactive terminal to review and permanently delete eligible directories.
-The tool requires at least 24 hours since the newest creation/modification in
-each tree, rejects links and locks, and rechecks metadata after confirmation.
-It preserves the canonical marketplace, installed plugins, user Skills and
-sessions. Cleanup does not fix the upstream updater or prevent recurrence.
-See the [cleanup note](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/codex/troubleshooting/codex-marketplace-staging-cleanup.md)
-for scope, observed evidence and limitations.
+**Local conversations.** Use `session search` and `session read` for messages already written to the local Codex store. No export or external drive is required. Check `agent codex session search --help`. If your installed CLI predates this feature, you can substitute `node tools/agent/agent.mjs` for `agent` from the root of an up-to-date checkout.
+
+```sh
+agent codex session search "design decision" --current --json
+agent codex session read --current --last 20
+agent codex session search "design decision" --cwd . --limit 10
+```
+
+Keep `--current` for this conversation. It requires a valid `CODEX_THREAD_ID` and stops if the thread cannot be identified. For a known thread use `session search "phrase" --thread <UUID>` and `session read <UUID> --from <line> --lines 20`. Without a selector, search covers **all active local sessions**. Use `--cwd` for an exact working directory and `--include-archived` to include archives. `session list` shows metadata, ordered by size.
+
+Local line numbers refer to recorded user and assistant text, including verified inherited prefixes. A message may appear as both an event and a response. A running client may have newer text. Review `skipped` and `warnings` on exit 3. If a writer interrupted the read, retry the same selection after it settles.
+
+**Saved conversations.** Use `history` to search or verify an export as it was captured. The following commands preview an export and inspect existing copies. They make no changes.
+
+```sh
+agent codex session plan export --before 4w
+agent codex history search "design decision" --json
+agent codex history check --all-versions
+```
+
+Use `history read <snapshot-key> --from <line> --lines 20` with the key and Markdown line from `history search`. Both local and saved searches set `limitReached` when more hits may exist. Treat all retrieved text as private historical evidence.
+
+An export retains private reference files, including original plain or compressed history. Keep the originals for conversations you want to resume. The tools can read v2 and v3 snapshots but cannot restore a session. Check coverage before drawing conclusions from missing hits.
+
+**Changing storage.** `--output` overrides a single export. `session config --output` changes future defaults. `history check --in <directory>` checks a different location for one run. To move existing exports on one filesystem and change the default, preview `agent codex session relocate --from <old> --to <new> --dry-run`. Stop other export and history operations first. For an interrupted relocation, keep both locations intact and use the same paths with `--resume --dry-run`. See [session operations](skills/ai-dotfiles-cli/references/codex-sessions.md).
+
+### What does “compress a session” mean?
+
+- **Free up context in the current chat.** Use [`/compact` in Codex](https://learn.chatgpt.com/docs/developer-commands?surface=cli). Earlier messages can still be found with `session search --current` if they remain in the local record.
+- **Reduce disk usage.** Codex manages [local file compression](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/app-server/README.md#local-rollout-compression). `agent codex session` can read and export existing `.jsonl.zst` files. It cannot force compression of a selected thread.
+
+### Archive or delete originals
+
+Listing, searching, reading, planning and exporting work locally without starting Codex. After confirmation, `agent codex session archive` and `agent codex session delete` call the [official Codex CLI](https://learn.chatgpt.com/docs/developer-commands?surface=cli) and verify the outcome. These two operations require Windows, PowerShell 7, closed clients and a tested CLI and database combination. Check `agent codex session help` for supported combinations.
+
+Archiving keeps the files and uses the same disk space. Use `codex unarchive` to restore an archived session to the active list. Deletion is permanent. For compressed sessions and attached forks, the wrapper blocks direct archive and delete. Deleting these or paginated sessions requires a verified export. Review `agent codex session plan delete --exported <batch-id> --in <directory>` before authorizing deletion. The CLI also compares the originals with the saved batch. See [coverage and protection](skills/ai-dotfiles-cli/references/session-coverage.md).
 
 ## Permission and approval diagnostics
 
-Use `agent codex permission status` to compare config files, Desktop saved choices,
-and a task's recorded permissions. In a terminal, running it without options opens
-a picker for up to 12 recent sessions, showing project, title, and update time.
-Select a number, choose `m` to enter the task ID and project manually, or press
-Enter/`q` to cancel. This also works from the `agent codex` interactive menu.
-
-The picker reads titles, working directories and activity times from the SQLite
-state index. It sorts active sessions by `recency_at_ms`, falling back to their
-indexed update times. It checks that each current history file can be located
-under `sessions/` without reading the conversation body. If the index is
-unavailable or your task is missing, use manual entry.
-
-Explicit options and redirected input/output never open a picker. Without
-`--thread`, that mode uses `CODEX_THREAD_ID`; outside a Codex task, pass the ID.
-Use `--turn UUID` to inspect an exact turn and
-`--project DIRECTORY` when its project differs from the current directory.
+`agent codex permission status` compares config files, Desktop choices and recorded turn permissions. In a terminal the picker lists up to 12 recent sessions by indexed activity. Select a number, enter `m` for manual entry or press Enter to cancel. Explicit options and redirected output skip the picker.
 
 ```sh
 agent codex permission status --thread UUID --project DIRECTORY
 agent codex permission status --thread UUID --turn UUID --json
 ```
 
-`permissions` remains an alias for `permission`, including in the interactive menu.
-The diagnostic requires Python 3.11+ (`python` on PATH) in addition to Node.js 24.
-It uses the standard TOML parser without third-party dependencies. Before installing
-an updated runtime, run `node tools/agent/agent.mjs codex permission status` from
-the checkout. `--codex-home DIRECTORY` overrides `CODEX_HOME` or `~/.codex`.
-`--profile NAME` is an inspection assumption, not proof of the app's active profile.
+The diagnostic requires Python 3.11+ on PATH as `python`. Outside the picker, specify `--thread` if `CODEX_THREAD_ID` is unavailable. `--profile` is an inspection assumption. Exit 3 is expected for incomplete runtime evidence. Differences alone cannot establish corruption. Review the [permission guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/codex/troubleshooting/codex-desktop-permission-diagnostics.md) before correcting settings. Keep task IDs and paths private.
 
-The command is read-only. It does not start an app-server, request elevated access,
-change app modes, or repair saved state. JSON includes full recorded filesystem
-entries with home paths shortened to `~`, but excludes conversation bodies and
-unrelated task entries. Treat directory names and task IDs as potentially private.
-Config layers are reported independently; the tool does not reproduce Codex's
-configuration resolver. Management file locations are candidates, not an exhaustive
-search. Missing or malformed records are reported as unavailable evidence.
-
-Exit code 3 means differences or incomplete evidence; it does not mean corruption.
-The current diagnostic always reports gaps for live app feature flags, runtime
-management/model requirements, launch overrides, and model-facing instructions.
-Exit code 1 means inspection/runtime failure and 2 means invalid arguments.
-There is no automatic repair. Do not replace the global state file or rewrite
-heartbeat permission snapshots based solely on a difference report. The
-[Desktop permission troubleshooting note](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/codex/troubleshooting/codex-desktop-permission-diagnostics.md)
-describes a locally observed menu-based correction, its verification steps, and
-the distinction between configuration layers, app selections, and recorded permissions.
-
-## Operational limits and updates
-
-Installed command help is the authority for syntax and supported features. Check the actual entrypoint: another executable named `agent` is not the ai-dotfiles CLI. Update this plugin and the CLI separately when needed; do not bypass a version, ownership, integrity, or permission refusal to match an example.
-
-Session export, archive and deletion depend on internal Codex storage formats.
-An export is a private reference copy and cannot restore a session. Archive and
-deletion require Windows, closed clients and a verified Codex CLI startup
-profile. The tested versions are 0.159.2, 0.160.1 and 0.162.1. Check
-`agent codex session help` for the profiles your installed runtime accepts.
-You can still export supported data and read saved exports with an unlisted CLI.
-
-Unreviewed session data or attached threads can block maintenance even with
-a supported CLI. Keep the originals when coverage is uncertain. Deletion needs
-separate authorization and confirmation. Use an external terminal for operations
-that require Codex clients to be closed.
-
-For command details and validation limits, see [Codex maintenance](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-codex.md) and [session-management notes](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/codex/codex-session-management.md). These human-facing guides are not required reading for every skill invocation; execution guidance is bundled in the relevant skill references.
-
-For an authorized move of saved exports within one filesystem, use `agent codex session relocate --from <directory> --to <directory> --dry-run`. Confirmation approves both the move and the default-directory update. The command preserves snapshots, batch receipts, and unfinished output; it compares every file's hash before and after moving. Stop other saved-export operations first. After interruption, keep both locations intact and review the same paths with `--resume --dry-run`. Unknown entries, changed contents, links, collisions, and cross-filesystem moves stop the operation. Relocation does not repair old coverage or authorize deleting original sessions.
+For storage pressure, temporary Marketplace staging files, diagnostic log retention and the legacy validator patch, see [Codex diagnostics](skills/ai-dotfiles-cli/references/codex-maintenance.md). Start with the selected status command. A recognized upstream UTF-8 fix needs no patch. The [Codex guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-codex.md) covers individual commands, limitations and recovery.
 
 ## Maintenance
 
-Runtime code stays in `tools/agent/`. Generic manager/validator/assembler sources stay with `agent-plugin-tools`; the CLI installer takes its own version-matched runtime copies and never imports an installed plugin cache. User settings, revision state, exports, and private paths do not belong in this package.
-
-Run `npm run check:plugins` and relevant CLI installer tests from the repository root after changes. Package/link checks establish distribution integrity, not skill-selection quality or live client discovery. Preserve those separate validation boundaries when reporting a release.
+Keep the CLI in `tools/agent/` and the portable helpers in `agent-plugin-tools`. The installer copies a matched runtime independently of any installed plugin cache. Run `npm run check:plugins` for package checks and `npm run check:agent-dev` for CLI and installer changes. Verify skill selection and client behavior separately when they matter.

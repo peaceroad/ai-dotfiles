@@ -1,10 +1,28 @@
 # agent-plugin-toolsのAstra向け改訂と再監査
 
+## 0.8.0で見直した範囲
+
+2026年12月に、[GPT-6.3 Astraの指針](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra#prompting-best-practices)を参考に、依頼の範囲、失敗後の再開、結果の裏付けを確認しました。プラグインの作成や検証に特定のモデルや推論レベルを要求する変更はありません。
+
+**形式の選択。** [OpenAIの作成ガイド](https://developers.openai.com/plugins/build/plugins#add-openai-specific-metadata)は、ルートの`plugin.json`に置いた`extensions["com.openai"]`が互換用の設定全体に優先すると説明しています。移行時に有効な設定が失われないよう、作成と移行の手順に優先順位を明記しました。サーバー単位の拡張は[Agent Plugins 1.0.0](https://agent-plugins.org/specification)のMCP定義に含まれないため、用途ごとに検査を分けます。
+
+**操作の選択。** [作成と配布の4問と追加の移行課題](../../evals/agent-plugin-tools/plugin-creator-agent-plugins/operation-routing.md)を試しました。共通の4問は従来の指示でも必要な判断に到達しました。新しい版では、開発用ソースと生成された共有コピー、参照だけを載せる一覧の選択を入口にまとめました。連携する[CLI用の4問](../../evals/ai-dotfiles-cli/ai-dotfiles-cli/operation-routing.md)でも、保存先変更と移動、プレビューと実行の区別を確認しました。各版の応答数は少なく、自動選択率や性能向上を示す結果ではありません。
+
+**スクリプトの実行。** 旧版では、登録先の競合が分かる前に開発版の番号が書き換わり、想定外の登録一覧を空と解釈する場合もありました。[管理ツールの回帰テスト](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/manage-local-agent-plugin.test.mjs)で登録先と版を維持する条件を確認しました。[検証ツールのテスト](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.test.mjs)には、不正なMCP通信方式、空白だけのコマンド、空のフラグメントやユーザー情報を含むURL、拡張の記述位置を追加しました。
+
+**一部だけを同期する場合。** プラグインと単体スキルを混在させた[配布テスト](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/assemble-agent-marketplace.test.mjs)を追加しました。両者を1件ずつ同期しても、対象外のスキルは配布済みのファイルとカタログ、管理記録のハッシュが維持され、全体点検では未反映の変更として検出されます。
+
+**組み込み手順の診断。** [診断ツール](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/check-builtin-plugin-creator.mjs)が互換用のパスとルートのファイル名、必須と任意、異なるメジャー版を混同した例を回帰テストに加えました。判定は文面から得た手掛かりです。クライアントが読み込める形式は実際の導入先で確認します。
+
+**Codexへの導入。** Windowsの隔離環境でテスト用のローカルカタログを用意し、生成した管理コマンドからCodex CLI 0.177.3を使って両プラグインを導入しました。登録先、導入済みの版、有効状態の表示、同梱ファイルの内容を確認しました。新しいタスクでの自動検出、実際のMCP接続、共有先での同時操作や障害復旧はこの試験の対象外です。
+
+## 0.4.0の初回評価
+
 2026年9月6日に行った改訂の評価記録です。改訂前の基準はコミット`a00affea7efec3902e4d78dd79d20b7ce07a9d29`、評価した版はプラグイン `0.4.0`、スキル `0.6.0` でした。
 
 現在のパッケージ作成・検証ではモデルを指定する必要はありません。収録するスキルの指示を書く場合は、その利用先に合わせます。導入と操作例は[プラグインのREADME](../../plugins/agent-plugin-tools/README.md)、モデル選択の条件は[収録スキルの作成指針](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/references/authoring.md)を参照してください。
 
-## 設計の根拠と変更
+### 設計の根拠と変更
 
 このリポジトリの`prompt-design`と`agent-workflow-design`、組み込みの`skill-creator`を使い、依頼された成果まで進めること、必要な参照と検証を選べること、失敗後に状態を照合して再開できることを見直しました。
 
@@ -24,7 +42,7 @@
 
 スクリプト、生成テンプレート、設定schemaの動作は変更していません。managerは有効状態やコンポーネントの実行を検査せず、名前とversionの一致だけではファイル全体の同一性を証明できないという制限も残しています。
 
-## 初回改訂の検証
+### 初回改訂の検証
 
 リポジトリ内の両プラグインの構造検証、対象スキルの`quick_validate.py`、ローカルのMarkdownリンクと参照先の見出し、`git diff --check`を確認しました。
 
@@ -43,7 +61,7 @@
 | [candidate-snapshot.json](../../evals/agent-plugin-tools/plugin-creator-agent-plugins/candidate-snapshot.json) | 初回試行の改訂版を、後続変更から独立して保存した記録 |
 | [evidence](../../evals/agent-plugin-tools/plugin-creator-agent-plugins/evidence/) | 基準版・初回改訂版の応答と、後述するヘルパーの実行結果 |
 
-## 使いやすさと冗長さの再監査
+### 使いやすさと冗長さの再監査
 
 利用者からの追加依頼を受け、独立した担当が入口と7参照を通読し、managerとscaffoldの前提条件を実装で照合しました。先の評価結果は渡していません。
 
@@ -69,7 +87,7 @@ integration参照に、カタログの場所、最小のlocal entry、相対パ�
 
 [再監査の記録](../../evals/agent-plugin-tools/plugin-creator-agent-plugins/usability-review.json)には対象指示のハッシュと確認範囲を、[ヘルパーの実行記録](../../evals/agent-plugin-tools/plugin-creator-agent-plugins/evidence/usability-smoke-results.json)には5件の結果を保存しています。初回の比較記録は変更しておらず、そこにある評価は初回固定版だけに適用されます。
 
-## 公開前の情報確認と文書整備
+### 公開前の情報確認と文書整備
 
 今回追加・変更したプラグイン、評価記録、関連文書を対象に、認証情報、個人用パス、端末名、連絡先、非公開の接続先を確認しました。JSONに保存した指示本文や実行ログも、文字列として復元して検査しています。`export.js`の既存の認証情報検出パターンを読み取り専用で再利用し、検査の除外や無効化はしていません。
 
@@ -81,6 +99,6 @@ integration参照に、カタログの場所、最小のlocal entry、相対パ�
 
 最後に、据え置きだった`plugin.json`の概要と`agents/openai.yaml`の表示名・短い説明・起動時プロンプトを更新しました。portable pluginの開発・移行・ローカル導入と、プラグインや単体SkillのMarketplace組み立てを区別し、起動時も依頼された成果に合う手順と検証を選ぶ説明にしています。これは先の評価後に行ったメタデータの調整です。過去のスナップショットと評価結果は維持し、今回の改訂版`0.4.0`／スキル`0.6.0`へ含めています。
 
-## 残る確認範囲
+### 残る確認範囲
 
 今回の試行では、実際のCodexへの登録・導入、キャッシュ更新、新しいタスクでの発見、実導入の中断復旧、NAS上の同時実行、生成したスキルの実運用は確認していません。文言の最適性や信頼性の向上も立証していません。現時点では明確な判断の欠落や重複を修正できており、今後は具体的な実行上の問題が確認されたときに、その判断を担当する指示や実装を見直します。

@@ -2,6 +2,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, utimesSync, rmSync, cpSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
@@ -17,10 +18,14 @@ import { compactedTurn } from './fixtures/compacted-turn.mjs';
 import { developmentTurn } from './fixtures/development-turn.mjs';
 import { persistedTurn } from './fixtures/persisted-turn.mjs';
 import { compatibilityTurn } from './fixtures/compatibility-turn.mjs';
+import { currentTurn, sessionStateFixture } from './fixtures/session-state.mjs';
 import { dynamicToolsFixture } from './fixtures/dynamic-tools.mjs';
 import { attachmentMetadataFixture } from './fixtures/attachment-metadata.mjs';
 import { boardFixture } from './fixtures/message-board.mjs';
 import { listBundles, verifyBundle } from './session-export-storage.mjs';
+
+// Windows can briefly retain WAL handles after the last subprocess exits.
+const removeTestHome = root => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 });
 
 // Candidate admission is confined to a disposable copy used by this opt-in test.
 // No production command honors this environment variable or weakens its guard.
@@ -28,16 +33,17 @@ let runtime = productionRuntime;
 const candidate = process.env.AGENT_TEST_CODEX_CANDIDATE;
 if (candidate) {
   assert.equal(process.env.AGENT_TEST_CODEX_COMPAT, '1');
-  assert.equal(candidate, '0.162.1', 'Review the candidate source before changing this test allowlist');
+  assert.equal(candidate, '0.177.3', 'Review the candidate source before changing this test allowlist');
   const root = mkdtempSync(join(tmpdir(), 'agent-candidate-runtime-'));
-  after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  after(() => removeTestHome(root));
   cpSync(fileURLToPath(new URL('.', import.meta.url)), root, { recursive: true });
   const path = join(root, 'manage-codex-sessions.mjs');
   const source = readFileSync(path, 'utf8');
-  const declaration = /export const MAINTENANCE_CLI_VERSIONS = Object\.freeze\(\[[^\n]+\]\);/g;
+  const declaration = /const CLI_PROFILES = Object\.freeze\(\{/g;
   assert.equal([...source.matchAll(declaration)].length, 1);
-  writeFileSync(path, source.replace(declaration,
-    `export const MAINTENANCE_CLI_VERSIONS = Object.freeze(${JSON.stringify([...new Set([...productionRuntime.MAINTENANCE_CLI_VERSIONS, candidate])])});`));
+  if (!productionRuntime.MAINTENANCE_CLI_VERSIONS.includes(candidate)) {
+    writeFileSync(path, source.replace(declaration, match => `${match}\n  '${candidate}': { migration: 64, overrides: featureOverrides },`));
+  }
   runtime = await import(pathToFileURL(path));
 }
 const { MAINTENANCE_CLI_VERSIONS, runOfficialCodex, inspectSessions, exportSessions, selectPlan, parseSessionArgs, runSessions } = runtime;
@@ -65,9 +71,10 @@ test('official maintenance startup overrides suppress synthetic history rewrites
   assert.ok(!process.env.CODEX_EXEC_SERVER_URL, 'Run this fixture in a local environment');
   assert.ok(!process.env.CODEX_SQLITE_HOME, 'The fixture must not use an external database');
   const root = mkdtempSync(join(tmpdir(), 'agent-cli-compat-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeTestHome(root));
   const version = runOfficialCodex(['--version'], root).stdout?.trim();
   assert.ok(MAINTENANCE_CLI_VERSIONS.some(candidate => version === `codex-cli ${candidate}`), 'Review and register the candidate startup profile before acceptance testing');
+  if (candidate) assert.equal(version, 'codex-cli ' + candidate);
   t.diagnostic(`Official CLI under test: ${version}`);
   const id = '00000000-0000-4000-8000-000000000101';
   const missing = '00000000-0000-4000-8000-000000000199';
@@ -92,19 +99,34 @@ test('official maintenance startup overrides suppress synthetic history rewrites
         // The short-lived delete/archive error can exit before migration's first await.
         // Keep an isolated app-server alive to exercise that worker without
         // relying on a reusable daemon for the disposable fixture.
-        const serverArgs = ['--no-daemon', '-c', 'features.local_thread_store_compression=false',
-          '-c', `features.background_paginated_rollout_migration=${!suppressed}`, 'app-server'];
+        const serverArgs = suppressed ? [...runtime.maintenanceStartupArgs(version), 'app-server']
+          : ['--no-daemon', '-c', 'features.local_thread_store_compression=false',
+            '-c', 'features.background_paginated_rollout_migration=true', 'app-server'];
         const server = runOfficialCodex(serverArgs, home, spawn);
-        server.stdout.on('data', () => {}); server.stderr.on('data', () => {});
-        const closed = new Promise((resolve, reject) => { server.once('error', reject); server.once('exit', resolve); });
+        const reader = createInterface({ input: server.stdout });
+        const initialized = new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('Startup control initialization timed out.')), 30000);
+          reader.on('line', line => {
+            let message;
+            try { message = JSON.parse(line); } catch { return; }
+            if (message.id !== 1) return;
+            clearTimeout(timer);
+            if (message.result) resolve();
+            else reject(new Error('Startup control failed to initialize.'));
+          });
+          reader.once('close', () => { clearTimeout(timer); reject(new Error('Startup control closed before initialization.')); });
+        });
+        server.stderr.resume();
+        const closed = new Promise((resolve, reject) => { server.once('error', reject); server.once('close', resolve); });
         try {
           server.stdin.write(JSON.stringify({ id: 1, method: 'initialize', params: { clientInfo: { name: 'fixture', version: '1' } } }) + '\n');
+          await initialized;
           server.stdin.write(JSON.stringify({ method: 'initialized' }) + '\n');
           for (let i = 0; i < 30; i++) {
             await delay(200);
             if (!suppressed && JSON.parse(readFileSync(path, 'utf8').split('\n')[0]).payload.history_mode === 'paginated') break;
           }
-        } finally { server.stdin.end(); await closed; }
+        } finally { reader.close(); server.stdin.end(); assert.equal(await closed, 0); }
       }
       let result;
       if (suppressed) result = runOfficialCodex(args, home, spawnSync, version);
@@ -154,13 +176,14 @@ test('official projection reads reviewed paginated fixtures before verified expo
 }, async t => {
   assert.ok(!process.env.CODEX_EXEC_SERVER_URL && !process.env.CODEX_SQLITE_HOME);
   const root = mkdtempSync(join(tmpdir(), 'agent-paginated-compat-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeTestHome(root));
   const version = runOfficialCodex(['--version'], root).stdout?.trim();
   assert.ok(MAINTENANCE_CLI_VERSIONS.some(candidate => version === `codex-cli ${candidate}`), 'Review and register the candidate startup profile before acceptance testing');
   t.diagnostic(`Official CLI under test: ${version}`);
   const id = '00000000-0000-4000-8000-000000000101', missing = '00000000-0000-4000-8000-000000000199';
   for (const makeTurn of [paginatedTurn, compactedTurn, developmentTurn, persistedTurn,
-    ...(version === 'codex-cli 0.162.1' ? [compatibilityTurn] : [])]) for (const compressed of [false, true]) {
+    ...(version === 'codex-cli 0.177.3' ? [currentTurn] : []),
+    ...(['codex-cli 0.162.1', 'codex-cli 0.177.3'].includes(version) ? [compatibilityTurn] : [])]) for (const compressed of [false, true]) {
     const variant = `${makeTurn.name}-${compressed ? 'zstd' : 'plain'}`;
     const home = join(root, variant), output = join(root, `saved-${variant}`);
     mkdirSync(join(home, 'sessions'), { recursive: true }); mkdirSync(output);
@@ -169,6 +192,14 @@ test('official projection reads reviewed paginated fixtures before verified expo
     // Let the official migration build both the paginated file and its projection.
     // An empty manually created projection is not a valid paginated fixture.
     const records = makeTurn(id, home);
+    if (makeTurn === currentTurn) {
+      // A replay warning describes projection. Check the rollout and the
+      // projected turn independently, then verify export preserves all bytes.
+      const orphan = structuredClone(records.find(r => r.payload.item?.type === 'CommandExecution'));
+      orphan.payload.turn_id = 'missing-turn';
+      orphan.payload.item.id = 'unmatched-command';
+      records.splice(-1, 0, orphan);
+    }
     records[0].payload.history_mode = 'legacy';
     for (const record of records) delete record.ordinal;
     writeFileSync(plain, encodeTurn(records)); indexSyntheticThread(home, plain, id);
@@ -176,7 +207,7 @@ test('official projection reads reviewed paginated fixtures before verified expo
       '-c', 'features.background_paginated_rollout_migration=true', 'app-server'], home, spawn);
     let stderr = '';
     server.stderr.on('data', data => { stderr = (stderr + data).slice(-4000); });
-    const closed = new Promise((resolve, reject) => { server.once('error', reject); server.once('exit', resolve); });
+    const closed = new Promise((resolve, reject) => { server.once('error', reject); server.once('close', resolve); });
     const reader = createInterface({ input: server.stdout }), pending = new Map();
     reader.on('line', line => {
       let message; try { message = JSON.parse(line); } catch { return; }
@@ -207,6 +238,18 @@ test('official projection reads reviewed paginated fixtures before verified expo
         }
         assert.ok(ready, `${variant}: official migration did not finish its file and metadata updates; ${stderr}`);
       } finally { metadata.close(); }
+      if (makeTurn === currentTurn) {
+        const migrated = readFileSync(plain, 'utf8').trim().split('\n').map(JSON.parse);
+        assert.equal(migrated[0].payload.account_scoped, true);
+        assert.equal(migrated[0].payload.dynamic_tools[0].outputSchema.type, 'object');
+        assert.ok(migrated.some(r => r.payload.item?.id === 'unmatched-command'));
+        assert.equal(migrated.find(r => r.type === 'dynamic_tools_updated').payload.tools.length, 1);
+        assert.equal(migrated.find(r => r.metadata?.history_sequence === 1).metadata.retain_in_children, true);
+        assert.equal(migrated.find(r => r.payload.id === 'fc_test1').payload.id_allocation.ordinal, 0);
+        assert.deepEqual(migrated.find(r => r.type === 'turn_context').payload.direct_only_tool_namespaces, ['fixture']);
+        assert.equal(migrated.find(r => r.payload.type === 'task_started').payload.client_turn_id, 'fixture-client');
+        assert.equal(migrated.find(r => r.payload.item?.type === 'AgentMessage').payload.content_token_count, 3);
+      }
       if (makeTurn === compatibilityTurn) {
         const migrated = readFileSync(plain, 'utf8').trim().split('\n').map(JSON.parse);
         const started = migrated.find(r => r.payload.type === 'task_started');
@@ -231,8 +274,9 @@ test('official projection reads reviewed paginated fixtures before verified expo
       const page = await request('thread/turns/list', { threadId: id, itemsView: 'full', limit: 10 });
       assert.equal(page.data.length, 1, 'Official typed projection must recover the synthetic turn');
       const items = page.data[0].items;
+      if (makeTurn === currentTurn) assert.equal(items.some(item => item.id === 'unmatched-command'), false);
       for (const type of ['userMessage', 'agentMessage', 'commandExecution']) assert.ok(items.some(item => item.type === type), `Missing projected ${type}`);
-      if (makeTurn !== paginatedTurn) for (const type of ['mcpToolCall', 'sleep', 'webSearch', 'imageGeneration', 'contextCompaction']) {
+      if (makeTurn !== paginatedTurn && makeTurn !== currentTurn) for (const type of ['mcpToolCall', 'sleep', 'webSearch', 'imageGeneration', 'contextCompaction']) {
         assert.ok(items.some(item => item.type === type), `Missing projected ${type}`);
       }
       if (makeTurn === developmentTurn) for (const type of ['fileChange', 'enteredReviewMode', 'exitedReviewMode', 'collabAgentToolCall', 'subAgentActivity', 'imageView']) {
@@ -242,29 +286,48 @@ test('official projection reads reviewed paginated fixtures before verified expo
     if (compressed) { writeFileSync(path, zstdCompressSync(readFileSync(plain))); rmSync(plain); }
     const bytes = readFileSync(path);
     if (makeTurn === persistedTurn) attachmentMetadataFixture(home).put(id);
-    let dynamicTools;
-    if (makeTurn === compatibilityTurn) {
+    let dynamicTools, state;
+    if (makeTurn === compatibilityTurn || makeTurn === currentTurn) {
       dynamicTools = dynamicToolsFixture(home);
       indexSyntheticThread(home, join(home, 'sessions', `${missing}.jsonl`), missing);
       writeFileSync(join(home, 'sessions', `${missing}.jsonl`), encodeTurn(paginatedTurn(missing, home)));
       dynamicTools.put(id); dynamicTools.put(missing);
+      if (makeTurn === currentTurn) {
+        state = sessionStateFixture(home, { initialize: false });
+        state.put(id); state.put(missing);
+      }
     }
     let board;
+    const boardTables = ['channels', 'posts', 'subscriptions', 'subscription_opt_outs'];
     if (makeTurn === developmentTurn) {
-      board = boardFixture(home);
-      for (const table of ['channels', 'posts', 'subscriptions', 'subscription_opt_outs']) {
+      // Exercise both upgrade-on-delete and a board already opened by the new writer.
+      const templates = version === 'codex-cli 0.177.3' && compressed;
+      board = boardFixture(home, { templates });
+      if (templates) boardTables.push('board_templates');
+      for (const table of boardTables) {
         board.put(table, id); board.put(table, missing, 'Unrelated synthetic board');
       }
+      if (templates) board.run('UPDATE channels SET description=? WHERE board=?', 'Synthetic description', id);
     }
     const snapshot = await inspectSessions(home);
     const exportLogs = [];
     const exported = await exportSessions(snapshot, selectPlan(snapshot, parseSessionArgs(['export', id])), output, { log: line => exportLogs.push(line) });
     assert.equal(exported.partial, false, `${variant}: ${exportLogs.join('\n')} ${JSON.stringify(listBundles(output).map(bundle => bundle.manifest.coverage))}`);
     assert.deepEqual(readFileSync(path), bytes, 'Export must preserve original rollout bytes');
+    if (makeTurn === currentTurn) {
+      const [bundle] = listBundles(output);
+      const retained = bundle.manifest.sourceArtifacts.find(a => a.threadId === id).retainedFile;
+      assert.deepEqual(readFileSync(join(bundle.folder, retained)), bytes);
+    }
+    if (state) {
+      const [bundle] = listBundles(output);
+      await verifyBundle(bundle);
+      assert.equal(bundle.manifest.files.find(file => file.file === 'session-state.jsonl').records, 3);
+    }
     if (board) {
       const [bundle] = listBundles(output);
       await verifyBundle(bundle);
-      assert.equal(bundle.manifest.files.find(file => file.file === 'message-board.jsonl').records, 4);
+      assert.equal(bundle.manifest.files.find(file => file.file === 'message-board.jsonl').records, boardTables.length);
     }
     const logs = [];
     assert.equal(await runSessions(['delete', '--exported', exported.batch.id, '--in', output], {
@@ -272,6 +335,10 @@ test('official projection reads reviewed paginated fixtures before verified expo
     }), 0, logs.join('\n'));
     assert.equal(existsSync(path), false);
     assert.equal((await inspectSessions(home)).sessions.length, dynamicTools ? 1 : 0);
+    if (state) {
+      assert.deepEqual(state.counts(id), [0, 0, 0]);
+      assert.deepEqual(state.counts(missing), [1, 1, 1]);
+    }
     if (dynamicTools) {
       const db = new DatabaseSync(join(home, 'state_5.sqlite'), { readOnly: true });
       try {
@@ -282,7 +349,7 @@ test('official projection reads reviewed paginated fixtures before verified expo
     if (board) {
       const db = new DatabaseSync(board.path, { readOnly: true });
       try {
-        for (const table of ['channels', 'posts', 'subscriptions', 'subscription_opt_outs']) {
+        for (const table of boardTables) {
           assert.equal(db.prepare(`SELECT count(*) AS n FROM ${table} WHERE board=?`).get(id).n, 0);
           assert.equal(db.prepare(`SELECT count(*) AS n FROM ${table} WHERE board=?`).get(missing).n, 1);
         }
@@ -292,12 +359,65 @@ test('official projection reads reviewed paginated fixtures before verified expo
   }
 });
 
+test('official deletion respects attached forks without a history base and deletes child first', {
+  skip: process.platform !== 'win32' || process.env.AGENT_TEST_CODEX_COMPAT !== '1',
+}, async t => {
+  assert.ok(!process.env.CODEX_EXEC_SERVER_URL && !process.env.CODEX_SQLITE_HOME);
+  const root = mkdtempSync(join(tmpdir(), 'agent-attached-compat-'));
+  t.after(() => removeTestHome(root));
+  const home = join(root, 'home'), output = join(root, 'exports');
+  mkdirSync(join(home, 'sessions'), { recursive: true }); mkdirSync(output);
+  const version = runOfficialCodex(['--version'], home).stdout?.trim();
+  if (version !== 'codex-cli 0.177.3') return t.skip('Requires the reviewed attached-thread schema.');
+  const parent = '00000000-0000-4000-8000-000000000101', child = '00000000-0000-4000-8000-000000000102';
+  assert.equal(runOfficialCodex(['delete', parent, '--force'], home, spawnSync, version).status, 1);
+  for (const id of [parent, child]) {
+    const path = join(home, 'sessions', `rollout-2000-01-01T00-00-00-${id}.jsonl`);
+    const records = currentTurn(id, home);
+    for (const record of records) delete record.ordinal;
+    records[0].payload.history_mode = 'legacy';
+    if (id === child) Object.assign(records[0].payload, { attached_thread: true, forked_from_id: parent });
+    writeFileSync(path, encodeTurn(records)); indexSyntheticThread(home, path, id);
+  }
+  const db = new DatabaseSync(join(home, 'state_5.sqlite'));
+  try { db.prepare('UPDATE threads SET attached_thread_parent_id=? WHERE id=?').run(parent, child); }
+  finally { db.close(); }
+  const initial = await inspectSessions(home);
+  const originals = initial.sessions.map(row => [row.path, readFileSync(row.path)]);
+  // The real CLI must reject parent-only deletion before any cleanup.
+  const rejected = runOfficialCodex(['delete', parent, '--force'], home, spawnSync, version);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /failed to delete session/i);
+  for (const [path, bytes] of originals) assert.deepEqual(readFileSync(path), bytes);
+  // The first delete upgrades an old board DB. The second owner's saved rows
+  // must still compare byte-for-byte, including any new templates.
+  const board = boardFixture(home);
+  board.put('channels', parent); board.put('channels', child);
+  const snapshot = await inspectSessions(home);
+  assert.equal(snapshot.sessions.length, 2);
+  const selection = selectPlan(snapshot, parseSessionArgs(['export', '--before', '2020-01-01']));
+  const { batch } = await exportSessions(snapshot, selection, output, { log() {} });
+  const logs = [];
+  assert.equal(await runSessions(['delete', '--exported', batch.id, '--in', output], {
+    home, interactive: true, log: line => logs.push(line), closed() {},
+    ask: async prompt => /^Type (.+) to /.exec(prompt)?.[1] ?? '',
+  }), 0, logs.join('\n'));
+  assert.deepEqual(logs.filter(line => line.startsWith('Verified delete:')), [child, parent].map(id => 'Verified delete: ' + id));
+  assert.equal((await inspectSessions(home)).sessions.length, 0);
+  const afterDelete = new DatabaseSync(board.path, { readOnly: true });
+  try {
+    assert.equal(afterDelete.prepare('SELECT count(*) AS n FROM board_templates').get().n, 0);
+    assert.equal(afterDelete.prepare('SELECT count(*) AS n FROM channels').get().n, 0);
+    assert.equal(afterDelete.prepare('SELECT count(*) AS n FROM deleted_boards').get().n, 2);
+  } finally { afterDelete.close(); }
+});
+
 test('official archive moves a real synthetic target and retains its bytes and owned tools', {
   skip: process.platform !== 'win32' || process.env.AGENT_TEST_CODEX_COMPAT !== '1',
 }, async t => {
   assert.ok(!process.env.CODEX_EXEC_SERVER_URL && !process.env.CODEX_SQLITE_HOME);
   const home = mkdtempSync(join(tmpdir(), 'agent-archive-compat-'));
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeTestHome(home));
   mkdirSync(join(home, 'sessions'));
   const id = '00000000-0000-4000-8000-000000000101';
   const version = runOfficialCodex(['--version'], home).stdout?.trim();
@@ -308,12 +428,15 @@ test('official archive moves a real synthetic target and retains its bytes and o
   for (const record of records) delete record.ordinal;
   const raw = encodeTurn(records); writeFileSync(path, raw);
   indexSyntheticThread(home, path, id); dynamicToolsFixture(home).put(id);
+  const state = version === 'codex-cli 0.177.3' ? sessionStateFixture(home, { initialize: false }) : null;
+  state?.put(id);
   const logs = [];
   assert.equal(await runSessions(['archive', id], {
     home, interactive: true, log: line => logs.push(line), closed() {},
     ask: async prompt => /^Type (.+) to /.exec(prompt)?.[1] ?? '',
   }), 0, logs.join('\n'));
   assert.equal(existsSync(path), false);
+  if (state) assert.deepEqual(state.counts(id), [1, 1, 1]);
   const db = new DatabaseSync(join(home, 'state_5.sqlite'), { readOnly: true });
   try {
     const row = db.prepare('SELECT archived, rollout_path FROM threads WHERE id=?').get(id);

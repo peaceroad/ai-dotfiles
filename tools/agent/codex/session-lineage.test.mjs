@@ -12,6 +12,7 @@ import { developmentTurn } from './fixtures/development-turn.mjs';
 import { persistedTurn } from './fixtures/persisted-turn.mjs';
 import { zstdCompressSync } from 'node:zlib';
 import { compatibilityTurn } from './fixtures/compatibility-turn.mjs';
+import { currentTurn } from './fixtures/session-state.mjs';
 import { jsonLines } from './session-export-storage.mjs';
 import { historyRecordIssue } from './session-record-schema.mjs';
 
@@ -22,6 +23,33 @@ const meta = (base, owner = id) => ({ timestamp: stamp, ordinal: base?.end_ordin
   payload: { id: owner, timestamp: stamp, cwd: 'fixture', originator: 'fixture', cli_version: '0.159.2', history_mode: 'paginated', ...(base ? { history_base: base } : {}) } });
 const msg = ordinal => ({ timestamp: stamp, ordinal, type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '日本語🙂' }] } });
 const lines = values => values.map(value => JSON.stringify(value) + '\n').join('');
+
+test('profile-only turn context, client and usage fields validate strictly in plain and zstd', async t => {
+  const f = fixture(t), records = currentTurn(), raw = encodeTurn(records);
+  assert.equal((await f.check(raw, records.length)).status, 'verified');
+  if (supportsZstdRuntime()) {
+    const path = f.path + '.zst'; writeFileSync(path, zstdCompressSync(raw));
+    assert.equal((await validateHistoryPrefix(path, { owner: id, endOrdinal: records.length })).status, 'verified');
+  }
+  for (const mutate of [
+    r => delete r[2].payload.permission_profile,
+    r => r[2].payload.direct_only_tool_namespaces = [1],
+    r => r[0].payload.account_scoped = null,
+    r => r[0].payload.attached_thread = true,
+    r => r[0].payload.dynamic_tools[0].future = true,
+    r => r[5].metadata.history_sequence = -1,
+    r => r[6].payload.id_allocation.ordinal = '1',
+    r => r.at(-2).payload.tools[0].deferLoading = 1,
+    r => r[1].payload.client_turn_id = 1,
+    r => r[9].payload.content_token_count = -1,
+    r => r[10].payload.info.last_usage_includes_reasoning = 'true',
+    r => r[11].payload.model = 1,
+    r => r[12].payload.thread_settings.guardian_retention.user_record_bytes = -1,
+  ]) {
+    const changed = currentTurn(); mutate(changed);
+    assert.equal((await f.check(encodeTurn(changed), changed.length)).status, 'unverified', String(mutate));
+  }
+});
 
 test('0.162.1 typed additions validate in plain/zstd and reject future fields and invalid nested types', async t => {
   const f = fixture(t), records = compatibilityTurn(), raw = encodeTurn(records);

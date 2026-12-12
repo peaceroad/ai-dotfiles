@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -28,9 +28,34 @@ test('log policy help runs through a linked script directory', t => {
   assert.match(result.stdout, /Usage:/);
 });
 
+test('status checks routing before opening an old database and reports only aggregate projection evidence', t => {
+  const f = fixture(t);
+  f.inspect(db => db.exec(`INSERT INTO logs VALUES (101, unixepoch(), 0, 'WARN', 'codex_app_server_protocol::protocol::thread_history',
+    'dropping turn-scoped item for unknown turn id PRIVATE_FIXTURE', NULL, NULL, 0, NULL, NULL, 0)`));
+  const config = join(f.root, 'config.toml');
+  const run = (env = {}) => spawnSync(process.execPath, [fileURLToPath(new URL('./manage-sqlite-trace-log-suppression.mjs', import.meta.url)), 'status'],
+    { env: { ...process.env, CODEX_HOME: f.root, CODEX_SQLITE_HOME: '', ...env }, encoding: 'utf8' });
+  writeFileSync(config, '# log_dir = "unused"');
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /occupied pages:/);
+  assert.match(result.stdout, /reusable pages:/);
+  assert.match(result.stdout, /projection warnings.*: 1\./);
+  assert.doesNotMatch(result.stdout, /PRIVATE_FIXTURE/);
+  assert.match(result.stdout, /newest row has no process UUID/);
+  assert.match(result.stdout, /minimum retained level INFO/);
+  assert.equal(run({ CODEX_SQLITE_HOME: f.root }).status, 1);
+  for (const key of ['log_dir', '"sqlite_home"', '"log_\\u0064ir"']) {
+    writeFileSync(config, key + ' = "override"');
+    const rejected = run();
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /manual/);
+  }
+});
+
 function fixture(t, { active = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'log-policy-test-'));
-  const path = join(root, 'logs.sqlite');
+  const path = join(root, 'logs_2.sqlite');
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const db = new DatabaseSync(path);
   db.exec(`CREATE TABLE logs (
@@ -67,7 +92,7 @@ function fixture(t, { active = true } = {}) {
     InstrumentedDatabase, level, level === 'trace' ? 'restore' : 'suppress',
     { open, confirm: async () => true, ...options },
   );
-  return { events, initialPolicy, inspect, run, setBeforeBegin: value => { beforeBegin = value; }, setBeforeExec: value => { beforeExec = value; } };
+  return { root, events, initialPolicy, inspect, run, setBeforeBegin: value => { beforeBegin = value; }, setBeforeExec: value => { beforeExec = value; } };
 }
 
 for (const [name, replacement, expected] of [

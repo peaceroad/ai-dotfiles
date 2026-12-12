@@ -330,7 +330,7 @@ test('menu supports descriptions, back, cancellation, and explicit operations', 
 test('menu maps each displayed action without implicit changes', async () => {
   for (const tool of CODEX_TOOLS) {
     for (const [index, [action]] of tool.actions.entries()) {
-      const answers = [String(index + 1), ...(tool.repository || (tool.name === 'history' && ['search', 'read'].includes(action)) ? ['fixture'] : []), ...(tool.name === 'process' && action === 'stop' ? ['1234'] : []), ...(tool.name === 'session' && action === 'relocate' ? ['old-exports', 'new-exports'] : []), 'q'];
+      const answers = [String(index + 1), ...(tool.repository || (['history', 'session'].includes(tool.name) && ['search', 'read'].includes(action)) ? ['fixture'] : []), ...(tool.name === 'process' && action === 'stop' ? ['1234'] : []), ...(tool.name === 'session' && action === 'relocate' ? ['old-exports', 'new-exports'] : []), 'q'];
       let count = 0;
       assert.equal(await runCodex([tool.name], {
         interactive: true, platform: 'win32', log() {}, ask: async () => answers.shift(),
@@ -340,6 +340,15 @@ test('menu maps each displayed action without implicit changes', async () => {
       assert.equal(answers.length, 0);
     }
   }
+});
+
+test('local conversation prompts keep current selection explicit and allow cancellation', async () => {
+  const answers = ['s', '', 'i', 'current', 'read', '', 'search', 'two words', 'q'];
+  const calls = [];
+  assert.equal(await runCodex(['session'], { interactive: true, log() {}, ask: async () => answers.shift(),
+    run(tool, args) { calls.push([tool.name, ...args]); return 0; },
+  }), 0);
+  assert.deepEqual(calls, [['session', 'read', '--current'], ['session', 'search', 'two words']]);
 });
 
 test('EOF exits without execution and child interruption never retries', async () => {

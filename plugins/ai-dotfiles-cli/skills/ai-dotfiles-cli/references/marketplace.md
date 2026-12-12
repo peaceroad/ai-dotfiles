@@ -20,13 +20,15 @@ Use `agent dev marketplace status <target>` for metadata and plain `check <targe
 - `contributor`: unscoped sync processes only local assignments as successive scoped operations, preserving unassigned entries.
 - `consumer`: development check/sync is refused.
 
-Use `--plugin <local-target>` or `--skill <local-target>` for one assigned package. Report selected-package success separately from full consistency. Contributor operations are not one transaction; a failure may leave earlier assignments updated.
+For one assignment, use the local key with either check or sync. For example, `agent dev marketplace check team --plugin widget` inspects only that package. Use `--skill <local-target>` for one standalone Skill. A scoped check says nothing about other packages. An unscoped contributor check also covers only local assignments. A failed contributor sync may leave earlier assignments updated.
 
 If shared metadata changed since acceptance, full sync stops. `check <target> --interactive` offers importing shared assignments or explicitly switching to contributor. Accepting a choice changes local configuration and revision state; plain status/check never accepts a revision. Matching local/shared assignments can permit first full sync without a separate acceptance, recorded only after success.
 
 Importing assignments does not fetch local source contents. Update or review those repositories before publishing them back. Modes do not switch automatically, and assignments do not identify or lock a plugin's individual developer. Two contributors working on the same plugin still coordinate source changes through their normal version control. Do not resolve conflicts by changing recorded digests or using an unrelated force flag.
 
-Keep writes serialized through the orchestrator. Its lock, staging, copy verification, and overwrite refusal are command guarantees; do not reconstruct them manually. If a NAS operation fails, restore access within the authorized environment, establish whether the writer finished, inspect the affected scope, and then resume or check. Do not start another writer while one may still be active.
+Keep writes serialized through the orchestrator. Its lock, staging, copy verification and overwrite checks apply across assignments. After a NAS interruption, restore access within scope, establish that all writers have stopped and inspect the affected packages before retrying.
+
+Interactive sync can offer stale-lock recovery. A stopped PID or old timestamp alone cannot establish that every writer has stopped. Leave the lock intact if another machine or child process may still be active. Non-interactive sync never removes a stale lock. Malformed locks and a persistent sibling guard need manual investigation. Never pipe a confirmation or remove locks to bypass a refusal.
 
 ## Published content on consumer machines
 
