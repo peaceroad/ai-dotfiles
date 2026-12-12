@@ -2,15 +2,16 @@
 
 図書館で「申込者に結果を知らせる」仕事を例に考えます。**通知を書くための指示**が欲しいとき、**各館の照合結果を待つ手順**が欲しいとき、**両方を繰り返し使えるCodexスキル**にしたいときで、最初に使うスキルが変わります。
 
-[Codexでの依頼例](#図書館の仕事をどこまで頼むか) · [対象モデルの選び方](#対象モデルと参照の分担) · [成果物の確認](#作ったものをどう確かめるか) · [保守に使う資料](#スキルを保守するときの資料と記録)
+[Codexでの依頼例](#図書館の仕事をどこまで頼むか) · [Gemini向けの指示](#geminiの製品で使う指示を作る) · [対象モデルの選び方](#対象モデルと参照の分担) · [成果物の確認](#作ったものをどう確かめるか) · [保守に使う資料](#スキルを保守するときの資料と記録)
 
 ## 具体的な依頼での選び方
 
 - **モデルに渡す指示を作る、直す、レビューする**ときは、[prompt-design](../../plugins/agent-design-tools/skills/prompt-design/SKILL.md)を使います。プロンプト、`AGENTS.md`、スキル本文、ツールの説明などが対象です。
 - **複数の処理をどう進め、どこで待ち、どう再開するかを決める**ときは、[agent-workflow-design](../../plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md)を使います。定期実行や、途中で依頼が変わる仕事にも使えます。
+- **Geminiに渡す指示やGemini Appsで使うSkillを作る**ときは、[gemini-instruction-design](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)で、利用する製品と成果物に合わせます。
 - **Codexスキルを新しく作る、構造を変える**ときは、Codex組み込みの[skill-creator](https://github.com/openai/codex/blob/66618f0512ccd43ebd9784f3f0af3f9e93ca6d0c/codex-rs/skills/src/assets/samples/skill-creator/SKILL.md)から始めます。指示や手順も設計する場合は、該当するスキルを組み合わせます。
 
-[agent-design-tools](../../plugins/agent-design-tools/README.md#installation-and-updates)に同梱されるのは、`prompt-design`、`agent-workflow-design`、Gemini用の[gemini-instruction-design](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)です。
+[agent-design-tools](../../plugins/agent-design-tools/README.md#installation-and-updates)には、最初の3つのスキルが含まれます。
 
 通知を1通書いたり、資料を要約したり、コードを修正したりしてほしい場合は、その仕事を直接頼めます。
 
@@ -40,9 +41,11 @@ Codexでは、`$`に続けてスキル名を指定できます。欲しい成果
 
 ## Geminiの製品で使う指示を作る
 
-Geminiの製品に合わせて指示を作るときは、`gemini-instruction-design`に利用先と欲しい成果物を伝えます。たとえば、Gemini Appsで使うSkillなら、編集画面に貼る文面か、インポート用のファイルかを指定します。WorkspaceのSkillやminis、Gemini CLI、Antigravity、API向けの指示、画像・動画のプロンプトも扱います。
+図書館の職員がGemini Appsで通知案を作るなら、Codexで設計するときも `gemini-instruction-design` から始めます。編集画面に貼る文面か、インポート用のファイルかを指定できます。[AppsとGmailの依頼例](README.md#geminiの製品に合わせる場合)では、同じ申込記録から、システムに渡すJSONと職員が読むメール本文案を作り分けます。
 
-個別に導入する場合は、共通の設計方針を参照するために`prompt-design`も用意します。委任、待機、復旧を設計する場合はさらに`agent-workflow-design`を使います。これらは設計時に使うスキルなので、作成するGemini用Skillに同じ依存関係を加える必要はありません。[製品・媒体別の案内](../../plugins/agent-design-tools/README.md#how-gemini-design-works)から必要な資料をたどれます。
+すでに週次の処理があり、そこで使う指示だけを直すなら、文面と参照資料を見直します。**定期実行の仕組みから設計する**なら、`agent-workflow-design` も使います。たとえば、前の処理が終わる前に次の開始時刻を迎えた場合の扱いを決めます。
+
+個別に導入する場合は、Gemini用スキルと共通の `prompt-design` をそろえ、委任、待機、復旧などを設計するときに `agent-workflow-design` を加えます。完成したSkillを使う職員が、設計用のスキルを導入する必要はありません。CLI、Antigravity、API、画像や動画のプロンプトについては[製品・媒体別の案内](../../plugins/agent-design-tools/README.md#how-gemini-design-works)を参照してください。
 
 ## 対象モデルと参照の分担
 

@@ -1,46 +1,66 @@
-# Repository instructions
+# Working on ai-dotfiles
 
-This file guides work on ai-dotfiles. The [root README](README.md) is the Japanese entry point for users. Edit this file for repository-wide rules. For changes to the shared Codex instructions exported to [home/.codex/AGENTS.md](home/.codex/AGENTS.md), follow the public export process below.
+Edit this file for repository-wide instructions. The [root README](README.md) guides users in Japanese. [home/.codex/AGENTS.md](home/.codex/AGENTS.md) is a public copy of the user's shared Codex instructions. To update it, follow [Public exports](#public-exports).
 
 ## CLI and plugin ownership
 
-- Edit plugin source under `plugins/<plugin>/`. Installed plugins, Codex caches, and assembled Marketplace packages are downstream copies. Use the existing manager when testing or updating an installation.
-- The CLI runtime belongs in `tools/agent/`. Generic package validators, local-install helpers, and Marketplace authoring tools belong in `plugins/agent-plugin-tools/`. The installer copies a version-matched set from these sources. Keep the installed CLI independent of plugin caches and skill discovery paths.
-- Put ai-dotfiles-specific operating instructions and `codex-history` in `plugins/ai-dotfiles-cli/`. Keep generic authoring tools usable independently, with just enough guidance to respect an existing manager. Link to CLI procedures where needed.
-- `scripts/install-agent.mjs` installs the CLI runtime and schemas. Preserve user settings, standalone skills, and local edits. Switching a skill between standalone and plugin discovery requires an explicit migration separate from CLI installation.
-- Use standard modules where they meet the requirement. Add an external dependency only for a clear unmet need.
+- Edit plugin source under `plugins/<plugin>/`. For a requested version bump, edit `version` in that plugin's `plugin.json`. Installation and publication are separate operations. Use the existing manager for installation tests and updates. Leave installed copies, Codex caches, and assembled Marketplace packages to their managers.
+- Keep the CLI runtime in [tools/agent/](tools/agent/). Put reusable validators, local installation helpers, and Marketplace authoring tools in [agent-plugin-tools](plugins/agent-plugin-tools/). These tools must work without the CLI and respect any existing manager.
+- Keep ai-dotfiles-specific operating instructions and the `codex-history` skill in [ai-dotfiles-cli](plugins/ai-dotfiles-cli/). Link to those procedures from generic tools as needed.
+- [The installer](scripts/install-agent.mjs) copies a matching set of runtime files, helpers, and schemas. Keep the installed CLI independent of plugin caches and skill discovery paths. Preserve settings, standalone skills, and local edits. Switching between standalone and plugin discovery requires a separate, explicit migration.
+- Prefer standard modules. Add an external dependency only for a clear unmet need.
 
 ## Skill and plugin reference placement
 
-- Keep the entry point and decisions needed on ordinary runs in `SKILL.md`. Put specialized instructions, contracts, evidence, and source links in the skill or its bundled references. Say when to read a reference or verify a source.
-- Put setup, usage, and concise background that should ship with a plugin in `plugins/<plugin>/README.md`. Keep individual skill roots free of README files. An asset or template can have its own purpose-specific README.
-- Use existing project notes in `docs/` for standalone skill background, detailed design rationale, and evaluation write-ups. Link to optional background where useful. When moving or removing material, check its content and callers, preserve constraints and attribution, and verify that an installed skill can still reach everything needed at runtime.
-- Write this file and plugin descriptions, instructions, references, READMEs, UI metadata, and generic templates in English by default. Japanese is the default for the root README and for user-facing guides, public notes, and evaluation write-ups under `docs/`. Preserve the language required by examples, quotations, evaluation inputs, and translation targets. Maintain parallel translations only for a concrete reader need.
+- **Runtime** — Keep the entry point and routine decisions in `SKILL.md`. Bundle specialized instructions, contracts, evidence, and source links with the skill. Say when to read each reference or verify a source.
+- **Plugin users** — Put setup, usage, and concise background in `plugins/<plugin>/README.md`. Keep README files out of individual skill roots. An asset or template may have its own README.
+- **Maintainers** — Use existing [project notes](docs/README.md) for standalone skill background, design rationale, and evaluation write-ups. Links from skills to this background should be optional.
+
+Before moving or removing material, check the contents and callers. Preserve requirements and attribution. Verify that both packaged and supported standalone installations can reach every runtime dependency.
+
+Default to English for this file and plugin descriptions, instructions, references, READMEs, UI metadata, and generic templates. Default to Japanese for the root README and for user guides, public notes, and evaluation write-ups under `docs/`. Preserve the language required by examples, quotations, evaluation inputs, and translation targets. Maintain parallel translations only for a concrete reader need.
 
 ## Privacy of repository content
 
-- Treat actual-environment details as private even after anonymization. Keep local inventories, configuration details, diagnostic logs, operational timestamps, and measurements such as file counts, storage use, and machine benchmarks out of all repository files unless the user explicitly requests their inclusion. This includes examples, tests, notes, and exports.
-- Express reusable findings as behavior, requirements, or verification methods. Use synthetic fixtures for environment-specific examples. Attribute general platform facts to public sources when appropriate.
-- For skills, instructions, and workflows maintained here, store publishable evaluation definitions and behavioral evidence in [evals/](evals/README.md). Put interpretation and maintenance rationale in `docs/`. Other projects follow their owner's policy, including when they use this repository's evaluator.
-- Retain evidence for a concrete maintenance decision, such as a baseline, a regression, an adopted or rejected change, or an evaluator defect. A no-change result can qualify. Select inputs, responses, criteria, case judgments, and source versions only after checking for personal information, secrets, private task material, and environment details.
-- Keep raw runtime records outside the repository by default. Local runs can yield publishable evidence. Label excerpts, transformations, and synthetic examples, preserve provenance and meaning, and state missing conditions that limit interpretation. Never present invented output as an observation.
+Keep real environment details private even after anonymization unless the user explicitly requests their inclusion. This applies to every file, including tests, examples, notes, and exports. Omit local inventories, configuration details, diagnostic logs, operational timestamps, file counts, storage use, and machine benchmarks. Use synthetic fixtures for environment-specific examples. Express reusable findings as behavior, requirements, or verification methods. Cite public sources for platform facts where appropriate.
+
+For skills, instructions, and workflows maintained here, store publishable evaluation definitions and behavioral evidence in [evals/](evals/README.md). Put interpretation and maintenance rationale in `docs/`. Other projects follow their owners' policies even when using this repository's evaluator.
+
+- Retain evidence that informs a maintenance decision, including baselines, regressions, accepted or rejected changes, evaluator defects, and decisions to keep the current behavior.
+- Keep raw runtime records outside the repository by default. Screen inputs, responses, criteria, judgments, and source versions for personal information, secrets, private task material, and environment details before selecting evidence from a run.
+- Label excerpts, transformations, and synthetic examples. Preserve provenance and meaning, and identify missing conditions that limit interpretation. Never report invented output as an observation.
 
 ## Public exports
 
-- `export.yaml` selects files from the user's home. `export.js` writes the public copies under `home/.agents/` and `home/.codex/`. Make persistent changes at the authorized source before exporting. Repository-root `.agents/` and `.codex/` have separate project scope.
-- Keep usernames, machine-specific absolute paths, and credentials out of public files. In exported scripts, resolve real paths internally and use public-safe forms such as `~` in output, help, and errors. Preserve the sensitive-information checks in `export.js` and scope any necessary exception to a specific target and check.
-- After changing `export.js` or `export.yaml`, run `node --check export.js` and `npm run check` (synthetic export inputs). Before a real export, run `npm run check:export` against the intended home files. Resolve outstanding findings before writing and inspect the generated diff before publication. See the [export guide](docs/export.md).
-- In the Windows Codex sandbox, finish the checks and ask the user to run `npm run build` for the real export. Writes to the public home destinations can fail there with `EPERM`.
+[export.yaml](export.yaml) selects files from the user's home. [export.js](export.js) writes public copies under `home/.agents/` and `home/.codex/`. Make lasting changes at the authorized source first. The repository's own `.agents/` and `.codex/` have project scope.
+
+Keep usernames, machine-specific absolute paths, and credentials out of public files. In exported scripts, resolve real paths internally and use public-safe forms such as `~` in output, help, and errors. Preserve the sensitive-information checks. Limit any necessary exception to a specific target and check.
+
+When exporting real settings, follow the [export guide](docs/export.md).
+
+1. Run `npm run check:export` against the intended home files. Review planned copies and deletions and resolve findings before writing.
+2. In the Windows Codex sandbox, finish the checks and ask the user to run `npm run build` because writes can fail there with `EPERM`. Elsewhere, run `npm run build` to write the public copies.
+3. Inspect the generated diff and any untracked files before publication.
 
 ## Validation by change
 
-- Use [package.json](package.json) for the current test commands. `npm run check` covers the synthetic export, CLI, skill links, plugin helpers, and package tests. Run the dedicated `npm run check:eval-tools` or `npm run check:dot-toolkit` when changing the corresponding runner, cases, or dot instructions and setup. For a documentation-only change, check the affected commands, paths, and section links, including inbound links to renamed headings.
-- Report what the checks exercised. A package check establishes structure, and a model or host behavior claim needs evidence from the relevant execution path. See the [CLI test conditions](docs/agent-development.md#検証範囲と実環境での確認) for OS-specific, opt-in, and skipped cases.
+Use the [package scripts](package.json) from the repository root with Node.js 24 or later.
+
+- **Documentation** — Check affected commands, paths, and section links, including incoming links to renamed headings.
+- **Plugin packages** — `npm run check:plugins` validates manifests, packaged contents, and bundled references.
+- **CLI and shared tools** — `npm run check` covers the CLI, skill links, plugin helpers, package tests, and exports from synthetic inputs. Windows installer tests require PowerShell 7 (`pwsh`).
+- **Export code or selection** — After changing `export.js` or `export.yaml`, run `node --check export.js` and `npm run check`.
+- **Skill behavior** — Compare results on the same inputs before and after the change. Choose relevant [evaluation cases](evals/README.md) and an environment where the behavior is observable.
+- **Evaluation runner or its test cases** — Run `npm run check:eval-tools`.
+- **dot instructions, setup, or cases** — Run `npm run check:dot-toolkit`. See [dot source checks](docs/dot-toolkit/source-checks.md) for `npm run check:dot-sources` and the acceptance suite.
+
+Report what the checks exercised. Package tests establish structure. Claims about model or host behavior need evidence from the relevant execution path. Identify unverified conditions, including [platform-specific, opt-in, and skipped tests](docs/agent-development.md#検証範囲と実環境での確認).
 
 ## Codex session maintenance
 
-Before changing session export or deletion, read the [current contract](docs/agent-codex.md) and the relevant [preservation acceptance conditions](docs/plans/ai-dotfiles-session-preservation-plan.md). Review selection, saved coverage, pre-operation checks, post-operation verification, and retry as one change.
+Before changing session export or deletion, read the [current contract](docs/agent-codex.md) and the relevant [preservation acceptance conditions](docs/plans/ai-dotfiles-session-preservation-plan.md). Review selection, saved coverage, pre-operation checks, post-operation verification, and retry together.
 
-- Verify the physical file inventory as well as rollout IDs. Treat an unreadable inventory as unknown. Reuse an inventory within one inspection and rebuild it at confirmation and mutation boundaries.
-- Preserve thread-owned message boards and attachment membership rows across export, pre-delete comparison, completion checks, and retry. Treat referenced paths as opaque. Test failed synchronization before deletion separately from hash integrity. Report an accepted OS flush separately from any claim about device durability after power loss.
-- Run regression and real CLI compatibility checks in disposable synthetic homes. Verify startup and completed deletion from their actual outcomes. A successful fake CLI or exit code alone is insufficient. Record supported and unverified conditions separately and mark a plan complete only for the acceptance conditions actually verified.
+- Verify the physical file inventory and rollout IDs. Treat unreadable inventories as unknown. Reuse an inventory within one inspection and rebuild it at confirmation and mutation boundaries.
+- Preserve thread-owned message boards and attachment membership rows across export, pre-delete comparison, completion checks, and retry. Treat referenced paths as opaque.
+- Test failed synchronization before deletion separately from hash integrity. Distinguish an accepted OS flush from any claim of device durability after power loss.
+- Run regression and real CLI compatibility checks in disposable synthetic homes. Verify actual startup and completed deletion. A fake CLI or successful exit code alone is insufficient. Record supported and unverified conditions separately. Mark a plan complete only for acceptance conditions actually verified.

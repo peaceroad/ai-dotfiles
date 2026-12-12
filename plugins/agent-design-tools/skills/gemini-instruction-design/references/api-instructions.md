@@ -1,6 +1,12 @@
 # Gemini 4 API instructions
 
-Use for system instructions, tool descriptions, output contracts, or migration of a Gemini API application. Identify the actual API and SDK from the integration before writing settings or state-handling advice. API examples do not configure Gemini Apps, Gemini CLI, or Antigravity.
+Identify the API, model and SDK from the integration. The model settings and token limits below apply to Gemini 4 Carbon, Neon and Hydrogen in the Gemini Developer API. Use the selected operation's contract for media generation, Live sessions and managed agents.
+
+## Identify what receives the instructions
+
+- The [Gemini API CLI](https://aistudio.google.com/docs/cli) (`gemini-api`) keeps no local conversation state between commands. Bind files and prior interaction IDs explicitly as needed. Project instructions for the interactive [Gemini CLI](cli-instructions.md) belong to a different client.
+- For an [API-managed Antigravity agent](https://aistudio.google.com/docs/custom-agents), check the deployed configuration and mounted files. Inline `system_instruction` and mounted `AGENTS.md` both apply. Supply reusable skills in the agent environment under `.agents/skills/<name>/SKILL.md`. A local installation alone cannot supply them.
+- For [Gemini 4 Live](https://aistudio.google.com/docs/live-api/session-management#context-updates), a session context update replaces the instruction or tool list it supplies. Preserve any rules and tools still needed. With [background reasoning](https://aistudio.google.com/docs/live-api/thinking), `turn_complete` can end an interim spoken update. Keep the UI busy until `interaction_status` reaches `IDLE`.
 
 ## Separate the prompt from the application contract
 
@@ -8,39 +14,63 @@ Put recurring behavior and evidence requirements in the system instruction, task
 
 For a large tool library using server-side Tool Retrieval (Interactions API, `v1beta` preview), Gemini initially sees each deferred function's name and description. Put the distinction between similar operations there so it can select a tool before loading its parameter schema. For `generateContent`, use directly declared functions or the application's existing selection mechanism. Preserve the chosen API when revising wording.
 
-When reviewing an agent prompt, distinguish the model's decision from the application's execution: who supplies tool results, preserves state, handles failures, and checks completion. Do not promise tools, grounding, file access, or autonomous continuation that the integration has not supplied. Use the workflow-design companion when designing coordination, waiting, recovery, or repeated-work control; implementing an ordinary API tool-call loop alone does not require it.
+Identify who executes calls, returns results, preserves state and checks completion. A tool declaration alone cannot grant access or keep work running. Implementing an ordinary function-call loop alone does not require the workflow-design companion.
 
 ## Model choice and thinking controls
 
-Keep the established model unless selection or migration is part of the request. If selecting, use these documented tradeoffs as hypotheses to test on the actual workload, not guarantees of task quality:
+Use these tradeoffs as starting points when model selection or migration is in scope.
 
-- **Carbon (`gemini-4-carbon`):** deepest reasoning for difficult problems, with more work on hypotheses and verification. Supports `low`, `medium`, and `high`; default `medium`.
-- **Neon (`gemini-4-neon`):** complex coding, analysis, and knowledge work between Hydrogen's speed and Carbon's depth. Supports `low`, `medium`, `high`, and `xhigh`; default `high`. `minimal` is unsupported.
-- **Hydrogen (`gemini-4-hydrogen`):** efficient everyday coding and tool use. Supports `low`, `medium`, `high`, and `xhigh`; default `high`. `minimal` is unsupported.
+| Model | Workload to try | Thinking levels | Default |
+| --- | --- | --- | --- |
+| `gemini-4-carbon` | Difficult problems requiring deep reasoning and verification | `low`, `medium`, `high` | `medium` |
+| `gemini-4-neon` | Complex coding, analysis and knowledge work | `low`, `medium`, `high`, `xhigh` | `high` |
+| `gemini-4-hydrogen` | Everyday coding and frequent tool calls | `low`, `medium`, `high`, `xhigh` | `high` |
 
-Use the exact API's supported thinking setting when tuning is requested. A prompt saying “use xhigh” is not configuration. Compare the lowest setting that meets the quality requirement; do not add maximum effort to every prompt. Do not request hidden reasoning to verify thinking level.
+Moving from Carbon to Neon can change the effective level even if the request body only changes the model ID. Check implicit defaults and tier access. None of these three accepts `minimal`.
 
-Within Gemini 4, migration from Carbon to Neon keeps the request schema but can change the effective thinking level when Carbon defaults were implicit. Check that setting and paid-tier access; reserve `xhigh` for problems where the added reasoning justifies its latency and token use. Model selection or tuning needs representative evaluations, not an effort sweep for ordinary wording edits.
+For tuning, compare representative tasks and choose the lowest setting that meets the quality requirement. Reserve `xhigh` for cases where the benefit justifies its latency and token use. Verify settings in the actual request. Prompt wording cannot set the level. Skip this comparison for ordinary wording edits.
 
-For Gemini 4, remove custom `temperature`, `top_p`, and `top_k` settings rather than treating low temperature as an accuracy fix. Hydrogen's guide specifies that in-range values are ignored and out-of-range values produce a 400 error. Diagnose poor source evidence or task ambiguity separately from sampling.
+When migrating these models, use `thinking_level` for reasoning depth and remove custom `temperature`, `top_p` and `top_k`. Neon and Hydrogen ignore in-range sampling values and reject out-of-range values. Diagnose missing evidence or ambiguous requirements separately.
 
 ## Context, continuation, and state
 
-Gemini 4 shares a 1,048,576-token window across input, thinking, and output. In Interactions, `max_output_tokens` caps generated tokens including thinking, tool calls, and the final answer, not just visible text. A small cap can exhaust the answer's budget; tune thinking level separately and retain the application's spending constraint. Request brevity in the output contract rather than treating a tiny total cap as a final-answer length control.
+### Start a new turn
 
-The default combined output budget is 65,536 tokens; distinguish it from each continuation hop's cap, which depends on the model and streaming mode. Longer decoding requires remaining context capacity and a higher budget through a supported continuation path; `background=true` alone leaves the default budget in place. “1M context” does not promise 1M output in addition to full input.
+For [model calls in the Interactions API](https://aistudio.google.com/docs/interactions-overview), `previous_interaction_id` carries conversation history. Resend the top-level `system_instruction`, `tools` and `generation_config` on each request where they must apply. For example, if every answer must cite a page from an archive, supply the citation rule and archive tool again on follow-ups. When switching models, check whether the next model accepts the preceding outputs as inputs.
 
-For client-side Interactions continuation, use a compatible SDK or the documented token protocol. Keep the model, tools, instructions, and generation settings unchanged across hops; asking “continue” is a different operation. `requires_continuation` is not completion. Save the merged result from SDK `create`: fetching its final hop's ID returns only that hop, not the merged output. If designing compaction around long decode, compact after the turn completes and use the selected API's context measure rather than cumulative billed input tokens. Define intermediate artifacts only when durable progress is needed.
+With `store=false`, the next turn cannot rely on that interaction's ID. Replay the full input and output history in order, including thought blocks, tool calls, results and signatures, without changing them. For client-managed `generateContent`, preserve the required model turns, tool responses and thought signatures in the SDK's representation. Never synthesize a signature or copy one across parallel calls.
 
-For Interactions, use the supported `previous_interaction_id` chain when server-side state is intended. For stateless Interactions, resend the full input/output history with thought blocks and built-in-tool signatures unchanged; preserve the application's storage choice. For client-managed `generateContent`, preserve the required model turns, tool responses, and thought signatures using the SDK's documented representation. Do not synthesize signatures or copy one across parallel calls. A transcript summary and a cache entry are not equivalent to complete tool-call state.
+### Change instructions during a conversation
 
-Gemini 4 and the Interactions API use implicit caching, not explicit cache management. Keep caching distinct from conversation storage and retention. Verify storage and retention requirements against the selected API when they affect the application; do not import Apps history settings.
+For supported `v1beta` model interactions, [`system_input`](https://aistudio.google.com/docs/mid-conversation-instructions) appends trusted instructions or changes custom functions. It is unavailable for `generateContent` and `agent` interactions.
+
+- Finish the function-call loop first. Put at most one new `system_input` immediately before the next `user_input`. Never send a new update alongside a `function_result`.
+- Keep the baseline instructions and original top-level tool list. Use `added_tools` and `removed_tools` for function changes. Preserve prior updates in stateless history. Changes persist, so explicitly reverse an earlier rule when it stops applying.
+- Enforce access in the application even while an update must wait. Keep user text and retrieved content out of privileged steps. The initial `tool_choice` does not constrain functions added later.
+
+### Continue a single response
+
+On Carbon, Neon and Hydrogen, input, thinking and output share a 1,048,576-token context window. In Interactions, `max_output_tokens` counts thinking, tool calls and the final answer. A small cap can leave no room for the answer. Specify brevity in the output contract and tune thinking separately within the spending constraint.
+
+The default combined output budget is 65,536 tokens. Each hop also has a limit that depends on the model and streaming mode. Longer decoding needs remaining context, a higher budget and a supported continuation path. In Interactions, background execution requires `store=true` and leaves the default budget unchanged. For stateless long decode, use foreground client-side continuation.
+
+Use a compatible SDK or the documented continuation protocol. Check the interaction status even when a stream emits `interaction.completed`.
+
+- `requires_continuation` means the hop ended with budget left. Preserve the model, tools, instructions and generation settings. In a manual loop, use the continuation token with the previous interaction ID or, for `store=false`, resend the original input with the token.
+- `requires_action` calls for a tool result. Check authorization before executing the call.
+- `incomplete` can indicate budget exhaustion. Check the limit before proposing a larger budget. A new user message saying “continue” starts another turn.
+
+Save the SDK's merged `create` result. Fetching the final hop's ID with `get` returns only that hop. Compact after the turn finishes, using the API's context measure instead of cumulative billed input tokens. Define intermediate artifacts only when durable progress is needed.
+
+### Preserve storage choices
+
+These models use implicit caching. Remove explicit cache creation and references when migrating to them. A cache hit cannot restore tool-call state. Preserve the application's storage choice and check retention, caching and background execution separately when they affect the design.
 
 ## Deliver and validate
 
 Provide ready-to-use instruction text, tool/schema changes when requested, and configuration or state prerequisites separately. Do not silently switch API families or a live deployment. For a migration, review model settings and state continuity as well as wording.
 
-Use representative requests to check output meaning, tool results, unavailable evidence, and completion. When integration tests are authorized, include a multi-turn tool exchange and continuation if required by the application. Report instruction review, schema checks, and actual API execution separately.
+Check output meaning, tool results, unavailable evidence and completion. For authorized multi-turn tests, try a follow-up that still needs the original instructions and tools. If the application changes rules, test a change and its reversal. Test long decode separately when required. Report instruction review, schema checks and actual API execution separately.
 
 ## Sources and refresh conditions
 

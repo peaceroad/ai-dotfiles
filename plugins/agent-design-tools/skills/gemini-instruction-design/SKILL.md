@@ -1,38 +1,40 @@
 ---
 name: gemini-instruction-design
-description: "Design or review Gemini prompts, Apps or Workspace Skills, minis instructions, CLI or Antigravity instructions, and Nano Banana 3 or Omni media prompts. Includes adapting Gems. Use for instruction authoring, not general Gemini questions, ordinary task execution, or media generation itself."
+description: "Use when writing or reviewing Gemini prompts, Gemini API instructions, Apps or Workspace Skills, or instructions for minis, Gemini CLI or Antigravity. Includes adapting Gems and designing Nano Banana 3 or Omni prompts. Skip general product questions, ordinary task execution and media generation itself."
 ---
 
 # Gemini Instruction Design
 
-Create or revise usable instructions for the established Gemini surface, or review them at the requested scope. General-purpose guidance targets **Gemini 4**. Use the selected surface's reference for model choice and lifecycle; image/video families have their own versions.
+Write or review instructions for the Gemini product that will use them. Preserve the chosen model and deployment unless the user asks to change them. General text guidance targets **Gemini 4**. Image and video generation have their own model families.
 
 ## Load the design method
 
-Read [prompt-design](../prompt-design/SKILL.md) once for the shared method and applicable references. Preserve Gemini as the target; the authoring host being Codex does not call for OpenAI-specific guidance.
+Read [prompt-design](../prompt-design/SKILL.md) once for the shared method and applicable references. This skill supplies the Gemini guidance. For Gemini-only prompts, skip the OpenAI model notes even when writing in Codex. Follow the shared targeting rules for migrations and instructions used by multiple models.
 
-When designing execution control—delegation, waiting, retries, cancellation, or recovery—also read `agent-workflow-design/SKILL.md` and its relevant references. Resolve it from the sibling skill directory or the available skill catalog. Antigravity use or a completion condition alone does not require it. Users need only invoke this Gemini skill; select the companions yourself.
+When designing schedules, event triggers, delegation, waiting, retries, cancellation or recovery, also read `agent-workflow-design/SKILL.md` and its relevant references. A prompt used by an existing schedule, a completion criterion or the choice of Antigravity alone does not require workflow design.
 
-For standalone use, resolve a missing sibling from the installed skill catalog. If a required companion is unavailable, report that gap and complete independent work without claiming to have used it. These dependencies belong to the authoring process; do not copy them into generated Gemini instructions.
+Resolve companions yourself from sibling directories or the installed skill catalog. If one is unavailable, report the gap and complete independent work. Keep these authoring dependencies out of generated Gemini instructions.
 
 ## Load task-specific knowledge
 
-Infer the artifact and surface from context. Read the applicable references completely; combine routes for mixed work. Ordinary text prompts need no additional reference unless a surface-specific capability affects the result.
+Infer the artifact and product from context. Read each applicable reference completely. Ordinary text prompts need only the shared method unless a product capability affects the result.
 
-- **Apps Skills:** [apps-skills.md](references/apps-skills.md)—selection, resources, sharing, and adapting an existing Gem to a usable Apps Skill.
-- **Workspace Skills, Gemini agent, or minis:** [workspace-agents.md](references/workspace-agents.md)—agent identity, Skills, routines, flows, resources, approvals, and task lifecycle in Workspace. Use Apps guidance as well only when adapting an Apps artifact or targeting both products.
-- **Gemini CLI:** [cli-instructions.md](references/cli-instructions.md)—project context and on-demand skills.
-- **Antigravity:** [antigravity-instructions.md](references/antigravity-instructions.md)—Rules, Skills, and existing runtime controls.
-- **API instructions or migration:** [api-instructions.md](references/api-instructions.md)—system instructions, tools, schemas, settings, and state.
-- **Media extraction or interpretation:** [multimodal-inputs.md](references/multimodal-inputs.md)—images, documents, audio, and video as evidence.
-- **Image prompts:** [image-prompts.md](references/image-prompts.md)—Nano Banana 3 creation, editing, and reference roles.
-- **Video prompts:** [video-prompts.md](references/video-prompts.md)—creation, editing, interpolation, and extension.
+| Reference | When to use it |
+| --- | --- |
+| [Gemini Apps Skills](references/apps-skills.md) | Skill selection, resources, sharing and adapting Gems |
+| [Gemini in Workspace](references/workspace-agents.md) | Skills, minis, agent identity, routines, flows, approvals and task lifecycle. Add Apps guidance when adapting an Apps artifact or targeting both products. |
+| [Gemini CLI](references/cli-instructions.md) (`gemini`) | Project context and on-demand skills |
+| [Antigravity App, CLI and IDE](references/antigravity-instructions.md) | Rules, Skills and client controls |
+| [Gemini API](references/api-instructions.md) | System instructions, tools, schemas, settings, state and migration. Use this route for the Gemini API CLI (`gemini-api`) and hosted Antigravity agents. |
+| [Multimodal inputs](references/multimodal-inputs.md) | Extracting or interpreting evidence from images, documents, audio and video |
+| [Image prompts](references/image-prompts.md) | Nano Banana 3 creation, editing and reference roles |
+| [Video prompts](references/video-prompts.md) | Creation, editing, interpolation and extension |
 
-An Apps Skill that writes image prompts needs Apps and image guidance. A generation reference image alone does not require input-analysis guidance. Capabilities of a model do not guarantee availability in the selected surface.
+Combine references for mixed work. An Apps Skill that writes image prompts needs Apps and image guidance. A visual reference alone does not require input-analysis guidance. Check that the product exposes the requested operation and use that operation's input rules even when the general API accepts more fields.
 
 ## Produce the artifact
 
-Return the requested prompt or files, with necessary asset roles and setup notes separate. Make generated skill dependencies resolvable in their destination. Model settings, file paths, and tool names in prose do not configure a runtime or supply inputs.
+For a review, lead with findings and their impact. For authoring, return the requested prompt or files. Keep any necessary asset roles and setup notes separate. When an operation accepts no prompt, give the input mapping and settings. Make generated skill dependencies resolvable in their destination. Naming settings, files or tools in prose cannot configure them.
 
 Use bundled guidance for ordinary design. Verify official sources for migrations, explicit latest-guidance requests, or consequential uncertain capabilities, settings, and limits; reuse sufficient current evidence. Finish independent work when verification is unavailable and identify the unresolved condition.
 

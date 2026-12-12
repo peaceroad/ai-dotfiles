@@ -1,109 +1,103 @@
 # ai-dotfiles
 
-Codexの設定例と、AIエージェントに仕事を頼むためのスキルを公開している個人用dotfilesリポジトリです。スキルやプラグインの開発・配布、Codexの保守に使う `agent` コマンドも提供しています。それぞれ必要なものだけ利用できます。
+AIエージェント向けのスキル、Codexの設定例、管理用の `agent` コマンドを公開している個人用のdotfilesリポジトリです。必要なものだけ使えます。
 
-- [用途からプラグインを選ぶ](#用途からプラグインを選ぶ) — AIにプロンプトを書いてもらう、繰り返し作業を設計する、スキルを評価する。
-- [Codexの設定例を読む](#codexの設定例) — 設定ファイルや共通指示を開き、その項目を採用した理由を調べる。
-- [agentコマンドを導入する](#agentコマンド) — ターミナルからスキルを管理・配布する、Codexの履歴を整理する。
+[プラグインを選ぶ](#用途からプラグインを選ぶ) · [Codexでスキルを試す](#codexで使うには) · [設定例を読む](#codexの設定例) · [agentコマンドを使う](#agentコマンド) · [開発と検証](#リポジトリの開発検証)
 
-特定の症状への対処や過去の設計判断を探すときは、[目的別の文書ガイド](docs/README.md)からたどれます。
+設定で困ったときや、過去の設計判断を調べたいときは、[目的別の文書ガイド](docs/README.md)から探せます。
 
 ## 用途からプラグインを選ぶ
 
-スキルは、特定の仕事を依頼したときにエージェントが読む指示です。このリポジトリでは、関連するスキルやツールをAgent Plugins v1形式のプラグインにまとめています。
+スキルには、特定の仕事を頼まれたときにエージェントが読む指示や資料が入っています。このリポジトリでは、関連するスキルやツールをAgent Plugins v1形式のプラグインにまとめています。
 
-プラグイン名から導入方法と使い方を、各スキル名からエージェントが読む指示本文（`SKILL.md`）を確認できます。
-
-### プロンプトや作業手順を設計する
-
-[agent-design-tools](plugins/agent-design-tools/README.md) は、モデルに渡す指示や、複数の担当者とツールで進める仕事の手順を設計するためのプラグインです。
-
-- [prompt-design](plugins/agent-design-tools/skills/prompt-design/SKILL.md) で、プロンプト、`AGENTS.md`、スキルの指示を作成・レビューします。[通知の例](docs/prompt-design/README.md)では、申込者に必要な手続きを伝え、内部メモを除く条件を決めます。
-- [agent-workflow-design](plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md) で、担当の分け方や、待機・再開の手順を設計します。[照合の例](docs/agent-workflow-design/README.md)では、結果を待つ間に進められる作業や、接続が切れたときに同じ依頼を二重に出さずに済む方法を考えます。
-- [gemini-instruction-design](plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md) で、Gemini AppsやWorkspaceのSkill、minis、CLI、Antigravity、API向けの指示や、画像・動画用のプロンプトを作ります。[利用する製品と欲しい成果物](plugins/agent-design-tools/README.md#how-gemini-design-works)を伝えてください。
-
-Codexでプロンプトの作成を頼み、利用先のモデルが決まっていなければ **GPT-6.3 Astra** 向けに設計します。実際に動くモデルや推論レベルは利用先の設定で決まります。[対象モデルの選び方](plugins/agent-design-tools/README.md#model-targeting) · [組み込みのskill-creatorと設計スキルの使い分け](docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)
-
-### スキルの変更に効果があったか確かめる
-
-[agent-eval-tools](plugins/agent-eval-tools/README.md) は、スキルやプラグインの変更を採用するか、実行結果をもとに判断するためのプラグインです。評価手順を案内するスキルと、同じ課題へのテキスト応答を比較するランナーを収録しています。
-
-- [agent-improve](plugins/agent-eval-tools/skills/agent-improve/SKILL.md) は、スキルやプラグインの変更前後に同じ課題を試し、改善した点と、これまでできていたことを維持できたかを確かめます。実際のツール呼び出しや待機中の動作を評価するときは、それらを観測できる実行環境を使います。
-
-### 自作スキルやMCPサーバーを配る
-
-[agent-plugin-tools](plugins/agent-plugin-tools/README.md) は、自作のスキルやMCPサーバーを、他の人が導入できる形にまとめるためのプラグインです。パッケージの作成から検証、配布までに使うツールを同梱し、このリポジトリの `agent` CLIがなくても使えます。
-
-- [plugin-creator-agent-plugins](plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/SKILL.md) は、スキルやMCPサーバーをAgent Plugins v1形式のパッケージにまとめます。既存パッケージの検証・移行、Codexへのローカル導入、配布用Marketplaceの作成も依頼できます。
-
-### CLIの操作や会話の検索を頼む
-
-[ai-dotfiles-cli](plugins/ai-dotfiles-cli/README.md) は、このリポジトリの `agent` CLIを使う作業をエージェントに頼むためのプラグインです。CLI本体を別途導入すると、開発中のプラグインの管理や、書き出したCodexの会話の検索を自然文で依頼できます。
-
-- [ai-dotfiles-cli](plugins/ai-dotfiles-cli/skills/ai-dotfiles-cli/SKILL.md) は、開発中のスキルリンクやプラグインの状態確認、共有Marketplaceへの同期、Codexの保守を進めます。
-- [codex-history](plugins/ai-dotfiles-cli/skills/codex-history/SKILL.md) は、すでに書き出したCodexの会話を検索します。「以前この方針を選んだ理由は？」といった問いに対して、該当する発言を探し、判断の根拠をたどれるようにします。
-
-### dotの設定・スキル管理・協業を整える
-
-[dot-toolkit](plugins/dot-toolkit/README.md) は、dotの初期設定、クラウドでのスキル管理、dotやWork／Codex間の協業、フロントエンド開発をまとめた非公式・実験的なプラグインです。次の6スキルを`skills/`直下の同じ階層に同梱し、それぞれ必要な仕事で選んで使います。
-
-- [dot-guidelines](plugins/dot-toolkit/skills/dot-guidelines/SKILL.md)：メインのdotがINDEXから必要なスキルを選び、依頼されたパッケージの配置・更新・保守を進めます。
-- [dot-configuration](plugins/dot-toolkit/skills/dot-configuration/SKILL.md)：初回セットアップと、カスタム指示・個別設定・定期実行・イベント受信・管理用Pagesの設定や復旧を扱います。
-- [dot-codex-workflow](plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md)：許可されたdot間の相談やWork／Codexとの受け渡しで、依頼範囲・対象版・返却先・待機と再開を整理します。
-- [dot-directory-management](plugins/dot-toolkit/skills/dot-directory-management/SKILL.md)：必要な場合に、協業する参加者の名簿を作成・更新・確認します。
-- [dot-work-priority](plugins/dot-toolkit/skills/dot-work-priority/SKILL.md)：仕事が競合するときに、優先順位・保留・担当を調整します。
-- [dot-frontend-development](plugins/dot-toolkit/skills/dot-frontend-development/SKILL.md)：画面の実装、ブラウザ確認、HTML・PDFの描画、保存データの保護を扱います。 [全文日本語訳](docs/dot-frontend-development/README.md)
-
-協業・名簿・優先管理の3スキルが、旧dot-handoffプラグインの共通機能です。配布・更新はdot-toolkitにまとめ、通常作業で設定手順や全スキルを一括して読みません。既存の相談や短い回答へ一律に台帳を追加しません。個別の宛先・許可・受信記録は、利用者の非公開保存先に残します。
-
-メインのdotではChatGPT Webで導入し、必要なスキルを読めることを確認してください。[日本語ガイド](docs/dot-toolkit/README.md) · [協業スキルの全文日本語訳](docs/dot-toolkit/collaboration/README.md) · [定期保守のタスク例](docs/dot-cloud-maintenance.md)
+- **プロンプトや作業手順を設計する** — [agent-design-tools](plugins/agent-design-tools/README.md) で、モデルに渡す指示や、複数の担当者が仕事を引き継ぐ手順を作れます。Gemini向けの指示にも対応しています。
+- **スキルの変更を評価する** — [agent-eval-tools](plugins/agent-eval-tools/README.md) の [agent-improve](plugins/agent-eval-tools/skills/agent-improve/SKILL.md) を使って、同じ課題で変更前後の結果を比べます。テキストの応答を比較するツールも入っています。
+- **自作のスキルやMCPサーバーを配る** — [agent-plugin-tools](plugins/agent-plugin-tools/README.md) には、パッケージの作成・検証、ローカルへの導入、配布用カタログの作成に使う[スキル](plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/SKILL.md)とツールが入っています。`agent` コマンドは不要です。
+- **CLIの操作をエージェントに頼む** — [ai-dotfiles-cli](plugins/ai-dotfiles-cli/README.md) と [agentコマンド](#agentコマンド)を別々に導入します。[開発中のプラグインの管理](plugins/ai-dotfiles-cli/skills/ai-dotfiles-cli/SKILL.md)や、[codex-history](plugins/ai-dotfiles-cli/skills/codex-history/SKILL.md) を使った検索を頼めます。検索対象は、書き出し済みのCodexの会話です。
+- **dotで作業を続ける** — [dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) は、会話の合間も作業を進められるChatGPTのアシスタントです。[dot-toolkit](plugins/dot-toolkit/README.md) は、dotの初期設定、クラウドでのスキル管理、WorkやCodexとの作業の引き継ぎ、フロントエンド開発に使える非公式・実験的なプラグインです。[ChatGPT Webからの導入手順](docs/dot-toolkit/setup.md) · [6つのスキルと使い方](docs/dot-toolkit/README.md)
 
 ### Codexで使うには
 
-目的のプラグインを配布しているMarketplace（プラグインのカタログ）をCodexに登録し、そこから導入します。このリポジトリのソースを直接試す場合は、ローカルのカタログに開発元を登録します。[Marketplaceからの導入](docs/marketplace/agent-marketplace-distribution.md#利用者がmarketplaceを登録する) · [ローカル開発版の導入](plugins/agent-plugin-tools/README.md#local-development)
+プロンプトを作るスキル `prompt-design` を試してみます。Codexの設定例を取り込んだり、`agent` コマンドを導入したりする必要はありません。
 
-スキルを個別に使う場合は、`SKILL.md` と参照資料・スクリプトを含むディレクトリ全体を導入します。開発中なら、ソースを `~/.agents/skills/` から直接参照するスキルリンクも使えます。同名スキルは個別版かプラグイン版のどちらか一方から読み込みます。たとえばGemini向け設計を個別に導入する場合は、共通の `prompt-design`、作業の分担や再開も設計するなら `agent-workflow-design` もあわせて用意します。[スキルリンクの手順](docs/skill-links.md) · [設計スキルの導入](plugins/agent-design-tools/README.md#installation-and-updates)
+このリポジトリだけで試すなら、スキルを単体で導入します。同名のスキルをすでに使っている場合は、重複して読み込まれないよう、今の導入方法に沿って更新してください。
+
+- **単体で試す** — このリポジトリを手元に用意し、[prompt-designディレクトリ](plugins/agent-design-tools/skills/prompt-design/)を参照資料ごと `~/.agents/skills/` にコピーします。コピー後の指示ファイルは `~/.agents/skills/prompt-design/SKILL.md` です。[Codexがスキルを探す場所](https://learn.chatgpt.com/docs/build-skills)
+- **関連するスキルをまとめて使う** — 配布元から `agent-design-tools` を掲載したMarketplace（配布用カタログ）の案内があれば、[カタログをCodexに登録](docs/marketplace/agent-marketplace-distribution.md#利用者がmarketplaceを登録する)してプラグインをインストールします。このリポジトリに登録用のカタログは含まれていません。
+
+導入後は新しいタスクを開きます。Codex CLIでは `$` を入力して `prompt-design` を選び、たとえば次のように依頼します。
+
+> $prompt-design 図書館で資料の写しを申し込んだ人に、申込内容の修正を依頼します。申込記録から通知文を作るプロンプトを書いてください。修正期限が変わった場合は変更後の日付を使い、職員用のメモは通知に含めないでください。繰り返し使えるプロンプトだけを返してください。
+
+返ってきたプロンプトと次の架空の申込記録をモデルに渡し、通知文を作らせます。
+
+> 著者名が未入力。修正期限を6月4日から6月6日に変更。職員用メモ「担当者に回覧」
+
+この例で期待する通知文は「6月6日までに著者名を入力してください」です。変更前の期限や職員用のメモが通知に紛れていないことも確認します。[ほかの申込記録と通知文の例](docs/prompt-design/README.md#指示を使って確かめる)
+
+### 同じ仕事で設計スキルを使い分ける
+
+`agent-design-tools` には3つのスキルがあります。図書館の例で、何を作りたいかに応じて選んでみます。
+
+- **通知を作るプロンプト** — [prompt-design](plugins/agent-design-tools/skills/prompt-design/SKILL.md) で、通知に含める内容や出力形式を決めます。`AGENTS.md` やスキルの指示も作成・レビューできます。
+- **申込内容を照合する手順** — [agent-workflow-design](plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md) で、[照合結果を待つ間に進められる作業](docs/agent-workflow-design/README.md)や、接続が切れたときに同じ依頼を二重に出さずに再開する方法を決めます。
+- **Geminiで使う指示** — [gemini-instruction-design](plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md) を使えば、[Gemini AppsやGmailで通知の下書きを作る指示](docs/prompt-design/README.md#geminiの製品に合わせる場合)を書けます。Gemini CLIやAPIで使う指示、画像・動画用のプロンプトにも対応しています。[製品別の案内](plugins/agent-design-tools/README.md#how-gemini-design-works)
+
+`gemini-instruction-design` は、共通の設計手順を `prompt-design` から読み込みます。Gemini向けの指示を作るなら、プラグインを導入するか、この2つのスキルを個別にそろえてください。作業の分担や再開まで設計するなら `agent-workflow-design` も必要です。[導入の組み合わせ](plugins/agent-design-tools/README.md#installation-and-updates) · [組み込みのskill-creatorとの使い分け](docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)
+
+CodexやOpenAIのモデル向けに指示を書くとき、対象モデルが未指定なら `prompt-design` は **GPT-6.3 Astra** を想定します。Geminiで使う指示は、Codexで作成を頼んでもGemini向けに書きます。実際に動くモデルや推論レベルは利用先の設定で決まります。[対象モデルの選び方](plugins/agent-design-tools/README.md#model-targeting)
 
 ## Codexの設定例
 
-[`home/`](home/) にはホームディレクトリから書き出した公開用のコピーがあります。自分の環境に取り入れるときは、ファイルアクセス、ネットワーク、環境変数などに関する設定を確認し、使いたい項目を選んでください。
+[home/](home/) は、ホームディレクトリから書き出した公開用のコピーです。自分の環境に取り入れるときは、ファイルへのアクセス、ネットワーク、環境変数などの設定を確認し、必要な項目を選んでください。
 
-- **Codexの設定** — [config.tomlの例](home/.codex/config.toml)と[ユーザー設定・プロジェクト設定の使い分け](docs/codex/settings/codex-config-toml.md)。チャットで想定外のモデルが選ばれる場合は、[新規チャットのモデル選択](docs/codex/troubleshooting/codex-new-chat-model-selection.md)を参照してください。
-- **Codexへの共通指示** — [ホーム用のAGENTS.md](home/.codex/AGENTS.md)と[日本語訳・設計理由](docs/codex/settings/codex-agents-md-instruction-rationale.md)。回答の詳しさ、作業中の待機、指示ファイルの読み方などを定めています。このリポジトリで開発するエージェントには、別途[ルートのAGENTS.md](AGENTS.md)が適用されます。
-- **ブラウザーとGitの権限** — [ブラウザー設定例](home/.codex/browser/config.toml)、[ブラウザーの権限](docs/codex/settings/codex-browser-config-and-security.md)、[Git操作を任せるときの設定](docs/codex/settings/git-operations.md)。WindowsでGitへの書き込みが拒否される場合は、[アクセス権の確認と復旧](docs/codex/troubleshooting/codex-windows-git-write-acl-recovery.md)を参照してください。
+- **モデルや動作を設定する** — [config.tomlの例](home/.codex/config.toml)を見ながら、[ユーザー設定とプロジェクト設定のどちらに書くか](docs/codex/settings/codex-config-toml.md)を決めます。想定外のモデルが選ばれるときは、[新規チャットのモデル選択](docs/codex/troubleshooting/codex-new-chat-model-selection.md)を参照してください。
+- **複数のプロジェクトで指示を共有する** — [ホーム用のAGENTS.md](home/.codex/AGENTS.md)には、回答の詳しさ、待機中の作業、指示ファイルの読み方を記載しています。[日本語訳と設計理由](docs/codex/settings/codex-agents-md-instruction-rationale.md)も読めます。[ルートのAGENTS.md](AGENTS.md)は、このリポジトリの開発用です。
+- **ブラウザーとGitの権限を確認する** — [ブラウザーの設定例](home/.codex/browser/config.toml)、[ブラウザーの権限](docs/codex/settings/codex-browser-config-and-security.md)、[Git操作を任せるときの設定](docs/codex/settings/git-operations.md)を参照してください。WindowsでGitへの書き込みが拒否された場合は、[アクセス権の確認と復旧](docs/codex/troubleshooting/codex-windows-git-write-acl-recovery.md)の手順が参考になります。
 
 ## agentコマンド
 
-`agent` は、このリポジトリが提供する管理用CLIです。ターミナルから単独で使えます。AIに操作を頼むための `ai-dotfiles-cli` プラグインは別途導入します。
+`agent` は、開発中のプラグインの管理、配布されたスキルの導入、Codexの会話の整理・検索に使うCLIです。ターミナルから単独で使えます。
 
-**導入にはNode.js 24以降が必要です。** このリポジトリを取得し、ルートから自分のOSに合うコマンドを実行します。更新時も同じコマンドを使います。
+導入と実行には **Node.js 24以降** が必要です。インストール前でも、リポジトリのルートで `node tools/agent/agent.mjs --help` を実行するとコマンドの一覧を確認できます。
 
-- WindowsのPowerShellでは `.\scripts\install-agent.ps1` を実行します。ユーザーのPATHに追加した場合は新しい端末を開きます。
-- macOS／Linuxでは `node scripts/install-agent.mjs` を実行し、`~/.local/bin` がPATHに含まれていることを確認します。これらのOSでの導入は実験的です。[OS別の導入手順と検証範囲](docs/agent-development.md#配置とインストール)
+### 導入と更新
 
-`agent --help` でコマンドの一覧が表示されれば起動できています。`agent info` では実行中のCLIの配置先とNode.jsの版を確認できます。続きは目的に応じて選んでください。
+リポジトリのルートで、OSに応じて次のコマンドを実行します。更新も同じ手順です。インストーラーはCLI本体と必要なツールを配置します。スキルの追加や利用者の設定ファイルの作成は行いません。
 
-- **開発元と配布先を管理する** — `agent dev status` で登録した開発対象を確認します。`agent dev` にはスキルリンクの管理、共有Marketplaceへの同期、GitHub上のプラグインを参照するカタログの編集もあります。[開発環境の設定と使い方](docs/agent-development.md)
-- **配布された単体スキルを導入する** — Marketplaceの接続設定を済ませると、`agent marketplace skill list` で一覧を確認し、必要なスキルを選んで導入・更新できます。[単体スキルの利用手順](docs/agent-development.md#別マシンで単体skillを利用する)
-- **Codexの状態や会話を確認する** — `agent codex --help` で保守機能の一覧を表示します。実験的な `session` は履歴の整理と書き出し、`history` は書き出した会話の検索・参照に使います。セッションの書き出しは閲覧用で、そこから元のセッションを復元する機能はありません。アーカイブ・削除の前に対象と保護条件を確認してください。[Codex保守ガイド](docs/agent-codex.md) · [履歴の保護条件](docs/codex/codex-session-management.md)
+- WindowsのPowerShellでは `.\scripts\install-agent.ps1` を実行します。対話形式のインストーラーは、配置先がPATHに未登録なら、ユーザーのPATHへ追加するかどうかを尋ねます。追加する場合は `y` を入力し、インストール後に新しいターミナルを開きます。
+- macOS／Linuxでは `node scripts/install-agent.mjs` を実行し、`~/.local/bin` がPATHに含まれていることを確認します。これらのOSでの導入は実験的です。[OS別の導入手順](docs/agent-development.md#配置とインストール)
 
-## 設定の公開用エクスポート
+`agent --help` で一覧が表示されれば起動できています。`agent info` で実行中のCLIの配置先とNode.jsのバージョンを確認できます。
 
-自分のdotfilesを公開するときのコピー方向は **利用中のホーム → リポジトリの `home/`** です。設定を継続して変更する場合はホーム側の元ファイルを編集します。`home/` だけを編集すると、次の書き出しで上書きされることがあります。
+### 目的別のコマンド
 
-1. [export.yaml](export.yaml)で公開対象を選びます。開発対象を記録する `development.json` は非公開です。`skill-links.json` は、このリポジトリ内を参照する宣言だけを書き出します。
-2. リポジトリのルートで `npm run check:export` を実行し、実際のコピー元・コピー先と機密情報の候補を確認します。この段階ではファイルを書き出しません。
-3. 検出事項を解消してから `npm run build` で書き出し、公開前に差分を目視で確認します。[エクスポートの対象・検査・手順](docs/export.md)
+- 開発中のスキルやプラグインは、[初回設定](docs/agent-development.md#初回設定と更新)で開発対象に登録し、`agent dev status` で登録内容を確認します。[開発ガイド](docs/agent-development.md)では共有Marketplaceへの同期や、GitHub上のプラグインを参照するカタログの編集も説明しています。
+- 配布された単体スキルを使うには、[Marketplaceへの接続を設定](docs/agent-development.md#初回設定と更新)し、`agent marketplace skill list` で一覧を確認します。接続先が複数ある場合は末尾に対象名を付けます。[単体スキルの導入と更新](docs/agent-development.md#別マシンで単体skillを利用する)
+- Codexの保守機能は `agent codex --help` で確認できます。実験的な `session` は会話の整理と書き出し、`history` は書き出した会話の検索・参照に使います。[Codex保守ガイド](docs/agent-codex.md)
+
+**書き出した会話は閲覧用です。** 元のセッションを復元する機能はありません。アーカイブや削除の前に、[対象と履歴の保護条件](docs/codex/codex-session-management.md)を確認してください。
 
 ## リポジトリの開発・検証
 
-プラグインの編集元は [plugins/](plugins/)、CLIの編集元は [tools/agent/](tools/agent/) です。配布用のコピーや導入済みキャッシュへの変更は、次回の更新で失われます。配置・公開範囲・変更時の検証条件は[開発用のAGENTS.md](AGENTS.md)にまとめています。
+プラグインは [plugins/](plugins/)、CLIは [tools/agent/](tools/agent/) で変更します。導入済みのキャッシュや配布用のコピーを直接編集すると、更新時に変更が失われます。開発中のスキルは[ソースを直接参照するリンク](docs/skill-links.md)で、プラグイン一式は[ローカルのカタログ](plugins/agent-plugin-tools/README.md#local-development)を使って試せます。編集先や公開範囲は[開発用のAGENTS.md](AGENTS.md)を参照してください。
 
-検証はNode.js 24以降を使い、リポジトリのルートで実行します。WindowsでインストーラーをテストするにはPowerShell 7（`pwsh`）も必要です。
+### 変更内容に応じてテストする
 
-- `npm run check` は通常の一括チェックです。合成データを使った設定エクスポート、CLI、スキルリンク、プラグイン用ツールと配布パッケージを検証します。
-- プラグインの構造・同梱ファイルだけを重点的に調べるときは `npm run check:plugins` を使えます。評価ランナーや改善課題を変えた場合は `npm run check:eval-tools`、dotの指示・構築手順・評価セットを変えた場合は `npm run check:dot-toolkit` で各専用テストを実行します。
+Node.js 24以降を使い、リポジトリのルートで実行します。WindowsでインストーラーをテストするにはPowerShell 7（`pwsh`）も必要です。
 
-セッションのエクスポート試験には、その場所にも親を順にたどった先にも `.git` がない、書き込み可能な一時ディレクトリが必要です。標準の一時領域がこの条件を満たさない場合は、Windowsでは `TEMP` と `TMP`、macOS／Linuxでは `TMPDIR` で別の一時領域を指定します。OS・Node.jsの版・オプションによってスキップされる試験は未検証として扱います。[圧縮履歴・公式CLI互換・Windowsのアクセス権などの検証条件](docs/agent-development.md#検証範囲と実環境での確認)
+- `npm run check` は、合成データを使った設定のエクスポート、CLI、スキルリンク、プラグイン用ツールと配布パッケージをまとめて検証します。パッケージの構成や同梱ファイルを重点的に調べるには `npm run check:plugins` を使えます。
+- スキルの指示を変更した場合は、[評価ケースと実行記録](evals/README.md)から目的にあう課題を選び、変更前後の結果を比べます。ツールの呼び出しや待機中の動作を評価するには、その動作を観測できる環境を使います。
+- 評価ツール自体やそのテストを変更した場合は `npm run check:eval-tools` を実行します。
+- dotの指示や初期設定、評価ケースを変更した場合は `npm run check:dot-toolkit` を実行します。関連パッケージをまたぐリンクや構成の検査には [`npm run check:dot-sources`](docs/dot-toolkit/source-checks.md) を使います。
 
-スキルの設計変更とモデルを使った評価は、[プロンプト設計の記録](docs/prompt-design/README.md)、[ワークフロー設計の記録](docs/agent-workflow-design/README.md)、[評価ケースと証拠](evals/README.md)からたどれます。
+セッションの書き出しテストには、Gitリポジトリの外にある書き込み可能な一時ディレクトリを使います。場所を変えるには、Windowsでは `TEMP` と `TMP`、macOS／Linuxでは `TMPDIR` を指定します。OSやNode.jsのバージョンなどによってスキップされたテストは未検証です。[テストの実行条件と検証範囲](docs/agent-development.md#検証範囲と実環境での確認)
+
+### 設定の公開用エクスポート
+
+自分の設定を公開するときの手順です。コピーの方向は **利用中のホーム → リポジトリの `home/`** です。設定を変更する場合は、次の書き出しで上書きされないよう、ホーム側の元ファイルを編集します。
+
+1. [export.yaml](export.yaml)で公開対象を選びます。開発対象を記録する `development.json` は非公開です。`skill-links.json` からは、このリポジトリ内を参照する宣言だけを書き出します。
+2. リポジトリのルートで `npm run check:export` を実行し、実際のホームを対象に、コピーと削除の予定、機密情報の候補を確認します。この段階ではファイルは変わりません。**ディレクトリ単位で書き出すと、コピー元からなくなったファイルはコピー先からも削除されます。**
+3. 検出事項を解消したら、`npm run build` で公開用コピーを更新します。
+4. 公開前に `git status --short` と `git diff` で変更を確認します。未追跡のファイルは個別に開いて確認してください。[公開範囲の絞り方と検査の限界](docs/export.md)

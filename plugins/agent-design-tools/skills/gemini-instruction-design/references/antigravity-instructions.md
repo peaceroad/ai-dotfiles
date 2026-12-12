@@ -6,7 +6,9 @@ Use when Antigravity is the target of an instruction, Rule, or Skill. Its App, C
 
 Use Rules for scoped constraints and invariants; use Skills for reusable task procedures and knowledge selected when relevant. Inspect the target's active instructions before adding competing versions. A crucial constraint should not depend on a rarely selected skill.
 
-The checked Rules contract treats `AGENTS.md` and `GEMINI.md` as continuously active plain Markdown. Modular `.agents/rules/*.md` files require valid `trigger` frontmatter: `always_on`, `model_decision`, `glob`, or `manual`. `model_decision` needs a description; `glob` needs its file patterns. Invalid trigger spelling or missing frontmatter can silently discard a rule. Manual rule mentions are not supported in the CLI. Check current discovery documentation for placement or include behavior rather than transplanting Gemini CLI syntax.
+Antigravity treats `AGENTS.md` and `GEMINI.md` as continuously active plain Markdown. Modular `.agents/rules/*.md` files require a valid `trigger` in YAML frontmatter. Use `always_on`, `model_decision`, `glob` or `manual`. Supply a description for `model_decision` and a quoted, comma-separated pattern string such as `globs: "*.ts, *.tsx"` for `glob`. Invalid triggers or missing frontmatter can silently discard a rule. The CLI does not support manual rule mentions.
+
+When moving a Gemini CLI import into an Antigravity Rule, check the intended effect. In Antigravity, `@filename` points to a file. To inline its Markdown body, put `@` immediately before a Markdown link to the file. Relative paths start at the rule's directory. Inlining strips frontmatter, so use rule discovery if the imported file's own trigger must still govern it.
 
 Skills expose names and descriptions each turn and load full instructions when relevant. For portable authored skills, put YAML `name` and `description` before Markdown instructions in `SKILL.md`; use a lowercase hyphenated name, task resources, and conditional reading instructions. Verify the intended client's discovery scope; do not infer global paths from another Google client.
 

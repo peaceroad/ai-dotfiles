@@ -26,7 +26,7 @@ Model and thinking-level selection belongs to the Apps UI, not the skill text. F
 
 ## Deliver the requested form
 
-For editor content, provide the name, description, instructions, and any necessary attachment mapping. For a portable file package, place `SKILL.md` at its root, with YAML `name` and `description` followed by Markdown instructions. Use a lowercase hyphenated name matching the folder and relative paths to bundled resources. Follow the Agent Skills format for portability, but verify destination support for optional fields; do not copy Codex's `agents/openai.yaml` into the Apps contract.
+For editor content, provide the name, description, instructions and any necessary attachment mapping. For a portable file package, place `SKILL.md` at its root with YAML `name` and `description` followed by Markdown instructions. Match the folder name to the skill name, using at most 64 characters in lowercase words separated by hyphens. Use relative paths for bundled resources. Check support for optional Agent Skills fields and leave out Codex's `agents/openai.yaml`.
 
 Apps can create and update a skill conversationally. Activation, deactivation, and deletion use the Skills page; creating or editing in chat does not establish enablement. Give these setup steps only when the requested delivery includes operating Apps.
 

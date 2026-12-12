@@ -4,7 +4,7 @@
 
 [prompt-design](../../plugins/agent-design-tools/skills/prompt-design/SKILL.md)を使うと、こうした判断をプロンプト、`AGENTS.md`、スキルの指示文、ツールの説明に書き込めます。新しく指示を作るほか、既存の指示をレビューしたり、意図したとおりに動かなかった原因を調べたりできます。
 
-[導入方法](../../plugins/agent-design-tools/README.md#installation-and-updates) · [スキルの使い分け](skill-creator-prompt-design-agent-workflow-design.md) · [GPT-6.3 Astraへの移行と評価](gpt-6.3-design-review.md)
+[導入方法](../../plugins/agent-design-tools/README.md#installation-and-updates) · [スキルの使い分け](skill-creator-prompt-design-agent-workflow-design.md) · [GPT-6.3 Astraへの移行と評価](gpt-6.3-design-review.md) · [Gemini向けの依頼例](#geminiの製品に合わせる場合)
 
 ## 図書館の利用者向け通知を例に試す
 
@@ -46,11 +46,29 @@ CodexやOpenAI向けの依頼で利用先が決まっていない場合は、[GP
 
 ## Geminiの製品に合わせる場合
 
-Gemini AppsのSkillやWorkspaceで使う指示を作るときは、同梱の[gemini-instruction-design](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)に、利用先と欲しい成果物を伝えます。たとえば既存のGemを移すなら、今の指示と参照資料を添え、編集画面に貼る文面が欲しいのか、インポート用のファイルが必要なのかを指定します。
+Gemini向けの指示をCodexで作るときは、[gemini-instruction-design](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)に、**どこで、誰が、何を受け取るか**を伝えます。汎用モデルの対象はGemini 4 Carbon、Neon、Hydrogenです。図書館の通知案をGemini Appsで繰り返し作るなら、次のように頼めます。
 
-[Workspaceとminisの資料](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/workspace-agents.md)では、Skillの所有者やDriveの閲覧権限、routineとflowの違いを説明しています。承認の手順、実行中の処理を止める方法、今後の定期実行を止める方法も確認できます。
+> $gemini-instruction-design 図書館の職員がGemini Appsで使うSkillを作ってください。毎回、申込記録を1件渡します。確定した訂正を優先し、内部メモを伏せて、本人に必要な手続きを案内します。交付と受領確認が済んだ人には再来館を求めません。館内システムに取り込むため、出力は申込番号 `id` と通知案 `message` だけのJSONにします。番号は先頭の0も含めて文字列のまま残します。送信はしません。編集画面に貼る名前、説明、指示文をください。
 
-画像を作る指示なら[Nano Banana 3の資料](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/image-prompts.md)も使います。汎用モデルの対象はGemini 4 Carbon、Neon、Hydrogenです。製品や媒体ごとの範囲は[プラグインのREADME](../../plugins/agent-design-tools/README.md#how-gemini-design-works)で確認できます。
+申込記録は使うたびに渡し、共有するSkillには判断の基準と出力形式を残します。作った指示を[先ほどの3例](#指示を使って確かめる)で試すと、番号の先頭の0や訂正後の期限が残るかを確認できます。既存のGemを移すときは元の指示と利用資料を添えてください。[Appsの資料](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/apps-skills.md)では、インポート用のファイルが欲しい場合や、同僚と共有する場合の条件も扱います。
+
+Gmailで職員が下書きを確認するなら、館内システム用のJSONは不要です。作成した指示を添えて次のように頼めます。
+
+> $gemini-instruction-design この通知用の指示を、職員がGmailで使うWorkspace StudioのSkillに直してください。判断の基準は残し、職員が確認するメール本文案だけを返します。表記は各館の用語集に合わせます。用語集のDriveリンクはあとで入れるので、挿入箇所を示してください。送信はしません。
+
+[Workspace StudioのSkill](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/workspace-agents.md)には、用語集へのリンクを入れ、各館の職員が開けることを確かめます。定期実行も設計するなら、どのアカウントや専用エージェント（mini）が実行するか、誰が結果を承認するか、実行中の処理と次回以降の予定をどう止めるかも伝えます。
+
+### CLIやAPIで使う場合
+
+[Gemini CLI](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/cli-instructions.md)（`gemini`）にプロジェクトの規約を読ませるなら、`GEMINI.md` などの指示ファイルを指定します。コマンドから直接Gemini APIを呼ぶ場合は `gemini-api` と伝えます。[Antigravity](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/antigravity-instructions.md)でも、手元のアプリで読むRuleを、[APIで呼ぶエージェント](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/api-instructions.md#identify-what-receives-the-instructions)に使わせるには、実行先から規約を読めるようにする必要があります。
+
+APIで会話を続ける場合は、どの指示が次の質問にも必要か、履歴をどこに保存するかを伝えます。[回答に毎回ページ番号を添える例](gemini-instruction-review.md#apiで報告書のページ番号を毎回示す)では、会話の履歴と毎回渡す設定を分けています。
+
+### 画像や動画を扱う場合
+
+「動画を見て警告の表示時刻を調べる指示」には[映像から根拠を読み取るための資料](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/multimodal-inputs.md)を使います。「動画を4秒延長する指示」なら[動画生成の資料](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/video-prompts.md)を使います。画像編集用のプロンプトを作るApps Skillなら、Appsと[Nano Banana 3](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/image-prompts.md)の両方を参照します。
+
+[プラグインのREADME](../../plugins/agent-design-tools/README.md#how-gemini-design-works)から、製品と媒体ごとの資料を開けます。
 
 ## 数値設定を提案する範囲の調整
 
@@ -70,6 +88,8 @@ Gemini AppsのSkillやWorkspaceで使う指示を作るときは、同梱の[gem
 
 ### Gemini向けの指示
 
-[全体評価](gemini-instruction-review.md)では、12件の依頼でのスキル選択、Appsと画像を組み合わせた試行、履歴や画像・動画の条件を補正した後の5件を扱います。[Workspaceの2件](../../evals/agent-design-tools/gemini-instruction-design/workspace-forward-checks.json)では、手動で使う文章作成用Skillに定期処理を加えず、team miniの設計でデータの利用条件と停止操作を区別できました。これらはCodexでの確認です。Geminiの各製品での取り込み、自動選択、共有、実行は未検証です。
+[共通スキルの更新後の再評価](gemini-instruction-review.md)では、製品によって指示や設定がどう変わるかを、公式資料と[確認用の依頼](../../evals/agent-design-tools/gemini-instruction-design/runtime-and-media-checks.md)に照らして調べました。
+
+[以前のCodexでの試行](gemini-instruction-review.md#前回の評価と判断)には、12件の依頼でのスキル選択、Appsと画像の指示を組み合わせた例、履歴や画像・動画の条件を補った後の5件があります。[Workspaceの2件](../../evals/agent-design-tools/gemini-instruction-design/workspace-forward-checks.json)では、手動で使う文章作成用Skillと、定期実行するteam miniを扱いました。Geminiの各製品での取り込み、自動選択、共有、実行は未検証です。
 
 過去の版を調べる場合は、[Gemini 4向けの再構築](history/gemini-4-rewrite.md)、[使いやすさの評価](history/gemini-usability-review.md)、[公式仕様との照合](history/gemini-4-prompt-audit.md)、[Neon対応時の評価](gemini-4-neon-review.md)を参照してください。各記録の対象は試行時の版です。

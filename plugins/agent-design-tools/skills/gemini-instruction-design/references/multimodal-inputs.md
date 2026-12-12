@@ -26,7 +26,11 @@ When only part of a large file matters, use Gemini 4 API processing controls to 
 
 Keep range and resolution settings in the API request. In a prompt-only surface, ask for the relevant evidence by location or use a supplied excerpt with its original source label. Prompt wording does not set processing bounds. If a detail is unreadable, use a clearer source or report the gap. Lowering the sampling temperature cannot recover missing evidence.
 
-Gemini 4 API video understanding defaults to static processing; agentic processing requires opt-in. Choose broad coverage or targeted timeline inspection for the question rather than assuming agentic processing is always better. For stateless Interactions video conversations, replay all returned steps, including `processing_call` and `processing_result`; omitting them can silently lose video context. Use the selected API's processing control, not a parameter copied from another surface.
+For recorded video in the Gemini 4 API, choose processing to match the claim.
+
+- Static processing defaults to one frame per second plus audio. A brief warning can fall between frames. Inspect the relevant interval at a suitable sampling rate or request the source frames. Report any coverage gap before claiming an event never occurred.
+- Agentic processing is opt-in and can locate relevant moments in long recordings. Check which segments and layers support the answer. A timestamp in a transcript can locate a passage without establishing what appeared on screen or which sounds accompanied it.
+- For stateless Interactions, replay all returned steps, including `processing_call` and `processing_result`. Omitting them can silently lose video context. Use the processing controls for the selected API.
 
 Check whether the final instruction preserves uncertainty, source boundaries, and the user's intended degree of interpretation. Actual extraction accuracy requires testing against supplied media; reviewing the prompt alone cannot establish it.
 

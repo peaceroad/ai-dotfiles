@@ -34,6 +34,18 @@
 
 2026年9月12日のAstra公式ブログに基づく2スキルの再確認は、[ケースと判定条件](agent-design-tools/prompt-design/astra-blog-review-cases.json)、[応答と読込申告](agent-design-tools/prompt-design/evidence/2026-09-12-astra-blog-review.json)、[manifest](agent-design-tools/prompt-design/astra-blog-review-manifest.json)に保存しています。評価対象はmanifestのコミットとファイルハッシュで特定できます。別文脈の候補版2件を確認したもので、新旧比較、通常環境での自動選択率、採点器の実測ではありません。応答の読込報告は構造化し、ローカル絶対パスを残さない形で記録しました。[変更理由と限界](../docs/prompt-design/history/astra-blog-review.md)も参照してください。
 
+## agent-design-tools / gemini-instruction-design
+
+[共通スキル更新後の確認用ケース](agent-design-tools/gemini-instruction-design/runtime-and-media-checks.md)には、AppsとWorkspaceでの通知案、APIの会話履歴、CLIとAntigravity、画像編集、動画の分析と延長などの合成依頼と判定条件があります。これを使った[再評価](../docs/prompt-design/gemini-instruction-review.md)では、指示と公式仕様を照合しました。
+
+以前の版でCodexを使って生成した指示や、その指示を別の担当が使った結果は、次の記録から確認できます。
+
+- [全体評価](agent-design-tools/gemini-instruction-design/comprehensive-review.json)には、スキル選択の12件、画像編集プロンプトを作るApps Skill、修正後の確認5件と、当時の対象版を収録しています。
+- [Workspaceの試行](agent-design-tools/gemini-instruction-design/workspace-forward-checks.json)では、手動の文章作成とteam miniの定期実行で必要な指示を比べられます。
+- [GemからSkillへの移行](agent-design-tools/gemini-instruction-design/gem-to-skill-checks.json)、[Neon対応](agent-design-tools/gemini-instruction-design/neon-forward-checks.json)、[利用先と入力資料の確認](agent-design-tools/gemini-instruction-design/surface-and-input-forward-checks.json)については、[Neon対応時の評価](../docs/prompt-design/gemini-4-neon-review.md)に採用理由と検証範囲をまとめています。
+
+Gemini製品での保存、自動選択、実行結果は、これらの記録では確認できません。
+
 ## agent-design-tools / agent-workflow-design
 
 [GPT-6.3 Astraでの共通試行](agent-design-tools/prompt-design/gpt-6.3-design-trials.md)では、画面の検査方法を変更できてもPDFの再生成は禁じられている場合と、監視の終了時刻が決まっている場合を扱いました。[色校の処理](agent-design-tools/prompt-design/gpt-6.3-design-trials.md#色校の処理)では、通知に含まれる情報に応じて結果の取得方法を選べるかを調べています。

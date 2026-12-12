@@ -21,7 +21,7 @@ For a Workspace Skill, return a usable name, selection description, instructions
 
 Workspace Studio uses Drive links in skill instructions rather than direct local/reference-file attachments. Preserve source roles when adapting an Apps package. Check both the selected search sources and the executing identity's access; enabling search does not grant file permissions.
 
-Sharing a Studio skill lets recipients make copies. Ensure recipients can read the linked Drive files and establish how updates reach their copies. A skill developed in Docs still needs creation and activation in Studio; later Docs edits use the documented sync operation. Do not equate generated instructions, saved copies, and enabled skills.
+Sharing a Studio skill lets recipients make copies. Review the included text, email addresses and copies of referenced flows before sharing. Replace private destinations with recipient-specific settings where needed. Check access to linked Drive files separately and establish how updates reach each copy. A skill developed in Docs still needs creation and activation in Studio. Later Docs edits use the documented sync operation.
 
 The default Gemini agent uses the personal Skills library; each team mini has its own skills. Prepare the expertise and resources for the intended mini instead of assuming the author's library follows it. Current Workspace help lists external connectors for the default agent, but not team minis. Verify support before assigning connector work to a mini; offer a separately authorized handoff or report the capability gap.
 
@@ -31,7 +31,7 @@ Workspace help says a task's skill takes precedence over conflicting agent core 
 
 Keep the deliverable proportional: a manual writing skill needs no routine, new mini, or orchestration policy. For an agent job, make its intended result, permitted changes, unresolved dependencies, and completion evidence usable by the existing runtime.
 
-- **Approvals:** Use the actual approval card; chat assent is not approval. Inspect the action and destination. Saved approvals are scoped to recipients or resources, not blanket authority; mutative external-connector actions do not support automatic approval. Do not promise unattended writes without checking the applicable control.
+- **Approvals:** Use the approval card when required. Chat assent cannot approve an action. For external connectors, a card can show only a summary or action name. Make the intended destination and data available for review before the write. Saved approvals cover specific recipients or resources. External connector writes, updates and deletions require manual approval.
 - **Running tasks:** Workspace Studio's Tasks page lists background work. Closing the app, resolving a source comment, or deleting a Chat message does not establish cancellation. Use task cancellation and verify the result; inspect relevant Activity entries and artifacts before replaying an uncertain effect.
 - **Recurring work:** Stop future runs through the routine's control and reconcile any active task separately. The default Core routine cannot simply be turned off. Do not present closing a conversation or disabling a skill as a universal stop switch.
 
