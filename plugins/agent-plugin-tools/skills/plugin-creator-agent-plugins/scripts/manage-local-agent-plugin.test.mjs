@@ -5,6 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import {
+  link,
   mkdtemp,
   mkdir,
   readFile,
@@ -91,7 +92,8 @@ const args = process.argv.slice(2);
 const save = () => writeFileSync(statePath, JSON.stringify(state, null, 2) + "\\n", "utf8");
 
 if (args.join(" ") === "plugin marketplace list --json") {
-  console.log(JSON.stringify({ marketplaces: state.marketplaces }));
+  if (state.concurrentEdit) writeFileSync(state.concurrentEdit, "independent edit");
+  console.log(JSON.stringify(state.registrationResponse ?? { marketplaces: state.marketplaces }));
 } else if (args[0] === "plugin" && args[1] === "marketplace" && args[2] === "add") {
   const root = resolve(args[3]);
   const marketplace = JSON.parse(readFileSync(join(root, ".agents", "plugins", "marketplace.json"), "utf8"));
@@ -99,7 +101,7 @@ if (args.join(" ") === "plugin marketplace list --json") {
   save();
   console.log(JSON.stringify({ name: marketplace.name }));
 } else if (args.join(" ") === "plugin list --available --json") {
-  console.log(JSON.stringify({ installed: state.installed, available: [] }));
+  console.log(JSON.stringify(state.listResponse ?? { installed: state.installed, available: [] }));
 } else if (args[0] === "plugin" && args[1] === "add") {
   const [pluginName, marketplaceName] = args[2].split("@");
   const registration = state.marketplaces.find((entry) => entry.name === marketplaceName);
@@ -155,32 +157,32 @@ try {
   const validate = runManager(["validate", repository.pluginRoot], fakeCodex, statePath);
   check("validate accepts a portable package", validate.status === 0, validate.stderr);
 
-  const distributed = await createRepository("distributed-plugin");
-  await writeJson(
-    path.join(
-      distributed.repoRoot,
-      ".agents",
-      "marketplace-development",
-      "config.json",
-    ),
-    {
-      schemaVersion: 1,
-      name: "distributed-marketplace",
-      displayName: "Distributed Marketplace",
-      plugins: [],
-    },
-  );
-  const distributedInstall = runManager(
-    ["install", distributed.pluginRoot, "--keep-version"],
-    fakeCodex,
-    statePath,
-  );
-  check(
-    "install refuses a generated shared Marketplace copy",
-    distributedInstall.status === 1
-      && distributedInstall.stderr.includes("Use the Codex CLI"),
-    distributedInstall.stderr,
-  );
+  for (const [marker, file] of [
+    ["marketplace-development", "config.json"],
+    ["marketplace-development", "state.json"],
+    ["plugin-marketplace-development", "state.json"],
+  ]) {
+    const repo = await createRepository(`distributed-${marker}-${path.parse(file).name}`);
+    await writeJson(path.join(repo.repoRoot, ".agents", marker, file), { schemaVersion: 1 });
+    const manifest = path.join(repo.pluginRoot, "plugin.json");
+    const original = await readFile(manifest, "utf8");
+    const initialState = await readFile(statePath, "utf8");
+    const attempt = runManager(["install", repo.pluginRoot, "--bump-version"], fakeCodex, statePath);
+    check(`refuse a shared copy with ${marker}/${file} before any edits`,
+      attempt.status === 1 && attempt.stderr.includes("Use the Codex CLI")
+        && await readFile(manifest, "utf8") === original && await readFile(statePath, "utf8") === initialState,
+      attempt.stderr);
+  }
+
+  const linked = await createRepository("linked-manifest");
+  const targetManifest = path.join(linked.pluginRoot, "plugin.json");
+  const sibling = path.join(tempRoot, "shared-manifest.json");
+  await link(targetManifest, sibling);
+  const siblingSource = await readFile(sibling, "utf8");
+  const linkedAttempt = runManager(["install", linked.pluginRoot, "--bump-version"], fakeCodex, statePath);
+  check("a version update cannot modify a second hardlinked manifest",
+    linkedAttempt.status === 1 && linkedAttempt.stderr.includes("without links")
+      && await readFile(sibling, "utf8") === siblingSource, linkedAttempt.stderr);
 
   const missingPolicy = runManager(["install", repository.pluginRoot], fakeCodex, statePath);
   const unchanged = JSON.parse(await readFile(path.join(repository.pluginRoot, "plugin.json"), "utf8"));
@@ -474,6 +476,68 @@ try {
       && ambiguousStatus.stderr.includes("registered more than once"),
     ambiguousStatus.stderr,
   );
+
+  const retarget = await createRepository("retarget");
+  const catalogPath = path.join(retarget.repoRoot, ".agents", "plugins", "marketplace.json");
+  const retargetState = path.join(tempRoot, "retarget-state.json");
+  await writeJson(retargetState, { marketplaces: [], installed: [], concurrentEdit: catalogPath });
+  const retargetManifest = path.join(retarget.pluginRoot, "plugin.json");
+  const savedManifest = await readFile(retargetManifest, "utf8");
+  const changedCatalog = runManager(["install", retarget.pluginRoot, "--bump-version"], fakeCodex, retargetState);
+  check("a catalog edit during preflight prevents version changes and registration",
+    changedCatalog.status === 1 && changedCatalog.stderr.includes("not valid JSON")
+      && await readFile(retargetManifest, "utf8") === savedManifest
+      && JSON.parse(await readFile(retargetState, "utf8")).marketplaces.length === 0, changedCatalog.stderr);
+
+  const before = await createRepository("preflight");
+  const sourceManifest = path.join(before.pluginRoot, "plugin.json");
+  const original = await readFile(sourceManifest, "utf8");
+  for (const [label, response] of [
+    ["unknown registration format", { results: [] }],
+    ["unreadable registration", { marketplaces: [null] }],
+    ["conflicting registration", { marketplaces: [{ name: "preflight-marketplace", root: repository.repoRoot }] }],
+  ]) {
+    const file = path.join(tempRoot, "preflight-state.json");
+    const state = { marketplaces: [], installed: [], registrationResponse: response };
+    await writeJson(file, state);
+    const previous = await readFile(file, "utf8");
+    const attempt = runManager(["install", before.pluginRoot, "--bump-version"], fakeCodex, file);
+    check(`${label} prevents registration and version writes`,
+      attempt.status === 1 && await readFile(file, "utf8") === previous
+        && await readFile(sourceManifest, "utf8") === original, attempt.stderr);
+    await writeFile(sourceManifest, original);
+  }
+
+  const editedState = path.join(tempRoot, "concurrent-edit.json");
+  await writeJson(editedState, { marketplaces: [], installed: [], concurrentEdit: sourceManifest });
+  const editAttempt = runManager(["install", before.pluginRoot, "--bump-version"], fakeCodex, editedState);
+  check("a preflight edit prevents bump and preserves the new contents",
+    editAttempt.status === 1 && editAttempt.stderr.includes("manifest changed")
+      && await readFile(sourceManifest, "utf8") === "independent edit"
+      && JSON.parse(await readFile(editedState, "utf8")).marketplaces.length === 0, editAttempt.stderr);
+
+  const changedList = path.join(tempRoot, "changed-list.json");
+  const [installed] = installedState.installed;
+  for (const [label, listResponse] of [
+    ["unknown plugin list", { results: [] }],
+    ["missing marketplace for the requested name", { installed: [{ name: installed.name }], available: [] }],
+    ["inconsistent installation flag", { installed: [{ ...installed, installed: false }], available: [] }],
+    ["ambiguous snapshot", { installed: [installed, installed], available: [] }],
+    ["different source", { installed: [{ ...installed, source: { path: before.pluginRoot } }], available: [] }],
+  ]) {
+    await writeJson(changedList, { ...installedState, listResponse });
+    const attempt = runManager(["status", repository.pluginRoot], fakeCodex, changedList);
+    check(`${label} cannot establish status`, attempt.status === 1 && !attempt.stdout.includes("Installed:"), attempt.stderr);
+  }
+
+  await writeJson(changedList, { ...installedState, listResponse: {
+    installed: [{ ...installed, enabled: undefined }],
+    available: [{ ...installed, installed: false, version: "2.0.0" }],
+  } });
+  const unknownEnabled = runManager(["status", repository.pluginRoot], fakeCodex, changedList);
+  check("installed version wins over available updates and absent enabled state stays unknown",
+    unknownEnabled.status === 0 && unknownEnabled.stdout.includes("Enabled:          unknown")
+      && unknownEnabled.stdout.includes("Codex version:    " + installed.version), unknownEnabled.stderr);
 
   const secondInstall = runManager(
     [

@@ -21,7 +21,9 @@ The supported authoring subset is GitHub HTTPS repositories at their root (`url`
 
 ## Operations and effects
 
-`init`, `list`, `check`, `add`, `update`, and `remove` act only on the selected local catalog. Read the helper's help for exact required options and examples. Use `--dry-run` to preview an intended mutation. Applying requires interactive confirmation or an explicitly authorized `--yes`; this flag does not disable safety checks.
+`init`, `list`, `check`, `add`, `update` and `remove` act only on the selected local catalog. Read the helper's help for the required options. Use `--dry-run` to preview a mutation. Applying requires interactive confirmation or an authorized `--yes`. Ownership checks apply to both previews and writes.
+
+For a new catalog, start with an existing root directory. An `init --dry-run` preview creates no file, so a later `add` preview needs the authorized initialization to have completed. For a preview-only request, show proposed entries separately without creating the catalog. After an authorized edit, use `list` and `check` on the same root and format and inspect the resulting diff.
 
 `update` changes only supplied fields and refuses unsupported selected sources. `remove` can delete a uniquely named unsupported listing without interpreting its source; unsafe details are hidden in the preview. It never removes source files or installed copies. Do not rebuild entries from a minimal template and lose existing extension fields. Resolve duplicate identities and ambiguous source-field changes explicitly. No-op operations leave the original bytes unchanged; actual edits may normalize JSON formatting.
 

@@ -182,6 +182,23 @@ try {
   const fragmentUrl = await createPlugin("fragment-url", { mcp: { remote: { type: "streamable-http", url: "https://example.com/mcp#tools" } } });
   run("MCP URL fragment", fragmentUrl, { status: 1, errorIncludes: "must not contain a fragment" });
 
+  for (const [name, server, errorIncludes] of [
+    ["inherited-transport", { type: "constructor" }, ".type must be"],
+    ["array-transport", { type: ["streamable-http"], url: "https://example.org/mcp" }, ".type must be"],
+    ["blank-command", { type: "stdio", command: "   " }, ".command must be"],
+    ["empty-fragment", { type: "streamable-http", url: "https://example.org/mcp#" }, "must not contain a fragment"],
+    ["empty-userinfo", { type: "streamable-http", url: "https://@example.org/mcp" }, "user information"],
+    ["server-extension", { type: "streamable-http", url: "https://example.org/mcp", extensions: { "com.openai": {} } }, "Unsupported key"],
+  ]) {
+    const root = await createPlugin(name, { mcp: { test: server } });
+    run(name, root, { status: 1, errorIncludes, errorCount: 1 });
+  }
+  const overlay = await createPlugin("openai-overlay", {
+    manifest: { $schema: pluginSchema, name: "openai-overlay", extensions: { "com.openai": { interface: { displayName: "Test" } } } },
+    mcp: { test: { type: "streamable-http", url: "https://example.org/mcp?value=%23@test" } },
+  });
+  run("OpenAI manifest extension and escaped fragment", overlay, { status: 0 });
+
   const legacySse = await createPlugin("legacy-sse", { mcp: { events: { type: "sse", url: "https://example.com/sse" } } });
   run("legacy SSE warning", legacySse, { status: 0, warningIncludes: "legacy HTTP+SSE" });
 

@@ -2,7 +2,6 @@
 
 // @plugin-creator-agent-plugins managed-marketplace-assembler v1
 
-import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import {
@@ -20,12 +19,11 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateSkillFrontmatter } from "./validate-agent-plugin.mjs";
+import { validatePlugin, validateSkillFrontmatter } from "./validate-agent-plugin.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const SKILL_ROOT = path.dirname(SCRIPT_DIR);
-const VALIDATOR = path.join(SCRIPT_DIR, "validate-agent-plugin.mjs");
 const SCHEMA_TEMPLATE = path.join(
   SKILL_ROOT,
   "assets",
@@ -297,8 +295,8 @@ async function readJson(file, label) {
   }
   try {
     return JSON.parse(text);
-  } catch (error) {
-    fail(`${label} is not valid JSON: ${error.message}`);
+  } catch {
+    fail(`${label} is not valid JSON.`);
   }
 }
 
@@ -454,17 +452,13 @@ function validateConfig(config, root) {
   return config;
 }
 
-function runValidator(pluginRoot) {
-  const result = spawnSync(process.execPath, [VALIDATOR, pluginRoot], {
-    encoding: "utf8",
-    shell: false,
-    maxBuffer: 4 * 1024 * 1024,
-  });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    const detail = publicMessage(`${result.stdout ?? ""}${result.stderr ?? ""}`.trim(), [pluginRoot, SCRIPT_DIR]);
-    fail(`Plugin validation failed for ${displayPath(pluginRoot)}.${detail ? `\n${detail}` : ""}`);
+async function runValidator(pluginRoot, expectedName) {
+  const { result, name } = await validatePlugin(pluginRoot);
+  if (!result.ok) {
+    const detail = publicMessage(result.errors.join("\n"), [pluginRoot, SCRIPT_DIR]);
+    fail(`Plugin validation failed for ${result.root}.\n${detail}`);
   }
+  if (name !== expectedName) fail("Plugin name changed during inspection.");
 }
 
 async function inspectPlugin(root, entry, {
@@ -483,7 +477,7 @@ async function inspectPlugin(root, entry, {
   const plugin = { ...entry, source, name };
   if (includeDigest) plugin.digest = await treeDigest(source);
   else if (validate) await assertDistributionTree(source);
-  if (validate) runValidator(source);
+  if (validate) await runValidator(source, name);
   return plugin;
 }
 
@@ -551,14 +545,19 @@ export async function treeDigest(root, legacy = false) {
   const buffer = Buffer.allocUnsafe(256 * 1024);
   async function visit(directory, relativeDirectory) {
     const entries = await distributionEntries(directory, root);
-    entries.sort((a, b) => legacy ? a.name.localeCompare(b.name, "en") : Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)));
+    // Encode each name once, preserving byte order and the legacy collation.
+    if (legacy) entries.sort((a, b) => a.name.localeCompare(b.name, "en"));
+    else if (entries.length > 1) {
+      const keys = new Map(entries.map(entry => [entry, Buffer.from(entry.name)]));
+      entries.sort((a, b) => Buffer.compare(keys.get(a), keys.get(b)));
+    }
     for (const entry of entries) {
-      const relative = path.join(relativeDirectory, entry.name).replaceAll(path.sep, "/");
+      const relative = relativeDirectory ? `${relativeDirectory}/${entry.name}` : entry.name;
       const target = path.join(directory, entry.name);
       const stats = await lstat(target);
       if (stats.isDirectory()) {
         hash.update(legacy ? `d\0${relative}\0${stats.mode & 0o777}\0` : `d\0${relative}\0`);
-        await visit(target, path.join(relativeDirectory, entry.name));
+        await visit(target, relative);
       } else if (stats.isFile()) {
         hash.update(legacy ? `f\0${relative}\0${stats.mode & 0o777}\0` : `f\0${relative}\0`);
         const contentHash = legacy ? hash : createHash("sha256");
@@ -668,67 +667,35 @@ async function assertManagedFileSafe(file, expectedText, previousDigest, label) 
   if (type !== null && type !== "file") fail(`${label} path is not a file: ${displayPath(file)}`);
   if (type === "file") {
     const current = await readFile(file);
-    const currentDigest = byteDigest(current);
-    if (current.toString("utf8") !== expectedText && previousDigest !== currentDigest) {
+    if (!current.equals(Buffer.from(expectedText)) && previousDigest !== byteDigest(current)) {
       fail(`Refusing to overwrite a ${label} changed outside this assembler: ${displayPath(file)}`);
     }
   }
 }
 
-async function assertDestinationsSafe(root, plugins, skills, catalogText, skillCatalogText, state) {
-  await assertOutputBoundary(root);
-  const pluginDestinationDigests = new Map();
-  const skillDestinationDigests = new Map();
-  await assertManagedFileSafe(
-    path.join(root, CATALOG_RELATIVE_PATH),
-    catalogText,
-    state?.marketplaceDigest,
-    "Marketplace catalog",
-  );
-  await assertManagedFileSafe(
-    path.join(root, SKILL_CATALOG_RELATIVE_PATH),
-    skillCatalogText,
-    state?.skillCatalogDigest,
-    "Skill catalog",
-  );
-
-  for (const plugin of plugins) {
-    const destination = path.join(root, PLUGINS_RELATIVE_PATH, plugin.name);
-    await assertDestinationPath(root, destination);
-    const type = await pathType(destination);
-    if (type === null) {
-      pluginDestinationDigests.set(plugin.name, null);
-      continue;
+async function planCopies(root, plugins, skills, state) {
+  const pending = [];
+  for (const [kind, label, packages] of [
+    [PLUGINS_RELATIVE_PATH, "plugin", plugins],
+    [SKILLS_RELATIVE_PATH, "Skill", skills],
+  ]) {
+    for (const item of packages) {
+      const destination = path.join(root, kind, item.name);
+      await assertDestinationPath(root, destination);
+      const type = await pathType(destination);
+      if (type !== null) {
+        if (type !== "directory") fail(`${label} destination is not a directory: ${displayPath(destination)}`);
+        const current = await treeDigest(destination);
+        if (current === item.digest) continue;
+        const recorded = state?.[kind]?.[item.name]?.digest;
+        if (current !== recorded && !(recorded?.startsWith("sha256:") && recorded === await treeDigest(destination, true))) {
+          fail(`Refusing to overwrite a ${label} changed outside this assembler: ${displayPath(destination)}`);
+        }
+      }
+      pending.push({ kind, label, item, destination });
     }
-    if (type !== "directory") fail(`Plugin destination is not a directory: ${displayPath(destination)}`);
-    const currentDigest = await treeDigest(destination);
-    const recordedDigest = state?.plugins?.[plugin.name]?.digest;
-    const unchanged = currentDigest === plugin.digest || recordedDigest === currentDigest
-      || (recordedDigest?.startsWith("sha256:") && recordedDigest === await treeDigest(destination, true));
-    if (!unchanged) {
-      fail(`Refusing to overwrite a plugin changed outside this assembler: ${displayPath(destination)}`);
-    }
-    pluginDestinationDigests.set(plugin.name, currentDigest);
   }
-  for (const skill of skills) {
-    const destination = path.join(root, SKILLS_RELATIVE_PATH, skill.name);
-    await assertDestinationPath(root, destination);
-    const type = await pathType(destination);
-    if (type === null) {
-      skillDestinationDigests.set(skill.name, null);
-      continue;
-    }
-    if (type !== "directory") fail(`Skill destination is not a directory: ${displayPath(destination)}`);
-    const currentDigest = await treeDigest(destination);
-    const recordedDigest = state?.skills?.[skill.name]?.digest;
-    const unchanged = currentDigest === skill.digest || recordedDigest === currentDigest
-      || (recordedDigest?.startsWith("sha256:") && recordedDigest === await treeDigest(destination, true));
-    if (!unchanged) {
-      fail(`Refusing to overwrite a Skill changed outside this assembler: ${displayPath(destination)}`);
-    }
-    skillDestinationDigests.set(skill.name, currentDigest);
-  }
-  return { pluginDestinationDigests, skillDestinationDigests };
+  return pending;
 }
 
 async function writeAtomic(root, file, content) {
@@ -846,7 +813,7 @@ async function runAdd(options) {
   console.log("Run sync to update the Marketplace distribution.");
 }
 
-async function evaluate(root, configurationPath = null, selectedPlugin = null, selectedSkill = null) {
+async function evaluate({ root, config: configurationPath, selectedPlugin, selectedSkill }) {
   const config = await loadConfiguration(root, configurationPath);
   const scoped = Boolean(selectedPlugin || selectedSkill);
   const state = await loadState(root);
@@ -859,34 +826,33 @@ async function evaluate(root, configurationPath = null, selectedPlugin = null, s
       allowGeneratedSource: scoped,
     }),
   ]);
-  let plugins = catalogPlugins;
+  let plugins = scoped ? [] : catalogPlugins;
   if (selectedPlugin) {
     const index = catalogPlugins.findIndex((plugin) => plugin.name === selectedPlugin);
     if (index < 0) {
       fail(`Plugin ${selectedPlugin} is not configured in this Marketplace.`);
     }
-    plugins = [await inspectPlugin(root, config.plugins[index])];
-  } else if (selectedSkill) plugins = [];
+    const selected = await inspectPlugin(root, config.plugins[index]);
+    if (selected.name !== selectedPlugin) fail("Selected plugin name changed during inspection.");
+    plugins = [selected];
+  }
   let catalogSkills = inspectedSkills;
-  let skills = catalogSkills;
-  if (selectedSkill) {
-    const index = catalogSkills.findIndex((skill) => skill.name === selectedSkill);
-    if (index < 0) fail(`Skill ${selectedSkill} is not configured in this Marketplace.`);
-    const selected = await inspectSkill(root, config.skills[index]);
-    catalogSkills = catalogSkills.map((skill) => {
+  let skills = inspectedSkills;
+  if (scoped) {
+    let selected;
+    if (selectedSkill) {
+      const index = inspectedSkills.findIndex((skill) => skill.name === selectedSkill);
+      if (index < 0) fail(`Skill ${selectedSkill} is not configured in this Marketplace.`);
+      selected = await inspectSkill(root, config.skills[index]);
+    }
+    skills = selected ? [selected] : [];
+    // Unselected sources contribute catalog metadata only. Keep their last published digests.
+    catalogSkills = inspectedSkills.map((skill) => {
       if (skill.name === selectedSkill) return selected;
       const digest = state?.skills?.[skill.name]?.digest;
       if (!digest) fail(`Skill ${skill.name} has no synchronized digest. Run a full sync first.`);
       return { ...skill, digest };
     });
-    skills = [selected];
-  } else if (selectedPlugin) {
-    catalogSkills = catalogSkills.map((skill) => {
-      const digest = state?.skills?.[skill.name]?.digest;
-      if (!digest) fail(`Skill ${skill.name} has no synchronized digest. Run a full sync first.`);
-      return { ...skill, digest };
-    });
-    skills = [];
   }
   const catalogText = jsonText(marketplaceDocument(config, catalogPlugins));
   const catalogDigest = byteDigest(catalogText);
@@ -913,156 +879,77 @@ async function assertMarketplaceLayoutCurrent(root) {
   );
 }
 
-function withoutSelectedCatalogPlugin(document, selectedPlugin, label) {
-  if (!isObject(document) || !Array.isArray(document.plugins)) fail(`${label} is not a valid Marketplace catalog.`);
-  const selected = document.plugins.filter((plugin) => isObject(plugin) && plugin.name === selectedPlugin);
-  if (selected.length > 1) fail(`${label} contains duplicate plugin entries for ${selectedPlugin}.`);
-  return {
-    ...document,
-    plugins: document.plugins.filter((plugin) => !isObject(plugin) || plugin.name !== selectedPlugin),
-  };
+function withoutSelected(document, field, name, label) {
+  if (!isObject(document) || !Array.isArray(document[field])) fail(`${label} is not a valid catalog.`);
+  const remaining = document[field].filter(entry => !isObject(entry) || entry.name !== name);
+  if (document[field].length - remaining.length > 1) fail(`${label} contains duplicate entries for ${name}.`);
+  return { ...document, [field]: remaining };
 }
 
-function withoutSelectedCatalogSkill(document, selectedSkill, label) {
-  if (!isObject(document) || !Array.isArray(document.skills)) fail(`${label} is not a valid Skill catalog.`);
-  const selected = document.skills.filter((skill) => isObject(skill) && skill.name === selectedSkill);
-  if (selected.length > 1) fail(`${label} contains duplicate Skill entries for ${selectedSkill}.`);
-  return {
-    ...document,
-    skills: document.skills.filter((skill) => !isObject(skill) || skill.name !== selectedSkill),
+async function assertScopedCatalog(file, { label, field, selected, allowMerge, expected, digest, recorded }) {
+  const stale = `${label} catalog structure is not current. Run a full sync before a scoped operation.`;
+  if (await pathType(file) !== "file") fail(stale);
+  const current = await readFile(file);
+  const identical = current.equals(Buffer.from(expected));
+  if (!identical && !allowMerge) fail(stale);
+  if (recorded !== (identical ? digest : byteDigest(current))) {
+    fail(`Marketplace state does not match the ${label} catalog. Run a full sync before a scoped operation.`);
+  }
+  if (identical) return;
+
+  // A merge can change only the selected entry. If the selection belongs
+  // to the other catalog, compare the entire document.
+  const remainder = (text, role) => {
+    let document;
+    try { document = JSON.parse(text); }
+    catch { fail(`${label} catalog is not valid JSON. Run a full sync before a scoped operation.`); }
+    return selected ? withoutSelected(document, field, selected, `${role} ${label} catalog`) : document;
   };
+  if (canonicalJson(remainder(current, "Current")) !== canonicalJson(remainder(expected, "Expected"))) {
+    fail(`${label} entries outside the selected target changed. Reconnect or retry from the latest Marketplace state.`);
+  }
 }
 
-async function assertScopedBaseline(
-  root,
-  catalogText,
-  catalogDigest,
-  skillCatalogText,
-  skillCatalogDigest,
-  schemaText,
-  state,
-  {
-    merge = false,
-    selectedPlugin = null,
-    selectedSkill = null,
-  } = {}) {
+async function assertScopedBaseline({ root, merge, selectedPlugin, selectedSkill }, inspection) {
+  const { state, schemaText, catalogText, catalogDigest, skillCatalogText, skillCatalogDigest } = inspection;
   if (!state) fail("Scoped operation requires an existing full Marketplace sync.");
   const schemaPath = path.join(root, SCHEMA_RELATIVE_PATH);
-  if ((await pathType(schemaPath)) !== "file" || await readFile(schemaPath, "utf8") !== schemaText) {
+  if (await pathType(schemaPath) !== "file" || !(await readFile(schemaPath)).equals(Buffer.from(schemaText))) {
     fail("Marketplace schema is not current. Run a full sync before a scoped operation.");
   }
-  const catalogPath = path.join(root, CATALOG_RELATIVE_PATH);
-  if ((await pathType(catalogPath)) !== "file") {
-    fail("Marketplace catalog structure is not current. Run a full sync before a scoped operation.");
-  }
-  const currentCatalogText = await readFile(catalogPath, "utf8");
-  if (!merge && currentCatalogText !== catalogText) {
-    fail("Marketplace catalog structure is not current. Run a full sync before a scoped operation.");
-  }
-  if (merge) {
-    let currentCatalog;
-    let expectedCatalog;
-    try {
-      currentCatalog = JSON.parse(currentCatalogText);
-      expectedCatalog = JSON.parse(catalogText);
-    } catch {
-      fail("Marketplace catalog is not valid JSON. Run a full sync before a scoped operation.");
-    }
-    const currentRemainder = selectedPlugin
-      ? withoutSelectedCatalogPlugin(currentCatalog, selectedPlugin, "Current Marketplace catalog")
-      : currentCatalog;
-    const expectedRemainder = selectedPlugin
-      ? withoutSelectedCatalogPlugin(expectedCatalog, selectedPlugin, "Expected Marketplace catalog")
-      : expectedCatalog;
-    if (canonicalJson(currentRemainder) !== canonicalJson(expectedRemainder)) {
-      fail("Marketplace entries outside the selected plugin changed. Reconnect or retry from the latest Marketplace state.");
-    }
-  }
-  const baselineCatalogDigest = merge ? byteDigest(currentCatalogText) : catalogDigest;
-  if (state.marketplaceDigest !== baselineCatalogDigest) {
-    fail("Marketplace state does not match the catalog. Run a full sync before a scoped operation.");
-  }
-  const skillCatalogPath = path.join(root, SKILL_CATALOG_RELATIVE_PATH);
-  if ((await pathType(skillCatalogPath)) !== "file") {
-    fail("Skill catalog structure is not current. Run a full sync before a scoped operation.");
-  }
-  const currentSkillCatalogText = await readFile(skillCatalogPath, "utf8");
-  if (!merge && !selectedSkill && currentSkillCatalogText !== skillCatalogText) {
-    fail("Skill catalog structure is not current. Run a full sync before a scoped operation.");
-  }
-  if (merge || selectedSkill) {
-    let currentSkillCatalog;
-    let expectedSkillCatalog;
-    try {
-      currentSkillCatalog = JSON.parse(currentSkillCatalogText);
-      expectedSkillCatalog = JSON.parse(skillCatalogText);
-    } catch {
-      fail("Skill catalog is not valid JSON. Run a full sync before a scoped operation.");
-    }
-    const currentRemainder = selectedSkill
-      ? withoutSelectedCatalogSkill(currentSkillCatalog, selectedSkill, "Current Skill catalog")
-      : currentSkillCatalog;
-    const expectedRemainder = selectedSkill
-      ? withoutSelectedCatalogSkill(expectedSkillCatalog, selectedSkill, "Expected Skill catalog")
-      : expectedSkillCatalog;
-    if (canonicalJson(currentRemainder) !== canonicalJson(expectedRemainder)) {
-      fail("Skill entries outside the selected target changed. Reconnect or retry from the latest Marketplace state.");
-    }
-  }
-  const baselineSkillCatalogDigest = merge || selectedSkill ? byteDigest(currentSkillCatalogText) : skillCatalogDigest;
-  if (state.skillCatalogDigest !== baselineSkillCatalogDigest) {
-    fail("Marketplace state does not match the Skill catalog. Run a full sync before a scoped operation.");
-  }
+  await assertScopedCatalog(path.join(root, CATALOG_RELATIVE_PATH), {
+    label: "Marketplace", field: "plugins", selected: selectedPlugin, allowMerge: merge,
+    expected: catalogText, digest: catalogDigest, recorded: state.marketplaceDigest,
+  });
+  // The Skill catalog embeds a content digest even for an ordinary scoped sync.
+  await assertScopedCatalog(path.join(root, SKILL_CATALOG_RELATIVE_PATH), {
+    label: "Skill", field: "skills", selected: selectedSkill, allowMerge: merge || selectedSkill,
+    expected: skillCatalogText, digest: skillCatalogDigest, recorded: state.skillCatalogDigest,
+  });
 }
 
 async function runSync(options) {
-  const {
-    plugins,
-    skills,
-    catalogText,
-    catalogDigest,
-    skillCatalogText,
-    skillCatalogDigest,
-    schemaText,
-    state,
-  } = await evaluate(
-    options.root,
-    options.config,
-    options.selectedPlugin,
-    options.selectedSkill,
-  );
+  const inspection = await evaluate(options);
+  const { plugins, skills, catalogText, catalogDigest, skillCatalogText, skillCatalogDigest, schemaText, state } = inspection;
   const selected = options.selectedPlugin ?? options.selectedSkill;
+  await assertOutputBoundary(options.root);
+  let schemaCurrent;
   if (selected) {
-    await assertScopedBaseline(
-      options.root,
-      catalogText,
-      catalogDigest,
-      skillCatalogText,
-      skillCatalogDigest,
-      schemaText,
-      state,
-      {
-      merge: options.merge,
-      selectedPlugin: options.selectedPlugin,
-      selectedSkill: options.selectedSkill,
-    });
+    await assertScopedBaseline(options, inspection);
+  } else {
+    schemaCurrent = await assertSchemaManaged(options.root, schemaText);
+    await assertManagedFileSafe(path.join(options.root, CATALOG_RELATIVE_PATH), catalogText,
+      state?.marketplaceDigest, "Marketplace catalog");
+    await assertManagedFileSafe(path.join(options.root, SKILL_CATALOG_RELATIVE_PATH), skillCatalogText,
+      state?.skillCatalogDigest, "Skill catalog");
   }
-  const schemaCurrent = await assertSchemaManaged(options.root, schemaText);
-  const { pluginDestinationDigests, skillDestinationDigests } = await assertDestinationsSafe(
-    options.root,
-    plugins,
-    skills,
-    catalogText,
-    skillCatalogText,
-    state,
-  );
+  const changed = await planCopies(options.root, plugins, skills, state);
 
   const stagingRoot = path.join(
     options.root,
     DEVELOPMENT_DIRECTORY,
     `.staging-${process.pid}-${randomUUID()}`,
   );
-  const changed = [];
   let stagingOwned = false;
   async function prepareStaging(staged) {
     await assertDestinationPath(options.root, staged);
@@ -1075,48 +962,24 @@ async function runSync(options) {
   }
   let primaryError;
   try {
-    for (const plugin of plugins) {
-      const destination = path.join(options.root, PLUGINS_RELATIVE_PATH, plugin.name);
-      if (pluginDestinationDigests.get(plugin.name) === plugin.digest) continue;
-      const staged = path.join(stagingRoot, PLUGINS_RELATIVE_PATH, plugin.name);
+    for (const { kind, label, item } of changed) {
+      const staged = path.join(stagingRoot, kind, item.name);
       await prepareStaging(staged);
-      await cp(plugin.source, staged, {
-        recursive: true,
-        force: false,
-        errorOnExist: true,
-        verbatimSymlinks: true,
-      });
-      runValidator(staged);
-      if (await treeDigest(staged) !== plugin.digest) fail(`Staged plugin copy differs from its source: ${plugin.name}`);
-      changed.push({ plugin, staged, destination });
-    }
-
-    for (const skill of skills) {
-      const destination = path.join(options.root, SKILLS_RELATIVE_PATH, skill.name);
-      if (skillDestinationDigests.get(skill.name) === skill.digest) continue;
-      const staged = path.join(stagingRoot, SKILLS_RELATIVE_PATH, skill.name);
-      await prepareStaging(staged);
-      await cp(skill.source, staged, {
-        recursive: true,
-        force: false,
-        errorOnExist: true,
-        verbatimSymlinks: true,
-      });
-      const stagedSkill = await inspectSkill(stagingRoot, {
-        source: path.relative(stagingRoot, staged),
-        ...(skill.sourceUrl ? { sourceUrl: skill.sourceUrl } : {}),
-      }, { allowGeneratedSource: true });
-      if (stagedSkill.name !== skill.name || stagedSkill.digest !== skill.digest) {
-        fail(`Staged Skill copy differs from its source: ${skill.name}`);
+      await cp(item.source, staged, { recursive: true, force: false, errorOnExist: true, verbatimSymlinks: true });
+      let digest;
+      if (kind === PLUGINS_RELATIVE_PATH) {
+        await runValidator(staged, item.name);
+        digest = await treeDigest(staged);
+      } else {
+        const copy = await inspectSkill(stagingRoot, { source: path.relative(stagingRoot, staged) }, { allowGeneratedSource: true });
+        digest = copy.digest;
       }
-      changed.push({ skill, staged, destination });
+      if (digest !== item.digest) fail(`Staged ${label} copy differs from its source: ${item.name}`);
     }
 
-    for (const item of changed) {
-      await replaceDirectory(options.root, item.staged, item.destination);
-      console.log(item.plugin
-        ? `Synced: plugins/${item.plugin.name}`
-        : `Synced: skills/${item.skill.name}`);
+    for (const { kind, item, destination } of changed) {
+      await replaceDirectory(options.root, path.join(stagingRoot, kind, item.name), destination);
+      console.log(`Synced: ${kind}/${item.name}`);
     }
 
     if (!selected) {
@@ -1183,7 +1046,7 @@ async function runSync(options) {
     }
     for (const name of retainedPlugins) console.log(`WARNING: Retained unreferenced generated plugin: plugins/${name}`);
     for (const name of retainedSkills) console.log(`WARNING: Retained unreferenced generated Skill: skills/${name}`);
-    if (changed.length === 0) console.log("Plugin copies are current; Skill copies are current.");
+    if (!changed.length && !selected) console.log("Plugin copies are current; Skill copies are current.");
     console.log(options.selectedPlugin
       ? `Marketplace plugin sync complete: ${options.selectedPlugin}. Other plugin copies were not checked; Skill copies were not checked.`
       : options.selectedSkill
@@ -1198,44 +1061,25 @@ async function runSync(options) {
 }
 
 async function runCheck(options) {
-  const {
-    plugins,
-    skills,
-    catalogText,
-    catalogDigest,
-    skillCatalogText,
-    skillCatalogDigest,
-    schemaText,
-    state,
-  } = await evaluate(
-    options.root,
-    options.config,
-    options.selectedPlugin,
-    options.selectedSkill,
-  );
+  const { plugins, skills, catalogText, catalogDigest, skillCatalogText, skillCatalogDigest, schemaText, state } = await evaluate(options);
   const drift = [];
-  const schemaPath = path.join(options.root, SCHEMA_RELATIVE_PATH);
-  if ((await pathType(schemaPath)) !== "file" || await readFile(schemaPath, "utf8") !== schemaText) {
-    drift.push(`Changed: ${SCHEMA_RELATIVE_PATH.replaceAll(path.sep, "/")}`);
-  }
-  const catalogPath = path.join(options.root, CATALOG_RELATIVE_PATH);
-  if ((await pathType(catalogPath)) !== "file" || await readFile(catalogPath, "utf8") !== catalogText) {
-    drift.push(`Changed: ${CATALOG_RELATIVE_PATH.replaceAll(path.sep, "/")}`);
-  }
-  const skillCatalogPath = path.join(options.root, SKILL_CATALOG_RELATIVE_PATH);
-  if ((await pathType(skillCatalogPath)) !== "file" || await readFile(skillCatalogPath, "utf8") !== skillCatalogText) {
-    drift.push(`Changed: ${SKILL_CATALOG_RELATIVE_PATH.replaceAll(path.sep, "/")}`);
-  }
-  for (const plugin of plugins) {
-    const destination = path.join(options.root, PLUGINS_RELATIVE_PATH, plugin.name);
-    if ((await pathType(destination)) !== "directory" || await treeDigest(destination) !== plugin.digest) {
-      drift.push(`Changed: plugins/${plugin.name}`);
+  for (const [relative, expected] of [
+    [SCHEMA_RELATIVE_PATH, schemaText],
+    [CATALOG_RELATIVE_PATH, catalogText],
+    [SKILL_CATALOG_RELATIVE_PATH, skillCatalogText],
+  ]) {
+    const file = path.join(options.root, relative);
+    if (await pathType(file) !== "file" || !(await readFile(file)).equals(Buffer.from(expected))) {
+      drift.push(`Changed: ${relative.replaceAll(path.sep, "/")}`);
     }
   }
-  for (const skill of skills) {
-    const destination = path.join(options.root, SKILLS_RELATIVE_PATH, skill.name);
-    if ((await pathType(destination)) !== "directory" || await treeDigest(destination) !== skill.digest) {
-      drift.push(`Changed: skills/${skill.name}`);
+  const groups = [[PLUGINS_RELATIVE_PATH, plugins], [SKILLS_RELATIVE_PATH, skills]];
+  for (const [kind, items] of groups) {
+    for (const item of items) {
+      const destination = path.join(options.root, kind, item.name);
+      if (await pathType(destination) !== "directory" || await treeDigest(destination) !== item.digest) {
+        drift.push(`Changed: ${kind}/${item.name}`);
+      }
     }
   }
   if (!state) drift.push(`Missing: ${STATE_RELATIVE_PATH.replaceAll(path.sep, "/")}`);
@@ -1246,14 +1090,11 @@ async function runCheck(options) {
     if (state.skillCatalogDigest !== skillCatalogDigest) {
       drift.push(`Changed: ${STATE_RELATIVE_PATH.replaceAll(path.sep, "/")} Skill catalog digest`);
     }
-    for (const plugin of plugins) {
-      if (state.plugins?.[plugin.name]?.digest !== plugin.digest) {
-        drift.push(`Changed: ${STATE_RELATIVE_PATH.replaceAll(path.sep, "/")} ${plugin.name} digest`);
-      }
-    }
-    for (const skill of skills) {
-      if (state.skills?.[skill.name]?.digest !== skill.digest) {
-        drift.push(`Changed: ${STATE_RELATIVE_PATH.replaceAll(path.sep, "/")} ${skill.name} digest`);
+    for (const [kind, items] of groups) {
+      for (const item of items) {
+        if (state[kind]?.[item.name]?.digest !== item.digest) {
+          drift.push(`Changed: ${STATE_RELATIVE_PATH.replaceAll(path.sep, "/")} ${item.name} digest`);
+        }
       }
     }
   }

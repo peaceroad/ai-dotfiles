@@ -1,8 +1,8 @@
 # Agent MarketplaceでプラグインとSkillをNASやGitへ配布する
 
-> **確認時点：** 2026年9月5日。Windows版Codex CLI 0.150.1、[OpenAIのプラグインドキュメント](https://developers.openai.com/plugins/build/plugins)、手元の実行結果で確認した内容です。CLIのオプションやローカルMarketplaceの扱いは、Codexの更新で変わる可能性があります。
+> 2026年9月の調査をもとに、12月に[OpenAIのパッケージ作成ガイド](https://developers.openai.com/plugins/build/plugins)とCodex CLI 0.177.3の登録・一覧・更新コマンドを再確認しました。試験用のローカルMarketplaceからの導入も確認しました。NASやGitによる配布は、それぞれの環境で確認してください。
 
-2026年9月6日にCLI 0.153.4の一覧表示・Marketplace登録・Git snapshot更新のヘルプを再確認し、導入後の検証範囲と失敗後の復旧説明を更新しました。この追記で実際の導入やNAS同期を再試行したわけではありません。
+ここでは**プラグイン本体をコピーして配る**手順を扱います。各プラグインをGitHubのリポジトリに置いたまま参照先だけを登録する場合は、[GitHub参照型の一覧](../agent-development.md#github参照型の一覧を管理する)を使います。生成されたカタログと手で管理するカタログは、同じファイル名でも更新方法が異なります。
 
 Codexでは、複数のプラグインを一つのMarketplaceへまとめ、ローカルディレクトリ、NAS、Gitリポジトリから導入できます。このリポジトリの`agent`コマンドは、同じルートに単体Skillの配布用コピーと独自カタログも生成します。開発者は各ソースをそれぞれのリポジトリで管理し、共有してよい版だけを一つの場所へ集約できます。
 
@@ -18,6 +18,8 @@ Marketplaceを共有するときは、次の各層を別のものとして扱い
 | 導入済みSkillのスナップショット元 | 明示的に選んだ`~/.agents/skills/<name>` | 配布用の入力として読むだけ |
 | 共有Marketplace | 確認済みのプラグイン／Skillを集めた配布用コピーとカタログ | 組み立て設定だけを編集する |
 | 利用者のインストール先 | Codexまたは`agent`が導入した利用中のコピー | 編集しない |
+
+外部の設定ファイルを指定して組み立てると、配布先に`state.json`があっても`config.json`がない場合があります。開発用の導入ツールとひな形の作成ツールは、`.agents/marketplace-development/`または旧名の`.agents/plugin-marketplace-development/`を検出すると処理を止めます。開発時はソース側で作業し、配布されたプラグインを使うときは共有Marketplaceから導入してください。
 
 更新は次の方向に流します。
 
@@ -81,7 +83,7 @@ Marketplaceのルートには、ローカルディレクトリ、チェックア
 ~/.agents/skills/plugin-creator-agent-plugins/scripts/assemble-agent-marketplace.mjs
 ```
 
-追加するプラグインは、ルートにAgent Plugins v1の`plugin.json`を持つ検証可能なパッケージである必要があります。単体Skillはルートに、ディレクトリ名と一致する`name`および空でない`description`をfrontmatterへ持つ`SKILL.md`が必要です。確認時点のOpenAI公式ドキュメントは`.codex-plugin/plugin.json`を使うCodex固有形式も説明しているため、形式の違いは[CodexのAgent SkillsとAgent Pluginsの構成と使い分け](../skill-development/codex-skills-and-plugins.md)を参照してください。このスクリプトはCodex固有形式をAgent Plugins v1へ自動変換しません。
+プラグインにはルートの`plugin.json`と、配布に必要な全ファイルを含めます。単体スキルにはディレクトリ名と一致する`name`と空でない`description`を持つ`SKILL.md`が必要です。`.codex-plugin/plugin.json`だけを持つパッケージは自動変換されません。[形式と移行時の注意](../skill-development/codex-skills-and-plugins.md#openai向けの設定を移すとき)を確認してください。
 
 スクリプトを引数なしで実行すると、ファイルを変更せずヘルプを表示します。
 
@@ -297,7 +299,7 @@ agent marketplace skill install my-skill team
 codex plugin marketplace add '\\server\share\agents\marketplace'
 ```
 
-GitHub上のMarketplaceを使う場合は、`owner/repository`またはGit URLを指定できます。特定のrefを固定するときは`--ref`を使います。
+GitHubのMarketplaceは`owner/repository`またはGit URLで指定できます。`--ref main`は追跡するブランチを選びます。ブランチの先頭が変われば、次の更新で取得する内容も変わります。
 
 ```powershell
 codex plugin marketplace add 'owner/repository' --ref main
@@ -309,10 +311,10 @@ codex plugin marketplace add 'owner/repository' --ref main
 codex plugin marketplace list
 ```
 
-インストールしていないプラグインも含めて確認する場合、2026年9月6日に確認したCodex CLI 0.153.4では`--available`と`--json`を一緒に指定します。
+未導入のプラグインも含めるには、`--available`と`--json`を併用します。対象が分かっている場合は`--marketplace`で絞り込めます。
 
 ```powershell
-codex plugin list --available --json
+codex plugin list --marketplace team-plugins --available --json
 ```
 
 目的のプラグインが表示されたら、`<plugin-name>@<marketplace-name>`の形式でインストールします。

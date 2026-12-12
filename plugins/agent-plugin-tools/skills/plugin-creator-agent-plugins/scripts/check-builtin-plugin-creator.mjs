@@ -50,10 +50,12 @@ function defaultSkillPath() {
 }
 
 function inspect(content) {
+  // Distinguish a compatibility path from a plugin.json at the package root.
+  const requirements = content.replace(/\b(?:not|no longer|never)[ \t]+(?:required|always)\b/gi, "");
   const evidence = {
-    mentionsAgentPluginsV1: /Agent Plugins(?: specification)? v?1|agent-plugins\.org\/schemas\/1\.0\.0\/plugin\.schema\.json/i.test(content),
-    mentionsRootManifest: /(?:root|plugin root)[^\n]{0,80}`?plugin\.json`?|root `plugin\.json`/i.test(content),
-    requiresLegacyManifest: /(?:required|always creates?|must[^\n]{0,30}(?:keep|contain|include))[^\n]{0,100}\.codex-plugin\/plugin\.json|\.codex-plugin\/plugin\.json[^\n]{0,80}(?:required|always)/i.test(content),
+    mentionsAgentPluginsV1: /Agent Plugins(?: specification)? v?1\b|agent-plugins\.org\/schemas\/1\.0\.0\/plugin\.schema\.json/i.test(content),
+    mentionsRootManifest: /\broot\b[^\n]{0,80}(?<![\w./\\-])(?:\.\/)?plugin\.json\b/i.test(content),
+    requiresLegacyManifest: /(?:required|always creates?|must[^\n]{0,30}(?:keep|contain|include))[^\n]{0,100}\.codex-plugin\/plugin\.json|\.codex-plugin\/plugin\.json[^\n]{0,80}(?:required|always)/i.test(requirements),
     mentionsPortableMcp: /(?:^|[^.a-z0-9])(?:root )?`?mcp\.json`?/im.test(content),
     mentionsLegacyMcp: /`?\.mcp\.json`?/i.test(content),
   };

@@ -111,7 +111,7 @@ function checkString(object, key, errors, prefix) {
   if (key in object && typeof object[key] !== "string") errors.push(`${prefix}.${key} must be a string.`);
 }
 
-function validateManifest(manifest, errors, warnings) {
+function validateManifest(manifest, errors) {
   if (!isObject(manifest)) {
     errors.push("The root of plugin.json must be an object.");
     return;
@@ -263,7 +263,7 @@ function staysWithinPortableRoot(relativeText) {
 }
 
 function validateCommand(command, label, errors) {
-  if (typeof command !== "string" || command.length === 0) {
+  if (typeof command !== "string" || !command.trim() || command.includes("\0")) {
     errors.push(`${label}.command must be a non-empty string.`);
     return;
   }
@@ -315,9 +315,15 @@ function validateRemoteUrl(urlText, label, errors) {
     || (addressFamily === 6 && hostname === "::1");
   if (url.protocol !== "http:" && url.protocol !== "https:") errors.push(`${label}.url must use HTTP or HTTPS.`);
   if (!loopback && url.protocol !== "https:") errors.push(`${label}.url must use HTTPS for a non-loopback connection.`);
-  if (url.username || url.password) errors.push(`Do not embed credentials in ${label}.url.`);
-  if (url.hash) errors.push(`${label}.url must not contain a fragment.`);
+  // URL normalizes empty user information and an empty fragment to empty strings.
+  if (url.username || url.password || /^https?:[\\/]+[^\\/?#]*@/iu.test(urlText.trim())) {
+    errors.push(`Do not embed credentials or user information in ${label}.url.`);
+  }
+  if (urlText.includes("#")) errors.push(`${label}.url must not contain a fragment.`);
 }
+
+const STDIO_KEYS = new Set(["type", "command", "args", "env", "cwd"]);
+const HTTP_KEYS = new Set(["type", "url", "headers"]);
 
 function validateMcpServer(name, server, errors, warnings) {
   const label = `mcp.json.mcpServers.${name}`;
@@ -325,16 +331,11 @@ function validateMcpServer(name, server, errors, warnings) {
     errors.push(`${label} must be an object.`);
     return;
   }
-  const allowedByType = {
-    stdio: new Set(["type", "command", "args", "env", "cwd"]),
-    "streamable-http": new Set(["type", "url", "headers"]),
-    sse: new Set(["type", "url", "headers"]),
-  };
-  const allowed = allowedByType[server.type];
-  if (!allowed) {
+  if (!["stdio", "streamable-http", "sse"].includes(server.type)) {
     errors.push(`${label}.type must be stdio, streamable-http, or sse.`);
     return;
   }
+  const allowed = server.type === "stdio" ? STDIO_KEYS : HTTP_KEYS;
   for (const key of Object.keys(server)) if (!allowed.has(key)) errors.push(`Unsupported key in ${label}: ${key}`);
   if (server.type === "stdio") {
     validateCommand(server.command, label, errors);
@@ -368,6 +369,8 @@ async function validateMcp(root, errors, warnings, summary) {
     await lstat(file);
   } catch (error) {
     if (error.code === "ENOENT") return;
+    errors.push(`Cannot inspect mcp.json: ${sanitizeError(error.message, [error.path])}`);
+    return;
   }
   const mcp = await readJson(root, file, errors);
   if (mcp === undefined) return;
@@ -383,7 +386,6 @@ async function validateMcp(root, errors, warnings, summary) {
 }
 
 async function validateLinks(root, errors) {
-  const resolvedRoot = await realpath(root);
   async function visit(directory) {
     let entries;
     try { entries = await readdir(directory, { withFileTypes: true }); }
@@ -396,7 +398,7 @@ async function validateLinks(root, errors) {
       if (entry.isSymbolicLink()) {
         try {
           const resolved = await realpath(target);
-          if (!isWithin(resolvedRoot, resolved)) errors.push(`Link resolves outside the package: ${path.relative(root, target)}`);
+          if (!isWithin(root, resolved)) errors.push(`Link resolves outside the package: ${path.relative(root, target)}`);
         } catch (error) {
           errors.push(`Cannot resolve link: ${path.relative(root, target)} (${sanitizeError(error.message, [error.path])})`);
         }
@@ -408,9 +410,10 @@ async function validateLinks(root, errors) {
   await visit(root);
 }
 
-async function main() {
-  const options = parseArgs(process.argv.slice(2));
-  const root = await realpath(path.resolve(options.root));
+// The CLI and bundled tools validate the same files. Importing this function
+// never changes process.exitCode or writes a report.
+export async function validatePlugin(pluginRoot) {
+  const root = await realpath(path.resolve(pluginRoot));
   const errors = [];
   const warnings = [];
   const summary = {
@@ -423,7 +426,7 @@ async function main() {
   const rootStat = await lstat(root);
   if (!rootStat.isDirectory()) throw new Error("The specified plugin root is not a directory.");
   const manifest = await readJson(root, path.join(root, "plugin.json"), errors);
-  if (manifest !== undefined) validateManifest(manifest, errors, warnings);
+  if (manifest !== undefined) validateManifest(manifest, errors);
   await validateSkills(root, errors, warnings, summary);
   await validateMcp(root, errors, warnings, summary);
   await validateLinks(root, errors);
@@ -433,13 +436,21 @@ async function main() {
     errors: errors.map((message) => sanitizeError(message, [root])),
     warnings: warnings.map((message) => sanitizeError(message, [root])),
   };
+  return { result, name: manifest?.name };
+}
+
+export function printValidation(result) {
+  console.log(`${result.ok ? "OK" : "FAILED"}: ${result.root}`);
+  console.log(`skills: ${result.skills}, mcp.json: ${result.hasMcp ? "present" : "absent"}`);
+  for (const warning of result.warnings) console.log(`WARNING: ${warning}`);
+  for (const error of result.errors) console.error(`ERROR: ${error}`);
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  const { result } = await validatePlugin(options.root);
   if (options.json) console.log(JSON.stringify(result, null, 2));
-  else {
-    console.log(`${result.ok ? "OK" : "FAILED"}: ${summary.root}`);
-    console.log(`skills: ${summary.skills}, mcp.json: ${summary.hasMcp ? "present" : "absent"}`);
-    for (const warning of result.warnings) console.log(`WARNING: ${warning}`);
-    for (const error of result.errors) console.error(`ERROR: ${error}`);
-  }
+  else printValidation(result);
   if (!result.ok) process.exitCode = 1;
 }
 

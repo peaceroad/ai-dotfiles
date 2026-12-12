@@ -5,6 +5,7 @@
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
+  lstatSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -31,11 +32,6 @@ const COMMANDS = new Set(["status", "validate", "install"]);
 const SCRIPT_EXTENSIONS = new Set([".cjs", ".js", ".mjs"]);
 const VERSION_POLICIES = new Set(["bump", "keep"]);
 const CONFIG_DIRECTORY = join(".agents", "plugin-development");
-const ASSEMBLY_CONFIG_PATH = join(
-  ".agents",
-  "marketplace-development",
-  "config.json",
-);
 const CONFIG_SCHEMA_NAME = "schema.json";
 const CONFIG_PATH_PATTERN = ".agents/plugin-development/<plugin-name>.json";
 const CONFIG_FIELDS = new Set([
@@ -335,8 +331,8 @@ function runCodex(codex, args, options = {}) {
 function parseJson(text, label) {
   try {
     return JSON.parse(text);
-  } catch (error) {
-    fail(`${label} is not valid JSON: ${error.message}`);
+  } catch {
+    fail(`${label} is not valid JSON.`);
   }
 }
 
@@ -606,14 +602,30 @@ function readManifest(pluginRoot) {
   return { manifestPath, source, manifest };
 }
 
-function runPortableValidation(pluginRoot) {
-  if (!existsSync(VALIDATOR_PATH)) {
-    fail("The bundled Agent Plugins validator is missing.");
-  }
-  run(process.execPath, [VALIDATOR_PATH, pluginRoot], { cwd: SCRIPT_DIR });
+async function runPortableValidation(pluginRoot) {
+  if (!existsSync(VALIDATOR_PATH)) fail("The bundled Agent Plugins validator is missing.");
+  const { validatePlugin, printValidation } = await import("./validate-agent-plugin.mjs");
+  const { result } = await validatePlugin(pluginRoot);
+  printValidation(result);
+  if (!result.ok) fail("Portable plugin validation failed.");
 }
 
-function readMarketplaceAtRoot(marketplaceRoot, pluginRoot, pluginName) {
+// External assembly definitions leave the generated state on disk without
+// config.json. A second catalog can also point to the same generated copy.
+export function assertDeveloperSource(marketplaceRoot, pluginRoot) {
+  const roots = new Set([normalizedPath(marketplaceRoot)]);
+  const parent = dirname(normalizedPath(pluginRoot));
+  if (basename(parent) === "plugins") roots.add(dirname(parent));
+  for (const root of roots) {
+    for (const marker of ["marketplace-development", "plugin-marketplace-development"]) {
+      if (lstatSync(join(root, ".agents", marker), { throwIfNoEntry: false })) {
+        fail("Refusing developer operations on a generated shared Marketplace. Use the Codex CLI to install its published copy.");
+      }
+    }
+  }
+}
+
+export function readMarketplaceAtRoot(marketplaceRoot, pluginRoot, pluginName) {
   const marketplacePath = join(
     marketplaceRoot,
     ".agents",
@@ -627,7 +639,7 @@ function readMarketplaceAtRoot(marketplaceRoot, pluginRoot, pluginName) {
     readFileSync(marketplacePath, "utf8"),
     displayPath(marketplacePath),
   );
-  if (typeof marketplace.name !== "string" || marketplace.name.length === 0) {
+  if (typeof marketplace?.name !== "string" || !marketplace.name.trim()) {
     fail(`${displayPath(marketplacePath)} has no valid marketplace name.`);
   }
   if (!Array.isArray(marketplace.plugins)) {
@@ -636,7 +648,7 @@ function readMarketplaceAtRoot(marketplaceRoot, pluginRoot, pluginName) {
 
   const namedEntries = marketplace.plugins.filter((entry) => entry?.name === pluginName);
   if (namedEntries.length > 1) {
-    fail(`Marketplace ${marketplace.name} contains duplicate entries for ${pluginName}.`);
+    fail(`Marketplace contains duplicate entries for ${pluginName} in ${marketplace.name}.`);
   }
   const [entry] = namedEntries;
   if (
@@ -701,7 +713,12 @@ function getRegisteredMarketplaces(codex) {
     ["plugin", "marketplace", "list", "--json"],
     "Codex marketplace list",
   );
-  return Array.isArray(payload.marketplaces) ? payload.marketplaces : [];
+  if (!Array.isArray(payload?.marketplaces) || payload.marketplaces.some(
+    entry => typeof entry?.name !== "string" || !entry.name.trim(),
+  )) {
+    fail("Unrecognized Codex marketplace list. Cannot establish registration.");
+  }
+  return payload.marketplaces;
 }
 
 function registrationState(codex, marketplace) {
@@ -717,7 +734,7 @@ function registrationState(codex, marketplace) {
   if (sameName.length === 1) {
     const [registration] = sameName;
     if (
-      typeof registration?.root === "string"
+      typeof registration.root === "string" && registration.root.trim()
       && samePath(registration.root, marketplace.marketplaceRoot)
     ) {
       return { registered: true, implicit: false };
@@ -732,11 +749,7 @@ function registrationState(codex, marketplace) {
   return { registered: false, implicit: false };
 }
 
-function ensureMarketplaceRegistered(codex, marketplace) {
-  const before = registrationState(codex, marketplace);
-  if (before.registered) {
-    return before;
-  }
+function registerMarketplace(codex, marketplace) {
   runCodex(
     codex,
     ["plugin", "marketplace", "add", marketplace.marketplaceRoot],
@@ -747,7 +760,6 @@ function ensureMarketplaceRegistered(codex, marketplace) {
     fail(`Codex did not register marketplace ${marketplace.marketplaceName}.`);
   }
   console.log(`Registered marketplace: ${marketplace.marketplaceName}`);
-  return after;
 }
 
 function getPluginSnapshot(codex, pluginName, marketplaceName, pluginRoot) {
@@ -756,18 +768,30 @@ function getPluginSnapshot(codex, pluginName, marketplaceName, pluginRoot) {
     ["plugin", "list", "--available", "--json"],
     "Codex plugin list",
   );
-  const entries = [
-    ...(Array.isArray(payload.installed) ? payload.installed : []),
-    ...(Array.isArray(payload.available) ? payload.available : []),
-  ].filter(
-    (entry) => entry?.name === pluginName
-      && entry?.marketplaceName === marketplaceName,
-  );
-  const matchingSource = entries.find(
-    (entry) => typeof entry?.source?.path === "string"
-      && samePath(entry.source.path, pluginRoot),
-  );
-  return matchingSource ?? entries[0] ?? null;
+  if (!Array.isArray(payload?.installed) || !Array.isArray(payload.available)) {
+    fail("Unrecognized Codex plugin list. Cannot establish installation status.");
+  }
+  function matches(entry) {
+    if (typeof entry?.name !== "string" || !entry.name.trim()
+        || (entry.name === pluginName && (typeof entry.marketplaceName !== "string" || !entry.marketplaceName.trim()))) {
+      fail("Cannot identify an entry in the Codex plugin list.");
+    }
+    return entry.name === pluginName && entry.marketplaceName === marketplaceName;
+  }
+  // An available update is not evidence of the installed copy.
+  const installed = payload.installed.filter(matches);
+  const entries = installed.length ? installed : payload.available.filter(matches);
+  if (entries.length > 1) fail("Ambiguous Codex plugin snapshot for the selected marketplace.");
+  const [snapshot] = entries;
+  if (!snapshot) return null;
+  const source = snapshot.source?.path;
+  if (source != null && (typeof source !== "string" || !source.trim() || !samePath(source, pluginRoot))) {
+    fail("Codex reported a different source path for this plugin.");
+  }
+  if (snapshot.installed !== (installed.length === 1)) {
+    fail("Inconsistent Codex plugin installation status.");
+  }
+  return snapshot;
 }
 
 function formatVersion(version) {
@@ -791,7 +815,7 @@ function printStatus({ pluginRoot, manifest, marketplace, registration, snapshot
   }
   console.log(`Codex version:    ${formatVersion(snapshot.version)}`);
   console.log(`Installed:        ${snapshot.installed === true ? "yes" : "no"}`);
-  console.log(`Enabled:          ${snapshot.enabled === true ? "yes" : "no"}`);
+  console.log(`Enabled:          ${snapshot.enabled === true ? "yes" : snapshot.enabled === false ? "no" : "unknown"}`);
 }
 
 function utcTimestamp(now = new Date()) {
@@ -821,7 +845,10 @@ function chooseVersionPolicy(manifest, options) {
   );
 }
 
-function updateManifestVersion(manifestInfo) {
+async function updateManifestVersion(manifestInfo, pluginRoot) {
+  const { manifestPath, source } = manifestInfo;
+  const stat = lstatSync(manifestPath);
+  if (!stat.isFile() || stat.nlink !== 1) fail("Version updates require a regular plugin.json without links.");
   const currentVersion = manifestInfo.manifest.version;
   if (typeof currentVersion !== "string" || currentVersion.length === 0) {
     fail("plugin.json has no version to bump. Add a repository-owned version or use --keep-version.");
@@ -829,16 +856,25 @@ function updateManifestVersion(manifestInfo) {
   const baseVersion = currentVersion.split("+", 1)[0];
   const nextVersion = `${baseVersion}+agent.${utcTimestamp()}`;
   const updatedManifest = { ...manifestInfo.manifest, version: nextVersion };
-  writeFileSync(
-    manifestInfo.manifestPath,
-    `${JSON.stringify(updatedManifest, null, 2)}\n`,
-    "utf8",
-  );
+  const updated = `${JSON.stringify(updatedManifest, null, 2)}\n`;
+  writeFileSync(manifestPath, updated, "utf8");
+  try {
+    await runPortableValidation(pluginRoot);
+  } catch (error) {
+    const current = lstatSync(manifestPath, { throwIfNoEntry: false });
+    if (current?.isFile() && current.nlink === 1 && current.dev === stat.dev && current.ino === stat.ino
+        && readFileSync(manifestPath, "utf8") === updated) {
+      writeFileSync(manifestPath, source, "utf8");
+    } else {
+      error.message += " Source manifest changed during validation. Inspect the current version before retrying.";
+    }
+    throw error;
+  }
   return nextVersion;
 }
 
 function validatePluginName(manifest) {
-  if (typeof manifest.name !== "string" || manifest.name.length === 0) {
+  if (typeof manifest?.name !== "string" || !manifest.name.trim()) {
     fail("plugin.json has no valid name.");
   }
 }
@@ -862,40 +898,39 @@ function handleStatus(options) {
   });
 }
 
-function handleValidate(options) {
-  runPortableValidation(options.pluginRoot);
+async function handleValidate(options) {
+  await runPortableValidation(options.pluginRoot);
   if (options.repositoryRoot !== undefined) {
     readPluginContext(options);
   }
   runRepositoryChecks(options);
 }
 
-function handleInstall(options) {
-  runPortableValidation(options.pluginRoot);
+async function handleInstall(options) {
+  await runPortableValidation(options.pluginRoot);
   const { manifestInfo, marketplace } = readPluginContext(options);
-  if (existsSync(join(marketplace.marketplaceRoot, ASSEMBLY_CONFIG_PATH))) {
-    fail(
-      "Refusing developer-manager install from a generated shared Marketplace copy. "
-      + `Use the Codex CLI to install ${manifestInfo.manifest.name}@${marketplace.marketplaceName}.`,
-    );
-  }
+  assertDeveloperSource(marketplace.marketplaceRoot, options.pluginRoot);
   runRepositoryChecks(options);
   const versionPolicy = chooseVersionPolicy(manifestInfo.manifest, options);
   let sourceVersion = manifestInfo.manifest.version;
+  // Detect a missing client or conflicting registration before editing the source.
+  const codex = getCodexCommand();
+  const registration = registrationState(codex, marketplace);
+  assertDeveloperSource(marketplace.marketplaceRoot, options.pluginRoot);
+  const current = readMarketplaceAtRoot(marketplace.marketplaceRoot, options.pluginRoot, manifestInfo.manifest.name);
+  if (current?.marketplaceName !== marketplace.marketplaceName) {
+    fail("Marketplace binding changed during preflight. Recheck the catalog before installing.");
+  }
+  if (readFileSync(manifestInfo.manifestPath, "utf8") !== manifestInfo.source) {
+    fail("Source manifest changed during preflight. Recheck the source before installing.");
+  }
 
   if (versionPolicy === "bump") {
-    sourceVersion = updateManifestVersion(manifestInfo);
-    try {
-      runPortableValidation(options.pluginRoot);
-    } catch (error) {
-      writeFileSync(manifestInfo.manifestPath, manifestInfo.source, "utf8");
-      throw error;
-    }
+    sourceVersion = await updateManifestVersion(manifestInfo, options.pluginRoot);
     console.log(`Updated source version: ${sourceVersion}`);
   }
 
-  const codex = getCodexCommand();
-  ensureMarketplaceRegistered(codex, marketplace);
+  if (!registration.registered) registerMarketplace(codex, marketplace);
   const installResult = readCodexJson(
     codex,
     [
@@ -907,7 +942,7 @@ function handleInstall(options) {
     "Codex plugin add",
   );
   if (
-    typeof installResult.installedPath !== "string"
+    typeof installResult?.installedPath !== "string"
     || installResult.installedPath.trim().length === 0
   ) {
     fail("Codex plugin add did not report installedPath.");
@@ -944,13 +979,6 @@ function handleInstall(options) {
       `Installed version ${formatVersion(snapshot.version)} does not match source version ${sourceVersion}.`,
     );
   }
-  if (
-    typeof snapshot?.source?.path === "string"
-    && !samePath(snapshot.source.path, options.pluginRoot)
-  ) {
-    fail("Codex installed the plugin from a different source path.");
-  }
-
   console.log(
     `Installed: ${manifestInfo.manifest.name}@${marketplace.marketplaceName}`
     + ` (${formatVersion(snapshot.version)})`,
@@ -959,23 +987,19 @@ function handleInstall(options) {
   console.log("Start a new Codex task to load the updated plugin components.");
 }
 
-try {
-  const parsedOptions = parseArgs(process.argv.slice(2));
-  const options = parsedOptions.help ? parsedOptions : resolveInvocation(parsedOptions);
-  if (options.help) {
-    console.log(HELP);
-  } else if (options.command === "status") {
-    handleStatus(options);
-  } else if (options.command === "validate") {
-    handleValidate(options);
-  } else {
-    handleInstall(options);
+if (process.argv[1] && samePath(process.argv[1], SCRIPT_PATH)) {
+  try {
+    const parsed = parseArgs(process.argv.slice(2));
+    if (parsed.help) console.log(HELP);
+    else {
+      const options = resolveInvocation(parsed);
+      if (options.command === "status") handleStatus(options);
+      else if (options.command === "validate") await handleValidate(options);
+      else await handleInstall(options);
+    }
+  } catch (error) {
+    console.error(`Error: ${sanitizeOutput(error.message)}`);
+    if (error.exitCode === 2) console.error(`\n${HELP}`);
+    process.exitCode = error.exitCode ?? 1;
   }
-} catch (error) {
-  console.error(`Error: ${sanitizeOutput(error.message)}`);
-  if (error.exitCode === 2) {
-    console.error("");
-    console.error(HELP);
-  }
-  process.exitCode = error.exitCode ?? 1;
 }

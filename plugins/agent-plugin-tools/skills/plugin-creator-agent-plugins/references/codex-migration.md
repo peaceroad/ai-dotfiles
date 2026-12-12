@@ -14,14 +14,15 @@ For a source-only request, finish portable conversion and source validation, and
 | --- | --- |
 | Portable root `plugin.json` | Final portable manifest; preserve if already present. |
 | `skills/<name>/SKILL.md` and its resources | Preserve as contained Agent Skills after validation. |
-| `.codex-plugin/plugin.json` | Migration input. Remove from the final portable package. |
+| `.codex-plugin/plugin.json` | Inspect the effective fallback and any existing inline OpenAI object. Remove the fallback from a portable-only target after accounting for required settings. |
 | `.mcp.json` | Convert supported configuration to root `mcp.json`; validate fields and semantics rather than only renaming. |
-| `.app.json`, hooks, commands, custom agents, or other native features | Account for every required feature: a documented client extension or a separate derived client-native package when needed. Ask only if omission or separation would materially change the requested result and intent does not resolve it. |
+| `.app.json`, hooks, onboarding or presentation | Check [OpenAI settings and fallback](authoring.md#openai-settings-and-fallback). Inventory referenced files, default hook discovery and existing inline settings. Preserve the effective configuration without reviving inactive fallback fields. |
+| Commands, custom agents, submission-specific server fields and other native features | Use a documented extension or a separate derived client package. Ask only if omission or separation changes the requested result and intent remains unclear. |
 | Skill-local `agents/openai.yaml` | Optional client metadata may remain inside its skill; it is not a portable root component or invented extension. |
 | Repository Marketplace and development configuration | Remain outside the portable package contract. |
 | Installed cache or `${PLUGIN_ROOT}` | Installation evidence only; never reverse-copy into the source. |
 
-Use [authoring.md](authoring.md) for portable metadata and component rules. Map only fields defined by the current specification. Do not move unknown client fields into root `plugin.json` or invent a reverse-domain namespace. Preserve required application behavior before removing its native representation.
+Use [authoring.md](authoring.md) for portable metadata and component rules. A root manifest with an OpenAI fallback can already be a functioning package. Do not convert it solely because both files exist. When replacing the fallback, compare the effective settings before and after. An inline `extensions["com.openai"]` object replaces all fallback settings at once. Keep unknown client fields out of portable core metadata.
 
 ## Construct and verify the candidate
 

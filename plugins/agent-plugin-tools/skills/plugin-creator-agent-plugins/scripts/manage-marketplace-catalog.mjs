@@ -184,7 +184,7 @@ function validateDocument(document, format) {
   });
 }
 function changedSource(previous, options) {
-  const result = previous ? { ...previous } : { source: "url", url: repositoryUrl(options.repo) };
+  const result = previous ? { ...previous } : { source: "url" };
   if (own(options, "repo")) result.url = repositoryUrl(options.repo);
   if (own(options, "subdir")) {
     const nextPath = subdirectory(options.subdir, options.format);
@@ -228,22 +228,25 @@ function validateOptions(options) {
 async function statMaybe(io, target) {
   try { return await io.lstat(target); } catch (error) { if (error.code === "ENOENT") return null; throw error; }
 }
-async function safePath(io, target) {
-  const absolute = path.resolve(target); const parsed = path.parse(absolute); let current = parsed.root;
-  for (const part of absolute.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
-    current = path.join(current, part); const stat = await statMaybe(io, current);
-    if (!stat) break;
+// Check the full prefix again after confirmation and before every write.
+// Only fixed descendants visited in the same inspection can share that check.
+async function safePath(io, target, start = path.parse(target).root) {
+  let current = start, stat;
+  for (const part of path.relative(start, target).split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    stat = await statMaybe(io, current);
+    if (!stat) return null;
     if (stat.isSymbolicLink()) fail("Symlink or redirected path is not supported.");
-    if (current !== absolute && !stat.isDirectory()) fail("Catalog parent is not a directory.");
+    if (current !== target && !stat.isDirectory()) fail("Catalog parent is not a directory.");
   }
+  return stat ?? io.lstat(start);
 }
 async function boundaries(io, root, file, writing) {
-  await safePath(io, root); await safePath(io, file);
-  const rootStat = await io.lstat(root);
-  if (!rootStat.isDirectory()) fail("Repository root must be an existing directory.");
+  const rootStat = await safePath(io, root);
+  if (!rootStat?.isDirectory()) fail("Repository root must be an existing directory.");
+  await safePath(io, file, root);
   if (writing) for (const marker of [".agents/marketplace-development", ".agents/plugin-marketplace-development"]) {
-    const target = path.join(root, marker); await safePath(io, target);
-    if (await statMaybe(io, target)) fail("Copy-distribution managed root: catalog writes are refused. Use its existing manager or a separate catalog root.");
+    if (await safePath(io, path.join(root, marker), root)) fail("Copy-distribution managed root: catalog writes are refused. Use its existing manager or a separate catalog root.");
   }
 }
 async function snapshot(io, file) {
@@ -278,7 +281,7 @@ export async function runCatalog(options, { confirm, io = fs } = {}) {
     const result = { status: "read", action: options.action, format: options.format, path: relative, entries, warnings,
       summary: "Offline structure/reference checks only; no repository access, installation or safety verification." };
     if (!writing) return { ...result, valid: warnings.length === 0 };
-    const next = structuredClone(document);
+    const next = { ...document, plugins: [...document.plugins] };
     const index = next.plugins.findIndex((entry) => entry.name === options.name);
     if (options.action === "add") {
       const entry = { name: options.name, source: changedSource(null, options),
@@ -298,13 +301,17 @@ export async function runCatalog(options, { confirm, io = fs } = {}) {
       else {
         const sourceChange = ["repo", "subdir", "ref", "sha"].some((key) => own(options, key));
         if (status === "ambiguous" && sourceChange && !own(options, "ref") && !own(options, "sha")) fail("Existing ref and sha are ambiguous; explicitly select --ref or --sha.");
-        if (sourceChange) next.plugins[index].source = changedSource(next.plugins[index].source, options);
-        if (own(options, "description")) next.plugins[index].description = options.description;
-        if (own(options, "category")) next.plugins[index].category = options.category;
+        const updated = { ...document.plugins[index] };
+        if (sourceChange) updated.source = changedSource(updated.source, options);
+        if (own(options, "description")) updated.description = options.description;
+        if (own(options, "category")) updated.category = options.category;
+        if (isDeepStrictEqual(updated, document.plugins[index])) {
+          return { ...result, status: "unchanged", summary: "No changes; original bytes and modification time retained." };
+        }
+        next.plugins[index] = updated;
       }
     }
     const nextEntries = validateDocument(next, options.format);
-    if (baseline && isDeepStrictEqual(document, next)) return { ...result, status: "unchanged", summary: "No changes; original bytes and modification time retained." };
     const bytes = Buffer.from(`${JSON.stringify(next, null, 2)}\n`);
     parseCatalogJson(bytes);
     const preview = { ...result, entries: nextEntries,

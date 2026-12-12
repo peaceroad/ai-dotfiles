@@ -16,10 +16,10 @@ This is a developer-source workflow. It owns repository validation and local ins
 From this skill directory, initialize a repository that contains its plugin and a [local Marketplace entry pointing to that source](codex-integration.md#provide-the-developer-source-catalog-entry):
 
 ```powershell
-node scripts/scaffold-local-agent-plugin.mjs init 'C:\path\to\repository' 'plugins\my-plugin' --bump-version
+node scripts/scaffold-local-agent-plugin.mjs init 'C:\path\to\repository' 'plugins\my-plugin' --keep-version
 ```
 
-Use `--keep-version` when the repository does not use version-based local cache freshness; select this policy from the request and repository as described in [codex-integration.md](codex-integration.md#version-policy). The example's bump flag is not a default requirement. `init` refuses an existing configuration for the same plugin, reuses byte-identical managed files, and validates the new configuration before returning. It creates:
+Use `--bump-version` only for an established development version policy. See [version selection](codex-integration.md#version-policy). `init` refuses an existing configuration for the same plugin, reuses byte-identical managed files and validates the new configuration. It creates the following files.
 
 ```text
 .agents/
@@ -60,7 +60,7 @@ Keep `.agents/plugin-development/` at the repository root, outside the portable 
   "$schema": "./schema.json",
   "schemaVersion": 1,
   "pluginRoot": "plugins/my-plugin",
-  "versionPolicy": "bump",
+  "versionPolicy": "keep",
   "checks": [
     {
       "name": "repository tests",
@@ -108,7 +108,7 @@ The configuration is read once per invocation; rerun after changing it. The runn
 If the current execution environment cannot write the Repository's `.agents/` subtree, retain that source-of-truth location. For a new configuration, use `prepare` with an authorized writable temporary path when it can advance the task; it does not create or update the Repository scaffold files:
 
 ```powershell
-node scripts/scaffold-local-agent-plugin.mjs prepare 'C:\path\to\repository' 'plugins\my-plugin' 'C:\path\to\pending-config.json' --bump-version
+node scripts/scaffold-local-agent-plugin.mjs prepare 'C:\path\to\repository' 'plugins\my-plugin' 'C:\path\to\pending-config.json' --keep-version
 ```
 
 Displayed paths use `~` or `[external]/<name>` rather than expanded home paths. Recovery commands use placeholders; substitute the same paths you selected.

@@ -489,6 +489,19 @@ async function scaffoldFixture(root) {
   return repository;
 }
 
+test("scaffold refuses external-definition distributions before writing development files", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "scaffold-distribution-"));
+  try {
+    const repository = await scaffoldFixture(root);
+    await writeJson(path.join(repository, ".agents", "marketplace-development", "state.json"), { schemaVersion: 1 });
+    const result = invoke(["init", repository, "plugins/sample-plugin", "--keep-version"], root);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /generated shared Marketplace/u);
+    assert.equal(existsSync(path.join(repository, "scripts")), false);
+    assert.equal(existsSync(path.join(repository, ".agents", "plugin-development")), false);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("scaffold refuses redirected managed ancestors and endpoints before writing", async (t) => {
   const { symlink, rename, readdir } = await import("node:fs/promises");
   for (const target of ["scripts", ".agents", ".agents/plugin-development", "scripts/local-plugin.mjs", ".agents/plugin-development/sample-plugin.json"]) {
@@ -628,7 +641,7 @@ syncBuiltinESMExports();\n`);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test("scaffold redacts known source paths in captured validator failures", async (t) => {
+test("scaffold redacts known source paths in validator failures", async (t) => {
   const { symlink } = await import("node:fs/promises");
   const root = await mkdtemp(path.join(os.tmpdir(), "scaffold-child-diagnostics-"));
   try {

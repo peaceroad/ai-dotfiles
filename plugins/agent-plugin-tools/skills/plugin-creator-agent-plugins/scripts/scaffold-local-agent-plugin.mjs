@@ -20,6 +20,8 @@ import {
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertDeveloperSource, readMarketplaceAtRoot } from "./manage-local-agent-plugin.mjs";
+import { validatePlugin } from "./validate-agent-plugin.mjs";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const SCRIPT_DIR = dirname(SCRIPT_PATH);
@@ -250,7 +252,7 @@ function repositoryRelativePath(repositoryRoot, pathValue, label) {
   return relativePath || ".";
 }
 
-function validateInitInputs(options) {
+async function validateInitInputs(options) {
   const pluginRoot = repositoryRelativePath(
     options.repositoryRoot,
     options.pluginRoot,
@@ -262,61 +264,18 @@ function validateInitInputs(options) {
     "marketplace-root",
   );
   const pluginPath = resolve(options.repositoryRoot, pluginRoot);
-  const validation = spawnSync(
-    process.execPath,
-    [join(SCRIPT_DIR, "validate-agent-plugin.mjs"), pluginPath],
-    {
-      cwd: options.repositoryRoot,
-      encoding: "utf8",
-      shell: false,
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  if (validation.error || validation.status !== 0) {
-    const details = [validation.stdout, validation.stderr]
-      .filter(Boolean)
-      .join("\n")
-      .trim();
-    fail(`Portable plugin validation failed.${details ? `\n${publicMessage(details, [pluginPath, options.repositoryRoot, SCRIPT_DIR])}` : ""}`);
+  const marketplacePath = resolve(options.repositoryRoot, marketplaceRoot);
+  assertDeveloperSource(marketplacePath, pluginPath);
+  const { result, name } = await validatePlugin(pluginPath);
+  if (!result.ok) {
+    const details = publicMessage(result.errors.join("\n"), [pluginPath, options.repositoryRoot, SCRIPT_DIR]);
+    fail(`Portable plugin validation failed.\n${details}`);
   }
-
-  const manifest = JSON.parse(
-    readFileSync(join(pluginPath, "plugin.json"), "utf8"),
-  );
-  if (
-    typeof manifest.name !== "string"
-    || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(manifest.name)
-    || manifest.name === "schema"
-  ) {
-    fail("plugin.json name cannot be used as a repository configuration filename.");
+  if (name === "schema") fail("plugin.json name cannot be used as a repository configuration filename.");
+  if (!readMarketplaceAtRoot(marketplacePath, pluginPath, name)) {
+    fail(`Marketplace catalog does not exist or lacks a matching local entry for ${name}.`);
   }
-  const marketplacePath = join(
-    options.repositoryRoot,
-    marketplaceRoot,
-    ".agents",
-    "plugins",
-    "marketplace.json",
-  );
-  if (!existsSync(marketplacePath)) {
-    fail(`Marketplace catalog does not exist: ${displayPath(marketplacePath)}`);
-  }
-  const marketplace = JSON.parse(readFileSync(marketplacePath, "utf8"));
-  const namedEntries = Array.isArray(marketplace.plugins)
-    ? marketplace.plugins.filter((entry) => entry?.name === manifest.name)
-    : [];
-  if (namedEntries.length > 1) {
-    fail(`Marketplace contains duplicate entries for ${manifest.name}.`);
-  }
-  const [entry] = namedEntries;
-  if (
-    entry?.source?.source !== "local"
-    || typeof entry.source.path !== "string"
-    || canonicalPath(resolve(options.repositoryRoot, marketplaceRoot, entry.source.path))
-      !== canonicalPath(pluginPath)
-  ) {
-    fail(`Marketplace must contain exactly one matching local entry for ${manifest.name}.`);
-  }
-  return { ...options, pluginName: manifest.name, pluginRoot, marketplaceRoot };
+  return { ...options, pluginName: name, pluginRoot, marketplaceRoot };
 }
 
 function inspectManagedFiles(repositoryRoot) {
@@ -445,7 +404,7 @@ function listRepositoryConfigs(repositoryRoot) {
     .sort((left, right) => left.localeCompare(right, "en"));
 }
 
-function readPendingConfig(options) {
+async function readPendingConfig(options) {
   if (
     !existsSync(options.pendingConfig)
     || !statSync(options.pendingConfig).isFile()
@@ -459,13 +418,13 @@ function readPendingConfig(options) {
   let config;
   try {
     config = JSON.parse(readFileSync(options.pendingConfig, "utf8"));
-  } catch (error) {
-    fail(`Pending configuration is not valid JSON: ${error.message}`);
+  } catch {
+    fail("Pending configuration is not valid JSON.");
   }
   if (config === null || typeof config !== "object" || Array.isArray(config)) {
     fail("Pending configuration must be a JSON object.");
   }
-  const resolved = validateInitInputs({
+  const resolved = await validateInitInputs({
     ...options,
     pluginRoot: config.pluginRoot,
     marketplaceRoot: config.marketplaceRoot ?? ".",
@@ -560,9 +519,9 @@ function validateScaffold(repositoryRoot, configPaths) {
   }
 }
 
-function runInit(options) {
+async function runInit(options) {
   const repositoryRoot = resolveRepositoryRoot(options.repositoryRoot);
-  const resolved = validateInitInputs({ ...options, repositoryRoot });
+  const resolved = await validateInitInputs({ ...options, repositoryRoot });
   const destination = requireMissingRepositoryConfig(repositoryRoot, resolved.pluginName);
   copyManagedFiles(repositoryRoot, { refresh: false });
   const configPath = writeNewRepositoryConfig(
@@ -573,9 +532,9 @@ function runInit(options) {
   validateScaffold(repositoryRoot, [configPath]);
 }
 
-function runImport(options) {
+async function runImport(options) {
   const repositoryRoot = resolveRepositoryRoot(options.repositoryRoot);
-  const resolved = readPendingConfig({ ...options, repositoryRoot });
+  const resolved = await readPendingConfig({ ...options, repositoryRoot });
   const destination = requireMissingRepositoryConfig(repositoryRoot, resolved.pluginName);
   copyManagedFiles(repositoryRoot, { refresh: false });
   const configPath = writeNewRepositoryConfig(resolved.config, destination, "Imported");
@@ -593,9 +552,9 @@ function runImport(options) {
   console.log(`Pending source retained: ${displayPath(options.pendingConfig)}`);
 }
 
-function runPrepare(options) {
+async function runPrepare(options) {
   const repositoryRoot = resolveRepositoryRoot(options.repositoryRoot);
-  const resolved = validateInitInputs({ ...options, repositoryRoot });
+  const resolved = await validateInitInputs({ ...options, repositoryRoot });
   requireMissingRepositoryConfig(repositoryRoot, resolved.pluginName);
   writePendingConfig(resolved);
 }
@@ -645,18 +604,18 @@ export function permissionGuidance(error, options) {
   return "A managed target is not writable. Run the same command from a terminal with access to the reported path.";
 }
 
-function main(argv) {
+async function main(argv) {
   let options;
   try {
     options = parseArgs(argv);
     if (options.help) {
       console.log(HELP);
     } else if (options.command === "init") {
-      runInit(options);
+      await runInit(options);
     } else if (options.command === "import") {
-      runImport(options);
+      await runImport(options);
     } else if (options.command === "prepare") {
-      runPrepare(options);
+      await runPrepare(options);
     } else {
       runRefresh(options);
     }
@@ -675,5 +634,5 @@ function main(argv) {
 }
 
 if (process.argv[1] && canonicalPath(process.argv[1]) === canonicalPath(SCRIPT_PATH)) {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 }

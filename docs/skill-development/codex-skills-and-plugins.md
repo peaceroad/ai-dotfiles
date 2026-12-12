@@ -1,8 +1,8 @@
 # CodexのAgent SkillsとAgent Pluginsの構成と使い分け
 
-> **確認時点：** 全体は2026年9月3日。2026年9月6日にagent-plugin-toolsの版、参照の分担、開発・導入・復旧の説明を更新しました。[Agent Skills仕様](https://agentskills.io/specification)、[Agent Plugins v1仕様](https://agent-plugins.org/specification)、OpenAI公式ドキュメント、`openai/codex`の公開ソース、手元のWindows版Codexで確認した内容です。仕様、ローカルの保存先、CLI、組み込みファイルは更新で変わる可能性があります。
+> 全体は2026年9月時点の調査です。2026年12月にプラグイン形式、OpenAI向けの設定、開発用コマンドと復旧手順を再確認しました。[Agent Skills仕様](https://agentskills.io/specification)、[Agent Plugins仕様](https://agent-plugins.org/specification)、[OpenAIのパッケージ作成ガイド](https://developers.openai.com/plugins/build/plugins)を参照しています。クライアントごとの対応状況は利用する版で確認してください。
 
-Codexでは、Agent Skillを直接使う方法と、Agent SkillをAgent Pluginに含めて使う方法があります。Agent Skillは、必要なときに読み込む手順・判断基準・付属リソースの形式です。Agent Pluginは、Agent SkillsやMCPサーバーを一つの配布・インストール単位にまとめるportableなパッケージ形式です。Codex Marketplace、インストール状態、キャッシュはCodex側の配布・実行レイヤーであり、portable packageそのものではありません。
+手順や判断基準だけを再利用したいときは、単体のスキルから始められます。複数のスキルをまとめる場合や、MCPサーバーと一緒に配る場合はプラグインが便利です。どちらを選んでも、スキル本体と一緒に参照文書やスクリプトを届けます。
 
 判断時は、次の三層を分けます。
 
@@ -12,7 +12,7 @@ Codexでは、Agent Skillを直接使う方法と、Agent SkillをAgent Plugin�
 | Portable Agent Plugin | Agent Plugins v1仕様 | ルート`plugin.json`、直下`skills/`、ルート`mcp.json`、documented client extensions |
 | Codex integration | 現在のOpenAI公式ドキュメント、CLI help、インストール結果、新しいタスクでの発見 | Marketplace登録、インストール、キャッシュ、Codex固有機能 |
 
-2026年8月28日時点のOpenAI公式「Package your plugin」は、依然として`.codex-plugin/plugin.json`、`.mcp.json`、`.app.json`を使うCodex固有形式を説明しています。一方、手元のCodex CLI 0.150.1はルート`plugin.json`だけのAgent Plugins v1 packageをMarketplace経由でインストールし、含まれるスキルを発見できています。この不一致は、portable仕様とCodex固有資料を別々の証拠として扱います。Portable sourceへ念のため`.codex-plugin/plugin.json`を併置せず、対象Codexで実際に検証します。
+新しいプラグインを複数のクライアントで使う場合は、ルートに`plugin.json`を置きます。OpenAIもこの形式を案内しています。既に`.codex-plugin/plugin.json`がある場合は、互換用の設定を使っている可能性があります。[どちらの設定が有効か](#openai向けの設定を移すとき)を確認してから移行します。
 
 ## スキルとプラグインの関係
 
@@ -54,21 +54,9 @@ my-skill/
 
 `codex-rs`は、`openai/codex`リポジトリ内にあるRust実装のディレクトリです。別の製品名ではありません。公開されているシステムスキルのソースは、`codex-rs/skills/src/assets/samples/`で確認できます。
 
-確認時点で手元の`$CODEX_HOME/skills/.system`に展開されているシステムスキルは、次の6つです。行末は、それぞれの`SKILL.md`にある役割の要約です。
+システムスキルはCodexの配布物や利用するクライアントによって異なります。タスクで使えるスキルの一覧と、その版の`SKILL.md`を確認します。`$CODEX_HOME/skills/.system/`の内容だけでは、ユーザー、リポジトリ、プラグインが提供するスキルを含む全体は分かりません。
 
-```text
-$CODEX_HOME/skills/.system/
-├── imagegen/         # ラスター画像を生成・編集する
-├── openai-docs/      # OpenAI製品とCodexの公式情報を調査・案内する
-├── plugin-creator/   # Codex固有形式のplugin構造、manifest、配布設定を作成・更新する
-├── review-agent/     # 委任されたコード変更を読み取り専用でレビューする
-├── skill-creator/    # Codexスキルを作成・更新する
-└── skill-installer/  # キュレーション済みリストやGitHubリポジトリからスキルを導入する
-```
-
-これはシステムスキルだけの一覧です。ユーザースキル、リポジトリ内のスキル、プラグインが提供するスキルは含みません。
-
-`skill-creator`と`plugin-creator`は別々のシステムスキルです。`plugin-creator`は`skill-creator`を内包していませんが、検証時に兄弟ディレクトリの`skill-creator/scripts/quick_validate.py`を利用します。
+スキルを作る`skill-creator`と、プラグインの雛形を作る`plugin-creator`では担当が異なります。後者を利用できない環境でも、[共通形式のパッケージ](#プラグインの構成と導入)は作成できます。スキルの検証には、利用できる場合に`skill-creator/scripts/quick_validate.py`を使います。
 
 ### Codexへの組み込みとローカル展開
 
@@ -385,15 +373,23 @@ my-plugin/
 }
 ```
 
-Portable core componentはAgent SkillsとMCPサーバーの二つです。Hooks、commands、custom agents、LSP、UI、Marketplace metadataはAgent Plugins v1のportable componentではありません。Client固有機能が必要な場合は、そのclientが所有・文書化したreverse-domain namespaceを`extensions`や同名のトップレベルディレクトリに使うか、portable sourceとは別の派生packageとして管理します。Plugin作者が独自namespaceを作っても、clientがその機能を認識するわけではありません。
+Agent Plugins v1で共通に扱う構成要素はスキルとMCPサーバーです。フックやUIなど、特定のクライアントで使う機能は、そのクライアントが定義する拡張として扱います。利用する機能の移行先がない場合は、元の機能を残した配布物を別に用意します。
 
-この環境では、Agent Plugins v1 packageの作成・更新・検証に`plugin-creator-agent-plugins`を使います。組み込み`plugin-creator`は、確認時点では`.codex-plugin/plugin.json`を作るCodex固有形式を案内しているため、portable Agent Plugins v1の正本を作る用途には使いません。プラグイン内の個々のスキルを作成・構造変更するときは`skill-creator`を併用します。
+### OpenAI向けの設定を移すとき
+
+ルートの`plugin.json`で`extensions`の中に`"com.openai"`というキーを置くと、表示名、登録済みサーバーの対応付け、フック、初回案内用スキルなどを指定できます。**このオブジェクトがあると、互換用の`.codex-plugin/plugin.json`から設定を引き継ぎません。** たとえば表示名だけを追加したつもりでも、以前のファイルにあったフックの指定が使われなくなることがあります。[OpenAIの設定と優先順位](https://developers.openai.com/plugins/build/plugins#add-openai-specific-metadata)
+
+移行前に有効な設定と参照ファイルを確認し、必要なものを一緒に移します。既にインライン設定がある場合は、使われていなかった古い設定まで戻さないようにします。フックを明示していない場合の既定ファイルも確認してください。
+
+`mcp.json`のサーバー定義には別の制約があります。[Agent Plugins 1.0.0の仕様](https://agent-plugins.org/specification)では通信方式ごとに使えるフィールドが決まっています。[OpenAIへの提出手順](https://developers.openai.com/plugins/build/plugins#configure-mcp-authentication)にあるサーバー単位の認証用拡張は、この共通形式の検査には通りません。必要な認証設定を維持し、提出先の要件に合わせた配布物を別に検証します。
+
+このリポジトリでは、共通形式の作成・更新・検証に`plugin-creator-agent-plugins`を使います。OpenAIの`plugin-creator`が生成する[互換形式の雛形](https://developers.openai.com/plugins/build/plugins#plugin-creator-output)を使う場合は、生成されたマニフェストと対象クライアントを確認します。個々のスキルを新規作成したり構成を変えたりするときは`skill-creator`を併用します。
 
 ### `agent-plugin-tools`と開発用スキル
 
-`agent-plugin-tools`は、portable packageの作成・検証・移行、ローカル導入、共有Marketplaceの組み立てを扱うプラグインです。ソースの版は[plugin.json](../../plugins/agent-plugin-tools/plugin.json)と、含まれる[plugin-creator-agent-pluginsのSKILL.md](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/SKILL.md)で確認できます。この環境では`~/.agents/skills/plugin-creator-agent-plugins/`からソースリポジトリへリンクし、ソースを正本として編集します。
+[agent-plugin-tools](../../plugins/agent-plugin-tools/README.md)は、パッケージの作成・検証・移行、ローカル導入、共有用コピーの作成、GitHub参照型カタログの編集を扱います。版は[プラグインのマニフェスト](../../plugins/agent-plugin-tools/plugin.json)と[スキルの定義](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/SKILL.md)で確認できます。既に`agent`で管理している配布先やリンクを操作するときは[ai-dotfiles-cli](../../plugins/ai-dotfiles-cli/README.md)を使います。
 
-具体的な依頼例、ヘルパーの使い方、参照の分担は[プラグインのREADME](../../plugins/agent-plugin-tools/README.md)にまとめています。portable形式の作業に使う独立スキルです。パッケージ化や検証だけならモデル選択は不要です。同梱する指示を書く場合は既存の利用先を尊重し、`prompt-design`を併用するときはそちらの対象選択規則に従います。単体利用で対象が未指定なら、モデルに依存しない指示を書けます。
+パッケージ化や検証だけならモデルの選択は不要です。同梱する指示を書くときは、その利用先を優先します。`prompt-design`を使う場合は、そこで定める対象の選び方に従います。設計スキルを使わず、利用するモデルが決まっていない場合は、特定のモデルに依存しない指示を書けます。
 
 検証は依頼された成果と変更箇所に合わせます。ソースだけの編集に導入や実行確認を一律に追加せず、導入・配布も依頼された場合はその工程まで進めます。使いやすさの再監査、実行した検査、未検証の範囲は[Astra向け改訂の記録](../agent-plugin-tools/astra-review.md)を参照してください。
 
@@ -443,7 +439,9 @@ Marketplaceの登録は、カタログをCodexへ認識させる操作であり�
 
 単純なpackageは付属managerを直接使い、リポジトリ固有のチェックが必要なら既存の管理コマンドを優先します。導入時のversion方針は依頼とリポジトリから決めます。方針がなくversion変更も求められていなければ`--keep-version`を使い、CLIが明示的な選択を要求するだけの理由で利用者へ聞き直す必要はありません。
 
-managerが照合するのは報告されたsnapshotと導入済みmanifestの名前・version、および取得できるソースパスです。ファイル全体の一致、有効状態、スキルやMCPの実行までは証明しません。version変更後の登録・導入・照合で失敗すると、一部の変更が残る場合があります。再試行の前にソース、登録、導入状態と実行中の操作を確認し、同じ候補を再試行するためだけにversionを再度上げないようにします。詳細は[導入と復旧](../../plugins/agent-plugin-tools/README.md#local-development)を参照してください。
+開発用の管理ツールは、登録先の競合や解釈できない登録一覧を検出すると、版を書き換える前に止まります。導入後は名前、指定された版、取得できたソースパスを照合します。`status`で有効状態を確認し、必要に応じて導入されたファイルと新しいタスクでの動作も確認します。
+
+版の更新後に処理が中断した場合、登録やインストールが既に済んでいることがあります。先行処理の終了と各段階の結果を確かめ、同じ候補を試すためだけに版をもう一度上げないようにします。[導入と復旧](../../plugins/agent-plugin-tools/README.md#local-development)
 
 ### 利用側の`plugin-management`スキル
 
@@ -463,7 +461,7 @@ managerが照合するのは報告されたsnapshotと導入済みmanifestの名
 
 `openai/codex`の`codex-rs/plugin`と`codex-rs/core-plugins`は、Codexがプラグインを読み込み、管理するためのRustクレートです。前者はmanifest、plugin ID、providerなどの基本モデルと読み込み処理を、後者はMarketplace、インストールと更新、bundle、キャッシュ、同期、hooksなどを扱います。
 
-`agent-plugins.org`の仕様とschemaは、portable Agent Plugins v1 packageの規範です。一方、OpenAI公式「Package your plugin」と`openai/plugins`の公開例は、確認時点では`.codex-plugin/plugin.json`、`.app.json`、`.mcp.json`、hooksなどを使うCodex固有packageを説明しています。これらはCodexの機能やMarketplaceを理解する証拠ですが、portable Agent Plugins v1 manifestの規範として読み替えません。
+共通形式の要件はAgent Plugins仕様で確認します。OpenAI固有の設定や配布先の制約はOpenAIの資料で確認します。公開リポジトリのサンプルには旧形式もあるため、新しいパッケージの必須項目を判断する際は対応する仕様までたどります。
 
 | 場所 | 中身 | 主な役割 |
 | --- | --- | --- |
@@ -471,10 +469,10 @@ managerが照合するのは報告されたsnapshotと導入済みmanifestの名
 | `agentskills.io/specification` | `SKILL.md`と付属resourceの規範 | スタンドアロンおよびplugin-contained skillの共通形式 |
 | `openai/codex/codex-rs/skills/src/assets/samples/` | `SKILL.md`を中心とするシステムスキル | Codexへ組み込まれ、`$CODEX_HOME/skills/.system`へ展開される |
 | `openai/codex/codex-rs/plugin`、`codex-rs/core-plugins` | Rustのプラグイン基盤・管理コード | manifestの解釈、読み込み、Marketplace、インストールや同期などを実行する |
-| `developers.openai.com/plugins`、`openai/plugins/plugins/<name>/` | Codex固有manifestとskills、MCP、hooks、assetsなどの資料・例 | Codex固有package、Marketplace、公開工程を説明する |
+| `developers.openai.com/plugins`、`openai/plugins/plugins/<name>/` | パッケージ構成、OpenAI向け拡張と実装例 | 互換形式、Marketplace、公開工程の確認 |
 | `$CODEX_HOME/plugins/cache/<marketplace>/...` | 現在の環境へ導入・展開されたプラグインのコピー | Codexが実際に読み込む。公開リポジトリの`main`と同じ内容とは限らない |
 
-システムスキルの`plugin-creator`は、プラグイン本体ではなく、Codex固有形式の雛形を作るためのスキルです。公開資料、組み込みskill、CLI command availability、実際のインストール、cache snapshot、新しいタスクでのcomponent発見は、別の問いへ答える証拠です。一つが成功しただけで未検証のCodex versionや公開surfaceまで一般化せず、不一致は対象versionと確認方法を添えて記録します。
+公開資料で確認できるのは仕様、CLIヘルプで確認できるのはその版の操作方法です。インストールの成否は登録先と導入されたファイルを照合し、スキルの検出やMCPの動作は対象クライアントで別途確認します。
 
 ## 用途別の選び方
 
@@ -489,7 +487,7 @@ managerが照合するのは報告されたsnapshotと導入済みmanifestの名
 | 他の利用者や複数clientへportableに配布する | Agent Skillsを含むAgent Plugins v1 package |
 | 複数のスキルをまとめる | Agent Plugins v1 package |
 | スキルとMCPサーバーをまとめて配布する | `skills/`と`mcp.json`を含むAgent Plugins v1 package |
-| Codex固有のhooks、UI、登録済みapp連携を配布する | OpenAIが文書化したCodex固有packageまたはdocumented extensionを別途検討する |
+| OpenAI向けのフック、UI、登録済みサーバーとの連携を配布する | [OpenAI向けの拡張と互換設定](#openai向けの設定を移すとき)を確認する |
 
 スタンドアロンのスキルは引き続き利用できるため、`openai/skills`リポジトリの非推奨化だけを理由に、正常に読み込まれているスキルをプラグインへ移行する必要はありません。リポジトリ外へ配布する、複数のスキルをまとめる、MCPサーバーなどと一緒に届ける場合にプラグイン化します。
 
@@ -525,7 +523,7 @@ GitHubの`main`ブランチ、インストール済みCodex、ローカルへ展
 - [Build skills](https://learn.chatgpt.com/docs/build-skills)
 - [Build skills for plugins](https://developers.openai.com/plugins/build/skills)
 - [Plugin architecture](https://developers.openai.com/plugins/concepts/plugins)
-- [Package your plugin](https://developers.openai.com/plugins/build/plugins)（確認時点ではCodex固有の`.codex-plugin/plugin.json`形式を説明）
+- [Package your plugin](https://developers.openai.com/plugins/build/plugins)（共通形式、OpenAI向け拡張、互換形式と配布手順）
 
 ### OpenAIの公開リポジトリ
 

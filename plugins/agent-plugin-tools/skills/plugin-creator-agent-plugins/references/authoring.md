@@ -96,6 +96,14 @@ Use a reverse-domain namespace only when the target client owns and documents it
 
 If no documented namespace exists, maintain a separate derived client-specific package when that client is required. For conversion to a portable source, use [codex-migration.md](codex-migration.md) to account for client-native features and remove the old manifest from the final portable package. Do not silently discard a required capability or invent an extension to preserve it.
 
+### OpenAI settings and fallback
+
+Check [OpenAI's package guide](https://developers.openai.com/plugins/build/plugins#add-openai-specific-metadata) for the intended client. In root `plugin.json`, the key is `extensions["com.openai"]` (one literal namespace). It can carry presentation, registered server mappings, hooks and onboarding. Keep portable identity and version at the root. Referenced package paths start with `./` and resolve from the plugin root. Skill-local `agents/openai.yaml` has a separate role.
+
+An inline object, **even an empty one**, takes precedence over the entire OpenAI compatibility overlay in `.codex-plugin/plugin.json`. There is no field-by-field merge. Before adding the object, inventory the settings and resources still needed from the fallback. Carry those settings together or retain the existing fallback until migration is in scope. Check implicit hook discovery as well as explicit paths.
+
+Distinguish the manifest extension from a server-level extension. [OpenAI's remote MCP guidance](https://developers.openai.com/plugins/build/plugins#configure-mcp-authentication) describes extra fields for specific submission workflows. The [portable 1.0.0 specification](https://agent-plugins.org/specification) limits each server to the fields of its transport in §7.2.1. The portable validator rejects an `extensions` key on a server. Preserve required client-only authentication or template settings in a separately validated target build when necessary. Do not strip them to get a passing result or embed secrets in headers.
+
 ## Repository and distribution data
 
 Marketplace catalogs, signing, installation policy, evaluations, and release automation can live outside the portable package. Their presence at the repository root is compatible with Agent Plugins as long as the marketplace points to a conforming plugin directory.

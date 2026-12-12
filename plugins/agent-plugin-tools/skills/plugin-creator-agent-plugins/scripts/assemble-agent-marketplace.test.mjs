@@ -452,6 +452,78 @@ test("scoped sync updates one plugin without certifying the others", async () =>
   }
 });
 
+test("scoped plugin and Skill sync retain other Skills' published copies and digests", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "mixed-marketplace-scoped-"));
+  try {
+    const output = path.join(root, "distribution");
+    const plugin = path.join(root, "widget");
+    const first = path.join(root, "first-skill");
+    const other = path.join(root, "other-skill");
+    await createPlugin(plugin, "widget");
+    await createSkill(first, "first-skill");
+    await createSkill(other, "other-skill", "published");
+    const config = path.join(root, "config.json");
+    await writeJson(config, {
+      schemaVersion: 2, name: "sample", displayName: "Sample",
+      plugins: [{ source: plugin, category: "Tools" }], skills: [{ source: first }, { source: other }],
+    });
+    const sync = (...args) => {
+      const result = invoke(["sync", output, "--config", config, ...args], root);
+      assert.equal(result.status, 0, result.stderr);
+    };
+    sync();
+    const digest = await treeDigest(other);
+    for (const source of [plugin, first, other]) await writeFile(path.join(source, "content.txt"), "edited\n");
+    for (const scope of [["--plugin", "widget"], ["--skill", "first-skill"]]) {
+      sync(...scope);
+      const catalog = JSON.parse(await readFile(path.join(output, ".agents", "skills", "catalog.json"), "utf8"));
+      const state = JSON.parse(await readFile(path.join(output, ".agents", "marketplace-development", "state.json"), "utf8"));
+      assert.equal(catalog.skills.find(skill => skill.name === "other-skill").digest, digest);
+      assert.equal(state.skills["other-skill"].digest, digest);
+      assert.equal(await treeDigest(path.join(output, "skills", "other-skill")), digest);
+    }
+    const check = invoke(["check", output, "--config", config], root);
+    assert.equal(check.status, 1);
+    assert.match(check.stderr, /Changed: skills\/other-skill/u);
+    assert.doesNotMatch(check.stderr, /Changed: (?:skills\/first-skill|plugins\/widget)/u);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a scoped merge permits only the selected entry and verifies the published bytes", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "scoped-merge-"));
+  try {
+    const output = path.join(root, "distribution");
+    const config = path.join(root, "config.json");
+    const plugins = ["first", "second"].map(name => ({ source: path.join(root, name), category: "Tools" }));
+    for (const entry of plugins) await createPlugin(entry.source, path.basename(entry.source));
+    const definition = { schemaVersion: 2, name: "sample", displayName: "Sample", plugins, skills: [] };
+    await writeJson(config, definition);
+    const args = ["sync", output, "--config", config];
+    assert.equal(invoke(args, root).status, 0);
+    const merge = () => invoke([...args, "--plugin", "first", "--merge"], root);
+    plugins[0].category = "New";
+    await writeJson(config, definition);
+    const selected = merge();
+    assert.equal(selected.status, 0, selected.stderr);
+    const catalog = path.join(output, ".agents", "plugins", "marketplace.json");
+    const before = await readFile(catalog, "utf8");
+    assert.equal(JSON.parse(before).plugins[0].category, "New");
+    plugins[1].category = "Other";
+    await writeJson(config, definition);
+    const unrelated = merge();
+    assert.equal(unrelated.status, 1);
+    assert.match(unrelated.stderr, /outside the selected/u);
+    assert.equal(await readFile(catalog, "utf8"), before);
+    await writeFile(catalog, before + " ");
+    const changed = merge();
+    assert.equal(changed.status, 1);
+    assert.match(changed.stderr, /state does not match/u);
+    assert.equal(await readFile(catalog, "utf8"), before + " ");
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("sync refuses destination changes made outside the assembler", async () => {
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), "plugin-marketplace-safety-"));
   const marketplaceRoot = path.join(tempRoot, "distribution");
@@ -907,7 +979,7 @@ if (process.argv[1] === ${JSON.stringify(assembler)}) {
   });
 });
 
-test("assembler redacts known source paths in captured validator failures", async (t) => {
+test("assembler redacts known source paths in validator failures", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "assembler-child-diagnostics-"));
   try {
     const source = path.join(root, "private-source");

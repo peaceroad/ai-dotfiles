@@ -22,7 +22,7 @@ Before installation or an installation test, inspect only the same-named standal
 
 Identify the exact plugin and Marketplace, source root, current version policy, and requested client. Validate the source and any required repository checks before installation effects. For a request that includes assembly, complete `sync` and the appropriate `check` before installing the generated copy; see [marketplace-distribution.md](marketplace-distribution.md).
 
-Inspect the installed CLI's help for the operations needed. These examples match `codex-cli 0.153.4` help checked on 2026-09-06; they are not a promise for other builds:
+Inspect the installed CLI's help for the operations needed. These examples match `codex-cli 0.177.3`. For a known Marketplace, `codex plugin list --marketplace <name> --available --json` narrows the inspection on this build.
 
 ```powershell
 codex plugin --help
@@ -63,6 +63,8 @@ An existing name pointing at another root needs reconciliation, not duplicate re
 
 ## Included developer manager
 
+The developer installer and scaffold check for `.agents/marketplace-development/` and its legacy name `.agents/plugin-marketplace-development/`. A distribution built with an external definition can have `state.json` without a local `config.json`. Keep these directories intact. Use the original source for development and [register the assembled root](#register-and-install) to consume its copies.
+
 Run from the skill root or pass the script's absolute path:
 
 ```powershell
@@ -73,7 +75,9 @@ node scripts/manage-local-agent-plugin.mjs install 'C:\path\to\plugin-root' --ke
 
 These commands are alternatives by task, not a mandatory sequence. `install` includes portable validation and configured repository checks. Direct mode owns portable validation and Codex installation; it does not infer application tests, releases, or publication policy. Use [repository-management.md](repository-management.md) when those checks need a shared development entrypoint.
 
-The manager finds a local Marketplace entry by walking source ancestors, then checking the personal default Marketplace. `--marketplace-root <root>` selects a different intended root. It never edits the catalog or installed cache directly, and refuses installation from a generated shared Marketplace copy.
+The manager finds a local Marketplace entry by walking source ancestors, then checking the personal default Marketplace. `--marketplace-root <root>` selects a different intended root. It checks the source binding again after repository checks and client inspection. It never edits the catalog or installed cache directly.
+
+Updating a version writes to the source. The manager refuses to bump a symlinked or hardlinked `plugin.json`. If validation of the new version fails, it restores the original only when the file still belongs to that update. Inspect any independent edits before retrying.
 
 ### Version policy
 
@@ -89,7 +93,9 @@ A higher-level index may require an explicit stored version policy. Preserve tha
 
 ### What the command establishes
 
-The manager validates before mutation, optionally updates root `plugin.json`, registers a matching non-default Marketplace if needed, calls Codex, and compares the reported installed manifest and snapshot with the source identity and version. It also checks a reported local source path when available. It does not check enabled state or component execution, and equal name/version values do not prove byte-for-byte resource equality.
+The manager validates source and configured checks, checks the registration and rereads the source manifest before a version write. An unknown registration response or conflicting root stops installation before that write. It then applies the version policy, registers the Marketplace when needed and invokes Codex. It compares the installed manifest and reported snapshot with the source name and declared version and checks a reported source path when available.
+
+Use `status` to inspect the reported enabled state. Missing evidence is unknown. The installed entry takes precedence over an available update. A changed response shape, ambiguous match or conflicting source cannot establish success. The install command does not require the plugin to be enabled. Equal names and versions cannot establish byte-for-byte equality or component execution.
 
 For a refresh, inspect affected installed resources when freshness is in doubt. Check enabled state separately and verify required skills or MCP behavior in a new task. Do not create an extra task merely to satisfy this reference if the runtime requires explicit user authorization for task creation; report the remaining new-task check or use an already authorized test surface.
 

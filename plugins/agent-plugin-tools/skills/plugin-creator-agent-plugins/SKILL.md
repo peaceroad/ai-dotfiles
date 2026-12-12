@@ -1,52 +1,42 @@
 ---
 name: plugin-creator-agent-plugins
-description: "Use when creating, revising, validating, or migrating portable Agent Plugins v1 packages, setting up local development or Codex installation, assembling filesystem Marketplaces, or editing GitHub-reference Marketplace catalogs. Use skill-creator for standalone Skill authoring and the built-in plugin-creator for a Codex-specific .codex-plugin/plugin.json source."
+description: "Use to build, review, validate or migrate portable Agent Plugins v1, set up developer installations, assemble filesystem Marketplaces or edit GitHub-reference catalogs. Use skill-creator for a standalone skill and the target client's tools for an existing plugin's settings."
 metadata:
-  version: "0.7.4"
+  version: "0.8.0"
 ---
 
-# Plugin Creator for Agent Plugins v1
+# Create and maintain Agent Plugins
 
-Deliver the requested portable package, development tooling, distribution, or local installation, with evidence appropriate to that outcome. Keep the editable source, generated copies, and client state distinct.
+Identify the requested result and the editable source. A review or plan ends with findings. For an authorized change, complete the requested stages and check their effects. Preserve existing authorization. Installation, shared distribution and publication change different targets.
 
-## Scope and authority
+## Identify the format and owner
 
-For review or planning, inspect and report. For creation or changes, complete the requested work and relevant validation. Infer routine details from the request and repository; ask only when unresolved information changes correctness, scope, or authority, and continue independent work while waiting.
+- Use root `plugin.json` for portable Agent Plugins v1. Preserve the existing format unless conversion is requested. For a new portable package, start with the minimum manifest. Resolve material uncertainty from repository evidence before asking.
+- A root manifest can contain OpenAI settings under `extensions["com.openai"]`. Check for an existing compatibility manifest before adding that object. When the requested source is specifically `.codex-plugin/plugin.json`, use the client's compatible authoring workflow, such as `plugin-creator` when available.
+- Edit the designated repository. Installed copies, caches and `${PLUGIN_ROOT}` are derived resources. Distribution can snapshot an explicitly selected installed standalone Skill without scanning the installed root.
+- Before changing managed links, installations or Marketplace files, identify the owner using [management boundaries](references/management-boundaries.md). Preserve its checks, version policy, locks and overwrite refusals. Use `ai-dotfiles-cli` when available for operations it manages. Standalone work needs no ai-dotfiles installation.
 
-Source editing, shared assembly, installation, and publication have different effects. Perform the stages requested or already authorized; this skill's routes do not expand that scope. Preserve existing authorization, prepare a concrete result before requesting any missing authority, and obey runtime denials.
+## Select the relevant instructions
 
-Skill conventions and examples do not override the user's explicit choices or the runtime's instruction hierarchy. If a rule causes a consequential pause, identify its file or tool contract and explain the requirement, distinguishing it from your interpretation.
+Read the references for the requested stages. Resolve bundled `scripts/` and `assets/` from this skill's directory, even when installed. Prefer a repository's existing entrypoint after inspecting its effects.
 
-## Source and format
-
-- Edit the user-identified source repository. Installed plugin copies, caches, and `${PLUGIN_ROOT}` are derived resources, not editable sources to reverse-copy. Distribution may accept an explicitly selected installed standalone Skill as a snapshot; that does not authorize scanning its installed root.
-- The [Agent Plugins specification](https://agent-plugins.org/specification) governs the portable package; the [Agent Skills specification](https://agentskills.io/specification) governs contained skills. Verify current sources when a decision depends on exact fields, versions, or client support. Reuse sufficient current evidence for unchanged contracts.
-- Preserve an existing Agent Plugins root `plugin.json`. For a new portable package with no format specified, use Agent Plugins v1. Resolve a consequential format ambiguity from the request and repository before asking.
-- Keep portable components, documented client extensions, repository tooling, and distribution metadata in their owning locations. The built-in `plugin-creator` remains separate; use it when the requested source format is Codex-specific.
-- For MCP, this skill owns configuration, packaged resources, and integration checks. Use the relevant engineering workflow for the server's application behavior.
-
-## Route the request
-
-Load references for the affected decisions, not every stage a plugin might eventually reach.
-
-Before changing existing source links, developer installations, or Marketplace configuration/output, read [management boundaries](references/management-boundaries.md) and identify the existing owner. Use an available `ai-dotfiles-cli` skill for requested operations on ai-dotfiles-managed targets; otherwise inspect the manager's own help. Neither that skill nor the `agent` CLI is required for this plugin's standalone workflows. Source authoring and validation do not require loading another operations skill.
-
-| Requested outcome | Reference and tool |
+| Outcome | Reference and tool |
 | --- | --- |
-| Author or revise the package, contained skills, or MCP configuration | [Authoring](references/authoring.md); use `skill-creator` for skill creation or structural changes. |
-| Convert a Codex-native source into a portable source | [Codex migration](references/codex-migration.md). Other source formats need their own verified mapping. |
-| Validate source or select checks for a change | [Validation](references/validation.md); `scripts/validate-agent-plugin.mjs`. |
-| Install or refresh a developer source, or install from an assembled Marketplace | [Codex integration](references/codex-integration.md); use the repository manager for developer sources and the Codex CLI for assembled copies. |
-| Add repeatable repository checks or local version policy | [Repository management](references/repository-management.md); `scripts/scaffold-local-agent-plugin.mjs` only when the extra contract is useful. |
-| Assemble or check a shared filesystem Marketplace | [Marketplace distribution](references/marketplace-distribution.md); `scripts/assemble-agent-marketplace.mjs`. |
-| Create or edit a catalog of GitHub plugin references without copying packages | [Reference catalogs](references/marketplace-catalog.md); `scripts/manage-marketplace-catalog.mjs`. |
-| Integrate a private assembly configuration or multiple contributors | [Marketplace orchestration](references/marketplace-orchestration.md), alongside the distribution contract. |
-| Inspect built-in `plugin-creator` instruction coverage | `node scripts/check-builtin-plugin-creator.mjs`; this read-only probe does not establish runtime support. |
+| Author or revise a portable package, contained skill, MCP configuration or client extension | [Authoring](references/authoring.md). Use `skill-creator` for new or structurally changed skills and the appropriate engineering workflow for server behavior. |
+| Convert a Codex compatibility package | [Migration](references/codex-migration.md). Verify a separate mapping for other source formats. |
+| Validate a source or choose checks | [Validation](references/validation.md) and `scripts/validate-agent-plugin.mjs` |
+| Register, install or refresh a local source or assembled copy | [Codex integration](references/codex-integration.md). A developer source needs its own local catalog entry. |
+| Add repository checks or development version policy | [Repository management](references/repository-management.md) and `scripts/scaffold-local-agent-plugin.mjs` |
+| Assemble or inspect copies of plugins or standalone Skills | [Marketplace distribution](references/marketplace-distribution.md) and `scripts/assemble-agent-marketplace.mjs` |
+| Edit a human-owned catalog of GitHub references without copying packages | [Reference catalogs](references/marketplace-catalog.md) and `scripts/manage-marketplace-catalog.mjs` |
+| Integrate private assembly definitions or multiple contributors | [Orchestration](references/marketplace-orchestration.md) alongside the distribution contract |
 
-Prefer the existing management entrypoint after inspecting its behavior and side effects; do not bypass its configuration, checks, or ownership guards by invoking a lower-level helper. Resolve bundled scripts and templates from this skill directory, including an installed copy; no ai-dotfiles checkout is needed. Preserve the source and version relationship across the requested stages.
+For a question about built-in creator instructions, `node scripts/check-builtin-plugin-creator.mjs` probes text only. Check that the intended skill exists or pass its actual path. A missing file or wording alone cannot establish client support.
 
-## Completion
+The [Agent Plugins specification](https://agent-plugins.org/specification) governs the portable format and the [Agent Skills specification](https://agentskills.io/specification) governs contained skills. Verify current sources for decisions that depend on precise fields, versions or client support. Reuse sufficient current evidence for unchanged contracts.
 
-Select checks with [validation.md](references/validation.md). Source edits can finish with source validation; installation and new-task discovery apply when that integration is part of the requested outcome.
+## Verify the requested result
 
-Report the result, changed source files, material compatibility decisions, and verification limits. For partial failure, distinguish completed effects from pending work and identify the next safe action. Keep the report proportional to the requested outcome.
+Choose [checks](references/validation.md) for what changed. Source edits can finish with source validation. For a requested deployment, trace the intended source and version through installation and verify the requested behavior. On partial failure inspect completed effects before replaying a write. Preserve runtime denials and continue independent work. Explain any consequential blocker and its source, including a missing permission or unmet tool requirement.
+
+Report what changed, what was actually checked, and any material compatibility limits or incomplete effects. Keep the report proportional to the task.

@@ -34,6 +34,9 @@ try {
   await run("mixed", "Agent Plugins v1 uses root plugin.json, but every package must include .codex-plugin/plugin.json for compatibility.\n", "mixed-or-compatibility");
   await run("legacy", "Every plugin must include .codex-plugin/plugin.json and .mcp.json.\n", "legacy-codex-described");
   await run("unknown", "Create a reusable extension package.\n", "unknown");
+  await run("compatibility-path", "Agent Plugins v1 reference. The root must contain .codex-plugin/plugin.json.", "legacy-codex-described");
+  await run("optional-fallback", "Agent Plugins v1 uses a root plugin.json. The .codex-plugin/plugin.json file is not required.", "agent-plugins-v1-described");
+  await run("different-major", "Agent Plugins v10 uses root plugin.json.", "unknown");
   const env = { ...process.env, HOME: tempRoot, USERPROFILE: tempRoot };
   for (const args of [["--skill-path", path.join(tempRoot, "agent-v1.md")],
     ["--skill-path", path.join(tempRoot, "agent-v1.md"), "--json"],
