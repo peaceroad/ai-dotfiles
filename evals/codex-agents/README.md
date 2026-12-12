@@ -1,6 +1,8 @@
 # グローバルAGENTS.mdの評価セット
 
-`home/.codex/AGENTS.md`の旧版と現行版を比較する、小さな開発用ケース集です。13ケースを定義しています。行動評価はまだ実行していません。設計の意図、採用判断、限界は[評価方針](../../docs/codex/settings/codex-agents-md-evaluation.md)を参照してください。
+`home/.codex/AGENTS.md`の変更を検討するための評価セットです。[GPT-6.3 Astraでの記録](runs/gpt-6.3-waiting/README.md)には、模擬操作卓での待機、規程の読み替え、出力の切り詰め、回答とLFの確認を収録しています。[判断と限界](../../docs/codex/settings/codex-agents-md-evaluation.md)も参照してください。
+
+以下は9月に定義した13ケースの準備手順です。`current` は表の使い方を追加する前の固定版です。この版と旧版の行動比較は未実行です。
 
 | ファイル | 用途 |
 | --- | --- |

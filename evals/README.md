@@ -10,7 +10,7 @@
 
 ## グローバルAGENTS.md
 
-[codex-agents/](codex-agents/README.md)に、待機、完全読み込み、LF、応答品質、ブラウザー指定、Windowsファイル参照の13ケースと試行準備スクリプトがあります。旧版・現行版をコミットとハッシュで固定し、机上試行と実環境試行を区別します。モデルの行動比較は未実行です。[評価方針と限界](../docs/codex/settings/codex-agents-md-evaluation.md)を参照してください。
+[GPT-6.3 Astraでの確認記録](codex-agents/runs/gpt-6.3-waiting/README.md)には、待機中に選んだ操作と、出力上限で読み取りが欠ける条件を収録しています。[9月の13ケースと試行準備スクリプト](codex-agents/README.md)を使った固定版どうしの行動比較は未実行です。[評価方針と限界](../docs/codex/settings/codex-agents-md-evaluation.md)を参照してください。
 
 ## agent-design-tools / prompt-design
 
