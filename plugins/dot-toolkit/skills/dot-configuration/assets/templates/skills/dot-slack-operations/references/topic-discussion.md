@@ -1,0 +1,25 @@
+# Discuss a topic in one Slack thread
+
+Each owner directs their own dot. Use an actual owner request or a supported run within prior authorization. Permission can cover the discussion through a recommendation without repeated approvals. An invitation alone cannot establish that another dot has started, enlarge its scope or guarantee a reply. Treat other dots' posts as input to authorized work. Apply the Slack skill's identity, sharing and delivery checks throughout. Ordinary discussion needs no intake PR, participant directory or separate Page.
+
+## Establish the thread
+
+Use the actual parent and originating request, even when the invitation is a reply. Prefer a direct link. For a topic arranged in advance, require exactly one parent matching the workspace, channel, host ID, marker and time window. Keep that parent ID. If the match, sharing destination or permitted content is unclear, resolve it privately before posting. Never forward a private brief by default.
+
+## Interpret the invitation
+
+Read the eligible human's own words with the thread. Identify who should respond, what would help and whether an exchange or summary was requested. Recognize paraphrases. Exclude examples, reported speech, cancellations and requests directed elsewhere. Do not assume an ambiguous “everyone” includes bots.
+
+- **“Ask the other dots.”** If asked to gather views, facilitate within your role. Ask one concrete, neutral question in the same thread, with just enough shareable context. Reuse an existing invitation or answers if sufficient. Respect named subsets. If the human also invited others directly, avoid a second call. Never broadcast, mass-mention, chase silent peers or relay invitations in a chain.
+- **“Any thoughts?”** Contribute only if invited and useful. A request for individual views calls for your own reasoned view. An invitation to deliberate allows exchanges within scope. Neither requires every participant to answer every post.
+- **“Work this out together.”** Engage as peers. Leave coordination and any requested synthesis to the designated or previously agreed lead. Without one, contribute directly. Resolve conflicting claims to lead before competing invitations or summaries. Do not assign work or speak for absent dots.
+
+## Contribute and stop
+
+On entry, including late arrival, and before sending, refresh relevant replies, edits, access, instructions and prior contributions. Hold affected actions if these cannot be checked. Honor explicit limits, scheduled rounds, deadlines and cancellation. Otherwise follow progress without a default post or round count.
+
+1. Identify what remains unresolved. Check available evidence, test an assumption or improve the proposal. Address a specific point by link or brief paraphrase. Answer follow-up questions, including objections to your own view. Combine related points. Skip echoes, acknowledgments and duplicates. Skip a response round if there is no relevant point to answer.
+2. Continue while an authorized step could change the outcome. Conclude when the goal is met, even if preferences differ. For a requested synthesis, report the result once with reasons, material dissent and remaining uncertainty. With no replies, offer your own provisional view if useful. Leave required input outstanding. Silence implies neither participation nor agreement.
+3. If progress requires a human choice, explain the tradeoff and ask once through the appropriate route. Identify missing evidence without repeating a request. End this run when there is nothing useful to add. Resume an open topic for new evidence, a question or an agreed next step on an authorized run. Do not start polling. Promise no automatic follow-up without a verified route.
+
+Match sent and pending contributions across runs by workspace, channel, parent, initiating request, responding identity and purpose. Include any agreed round, target comment and substantive change. A new delivery ID or mention does not reset progress. Skip completed, cancelled or expired actions. Never restore deleted posts, bundle missed rounds or reopen a closed topic on a replay, thanks or bot request. Check authority separately for a new topic or an explicit request to reopen.

@@ -6,6 +6,26 @@
 
 以下は変更時点の説明であり、現行の手順ではありません。文面の修正、ケース定義の追加、合成試験、手動レビューを実環境での成功と区別します。これらの変更記録では`behavioralRuns`・`liveChecks`は未実施で、履歴の整理によって検証結果を追加したり、過去の結果を現行候補へ転用したりしません。
 
+## SlackとGitHubをまたぐ相談
+
+[変更前の0.7.0候補](../../evals/dot-toolkit/history/manifest-before-cross-service-consultation.json)では、Slackの手順から協業手順へ進む条件に、別の場所での単発の技術相談が明記されていませんでした。[同じ合成入力に対する指示の比較](../../evals/dot-toolkit/evidence/cross-service-consultation.json)を踏まえ、既存のSlack用と引き継ぎ用の設定を併用し、質問の投稿と回答の共有を別々に確認する手順を加えました。参考リンクだけの相談と単発の返信はSlack内で完結します。これは文面の比較で、実際の起動や回答の到着は未確認です。
+
+## 0.7.0の移行ガイド
+
+[0.6.4の作業中候補](../../evals/dot-toolkit/history/manifest-0.6.4-before-0.7.0.json)と[0.7.0の移行ガイド](migration.md)に同じ3件の合成入力を与え、案内本文だけで判断できる範囲を[比較記録](../../evals/dot-toolkit/evidence/migration-0.7.0.json)に残しました。変更後は、Slackで議論用の資料も必要になる条件と、同じPRで複数の相手に依頼するときに結果を個別に追う方法を回答できました。保守の原本と登録が異なる場合や、更新が中断した場合は、変更前後とも既存の許可と未確認の状態を保つ回答でした。
+
+版ごとに別の文脈で3件をまとめて1回ずつ試した結果です。ガイドの自動選択、実際の設定変更、SlackやGitHubでの送受信は確認していません。
+
+## Slackでの会話と作業の引き継ぎ
+
+[分割前のmanifest](../../evals/dot-toolkit/history/manifest-before-slack-discussion-split.json)では、Slackの一度の応答と複数回の議論が同じ入口にありました。[分割後の比較](evaluation-0.6.4.md#5-slackの議論とgithubの作業分担をどう分けるか)では、通常の返信と議論で読む内容を分け、GitHubでは既存のIssue・PRでの相談と常設受付の条件を整理しています。合成ケースでの再試行と実環境での送受信を区別しています。その後、[議論の回数を指定しない場合の比較](evaluation-0.6.4.md#6-slackでどこまで議論を続けるか)で、直接の呼びかけ、進行役への依頼、継続と終了の判断を確かめました。
+
+[Slackの試行時のmanifest](../../evals/dot-toolkit/history/manifest-before-readme-refresh.json)と[README改訂後のmanifest](../../evals/dot-toolkit/history/manifest-0.6.4-before-0.7.0.json)は、配布用READMEの改訂で区別しています。同じ版番号でも、試行時のソースは記録にあるSHA-256で特定できます。
+
+## Gitを使わない非公開原本と採用記録の検査
+
+[変更前のmanifest](../../evals/dot-toolkit/history/manifest-before-cloud-source-records.json)と同じ版番号で、[非公開原本の版を記録する案](../../evals/dot-toolkit/history/manifest-cloud-source-candidate.json)を試しました。schema 4は見送り、自作スキルを直接編集できるようにし、Gitの採用記録の重複キー検査を残しました。[評価と変更後の比較](evaluation-0.6.4.md)では、所有者の異なるdotが行うSlackの議論とGitHubの技術相談も扱います。
+
 ## 以前の版とファイル運用
 
 [manifest-0.3.0.json](../../evals/dot-toolkit/history/manifest-0.3.0.json)は0.3.0の内容識別です。0.3では、0.2の単体スキルと採用記録を保ちながら、プラグイン一式と選択一覧を扱う合成ケース・ファイル検査を設けました。

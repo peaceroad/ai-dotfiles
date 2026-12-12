@@ -5,25 +5,34 @@ Use for authorized additions, updates, selection changes, comparisons, reproduct
 ## Choose the operation
 
 - **INDEX only:** read the affected entrypoints, preserve full descriptions and intentional membership, and check the resulting links. Do not fetch packages, compare every file, or require an adoption record merely to change selection.
+- **Direct creation or editing:** use [directly maintained standalone skills](#directly-maintained-standalone-skills) when the installed skill is the user's working copy.
 - **Package addition or update:** use the source, local-change, and placement procedure below. A plugin is updated as a complete package; selection remains a separate decision.
 - **Comparison or reproduction:** use the requested baseline and scope. A comparison does not change adopted files or records; reproduction does not authorize an upgrade.
 - **Interrupted work:** reconcile actual files and the unfinished operation before continuing. Do not assume an absent response means the previous write failed.
 
 ## Package scope
 
-Keep standalone skills at `/workspace/shared/ai-dotfiles/agents/skills/<name>/` and complete plugins at `/workspace/shared/ai-dotfiles/agents/plugins/<plugin-name>/`. Keep their adoption records at `agents/skills-state/manifests/<name>.json` and `agents/plugins-state/manifests/<plugin-name>.json`, respectively, under the same root. Do not add management files inside upstream packages.
+Keep standalone skills at `/workspace/shared/ai-dotfiles/agents/skills/<name>/` and complete plugins at `/workspace/shared/ai-dotfiles/agents/plugins/<plugin-name>/`. For Git-sourced packages, keep their adoption records at `agents/skills-state/manifests/<name>.json` and `agents/plugins-state/manifests/<plugin-name>.json`, respectively, under the same root. Do not add management files inside upstream packages.
 
-Preserve references, scripts, templates, assets, `plugin.json`, MCP configuration, client-extension files, and relative layout. Do not flatten packages or rename their source skills. Different repositories or source paths claiming the same installed name require reconciliation, not an overwrite or invented alias. Keep editable source checkouts separate and exclude their `.git` metadata from adopted packages.
+Preserve references, scripts, templates, assets, `plugin.json`, MCP configuration, client-extension files, and relative layout. Do not flatten packages or rename their source skills. Different source roots or paths claiming the same installed name require reconciliation, not an overwrite or invented alias. Keep editable source checkouts separate and exclude their `.git` metadata from adopted packages.
 
-Copying MCP or extension files does not activate them. Do not run bundled code or acquire new dependencies merely to place a package. Activation and changes to permissions, sources, dependencies, or selected skills need their applicable authorization. Preserve unrelated work. Follow [computer checks](computer-checks.md) for supported acquisition and access; known layout transitions use [migration guide](../../../references/migration-0.6.md).
+Copying MCP or extension files does not activate them. Do not run bundled code or acquire new dependencies merely to place a package. Activation and changes to permissions, sources, dependencies, or selected skills need their applicable authorization. Preserve unrelated work. Follow [computer checks](computer-checks.md) for supported acquisition and access; known layout transitions use [migration guide](../../../references/migration.md).
+
+## Directly maintained standalone skills
+
+For a standalone skill created or configured directly in the cloud, edit the authoritative copy at `agents/skills/<name>/`. Use this procedure only for new work with that intent or an established direct skill. Check existing instructions, source identity, records and pending changes for that target first. A missing manifest, an unavailable repository or a same-name folder never establishes direct management. Preserve uncertain files and hold only the conflicting operation.
+
+- Prepare the complete skill and supporting files within the authorized location. Resolve template fields, check references, preserve edits and recheck for concurrent changes before writing. Read back the result and verify it against the intended content. On interruption, reconcile actual files and pending writes before resuming.
+- Update only authorized INDEX entries and verify their links and full descriptions. Confirm access from the intended dot before applying dependent settings. No adoption manifest, second source tree, revision directories or separate inventory is needed.
+- Back up only when requested or already authorized. Preserve the complete skill and applicable selection information. A backup in Git does not enroll the skill in Git updates. Recover only within the designated recovery scope. Never replace it with a newer template or switch management methods implicitly.
 
 ## Source and update policy
 
-For authorized new placement, updates, and latest-source rebuilds, use `main` unless the user specified another branch, tag, or fixed version. Recurring updates use the same policy within their authorized targets and schedule. The recorded commit identifies the last adopted source; it is not a version pin.
+For Git-backed placement, updates and latest-source rebuilds, use `main` unless the user specified another branch, tag, or fixed version. Recurring updates use the same policy within their authorized targets and schedule. The recorded commit identifies the last adopted source; it is not a version pin.
 
 Resolve the chosen ref once for each preparation attempt and obtain that revision's complete target. Use the same source resolution for packages prepared together from one repository. Do not guess another ref if it is absent, mix versions, or chase a moving branch during placement. If only unrelated repository files changed, leave an unchanged package in place.
 
-Explicit repair or reproduction of a previous version uses that version. Scheduled missing-package recovery may instead authorize a latest-main rebuild; follow the task's stated policy. A missing file alone does not authorize broad updates or recreating a lost INDEX.
+Explicit repair or reproduction of a previous version uses that version. Scheduled recovery of a missing Git package may authorize a latest-main rebuild. Follow the task's stated policy. A missing file alone does not authorize broad updates or recreating a lost INDEX.
 
 Client/provider-managed plugins use their supported update mechanism. These cloud-file procedures do not update a Web-installed plugin or authorize installing a second local copy as a substitute.
 
@@ -76,7 +85,7 @@ Read each selected skill's frontmatter and preserve its **full parsed descriptio
 
 ## Adoption records, schema 3
 
-Keep a small UTF-8 JSON record per adopted target, at the existing manifest path. Schema 2 belonged to a different, unadopted proposal; do not interpret it as this format:
+Keep one small UTF-8 JSON record per Git-sourced target at the existing manifest path. For all schemas, reject repeated keys in the same object at any depth, including equal values and escape-equivalent names. Preserve an ambiguous record and resolve the source before relying on it. Schema 2 is unsupported. Use schema 3 for Git sources.
 
 ```json
 {
@@ -99,14 +108,16 @@ Existing schema-1 records remain readable. Do not rewrite or reinstall everythin
 
 ## Apply and resume
 
-1. Identify the target, current source record, selected skills, and local changes. Reuse existing evidence that is still applicable. Prepare one complete candidate from the chosen main revision or explicit pin, including any reconciled local changes.
+For a Git package, follow these steps.
+
+1. Identify the target, current source record, selected skills, and local changes. Reuse existing evidence that is still applicable. Prepare one complete candidate from the resolved Git revision, including any reconciled local changes.
 2. Check the candidate's identity, required resources, references, and relevant tests. Keep existing selection; do not automatically select new bundled skills. Resolve removal or renaming of a selected skill before replacing that package.
 3. Before writing, recheck the affected local state and coordinate concurrent writers or active use. Do not overwrite a newer edit. Keep only the target, old/new source identities, preserved changes, and unfinished step needed to resume when interruption or overlapping work makes a checkpoint necessary; no separate per-file ledger is required.
 4. Place the complete candidate without mixing revisions. Compare the resulting tree with the prepared candidate, including additions and removals. Use a reliable direct comparison; [verify-skill-files](computer-checks.md) is an optional read-only helper, not a required hashing stage. A candidate that preserves local edits is the expected result, rather than the untouched upstream tree.
-5. After the result and required references agree, record the adopted source and refresh only affected INDEX descriptions or authorized membership. Check the final record and INDEX. Report what changed and any unresolved target; ordinary unchanged checks need no new history entry.
+5. After the result and required references agree, write and read back the adopted source record. Then refresh only affected INDEX descriptions or authorized membership and verify the resulting INDEX and entrypoints. Report what changed and any unresolved target; ordinary unchanged checks need no new history entry.
 
 For manual placement using directory renames, prepare the complete candidate on the destination mount; scratch and shared may differ. A rename cannot normally replace a nonempty directory atomically. Coordinate active use, keep the old target recoverable, and verify each switch step. A cross-mount or other move failure is not a reason to overwrite the live package file by file. Prefer an existing supported update mechanism; no new switching framework is required.
 
-On interruption, inspect current files and the unfinished operation before retrying. For an incomplete branch-tracking update, refresh the tracked branch (main by default): if it advanced, prepare the whole affected candidate again, preserving local changes and any later edits. Do not fill the rest of an old attempt with new-version files. If placement and verification already succeeded, finish the remaining record/report instead of starting another update. Explicit pins and reproduction requests keep their specified revision.
+On interruption, inspect current files and the unfinished operation before retrying. For an incomplete Git branch-tracking update, refresh the tracked branch (main by default): if it advanced, prepare the whole affected candidate again, preserving local changes and any later edits. Do not fill the rest of an old attempt with new-version files. If placement and verification already succeeded, finish the remaining record/report instead of starting another update. Explicit pins and reproduction requests keep their specified revision.
 
 An uncertain write or another active writer pauses that target; elapsed time alone does not settle ownership or completion. Keep a partial or mixed target out of use until reconciled. These instructions and read-only helpers provide no atomic update or automatic recovery engine. Preserve existing recovery materials, and distinguish a prepared candidate, applied files, and verified adoption.

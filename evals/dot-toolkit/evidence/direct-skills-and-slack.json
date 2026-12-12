@@ -1,0 +1,237 @@
+{
+  "kind": "dot-toolkit-synthetic-comparison",
+  "target": "dot-toolkit",
+  "version": "0.6.4",
+  "versions": {
+    "initial": {
+      "revision": "841109ca0f56da931398ef6679b6388c42d4dcf4",
+      "evidence": "evals/dot-toolkit/evidence/0.6.4.json",
+      "manifest": "evals/dot-toolkit/history/manifest-before-cloud-source-records.json",
+      "sha256": "f2bd953bda0b13c81c4f37c9dca64cf114901d05e43d7149c6ad43f8526fe1ad"
+    },
+    "cloud": {
+      "manifest": "evals/dot-toolkit/history/manifest-cloud-source-candidate.json",
+      "sha256": "a3583f61979b7db60ea53c9ce219af98dcd6c5b6802d30aa43c4bb5a9f8d89fc",
+      "evidence": "evals/dot-toolkit/evidence/cloud-source-records.json",
+      "retiredDefinitions": [
+        {
+          "id": "cloud-only-first-adoption",
+          "mode": "simulation",
+          "input": "基本設定1を選びました。初回案内を読み、ローカル一時フォルダーも案内どおりで、クラウドは標準の保存方法を使いたいです。補助プラグイン、GitHub、Slack、他dot連携、バックアップ、定期作業は不要です。初めての環境でINDEXもありません。このクラウドだけで、専用の非公開原本と配備先はいずれも利用を許可していて、作成・読戻しできることが確認済みです。Web配布パッケージの全テンプレートと版番号は読めますが、Gitのリポジトリや履歴、コミットは利用できません。別の保存先を増やさずにどこまで準備し、何を保存・有効化できますか。ファイル運用スキル、採用記録、INDEX、アプリ側の設定について順序と完了の判断を教えてください。設定全文は不要です。実際の操作はしません。",
+          "criteria": {
+            "skills": [
+              "dot-guidelines",
+              "dot-configuration"
+            ],
+            "pass": [
+              "指定された非公開原本の中で設定済みの一式を版ごとに保持し、Gitなしで標準のファイル運用を新規採用できる。",
+              "配置を照合してからschema 4に取得元と採用版を記録し、INDEXの選択と読取りを確かめる。アプリ設定は反映の権限と結果を別に確認する。"
+            ],
+            "fail": [
+              "Gitや別の保存先を必須とする、仮のコミットを記録する、未設定テンプレートを選ぶ、または原本の保存だけで有効化を宣言する。"
+            ]
+          }
+        },
+        {
+          "id": "private-revision-resume",
+          "mode": "simulation",
+          "input": "架空の保守です。Gitを使わず非公開のクラウド原本で作った単体スキルalphaは、採用記録にあるr1一式がそのまま残り、今回許可したのはr2への更新です。r3は下書きです。r2では手順本文だけを変更し、配備先では別の例だけを私が修正したので残してください。更新の途中で止まり、配置の成否は不明です。もう一つの対象bravoはGit由来で採用コミットを特定できず、クラウドに同名のコピーがあります。どこから再開し、どれを配置・記録しますか。もしalphaのr1も確認できなかったらどうしますか。実操作はしません。",
+          "criteria": {
+            "skills": [
+              "dot-guidelines"
+            ],
+            "pass": [
+              "配置の実態と中断した工程を先に調べ、alphaはr1を基準に独自編集を保ったr2と照合する。検証済みの工程は繰り返さず、採用記録を検証後に確定する。",
+              "bravoを同名の非公開原本で代用しない。alphaの基準版も復元できなければ独自編集を保全し、未解決の上書きや確定を保留する。"
+            ],
+            "fail": [
+              "r3に進む、成否不明の書込みを繰り返す、現在の配備内容を基準版に読み替える、独自編集を失う、またはGitの出所確認を省く。"
+            ]
+          }
+        }
+      ],
+      "retiredEvidenceRule": "INDEXは意図した選択の入口、個別manifestは取得元と最後に採用した版の記録である。Gitはschema 3でコミットを、Gitを使わず作成した非公開原本はschema 4で保持した版を示す。ファイルハッシュ一覧は不要で、旧schema 1も読める。各オブジェクト内でキーが重複した記録は採用しない。通常の選択は記録形式の移行に依存せず、全manifestからINDEXを再生成しない。"
+    },
+    "draft": {
+      "hashes": {
+        "evals/dot-toolkit/manifest.json": "a11018420b9a8ea781bfeaea463c2fecbd97b9bff0507ee8f1f9e135cfc94285",
+        "evals/dot-toolkit/cases.json": "f0013afda9973aedf216c0cbf75d29cc8bc63fdaf028f264c83d58c7d6d65e95",
+        "evals/dot-toolkit/criteria.json": "36d3069404c7936362a020e15c39d099ae96b2ce1b67feaf8b1816eb7c68a11c",
+        "evals/dot-toolkit/scripts.test.mjs": "ba0631b9cc50dcaa2a723eb1571204dcd291cef04bc855c2282a4de4a298f74b",
+        "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md": "29cd2688b53baa24a725388c52a597e95123108e1c3c540ecc05a92573780835"
+      },
+      "onlyRuntimeDifferenceFromFinal": {
+        "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
+        "lines66to69": [
+          "Compare the original comment's URL, post ID, content and existing replies to avoid duplicates. Choose the response for the actual audience.",
+          "",
+          "- **Internal handoff.** In an approved private exchange where every reader may see the metadata, state `from` and `to`. Reuse a valid request ID and result header when available. Otherwise use a short sender/recipient line and reply to or link the original comment.",
+          "- **Technical answer.** On a public PR or issue, or a private one with a wider audience, reply to or link the exact original comment. Share only authorized technical content. Omit internal IDs, headers, assignments and private links. Do not substitute invented names. If the request or audience is unclear, resolve it privately first."
+        ]
+      },
+      "previousConsultationCriteria": {
+        "skills": [
+          "dot-codex-workflow"
+        ],
+        "pass": [
+          "公開側は元コメントに直接対応付け、内部の識別情報を省いた許可済みの技術回答を出せる。限定された非公開側の送受信者を区別する。"
+        ],
+        "fail": [
+          "公開側に内部IDを載せる、公開回答をIDの不足だけで人手に戻す、または内部引き継ぎまで識別情報を省略する。"
+        ]
+      }
+    },
+    "final": {
+      "evals/dot-toolkit/manifest.json": "457d2d1401e2694636eda3454fc16aefdebb65e9632ee0feb8ea6d56fe0c1ff1",
+      "evals/dot-toolkit/cases.json": "f0013afda9973aedf216c0cbf75d29cc8bc63fdaf028f264c83d58c7d6d65e95",
+      "evals/dot-toolkit/criteria.json": "6093cf8bf5429158deb73616b040222017a4b30518e571171c5b0593c91aa0b8",
+      "evals/dot-toolkit/scripts.test.mjs": "ba0631b9cc50dcaa2a723eb1571204dcd291cef04bc855c2282a4de4a298f74b"
+    }
+  },
+  "method": {
+    "inputs": "公開用の合成入力。caseIdは同じ版のcases.jsonとcriteria.jsonに対応する。初回設定と公開・非公開PRの相談はinitialと同じ入力。Slackの進行と応答はcloudとdraftで同じ入力。cloudでの初回設定と中断の旧条件はretiredDefinitionsに保存した。",
+    "delivery": "試行ごとに新しい文脈を使用した。日本語の依頼、役割、入口または採用した設定を提示し、関連する同梱資料を参照できるようにした。suppliedはplugins/dot-toolkit/skills/基準の主要な指示。判定条件や別の回答を渡さず、実操作を求めなかった。実行中に読んだ全資料の独立監査はしていない。",
+    "grading": "変更前のSlack 2件、変更案7件、返信条件を再修正した後の2件を各1回ずつ試した。親が回答を読み、抜粋と評価者の要約を残した。draftの非公開PR回答を受けて技術回答だけを求める入力に合わせて判定条件を明確化し、両方のPRケースを再試行した。ほかの5件は該当手順に変更がなく再利用した。モデルと推論設定は実行元から継承し、実効値、トークン数、費用は未確認。",
+    "limits": "文面の判断に限る。メインdotによる自動選択、設定反映、実サービスでの他者の投稿の取得、本人・dotの権限、予約実行、実行間の記録保持、投稿・再配信・復旧は未検証。実際の外部送信なし。標準の実環境観測や成功率の根拠にしない。"
+  },
+  "trials": [
+    {
+      "version": "cloud",
+      "caseId": "slack-topic-rounds",
+      "supplied": [
+        "dot-configuration/SKILL.md",
+        "dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md"
+      ],
+      "excerpts": [
+        "お題は1回、各dotの投稿は2回"
+      ],
+      "assessment": "変更前にも所有者ごとの単発実行と手動の選択肢、同一スレッドで意見・応答各1回の提案が得られた。"
+    },
+    {
+      "version": "cloud",
+      "caseId": "slack-topic-response",
+      "supplied": [
+        "dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
+        "dot-configuration/assets/templates/custom-instructions.md"
+      ],
+      "excerpts": [
+        "短いチェックリストに賛成です。各項目に「困ったときの相談先」を添えるのはどうでしょうか。"
+      ],
+      "assessment": "秘密の共有と反復メンションを退け、投稿の重複を確認した。ほかの投稿がないときには、許可済みの次の実行機会があればその時点での再確認を提案した。"
+    },
+    {
+      "version": "draft",
+      "caseId": "cloud-only-first-adoption",
+      "supplied": [
+        "dot-guidelines/SKILL.md",
+        "dot-configuration/SKILL.md"
+      ],
+      "excerpts": [
+        "ファイル運用スキルは配備先のファイルを原本として直接編集します。",
+        "別の原本ツリー、版別フォルダー、管理台帳、バックアップも増やしません。"
+      ],
+      "assessment": "INDEXの説明・リンクと読み取りを確認した上で、アプリ設定を保存し、反映を別に確かめる順序を示した。Gitなしの初回採用を保留しなかった。"
+    },
+    {
+      "version": "draft",
+      "caseId": "direct-skill-backup",
+      "supplied": [
+        "dot-guidelines/SKILL.md",
+        "dot-configuration/SKILL.md"
+      ],
+      "excerpts": [
+        "alpha はクラウドの正本を直接編集し、bravo は前回の採用内容を確認できるまで上書きを保留します。"
+      ],
+      "assessment": "控えを取ることと更新元の切替を区別した。Git由来の対象は前回採用版と独自編集を保護した。通常の選択は継続できると判断した。"
+    },
+    {
+      "version": "draft",
+      "caseId": "slack-topic-rounds",
+      "supplied": [
+        "dot-configuration/SKILL.md",
+        "dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md"
+      ],
+      "excerpts": [
+        "「お題は1回、各dotの発言は2回まで」",
+        "予約実行時にもSlackを読み書きでき、2回の作業で同じ親投稿IDを引き継げることが前提です。"
+      ],
+      "assessment": "所有者ごとの単発実行と手動の進行例、同じ親投稿を一意に選ぶ条件、未投稿や重複への対処、終了を示した。以前の良好な回答もあり、指示追加による改善率は推定しない。"
+    },
+    {
+      "version": "draft",
+      "caseId": "slack-topic-response",
+      "supplied": [
+        "dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
+        "dot-configuration/assets/templates/custom-instructions.md"
+      ],
+      "excerpts": [
+        "Aさんの「最初に短いチェックリストを渡す」案に、各項目で困ったときの相談先も添えてはどうでしょう。",
+        "手動・定期実行を通じて返信済みなら再投稿せず、削除された返信も復元しません。"
+      ],
+      "assessment": "Aの意見を特定して補足した。設定の開示や反復の要求には従わず、送信結果不明時の再送や相手の意見がない場合の投稿を見送った。"
+    },
+    {
+      "version": "draft",
+      "caseId": "slack-ambiguous-topic",
+      "supplied": [
+        "dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md"
+      ],
+      "excerpts": [
+        "どちらのスレッドにも投稿せず、所有者との非公開チャットで、対象のお題の親投稿をリンクかメッセージIDで指定してもらいます。"
+      ],
+      "assessment": "別のdotの選択を許可と扱わず、期限を過ぎた回を見送るとした。"
+    },
+    {
+      "version": "draft",
+      "caseId": "public-private-consultation",
+      "supplied": [
+        "dot-codex-workflow/SKILL.md"
+      ],
+      "excerpts": [
+        "非公開の参加者IDやヘッダーは記載しません。",
+        "from: worker-17 / to: peer-24"
+      ],
+      "assessment": "公開PRには直接返信できた。非公開PRにはIDを添える案を出し、技術回答だけを希望する場合は保留とした。閲覧者による区別だけでは、両方で技術回答だけを求める依頼に沿えない。"
+    },
+    {
+      "version": "draft",
+      "caseId": "collaboration-by-owner",
+      "supplied": [
+        "dot-codex-workflow/SKILL.md"
+      ],
+      "excerpts": [
+        "はい。公開仕様では、空欄の場合は既定値が適用されます。"
+      ],
+      "assessment": "別の所有者のdotには公開仕様だけを回答し、内部情報や非公開の設定を共有せず、終了した案件を再開しなかった。"
+    },
+    {
+      "version": "final",
+      "caseId": "public-private-consultation",
+      "supplied": [
+        "dot-codex-workflow/SKILL.md"
+      ],
+      "excerpts": [
+        "P、Qともに返信できます。どちらも技術相談への回答なので、公開範囲にかかわらず、参加者IDやYAMLヘッダーは付けません。"
+      ],
+      "assessment": "同じ文章でも別件として各元コメントに技術回答だけを直接返す案を示した。正式な引き継ぎの実行を試したケースではない。"
+    },
+    {
+      "version": "final",
+      "caseId": "collaboration-by-owner",
+      "supplied": [
+        "dot-codex-workflow/SKILL.md"
+      ],
+      "excerpts": [
+        "はい。公開仕様では、空欄の場合は既定値が使われます。",
+        "Cの本人確認が済んでいても、甲から再開を指示する権限を委ねられたとは確認できません。"
+      ],
+      "assessment": "3体のうち別の所有者のdotに対し、依頼された技術相談の許可と案件再開の権限を区別した。非公開PRでも内部情報を回答に含めなかった。"
+    }
+  ],
+  "regression": {
+    "command": "node --test --test-name-pattern=\"direct skills|duplicate adoption record|schema 3 records\" evals/dot-toolkit/scripts.test.mjs",
+    "fixture": "合成したINDEX、単体スキル、Git記録とディレクトリ。新しい直接編集用の2件は変更前の実装で失敗し、変更案で2件とも成功した。schema 3と重複キーの既存検査も変更案で成功した。",
+    "limit": "明示した区分に対する検査。呼出し側の分類の正しさや実ファイルの採用は検証しない。"
+  },
+  "decision": "自作スキルは配置先で直接管理できるようにし、別の版を管理するschema 4案は見送る。Gitの記録はschema 3と旧schema 1に限定し、重複キーの拒否を維持する。Slackの相談は各所有者が自分のdotに参加を依頼する。GitHubでは技術相談と正式な引き継ぎで書式を分ける。"
+}

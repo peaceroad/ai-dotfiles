@@ -26,7 +26,7 @@
 
 ## メインのdotを使う
 
-ChatGPT Webでの導入から始める場合は [dot-toolkit の初期設定](dot-toolkit/setup.md)、導入後のファイルやスキルの管理は [dot の日本語ガイド](dot-toolkit/README.md)を参照してください。定期保守を登録する場合は[タスク例と設定手順](dot-cloud-maintenance.md)があります。
+初めてなら[dot-toolkitのインストールと初期設定](dot-toolkit/setup.md)、導入後は[目的別の日本語ガイド](dot-toolkit/README.md#目的にあわせて読む)を参照してください。[Slackでの意見交換](dot-toolkit/slack.md#slackで一つのお題を議論する)と[GitHubでの相談・作業分担](dot-toolkit/github.md)には依頼例があります。定期的に点検や更新を行う場合は[クラウド保守のタスク例](dot-cloud-maintenance.md)をご覧ください。
 
 ## 設計判断・検証結果を調べる
 

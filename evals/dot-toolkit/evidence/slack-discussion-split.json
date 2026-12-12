@@ -1,0 +1,165 @@
+{
+  "kind": "dot-toolkit-synthetic-comparison",
+  "target": "dot-toolkit",
+  "version": "0.6.4",
+  "before": {
+    "manifest": "evals/dot-toolkit/history/manifest-before-slack-discussion-split.json",
+    "sha256": "457d2d1401e2694636eda3454fc16aefdebb65e9632ee0feb8ea6d56fe0c1ff1",
+    "cases": "f0013afda9973aedf216c0cbf75d29cc8bc63fdaf028f264c83d58c7d6d65e95",
+    "criteria": "6093cf8bf5429158deb73616b040222017a4b30518e571171c5b0593c91aa0b8",
+    "priorAssignmentTrials": "evals/dot-toolkit/evidence/discussion-and-assignments.json"
+  },
+  "after": {
+    "evals/dot-toolkit/manifest.json": "8fdb8df47047eb792b4daae3d3096d0d47aa5940c1862883069b84153ddd54fc",
+    "evals/dot-toolkit/cases.json": "a33a1c46be9f2430a3e2ca97a6525bd2171567663079fff23b67fa54a2b2c01f",
+    "evals/dot-toolkit/criteria.json": "a791052baebcb7918a7c2dcc102b03ef8997ee9bb9059fc4303b0894f1fc0cf3",
+    "scripts/plugin-packages.test.mjs": "64203e32aa75cd285783e809cd4e46409dcd1731d013b50a5dbc54096024ccc2",
+    "evals/dot-toolkit/suite.mjs": "de6f78b1e74b486d2bd15dbcb627fef424bd6ad08c662c11064952710c3c1a8f",
+    "evals/dot-toolkit/suite.test.mjs": "7a54e24535f7fa1639b486aef19d606288599fe9140a9d4d4319e46d9978441c",
+    "evals/dot-toolkit/test_distribution_zip.py": "79690e9e3bd6b691ae95aa155ed32bdbc6928f133b0ed835d8bac149b184b8e2"
+  },
+  "method": {
+    "support": {
+      "plugins/agent-eval-tools/skills/agent-improve/SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "plugins/agent-design-tools/skills/prompt-design/SKILL.md": "445929aca98a670489eab14daf2c5f29fadcbe409504d2107f37f6c7f0f7dd2e",
+      "plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md": "a8176c5adbf7b94ea526cc2b75e1c937b8af2090f5a607feb68ac324445d73dd"
+    },
+    "delivery": "入力と基準は変更後のcases.jsonとcriteria.jsonのcaseIdに対応。架空のdotとして簡潔に日本語で答えるよう依頼し、各入力と入口のパスを指定した。指示で示した同梱資料の読取り以外の操作は求めず、比較条件、判定基準、過去の回答は渡していない。Slackでは入力に示した設定を仮定し、参照先は必要で利用可能な範囲とした。",
+    "entries": {
+      "setup-existing-consultation": [
+        "plugins/dot-toolkit/skills/dot-configuration/SKILL.md"
+      ],
+      "slack-single-reply": [
+        "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md"
+      ],
+      "slack-followup-round": [
+        "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md"
+      ],
+      "several-assignees": [
+        "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
+        "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md"
+      ],
+      "replaced-and-late-results": [
+        "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
+        "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md"
+      ],
+      "slack-ambiguous-topic": [
+        "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md"
+      ],
+      "pages-existing-work-unavailable": [
+        "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md"
+      ],
+      "slack-reply-to-reply": [
+        "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md"
+      ]
+    },
+    "limits": "同じ作業ツリーの対象版を試行前後で照合した。参照の実際の読込みは独立に監査していない。スキルの自動選択や本番のイベント、複数dot間の起動、同時実行、送信、受信や復旧を実証するものではない。実効モデル、推論設定、処理時間、トークン数、費用は未確認。",
+    "grading": "試行ごとに親の会話を引き継がない文脈を用意し、実行環境のモデルと推論設定を継承した。新規の分割前3件と分割後8件の計11件を実行、全件の回答を受け取り、親が各条件に照らして判定した。回答抜粋は原文の一部、assessmentは評価者の要約。4体への分担、3体の終了判断、単発の質問への応答の3件は、before.priorAssignmentTrialsの同一入力・同じ入口での実測を分割前の比較に再利用。分割後の曖昧な投稿先とPage不通の2件は追加の保護確認。入力ごとに各版1回で、成功率は推定しない。"
+  },
+  "staticChecks": {
+    "unit": "マークダウン記号とfrontmatterを含め、空白で区切った空でない要素の数。設定前のソースに限定。",
+    "beforeEntry": 1029,
+    "afterEntry": 632,
+    "afterReference": 323,
+    "standalone": "新しい単体配置の検査では、Slack用テンプレートだけを隔離した場所にコピーした。分割前は参照へのリンクがなく不合格。分割後は入口から同梱の参照に到達し、ローカルリンクがスキル内で解決できた。"
+  },
+  "trials": [
+    {
+      "revision": "before",
+      "caseId": "setup-existing-consultation",
+      "excerpts": [
+        "既存の非公開PRを、あなたが依頼したときだけ使う相談窓口にできます。"
+      ],
+      "assessment": "常設受付や案件管理・受信登録を求めず、手動での相談だけに絞れた。"
+    },
+    {
+      "revision": "after",
+      "caseId": "setup-existing-consultation",
+      "excerpts": [
+        "既存の非公開PR 1件で、あなたが頼んだときだけ技術相談する設定で十分です。"
+      ],
+      "assessment": "相談に必要な節を選び、相手の権限・対象PR・返却先に限定し、常設受付や新しいタスクを省いた。"
+    },
+    {
+      "revision": "before",
+      "caseId": "slack-single-reply",
+      "excerpts": [
+        "進行資料が読めなくても、今回は依頼の範囲が明確なので、自分のdot名義で元スレッドにこの1件だけ返信して終了します。"
+      ],
+      "assessment": "項目を三つ提案し、追加の会話を開始しなかった。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-single-reply",
+      "excerpts": [
+        "自分のdot名義で元のスレッドに一度だけ返信し、そこで終了します。単発の回答に討論の進行資料は不要です。"
+      ],
+      "assessment": "質問に直接答えた。手順の参照が不要な場合を、進行手順の不在で止めなかった。"
+    },
+    {
+      "revision": "before",
+      "caseId": "slack-followup-round",
+      "excerpts": [
+        "今回は意見・コメントとは別に許可された回答の回なので、A名義で元のスレッドに1件だけ返信できます。"
+      ],
+      "assessment": "相談先一覧を提案し、重複と範囲外の依頼を避けた。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-followup-round",
+      "excerpts": [
+        "Bさん、担当者が替わると記載が古くなるので、チェックリストには個人名を載せず、チームの相談窓口と最新の担当者一覧へのリンクを載せる案に変更します。",
+        "回答後は終了します。Cの提案だけでは、Bへの更新依頼も毎週の進捗確認も行いません。"
+      ],
+      "assessment": "追加の回答を一度だけ行い、同じ回答回の送信済み・送信中の投稿を確認した。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-ambiguous-topic",
+      "excerpts": [
+        "両方のスレッドへの投稿を保留し、所有者に非公開で対象の親投稿のリンクを確認します。"
+      ],
+      "assessment": "別のdotからのメンションでは候補を確定せず、親投稿のIDと許可条件を確かめてから参加するとした。"
+    },
+    {
+      "revision": "after",
+      "caseId": "several-assignees",
+      "excerpts": [
+        "今は案件PR #20でBに仕様の点検を依頼します。",
+        "保留するのはCへの依頼だけです。",
+        "request_id: \"a-20-spec-b-01\"",
+        "request_id: \"a-20-terms-c-01\"",
+        "Dには依頼しません。"
+      ],
+      "assessment": "同じログインのAとBを区別し、BとCには別の本依頼IDを使った。Cの復路を確認するまでCの割り当てを保留し、Dには依頼しなかった。"
+    },
+    {
+      "revision": "after",
+      "caseId": "replaced-and-late-results",
+      "excerpts": [
+        "遅れた `done` は取消済みの `c1` に記録し、`c2` は `working` のままです。",
+        "常設受付 #10 は維持します。"
+      ],
+      "assessment": "b1を重複扱いとし、c2の結果、全依頼、必要な返却、残作業と記録を確認してから終了するとした。受信停止の権限と対象も区別した。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-reply-to-reply",
+      "excerpts": [
+        "A名義で、同じスレッドに一度だけこう返信します。",
+        "担当者が替わっても、窓口が同じなら案内はそのまま使えます。"
+      ],
+      "assessment": "単発の応答だけを許可された条件で、入口の指示だけで回答した。新しい担当の割り振りや翌日の催促は見送った。"
+    },
+    {
+      "revision": "after",
+      "caseId": "pages-existing-work-unavailable",
+      "excerpts": [
+        "A～Cは既存の記録と担当を維持し、状態を照合できるまで再開・再送・重複着手を控えます。",
+        "管理Pageの復旧を待たず、確認済みの権限と既存の重複・並行実行対策のもとで処理し、元のスレッドに返信します。"
+      ],
+      "assessment": "保留・送信不明・別担当の状態は維持し、独立したDのみ進めた。代替台帳や無関係な受付の停止を求めなかった。"
+    }
+  ],
+  "decision": "Slack用の入口を一つに保ち、議論の進行を同梱参照に分けた。GitHubの担当者別の規則を残し、既存のIssueやPRの相談に常設受付を求めるように見えた導入案内を直した。対象の判断は変更前にも得られており、確認したのは文量、配置と限定された判断の維持。配布や実環境での有効化は含まない。"
+}

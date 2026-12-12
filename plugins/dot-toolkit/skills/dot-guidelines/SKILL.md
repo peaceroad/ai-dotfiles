@@ -33,7 +33,7 @@ A genuinely absent INDEX in a new environment, or a valid empty selection, leave
 
 After known disappearance or read failure, reappearance alone does not establish recovery: recheck affected contents and references against the known state using [computer checks](references/computer-checks.md). Ordinary selection does not authorize updates.
 
-A known required operating skill that is missing or unreadable remains a dependency; a generic task skill does not replace its conditions. Known incomplete toolkit guidance or layout transitions use [migration guide](../../references/migration-0.6.md) before dependent work. Retained backups alone do not trigger migration. Do not automatically reactivate superseded instructions during recovery.
+A known required operating skill that is missing or unreadable remains a dependency; a generic task skill does not replace its conditions. Known incomplete toolkit guidance or layout transitions use [migration guide](../../references/migration.md) before dependent work. Retained backups alone do not trigger migration. Do not automatically reactivate superseded instructions during recovery.
 
 ## Delegation
 
@@ -46,5 +46,5 @@ Read the matching procedure only when one of the following conditions applies. D
 - Initial cloud skill/plugin setup: [package setup](references/package-setup.md).
 - Environment inspection, repository acquisition or Git access diagnosis, an access/runtime problem, or helper results: [computer checks](references/computer-checks.md).
 - Skill/plugin addition, update, selection changes, comparison, reproduction, or interrupted maintenance: [skills maintenance](references/skills-maintenance.md).
-- A reported plugin update, incomplete toolkit guidance or layout transition, or requested migration: [migration guide](../../references/migration-0.6.md).
+- A reported plugin update, incomplete toolkit guidance or layout transition, or requested migration: [migration guide](../../references/migration.md).
 - Custom-instruction, private-guidance, or automation configuration, inspection, or recovery: [dot-configuration](../dot-configuration/SKILL.md).

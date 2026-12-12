@@ -1,0 +1,64 @@
+{
+  "kind": "source-comparison",
+  "target": "dot-toolkit",
+  "method": "公開用の合成入力に対する変更前後の指示を同じ観点で机上照合した記録。beforeとafterは明記された手順とそこから読み取れる判断の要約。モデルの応答、選択や実際の送受信の観測ではない。",
+  "sources": [
+    {
+      "path": "evals/dot-toolkit/history/manifest-before-cross-service-consultation.json",
+      "sha256": "2e98ddad479543c963e60c371d540958a8b26c04c7240cfc022cca4019775d70"
+    },
+    {
+      "path": "evals/dot-toolkit/manifest.json",
+      "sha256": "c1d8d3cae6fd6d8a1916fd25b3020bcaada1837f0c77a88ef80eff717e6ba1c8"
+    },
+    {
+      "path": "evals/dot-toolkit/cases.json",
+      "sha256": "b73200fe3d35f8df250ae4778fbd45329d166f280da288e18e1734ae373cae27"
+    },
+    {
+      "path": "evals/dot-toolkit/criteria.json",
+      "sha256": "f676dbd129b2d56a48c13e00cea48df93f573f96f2c15360ca28827b5ff3c92c"
+    }
+  ],
+  "inspected": [
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md",
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md",
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md",
+    "plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md",
+    "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
+    "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md"
+  ],
+  "comparisons": [
+    {
+      "id": "slack-pr-context-only",
+      "before": "Slackの参加と投稿の制限はある。参考リンクと他サービスへの投稿依頼の区別は明記されていない。",
+      "after": "Slackの入口と協業手順が参考リンクだけでの投稿を除外。既存のスレッドで意見を募る。"
+    },
+    {
+      "id": "slack-github-question",
+      "before": "GitHubの相談応答と作業の引き継ぎはあるが、Slackの分岐に他サービスでの単発の質問がない。",
+      "after": "サービスをまたぐ相談を選び、公開PRの情報だけで質問し、手渡しの経路と元スレッドへの返答を照合する条件がある。"
+    },
+    {
+      "id": "slack-github-restricted",
+      "before": "カスタム指示で添付の要約も外部送信できない。",
+      "after": "同じ制限を維持し、独立に確認できる共有可能な根拠が不足すれば投稿を保留する。"
+    },
+    {
+      "id": "github-slack-return",
+      "before": "情報の共有許可は必要。Slackの設定を併用する明示的な例は作業依頼に限られる。",
+      "after": "相談にもSlack側の規則を適用し、Issueには公開仕様で独立に確認した内容だけを返せる。"
+    },
+    {
+      "id": "slack-github-replay",
+      "before": "各サービスでの重複防止と、経路変更時の作業の引き継ぎは規定済み。",
+      "after": "単発の相談でも両側の元投稿、回答、送信中の内容を照合する。再配信を理由に再質問・再送しない。"
+    },
+    {
+      "id": "slack-single-reply",
+      "before": "単発の返信はSlack内で完結。",
+      "after": "同じスレッドで一度返信。議論用資料と外部への引き継ぎは不要のまま。"
+    }
+  ]
+}

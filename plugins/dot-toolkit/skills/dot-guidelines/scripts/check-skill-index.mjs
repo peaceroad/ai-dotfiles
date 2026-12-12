@@ -13,11 +13,21 @@ run('check-skill-index', process.argv.slice(2), (options, result, access) => {
   }
   result.data = { entries: [], descriptionSemantics: 'not_checked', fileContents: 'not_checked', records: options.records ? 'requested' : 'not_checked' };
   const checkedPlugins = new Map();
+  // Only the caller can establish which standalone skills are authored in place.
+  const direct = new Set(options.direct);
+  if (direct.size) result.scope.direct = [...direct];
   for (const entry of parsed.entries) {
     const selected = selectionTarget(entry.name);
     result.data.entries.push({ name: entry.name, path: selected.path,
       manifest: selected.manifest, descriptionLines: entry.descriptionLines });
-    if (options.records && (selected.kind !== 'plugin' || !checkedPlugins.has(selected.name))) {
+    if (direct.delete(entry.name)) {
+      try {
+        access.stat(selected.manifest, 'file');
+        finding(result, 'mismatch', 'direct_skill_record_conflict', selected.manifest);
+      } catch (error) {
+        if (!error.missing) addAccessFailure(result, error, selected.manifest);
+      }
+    } else if (options.records && (selected.kind !== 'plugin' || !checkedPlugins.has(selected.name))) {
       readManifest(access, result, selected.name, selected.kind);
     }
     if (selected.kind === 'plugin' && !checkedPlugins.has(selected.name)) {
@@ -28,4 +38,5 @@ run('check-skill-index', process.argv.slice(2), (options, result, access) => {
     try { access.stat(target, 'file'); }
     catch (error) { addAccessFailure(result, error, target, 'mismatch', 'skill_file_missing'); }
   }
+  for (const name of direct) finding(result, 'mismatch', 'direct_skill_not_selected', selectionTarget(name).path);
 });

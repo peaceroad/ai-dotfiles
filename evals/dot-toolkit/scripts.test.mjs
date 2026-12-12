@@ -652,6 +652,85 @@ test('schema 3 records keep source identity without files, selection or stale ve
   assert.equal(validateManifest(plugin, 'sample.plugin', 'plugin'), 'manifest_kind_invalid');
 });
 
+test('direct skills coexist with Git records without reclassifying missing or conflicting records', t => {
+  const root = temporary(t);
+  putSkill(root, 'tracked'); putPlugin(root);
+  for (const name of ['alpha', 'beta']) write(root, AGENTS + '/skills/' + name + '/SKILL.md', 'Local instructions.\n');
+  index(root, [entry('alpha'), entry('tracked'), pluginEntry(), entry('beta')]);
+  const check = (...extra) => run('check-skill-index', root, extra);
+  const mixed = () => check('--records', '--direct', 'alpha', '--direct', 'beta');
+  const before = snapshot(root);
+  assert.equal(check().code, 0);
+  assert.deepEqual(codes(check('--records')), ['manifest_missing', 'manifest_missing']);
+  const result = mixed();
+  assert.equal(result.code, 0);
+  assert.deepEqual(result.output.scope.direct, ['alpha', 'beta']);
+  assert.equal(result.output.data.entries.length, 4);
+  assert.deepEqual(snapshot(root), before);
+  assert.deepEqual(codes(check('--records', '--direct', 'alpha')), ['manifest_missing']);
+  for (const args of [['--direct', 'alpha'], ['--records', '--direct'], ['--records', '--direct', '../alpha'],
+    ['--records', '--direct', 'sample.plugin:sample'], ['--records', '--direct', 'alpha', '--direct', 'alpha']]) {
+    assert.equal(check(...args).code, 2);
+  }
+  assert.ok(codes(check('--records', '--direct', 'unknown')).includes('direct_skill_not_selected'));
+  const manifest = state + '/manifests/alpha.json';
+  write(root, manifest, JSON.stringify(lightRecord('alpha')));
+  assert.deepEqual(codes(mixed()), ['direct_skill_record_conflict']);
+  write(root, manifest, '{');
+  assert.deepEqual(codes(mixed()), ['direct_skill_record_conflict']);
+  fs.unlinkSync(path.join(root, manifest));
+  fs.unlinkSync(path.join(root, state, 'manifests/tracked.json'));
+  assert.deepEqual(codes(mixed()), ['manifest_missing']);
+  fs.unlinkSync(path.join(root, AGENTS, 'plugins-state/manifests/sample.plugin.json'));
+  assert.deepEqual(codes(mixed()), ['manifest_missing', 'manifest_missing']);
+  fs.unlinkSync(path.join(root, AGENTS, 'skills/beta/SKILL.md'));
+  assert.equal(mixed().output.findings.at(-1).code, 'skill_file_missing');
+});
+
+test('direct skills need no manifest directory and do not accept an unusable parent as absence', t => {
+  const root = temporary(t);
+  write(root, AGENTS + '/skills/sample/SKILL.md', 'Local instructions.\n');
+  index(root);
+  const check = () => run('check-skill-index', root, ['--direct', 'sample', '--records']);
+  assert.equal(check().code, 0);
+  write(root, state + '/manifests', 'not a directory');
+  assert.equal(check().code, 2);
+});
+
+test('duplicate adoption record keys are rejected in each object regardless of order or spelling', t => {
+  const root = temporary(t); putSkill(root); index(root);
+  const file = state + '/manifests/sample.json';
+  const git = JSON.stringify(lightRecord());
+  const old = JSON.stringify(record());
+  const check = () => run('check-skill-index', root, ['--records']);
+  for (const text of [
+    git.replace('"name"', '"name":"sample","name"'),
+    git.replace('"commit"', '"commit":"bad","commit"'),
+    git.replace('"commit"', '"commit":"' + 'b'.repeat(40) + '", "co\\u006dmit" \n'),
+    git.replace('a'.repeat(40) + '"', 'a'.repeat(40) + '","commit":"bad"'),
+    git.replace('"source"', '"source":{}, "source"'),
+    old.replace('"path":"SKILL.md"', '"path":"private-value", "path":"SKILL.md"'),
+    old.slice(0, -1) + ',"verification":{"summary":"a","summary":"b"}}',
+    git.replace('"schemaVersion"', '"schemaVersion":1,"schemaVersion"'),
+  ]) {
+    write(root, file, text);
+    const result = check();
+    assert.equal(result.code, 1);
+    assert.deepEqual(codes(result), ['manifest_duplicate_key']);
+    assert.ok(!result.text.includes('private-value'));
+    assert.equal(run('check-skill-index', root).code, 0);
+  }
+  const distinct = record('sample', { 'SKILL.md': 'ok', 'extra.md': 'ok' });
+  distinct.localChanges = 'Literal } { "source": "source": \\ and "commit": in text';
+  write(root, file, JSON.stringify(distinct, null, 2));
+  assert.equal(check().code, 0);
+  const plugin = putPlugin(root); index(root, [pluginEntry()]);
+  write(root, AGENTS + '/plugins-state/manifests/sample.plugin.json',
+    JSON.stringify(plugin).replace('"kind"', '"kind":"private-value","kind"'));
+  assert.deepEqual(codes(check()), ['manifest_duplicate_key']);
+  assert.equal(run('check-skill-index', root).code, 0);
+});
+
 test('legacy records are checked only when requested and never rewritten or promoted to clean content', t => {
   const root = temporary(t); const legacy = record(); putSkill(root, 'sample', { 'SKILL.md': 'sample' }, legacy); index(root);
   const before = snapshot(root);

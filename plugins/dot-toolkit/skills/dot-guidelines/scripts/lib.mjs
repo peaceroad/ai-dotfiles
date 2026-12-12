@@ -47,7 +47,7 @@ export function finish(result, successfulStatus = 'verified') {
   return exitCode;
 }
 function usage(command) {
-  return `node ${command}.mjs --root <absolute-cloud-root>${command === 'verify-skill-files' ? ' (--skill <name> | --plugin <name>) --against <absolute-package-tree>' : command === 'inspect-computer' ? ' [--migration-source]' : ' [--records]'}`;
+  return `node ${command}.mjs --root <absolute-cloud-root>${command === 'verify-skill-files' ? ' (--skill <name> | --plugin <name>) --against <absolute-package-tree>' : command === 'inspect-computer' ? ' [--migration-source]' : ' [--records [--direct <standalone-skill>]...]'}`;
 }
 function absoluteArgument(value, label) {
   if (!value || !path.isAbsolute(value)) throw new Error(`absolute_${label}_required`);
@@ -66,6 +66,11 @@ export function parseArgs(command, argv) {
       options.migrationSource = true;
     } else if (command === 'check-skill-index' && arg === '--records' && !options.records) {
       options.records = true;
+    } else if (command === 'check-skill-index' && arg === '--direct' && validName(argv[index + 1])) {
+      options.direct ??= new Set();
+      const name = argv[++index];
+      if (options.direct.has(name)) throw new Error('invalid_arguments');
+      options.direct.add(name);
     } else if (command === 'verify-skill-files' && !options.name &&
       ((arg === '--skill' && validName(argv[index + 1])) || (arg === '--plugin' && validPluginName(argv[index + 1])))) {
       options.kind = arg === '--plugin' ? 'plugin' : 'skill';
@@ -74,6 +79,7 @@ export function parseArgs(command, argv) {
       options.against = argv[++index];
     } else throw new Error('invalid_arguments');
   }
+  if (options.direct && !options.records) throw new Error('invalid_arguments');
   options.root = absoluteArgument(options.root, 'root');
   if (command === 'verify-skill-files') {
     if (!options.name) throw new Error('explicit_scope_required');
@@ -228,6 +234,13 @@ export function parseIndex(bytes) {
   return { entries };
 }
 
+function validSource(source) {
+  if (!object(source)) return false;
+  const fields = ['repository', 'path', 'ref', 'commit'];
+  return Object.keys(source).every(key => fields.includes(key)) && fields.every(key => safeString(source[key])) &&
+    (source.path === '.' || validRelative(source.path)) && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u.test(source.commit);
+}
+
 export function validateManifest(value, name, kind = 'skill') {
   const plugin = kind === 'plugin';
   if (!object(value)) return 'manifest_object_required';
@@ -236,10 +249,7 @@ export function validateManifest(value, name, kind = 'skill') {
   if (Object.keys(value).some(key => ![...(plugin ? ['kind'] : []), 'schemaVersion', 'name', 'source', 'localChanges', ...(legacy ? ['files', 'verification'] : [])].includes(key))) return 'manifest_unknown_field';
   if (plugin && value.kind !== 'plugin') return 'manifest_kind_invalid';
   if (!(plugin ? validPluginName(value.name) : validName(value.name)) || value.name !== name) return 'manifest_name_mismatch';
-  if (!object(value.source) || Object.keys(value.source).some(key => !['repository', 'path', 'ref', 'commit'].includes(key)) ||
-    !['repository', 'path', 'ref', 'commit'].every(key => safeString(value.source[key])) ||
-    !(value.source.path === '.' || validRelative(value.source.path)) ||
-    !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u.test(value.source.commit)) return 'manifest_source_invalid';
+  if (!validSource(value.source)) return 'manifest_source_invalid';
   if (legacy) {
     if (!Array.isArray(value.files) || !value.files.length) return 'manifest_files_required';
     const paths = new Set();
@@ -262,14 +272,38 @@ export function validateManifest(value, name, kind = 'skill') {
   // selection, or the computed verdict.
   return null;
 }
+
+// Native parsing already checked the grammar but kept only the last value per key.
+// Scan whole strings in the original JSON so braces inside values cannot affect scope.
+function hasDuplicateKeys(text) {
+  const objects = [];
+  for (const [token] of text.matchAll(/[{}]|"(?:[^"\\]|\\.)*"\s*:?/gu)) {
+    if (token === '{') objects.push(new Set());
+    else if (token === '}') objects.pop();
+    else if (token.endsWith(':')) {
+      const key = JSON.parse(token.slice(0, -1));
+      const keys = objects.at(-1);
+      if (keys.has(key)) return true;
+      keys.add(key);
+    }
+  }
+  return false;
+}
+
 export function readManifest(access, result, name, kind = 'skill') {
   const target = `${kind === 'plugin' ? PLUGIN_MANIFESTS : MANIFESTS}/${name}.json`;
   let bytes;
   try { bytes = access.read(target); }
   catch (error) { addAccessFailure(result, error, target, 'mismatch', 'manifest_missing'); return null; }
   let value;
-  try { value = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)); }
-  catch { finding(result, 'mismatch', 'manifest_json_invalid', target); return null; }
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    value = JSON.parse(text);
+    if (hasDuplicateKeys(text)) {
+      finding(result, 'mismatch', 'manifest_duplicate_key', target);
+      return null;
+    }
+  } catch { finding(result, 'mismatch', 'manifest_json_invalid', target); return null; }
   const error = validateManifest(value, name, kind);
   if (error) { finding(result, 'mismatch', error, target); return null; }
   return value;

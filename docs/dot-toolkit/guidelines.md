@@ -48,7 +48,7 @@ INDEXの各項目のリンクはそのINDEXを基点に、各スキル内の相�
 
 既知の消失や読込み失敗の後は、再び見えることだけで復旧したとは判断しません。[コンピュータの検査](../../plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md)を使い、影響した内容と参照を既知の状態に照らして再確認します。通常の選択は更新の許可を与えません。
 
-必要と分かっている運用スキルが欠落している、または読めない場合は、引き続き依存条件として扱います。汎用のタスク用スキルでその条件を代用しません。toolkitの指示や配置の移行が未完了と分かっている場合は、依存する作業の前に[移行案内](../../plugins/dot-toolkit/references/migration-0.6.md)を使います。予備コピーが残っていることだけでは、移行を開始しません。復旧時に置換済みの指示を自動的に再び有効にしません。
+必要と分かっている運用スキルが欠落している、または読めない場合は、引き続き依存条件として扱います。汎用のタスク用スキルでその条件を代用しません。toolkitの指示や配置の移行が未完了と分かっている場合は、依存する作業の前に[移行案内](../../plugins/dot-toolkit/references/migration.md)を使います。予備コピーが残っていることだけでは、移行を開始しません。復旧時に置換済みの指示を自動的に再び有効にしません。
 
 #### 委任
 
@@ -61,7 +61,7 @@ INDEXの各項目のリンクはそのINDEXを基点に、各スキル内の相�
 - クラウドのスキル・プラグインの初期設定：[パッケージ導入](../../plugins/dot-toolkit/skills/dot-guidelines/references/package-setup.md)。
 - 環境の点検、リポジトリの取得やGitアクセスの診断、アクセス・実行時の問題、補助スクリプトの結果：[コンピュータの検査](../../plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md)。
 - スキル・プラグインの追加・更新・選択変更・比較・再現、中断した保守：[スキルの保守](../../plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md)。
-- プラグイン更新の報告、toolkitの指示・配置の未完了の移行、移行の依頼：[移行案内](../../plugins/dot-toolkit/references/migration-0.6.md)。
+- プラグイン更新の報告、toolkitの指示・配置の未完了の移行、移行の依頼：[移行案内](../../plugins/dot-toolkit/references/migration.md)。
 - カスタム指示・個別運用指示・自動実行の設定・点検・復旧：[dot-configuration](../../plugins/dot-toolkit/skills/dot-configuration/SKILL.md)。
 
 ## 解説と背景

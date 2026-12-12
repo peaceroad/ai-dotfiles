@@ -11,6 +11,7 @@ const dotToolkitFiles = [
   'README.md',
   'plugin.json',
   'references/migration-0.6.md',
+  'references/migration.md',
   'skills/dot-codex-workflow/SKILL.md',
   'skills/dot-codex-workflow/references/comment-contract.md',
   'skills/dot-codex-workflow/references/continuation-and-events.md',
@@ -36,6 +37,7 @@ const dotToolkitFiles = [
   'skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md',
   'skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md',
   'skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md',
+  'skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md',
   'skills/dot-configuration/references/automations.md',
   'skills/dot-configuration/references/initial-setup.md',
   'skills/dot-configuration/references/operational-pages.md',
@@ -76,6 +78,7 @@ const dotToolkitDirectories = [
   'skills/dot-configuration/assets/templates/skills/dot-handoff-operations',
   'skills/dot-configuration/assets/templates/skills/dot-private-configuration',
   'skills/dot-configuration/assets/templates/skills/dot-slack-operations',
+  'skills/dot-configuration/assets/templates/skills/dot-slack-operations/references',
   'skills/dot-configuration/references',
   'skills/dot-directory-management',
   'skills/dot-directory-management/references',
@@ -120,18 +123,34 @@ function markdownFiles(root) {
 }
 
 function assertLocalDocumentation(root) {
+  const links = new Map();
   for (const file of markdownFiles(root)) {
+    const targets = new Set();
+    links.set(file, targets);
     const text = readFileSync(file, 'utf8').replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '');
     for (const match of text.matchAll(/\[[^\]\n]*\]\(([^\s)]+)\)/g)) {
       const link = match[1];
       if (/^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith('#')) continue;
       const target = resolve(dirname(file), decodeURIComponent(link.split('#')[0]));
+      targets.add(target);
       const rel = relative(root, target);
       assert.ok(!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`), `${relative(root, file)} escapes the distribution: ${link}`);
       assert.ok(existsSync(target), `${relative(root, file)} has a missing target: ${link}`);
     }
   }
+  return links;
 }
+
+test('standalone Slack template can reach its discussion guide without the rest of the plugin', t => {
+  const root = mkdtempSync(join(tmpdir(), 'slack-skill-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const skill = join(root, 'dot-slack-operations');
+  cpSync(join(repository, 'plugins', 'dot-toolkit', 'skills/dot-configuration/assets/templates/skills/dot-slack-operations'), skill, { recursive: true });
+  const links = assertLocalDocumentation(skill);
+  const entry = join(skill, 'SKILL.md');
+  const guide = join(skill, 'references', 'topic-discussion.md');
+  assert.ok(links.get(entry).has(guide), 'The Slack entry must link to its bundled discussion guide');
+});
 
 for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli', 'agent-eval-tools', 'dot-toolkit']) {
   test(`${name} keeps local documentation dependencies inside its isolated package`, t => {
@@ -140,7 +159,7 @@ for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli
     const plugin = join(root, name);
     cpSync(join(repository, 'plugins', name), plugin, { recursive: true });
     if (name === 'dot-toolkit') assertDotToolkitPackage(plugin);
-    assertLocalDocumentation(plugin);
+    const links = assertLocalDocumentation(plugin);
     if (name === 'agent-plugin-tools') {
       const skill = join(plugin, 'skills', 'plugin-creator-agent-plugins');
       for (const script of ['validate-agent-plugin.mjs', 'manage-local-agent-plugin.mjs', 'scaffold-local-agent-plugin.mjs', 'assemble-agent-marketplace.mjs', 'manage-marketplace-catalog.mjs']) {
@@ -149,7 +168,21 @@ for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli
       }
     } else if (name === 'dot-toolkit') {
       const metadata = JSON.parse(readFileSync(join(plugin, 'plugin.json'), 'utf8'));
-      assert.equal(metadata.version, '0.6.4');
+      assert.equal(metadata.version, '0.7.0');
+      const upgrade = join(plugin, 'references', 'migration.md');
+      const legacy = join(plugin, 'references', 'migration-0.6.md');
+      for (const caller of [
+        'README.md',
+        'skills/dot-guidelines/SKILL.md',
+        'skills/dot-guidelines/references/package-setup.md',
+        'skills/dot-guidelines/references/skills-maintenance.md',
+        'skills/dot-configuration/references/private-guidance.md',
+      ]) {
+        assert.ok(links.get(join(plugin, caller)).has(upgrade), `${caller} must link to the current migration guide`);
+      }
+      assert.ok(links.get(upgrade).has(legacy), 'The current guide must retain access to the earlier transition steps');
+      const guide = readFileSync(upgrade, 'utf8');
+      assert.ok(guide.split(/\r?\n/).includes(`### ${metadata.version}`), 'The migration guide needs an entry for this release');
       const scriptRoot = join(plugin, 'skills', 'dot-guidelines', 'scripts');
       for (const script of ['inspect-computer.mjs', 'check-skill-index.mjs', 'verify-skill-files.mjs']) {
         const result = spawnSync(process.execPath, [join(scriptRoot, script), '--help'], {

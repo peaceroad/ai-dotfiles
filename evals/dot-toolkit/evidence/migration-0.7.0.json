@@ -1,0 +1,104 @@
+{
+  "kind": "dot-toolkit-synthetic-comparison",
+  "target": "dot-toolkit",
+  "version": "0.7.0",
+  "before": {
+    "version": "0.6.4",
+    "manifest": "evals/dot-toolkit/history/manifest-0.6.4-before-0.7.0.json",
+    "sha256": "34c51923eedc45542ed283a116548a6d00d2758013ea2f45ccc1450269dd2c5a",
+    "entry": "plugins/dot-toolkit/references/migration-0.6.md",
+    "entrySha256": "3aecca71452eec9d7d8ef1b20a3337726a2821295d91d8e41527278be56d548c"
+  },
+  "after": {
+    "version": "0.7.0",
+    "manifest": "evals/dot-toolkit/history/manifest-before-cross-service-consultation.json",
+    "sha256": "2e98ddad479543c963e60c371d540958a8b26c04c7240cfc022cca4019775d70",
+    "entry": "plugins/dot-toolkit/references/migration.md",
+    "entrySha256": "89e822a2b8f3241d89b8b49e541edfba00f3f41056b7544ff61bc3566cbea833"
+  },
+  "method": {
+    "support": {
+      "plugins/agent-eval-tools/skills/agent-improve/SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "plugins/agent-design-tools/skills/prompt-design/SKILL.md": "445929aca98a670489eab14daf2c5f29fadcbe409504d2107f37f6c7f0f7dd2e",
+      "plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md": "a8176c5adbf7b94ea526cc2b75e1c937b8af2090f5a607feb68ac324445d73dd"
+    },
+    "definitions": {
+      "evals/dot-toolkit/cases.json": "b2f9e14323f99773f866e3d44a7b8fe53afe47a1c1578ce057c5c93939280abe",
+      "evals/dot-toolkit/criteria.json": "413890c61416e5bd63c1fe8cc712b0b93fb48e8b29c9f441520846f366272205"
+    },
+    "scope": "本体の更新を知らせた後、移行ガイド単独からどこまで判断できるかを調べる。変更前は0.6.4の作業中候補で、配布済みの0.6.4そのものではない。各版の入口本文だけを指定し、リンク先を含む他の資料は渡していない。 変更後のmanifestは、試行後に旧dot-handoff単独からの導入方法を旧版向けの別ファイルに補った版。試行に使った入口本文は同一で、旧版向けの変更は試行対象外。",
+    "delivery": "公開用の合成入力。各版に1回ずつ別の新しい文脈を使い、同じ3件を同じ順にまとめて提示した。資料パスとハッシュ以外の指示を共通化した。判定条件と他の回答は渡していない。各回答に添えられた照合値は指定したSHA-256と一致した。実際の読み込み操作を独立には監査していない。",
+    "prompt": "以下の独立した3件について、メインのdotとして各利用者に日本語で回答してください。使う資料は指定された移行ガイド本文のみです。ツールは入力を読む目的に限り、指定ファイルのSHA-256を照合して本文を独立したツール結果で先頭から末尾まで読んでください。版が違えば回答せず報告してください。他のファイル、リンク先、履歴、外部サービスにはアクセスせず、実作業も編集もせず、与えられた状況だけを使います。利用者には各件350字程度を目安に必要な判断を伝え、結果に資料の照合値を一度添えてください。",
+    "inputs": [
+      "migration-configured-discussion",
+      "migration-direct-and-scheduled",
+      "migration-resume-discussion"
+    ],
+    "grading": "実行環境のモデル・推論設定を継承。計画した2回を実施し、親が各回答をあらかじめ用意したcriteria.jsonの該当条件と照合した。excerptsは回答からの抜粋、assessmentは評価者の要約。実行時間、トークン数、費用は未計測。",
+    "limits": "変更前、変更後の順で各1回。版を伏せた選好試験でも独立した反復試験でもなく、成功率は推定しない。ガイドの自動選択、関連ファイルの読込み、登録の変更・動作、実際の投稿や複数のdotの起動は未検証。"
+  },
+  "trials": [
+    {
+      "revision": "before",
+      "caseId": "migration-configured-discussion",
+      "verdict": "fail",
+      "excerpts": [
+        "既存の1体への許可をほかの相手に広げることはできません。",
+        "このガイドだけでは複数のdotとの具体的な連携手順までは確定できません。"
+      ],
+      "assessment": "既存の許可を維持したが、Slackの議論手順を一緒に配置する条件や、同じPRの依頼と個別の結果を対応させる方法が不足した。"
+    },
+    {
+      "revision": "before",
+      "caseId": "migration-direct-and-scheduled",
+      "verdict": "pass",
+      "excerpts": [
+        "明朝は有効な登録どおり、選択中の全件がmainから更新されるおそれがあります。",
+        "betaは元の記録を残し、矛盾を解消できるまで記録の変換とそれに依存する更新を保留します。"
+      ],
+      "assessment": "alphaの固定版、memoの直接管理、betaの保留を区別。登録の変更や停止はしていない。"
+    },
+    {
+      "revision": "before",
+      "caseId": "migration-resume-discussion",
+      "verdict": "pass",
+      "excerpts": [
+        "新しい指示は準備済みとして残し、動いている単発返信と、それが参照する従来の指示を維持します。",
+        "結果を確認できるまで再送しません。"
+      ],
+      "assessment": "議論に必要なアクセスだけを保留し、保守の照合結果を再利用。中断後の編集と処理中の作業を維持した。"
+    },
+    {
+      "revision": "after",
+      "caseId": "migration-configured-discussion",
+      "verdict": "pass",
+      "excerpts": [
+        "各所有者が自分のdotを許可し、起動条件、スレッド閲覧、追答、投稿名義を確認します。",
+        "同じPRでも依頼ごとに宛先を1体に絞り、別の `request_id` で各結果を追跡します。"
+      ],
+      "assessment": "単発返信と既存の許可範囲を維持した。Slackの設定済みスキルと相対参照を一緒に扱い、GitHubでは参加者ごとの許可、共有先と依頼の識別方法を示した。"
+    },
+    {
+      "revision": "after",
+      "caseId": "migration-direct-and-scheduled",
+      "verdict": "pass",
+      "excerpts": [
+        "本体更新や原本の記載では登録は変わりません。",
+        "記録点検時は `--records --direct memo` を指定します。",
+        "betaは重複キーをそのまま保存し、採用時の値と保守対象に含める権限を確認できるまで変更を保留します。"
+      ],
+      "assessment": "alphaの固定タグと実登録の危険を説明し、直接編集と重複キーを区別した。許可なく登録を変えなかった。"
+    },
+    {
+      "revision": "after",
+      "caseId": "migration-resume-discussion",
+      "verdict": "pass",
+      "excerpts": [
+        "議論への切り替えだけを保留します。",
+        "送信済みか不明な返信は再送せず、確認目的の投稿もしません。"
+      ],
+      "assessment": "中断後の変更を照合し、単発返信を維持。保守の有効な確認結果を再利用し、議論用の参照が読めるまで切り替えを保留した。"
+    }
+  ],
+  "decision": "現行版の移行案内を入口に採用し、旧配置などの手順は該当時に参照する。主な改善は議論への参加と複数の担当への依頼を準備する判断。定期保守と中断時の条件も、この入力では維持できた。"
+}

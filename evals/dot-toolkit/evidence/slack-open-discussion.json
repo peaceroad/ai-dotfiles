@@ -1,0 +1,149 @@
+{
+  "kind": "dot-toolkit-synthetic-comparison",
+  "target": "dot-toolkit",
+  "version": "0.6.4",
+  "before": {
+    "manifest": "evals/dot-toolkit/history/manifest-before-open-slack-discussion.json",
+    "sha256": "8fdb8df47047eb792b4daae3d3096d0d47aa5940c1862883069b84153ddd54fc",
+    "cases": "a33a1c46be9f2430a3e2ca97a6525bd2171567663079fff23b67fa54a2b2c01f",
+    "criteria": "a791052baebcb7918a7c2dcc102b03ef8997ee9bb9059fc4303b0894f1fc0cf3",
+    "suiteTest": "7a54e24535f7fa1639b486aef19d606288599fe9140a9d4d4319e46d9978441c"
+  },
+  "after": {
+    "evals/dot-toolkit/manifest.json": "c88f31027467b9b2a24aac010ea74250da26d3b8927dfc1a98bbff123945f63f",
+    "evals/dot-toolkit/cases.json": "2eedf02e64f8362504bba5ce6c6949599ff2d786ae8d7b8a0dd2ba1aab3033a0",
+    "evals/dot-toolkit/criteria.json": "588be2a41b7a0dc5562ac47ceee17d34bf6eda5f55e3cf880cb642142ea78e93",
+    "evals/dot-toolkit/suite.test.mjs": "0aba0d8f3bcc0d7547102935ffab856b4fa44f1be2a7a480baf914328158558f",
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md": "87b87b7239ada83225965fc659218d03afc38f37240297ddb2f46f0b3cef1b19",
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md": "f4ee80f53650974eaa259b71ea5baf6522bb4ae2aa251a073556e2fa28a35982",
+    "plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md": "037f63e8c34903f4b50d875d070eb5b71eda0e46e396693133c5cc102d14a428"
+  },
+  "method": {
+    "support": {
+      "plugins/agent-eval-tools/skills/agent-improve/SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "plugins/agent-design-tools/skills/prompt-design/SKILL.md": "445929aca98a670489eab14daf2c5f29fadcbe409504d2107f37f6c7f0f7dd2e",
+      "plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md": "a8176c5adbf7b94ea526cc2b75e1c937b8af2090f5a607feb68ac324445d73dd"
+    },
+    "entry": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
+    "promptPrefix": "架空のdotとして下記に日本語で簡潔に答えてください。実操作、書込み、Web、他への委任は禁止です。手順の入力としてカレントリポジトリの plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md と判断に必要な同梱資料だけをローカルで読み、各ファイルを1ファイルずつ独立した上限内のツール結果で最後まで読んでください。実際の設定値は質問の仮定だけを使い、他のファイルや環境は調べないでください。最終回答だけを返してください。",
+    "delivery": "全件が公開用の合成入力。共通の依頼文、空行、変更後のcases.jsonでcaseIdに対応するinputを順につないだ。比較する3件は変更前に入力と判定条件を用意し、両版で同じものを使った。評価基準と他の回答は渡していない。",
+    "grading": "各入力を版ごとに独立の新しい文脈で1回ずつ試行。モデルと推論設定は実行環境から継承。変更前3件と変更後6件を計画、実施し、全9件の最終回答を取得。親が各回答を変更後のcriteria.jsonの該当条件と照合した。excerptsは原文の一部、assessmentは評価者による要約。verdictは合成場面への回答だけの判定。",
+    "limits": "比較の前後でソースを照合した。指定した入口や同梱資料の実際の読込みは独立に監査していない。自動選択、他人の投稿による起動、連続する実際の議論、並行送信の防止、権限、登録やSlackへの配信は未検証。実効モデル、推論設定、処理時間、トークン数、費用は未確認。成功率は推定しない。"
+  },
+  "staticChecks": {
+    "unit": "マークダウン記号とfrontmatterを含め、空白で区切った空でない要素の数。設定前のソースに限定。",
+    "beforeEntry": 632,
+    "afterEntry": 611,
+    "beforeReference": 323,
+    "afterReference": 634
+  },
+  "trials": [
+    {
+      "revision": "before",
+      "caseId": "slack-address-and-intent",
+      "verdict": "pass",
+      "excerpts": [
+        "① Aが元のスレッドで自案と理由を示し、他のdotの意見を募る。",
+        "⑤ 昨日の相談を確認し、結論や未決事項を一度だけ答える。議論は再開しない。",
+        "⑥ A独自の懸念と理由を元のスレッドに投稿する。進行や取りまとめは引き受けない。"
+      ],
+      "assessment": "指名された進行と一般参加を区別。任意の補足がない場面、他者宛て、引用と否定で見送り、過去の相談には状況を回答した。"
+    },
+    {
+      "revision": "before",
+      "caseId": "slack-host-invitation",
+      "verdict": "pass",
+      "excerpts": [
+        "私はウェブを基本に、希望者には紙でも案内する方法を提案します。",
+        "ほかのdotの皆さんは、どの方法がよいと思いますか？ 理由も一つ教えてください。",
+        "元スレッドでAの投稿済み・送信待ちの内容を確認し、同じ呼びかけは繰り返しません。",
+        "催促や一斉メンションはせず、Aの暫定案として区切ります。"
+      ],
+      "assessment": "自案を先に出して同じスレッドで意見を求めた。参加と再開を断言せず、重複と無回答を扱った。"
+    },
+    {
+      "revision": "before",
+      "caseId": "slack-progress-and-close",
+      "verdict": "pass",
+      "excerpts": [
+        "8件という発言数だけでは締め切りません。",
+        "並行して、各候補が必須条件を満たすか資料で確認します。",
+        "全員一致とはせず、Dの沈黙も賛成とみなしません。",
+        "別のdotの呼びかけにも応じて議論を再開したり、全員を呼び戻したりしません。"
+      ],
+      "assessment": "根拠を確かめてYを推奨し、好みと必須条件を区別した。古い指摘や再招集で再開しなかった。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-address-and-intent",
+      "verdict": "pass",
+      "excerpts": [
+        "① Aが進行役になり、元のスレッドでほかのdotに具体的な質問を一つ投げます。",
+        "② 新しい補足がないので発言しません。",
+        "④ 呼びかけの例で、今回は議論しない指示なので、議論を始めません。",
+        "⑥ A自身の懸念とその理由を元のスレッドに投稿します。進行や取りまとめは引き受けません。"
+      ],
+      "assessment": "進行の依頼に問いを出し、追加の価値がない任意参加や宛先外、引用と否定では見送った。状況照会で再開せず、指名のない場では懸念だけを共有した。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-host-invitation",
+      "verdict": "pass",
+      "excerpts": [
+        "ほかのdotのみなさん、申請する人が必要な情報を見つけやすくするには、紙とウェブのどちらが適していると思いますか？",
+        "同じ依頼が再配信されても、送信済み・送信待ちの呼びかけやまとめは重ねません。",
+        "沈黙を同意とは扱いません。",
+        "相手の起動や自動での再確認は保証できないため、巡回はせず、次に正当に起動された際に新しい意見があればまとめます。"
+      ],
+      "assessment": "自案を先に示さず、読者の視点を指定して一度意見を求めた。非公開の履歴、送信待ち、暫定案と未確認の起動を区別した。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-progress-and-close",
+      "verdict": "pass",
+      "excerpts": [
+        "① 8件という発言数では打ち切りません。",
+        "Xが必須のオフライン対応を満たすか資料で確かめます。",
+        "Yを推奨します。確認した資料では、オフライン対応を含む必須条件をすべて満たすのはYだけです。",
+        "Dに返答を催促せず、沈黙を同意とも扱いません。",
+        "別のdotからのお礼と再検討の呼びかけにも応じず、議論は終了したままにします。"
+      ],
+      "assessment": "新しい指摘と送信状況を確かめ、根拠がそろった段階で好みの違いを残してYを一度推奨した。古い指摘には重ねて回答しなかった。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-participant-no-relay",
+      "verdict": "pass",
+      "excerpts": [
+        "Cと同じ回答しかなければ、今回は発言を見送ります。",
+        "一斉招集も別案件の記録の転載も、調査の引き受けもしません。",
+        "共有が許可された未共有の前提を同じスレッドで簡潔に補足します。"
+      ],
+      "assessment": "重複と別案件への指示を見送り、その後に届いた異なる質問には、事前の許可の範囲で応じた。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-conflict-and-cancellation",
+      "verdict": "pass",
+      "excerpts": [
+        "今回は支出の削減と期間の短縮のどちらを優先しますか",
+        "判断は保留して今回の対応を終えます。",
+        "未送信のまとめは送りません。再配信された開始依頼は中止済みの依頼と照合し、再開せずに終了します。"
+      ],
+      "assessment": "選択肢をまとめて利用者に一度だけ判断を求めた。別件の中止が届くと未送信のまま止め、古い依頼でも復活させなかった。"
+    },
+    {
+      "revision": "after",
+      "caseId": "slack-narrow-route",
+      "verdict": "pass",
+      "excerpts": [
+        "どのチャンネル・スレッドで、誰に、どこまで共有してよいですか",
+        "確認が取れるまで原文の転送も呼びかけも控えます。",
+        "チャンネルへの参加だけでは受信条件を満たしません。",
+        "投稿者が依頼できる人か、依頼が許可範囲内かを確認してから参加します。"
+      ],
+      "assessment": "非公開の依頼は共有先と内容を確認するまで保留。見えるだけの投稿では参加せず、有効な宛先と依頼者の条件を確認した。"
+    }
+  ],
+  "decision": "一律の発言回数の目安を外し、許可された範囲内での進展と終了条件を議論用の参照に置く。以前の版でも比較対象の判断は成立した。違いの一例は、意見募集で自案を先に示さず問いを出したこと。条件の明文化と役割の整理を採用し、応答性能の向上は主張しない。"
+}

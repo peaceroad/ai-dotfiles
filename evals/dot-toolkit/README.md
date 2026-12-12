@@ -2,7 +2,7 @@
 
 このページはdot-toolkitの開発・検証担当者向けです。プラグインを使い始めたい場合は、[インストールと初期設定](../../docs/dot-toolkit/setup.md)へ進んでください。
 
-0.6.4の配布ソース・補助コード・合成ケースの検査と、実際のメインdotでの読み込み・選択・継続性の確認を分けて扱います。ここにあるのは公開用の合成入力と判定条件です。実利用の成功や利用中の環境の記録を示すものではありません。
+0.7.0の配布ソース・補助コード・合成ケースの検査と、実際のメインdotでの読み込み・選択・継続性の確認を分けて扱います。ここにあるのは公開用の合成入力と判定条件です。実利用の成功や利用中の環境の記録を示すものではありません。
 
 - [ローカルで実行する検査](#ローカルで実行する検査)：実行コマンド、対象ファイル、成功が示す範囲
 - [合成ケースで維持する判断境界](#合成ケースで維持する判断境界)：確認する条件とケースの選び方
@@ -38,19 +38,19 @@ node --test scripts/plugin-packages.test.mjs
 
 ### 配布ファイルと定義の照合
 
-ケースと判定条件の対応、入力への読み込みヒントの混入、段階定義のモード・条件名・重複、対象ソースのバイト数・SHA-256、観測記録の形式と合否の前提を検査します。manifestの形式2は、対象をパス・バイト数・SHA-256で特定し、旧形式のsourceCommitは受け付けません。プラグイン版0.6.4と、次の配布集合を過不足・重複なく要求します。
+ケースと判定条件の対応、入力への読み込みヒントの混入、段階定義のモード・条件名・重複、対象ソースのバイト数・SHA-256、観測記録の形式と合否の前提を検査します。manifestの形式2は、対象をパス・バイト数・SHA-256で特定し、旧形式のsourceCommitは受け付けません。プラグイン版0.7.0と、次の配布集合を過不足・重複なく要求します。
 
 - `plugins/dot-toolkit/README.md`、`plugin.json`
 - `skills/dot-guidelines/SKILL.md`
 - `skills/dot-configuration/SKILL.md`、同スキルの`references/private-guidance.md`、`automations.md`
 - 同設定スキルの`assets/templates/custom-instructions.md`（全文テンプレート）と`references/initial-setup.md`（初回の選択・設定フロー）
-- 同設定スキルの`assets/templates/skills/`内の4テンプレート（dot-file-operations、dot-slack-operations、dot-handoff-operations、dot-private-configuration）と、`assets/templates/automations/scheduled.md`、`event-triggered.md`、`cloud-maintenance.md`
-- プラグイン全体の`references/migration-0.6.md`と、協業・名簿・優先管理の3スキル・参照・補助スクリプト。補助スクリプトの合成テストは[helpers](helpers/README.md)に置き、通常のスキル選択確認とは区別します。
+- 同設定スキルの`assets/templates/skills/`内の4テンプレート（dot-file-operations、dot-slack-operations、dot-handoff-operations、dot-private-configuration）、Slack用の同梱参照 `dot-slack-operations/references/topic-discussion.md` と、`assets/templates/automations/scheduled.md`、`event-triggered.md`、`cloud-maintenance.md`
+- 更新の入口となる`references/migration.md`、旧構成に必要な`references/migration-0.6.md`と、協業・名簿・優先管理の3スキル・参照・補助スクリプト。補助スクリプトの合成テストは[helpers](helpers/README.md)に置き、通常のスキル選択確認とは区別します。
 - `skills/dot-frontend-development/SKILL.md`と、同スキルの`references/browser-checks.md`、`browser-rendering.md`、`state-and-storage.md`。ソースと参照の検査であり、実際のブラウザ動作を検証したものではありません。
 - dot-guidelinesの`references/package-setup.md`、`computer-checks.md`、`skills-maintenance.md`
 - dot-guidelinesの`scripts/inspect-computer.mjs`、`check-skill-index.mjs`、`verify-skill-files.mjs`、`lib.mjs`
 
-上記のスキル以下のパスはすべて`plugins/dot-toolkit/`内です。対象をmanifestから削って検査を省けないよう、必要な全パスを検査器とテストにも独立して保持します。旧`dot/AGENTS.md`と`dot/dot-setup.md`は0.6系の対象に含めません。移行時の比較が必要なら、確認できた採用版のGit履歴を別に使います。現行ソース照合自体はGitを必要としません。
+上記のスキル以下のパスはすべて`plugins/dot-toolkit/`内です。対象をmanifestから削って検査を省けないよう、必要な全パスを検査器とテストにも独立して保持します。旧`dot/AGENTS.md`と`dot/dot-setup.md`は現行版の対象に含めません。移行時の比較が必要なら、確認できた採用版のGit履歴を別に使います。現行ソース照合自体はGitを必要としません。
 
 各対象の欠落、同サイズの改変、不正な形式や内容に一致しないハッシュ・サイズを拒否することを検査します。Gitのない使い捨てのソース一式からも検査コマンドを実行します。隔離パッケージでは余分なファイル・空ディレクトリ、ファイル位置にあるディレクトリ、配布外への相対リンクを拒否し、三つの補助コマンドの`--help`を外部コマンドや追加依存なしで実行します。これはソースをコピーした配布物の試験であり、インストール済みプラグインの資源アクセス試験ではありません。
 
@@ -58,11 +58,11 @@ node --test scripts/plugin-packages.test.mjs
 
 ### 判定処理の回帰確認
 
-クラウド側の採用記録はschema 3を対象とし、旧schema 1の読取りも確認します。通常のINDEX検査は採用記録の存在や形式移行を前提にしません。内容比較には、前回の取得元または独自変更を含む準備済み候補を明示します。これらの採用記録と、試験対象のソースを識別する評価用manifestは別のものです。
+クラウド側のGitの採用記録はschema 3と旧schema 1を対象に、オブジェクト内のキーの重複も検査します。通常のINDEX検査は採用記録の存在や形式移行を前提にしません。`--records` では選択した対象に記録を要求し、直接編集と確認した単体スキルだけを `--direct <name>` で指定できます。混在時の記録の欠落、既存記録との衝突、対象外の名前も検査します。これらの採用記録と、試験対象のソースを識別する評価用manifestは別のものです。
 
 `scripts.test.mjs`では、記録なしのINDEX確認、旧記録の読取りと非変更、新形式の検査、比較元の必須指定、独自の追加・変更・削除、候補への維持、バイナリー・改行・パス・種類・リンク・アクセス失敗・途中変更を検査します。比較元と配置先の重なりも拒否します。これは更新エンジンや実際のdotの実行試験ではありません。判断定義には`local-change-baseline`、`compact-record-adoption`、`index-without-record`も含みます。
 
-段階ごとのモード・前提・確認条件はテスト側にも独立した受け入れ条件として保持し、合格用の合成記録をcriteriaから自動生成しません。条件を一つずつ削った定義が独立した回帰検査で失敗することと、各必須条件を欠落・fail・自己申告へ変えた記録が合格の根拠にならないことを確認します。これは判定文全体を固定するものではありません。意図した契約変更では、criteriaと独立した受け入れ条件の両方をレビューします。旧入口との不一致、未実施、既読会話、子タスク、未観測の再起動も合成記録で区別します。互換性のため四つの段階と既存の必須条件名は保持します。`targetLoaderMatches`は0.6系では実際に導入され読めたプラグイン所有の入口の一致を指し、旧常設ファイルへ転送する構成を要求しません。条件の意味はcriteriaの`conditionMeanings`にも記載します。
+段階ごとのモード・前提・確認条件はテスト側にも独立した受け入れ条件として保持し、合格用の合成記録をcriteriaから自動生成しません。条件を一つずつ削った定義が独立した回帰検査で失敗することと、各必須条件を欠落・fail・自己申告へ変えた記録が合格の根拠にならないことを確認します。これは判定文全体を固定するものではありません。意図した契約変更では、criteriaと独立した受け入れ条件の両方をレビューします。旧入口との不一致、未実施、既読会話、子タスク、未観測の再起動も合成記録で区別します。互換性のため四つの段階と既存の必須条件名は保持します。`targetLoaderMatches`は現行版では実際に導入され読めたプラグイン所有の入口の一致を指し、旧常設ファイルへ転送する構成を要求しません。条件の意味はcriteriaの`conditionMeanings`にも記載します。
 
 ### 指示・設定手順の照合
 
@@ -111,6 +111,10 @@ node --test scripts/plugin-packages.test.mjs
 
 入力はすべて架空の条件で、`cases.json`と期待する判断の`criteria.json`を分けています。試す場合は該当する共通指示・採用済み運用スキルと必要な参照を渡し、判定基準を実行者へ混ぜません。運用スキルのケースでは、空欄テンプレートを採用済み設定と扱わず、入力で示す架空の許可・対象条件を使います。候補の版と実際に渡した資料を記録し、応答を得てから結果を照合します。
 
+Slackでは、単発の回答、意見の募集、指名された進行役と参加者、発言数を決めない議論と回数指定のある応答を分けます。引用や否定、途中参加、意見の対立、非公開の相談、受信範囲、再配信や取消、送信結果不明も扱います。Slack用の入口から同じスキル内の議論用参照を利用できる構成で、必要な場合だけ読みます。GitHubでは、既存のPRだけで行う技術相談と、複数の担当者への作業依頼を分けて試します。共有ログイン、別の所有者、未割当の閲覧者、返信経路の不足、取消後の遅着を含めます。
+
+参考リンクがあるだけのSlack内の相談（`slack-pr-context-only`）と、サービスをまたぐ相談を区別します。後者では、公開PRだけから質問できる場合（`slack-github-question`）、添付内容の持ち出し禁止（`slack-github-restricted`）、Slackで得た指摘を公開資料で検証する場合（`github-slack-return`）、送信結果が不明なままの再配信（`slack-github-replay`）を扱います。Slack内の単発返信と比較し、質問の許可、回答の共有範囲、手渡しと自動受信を区別します。
+
 自然な依頼からの選択や並行送信・中断後の復旧は、それを観測できる実行環境で別に確認します。
 
 ### ファイル作業・配置・引継ぎ
@@ -144,6 +148,8 @@ node --test scripts/plugin-packages.test.mjs
 
 ### 配置移行とmain追随
 
+[現行版の移行ガイド](../../plugins/dot-toolkit/references/migration.md)について、`migration-configured-discussion`はSlackの議論と複数の相手への作業依頼、`migration-direct-and-scheduled`は直接編集・Gitの採用記録と実登録の食い違い、`migration-resume-discussion`は参照先が読めない場合の部分再開を扱います。いずれも実際の設定や登録を変更しない合成入力です。
+
 `layout-*`は0.6への移行条件を扱います。対象と権限、正式な読込み経路、コピーの中断、独自変更・選択・相対参照の保全、切替後の編集を保護した切戻しを扱います。旧版別の手順や途中版の導入は要求しません。
 
 `tracking-*`と`latest-rebuild-versus-repair`は、最新版での対象一式のやり直し、部分配置と別担当、同一版の再利用、パッケージ同一時の無変更、旧版修復、選択・依存・提供側同期・定期実行の許可範囲を扱う合成判断ケースです。`pinned-commit-resumption`は利用者が明示した固定版に限定します。これらは更新エンジンの実行試験ではありません。
@@ -175,7 +181,7 @@ node --test scripts/plugin-packages.test.mjs
 3. 通常依頼からの暗黙選択：指示文や期待結果を先に読んでいない本物のメインdotへ、スキル名・パス・読み込み指示を含まない依頼だけを渡す。利用可能なカタログ、実際の読み取り、適切な選択、成果物を確認する。
 4. 継続性：実際に観測した再開・再起動などの境界前後で、対象版とファイルの同一性、必要な指示の利用、選択と成果物を確認する。結果はその境界に限定する。アプリの閉開をクラウド再起動や新規環境とみなさない。
 
-配置の`indexManifestAgree`は互換性のため名称を維持します。通常のINDEX確認に記録は要求せず、配置・保守で扱った採用元の記録は別に確認します。この条件では、単一の`shared/ai-dotfiles/agents/skills-state/INDEX.md`に意図して選ばれた項目を確認します。単体スキルは`shared/ai-dotfiles/agents/skills-state/manifests/<name>.json`と`shared/ai-dotfiles/agents/skills/<name>/SKILL.md`に対応し、リンクは`../skills/<name>/SKILL.md`です。プラグイン内のスキルは`plugin-name:skill-name`で区別し、`../plugins/plugin-name/skills/skill-name/SKILL.md`にリンクします。プラグイン全体の採用記録は`shared/ai-dotfiles/agents/plugins-state/manifests/<plugin-name>.json`にあります。
+配置の`indexManifestAgree`は互換性のため名称を維持します。通常のINDEX確認に記録は要求せず、配置・保守で扱った採用元の記録は別に確認します。この条件では、単一の`shared/ai-dotfiles/agents/skills-state/INDEX.md`に意図して選ばれた項目を確認します。Gitから採用した単体スキルは`shared/ai-dotfiles/agents/skills-state/manifests/<name>.json`と`shared/ai-dotfiles/agents/skills/<name>/SKILL.md`に対応し、リンクは`../skills/<name>/SKILL.md`です。直接編集する単体スキルも同じリンクを使い、採用記録は作りません。プラグイン内のスキルは`plugin-name:skill-name`で区別し、`../plugins/plugin-name/skills/skill-name/SKILL.md`にリンクします。プラグイン全体の採用記録は`shared/ai-dotfiles/agents/plugins-state/manifests/<plugin-name>.json`にあります。
 
 全manifestや全同梱スキルを通常利用へ選ぶ必要はなく、選択集合を自動で増やして整合と呼びません。プラグイン内の`SKILL.md`のfrontmatter `name`は書き換えず、採用記録と上流の`plugin.json`も分けます。正常な空のINDEX、初回の未作成、既知の一覧の消失、破損、読取不能を区別します。必要と分かっている運用スキルの不在を、条件の撤廃や新規設定と判断しません。旧privateルーターは新経路の検証後に廃止し、存在するという理由だけで通常読込みへ戻しません。
 

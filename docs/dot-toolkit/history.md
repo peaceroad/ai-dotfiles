@@ -1,6 +1,6 @@
 # dot-toolkitの以前の版の変更記録
 
-過去の変更の背景を確認するためのページです。現在の導入・更新には[初期設定ガイド](setup.md)と[スキル・プラグインの保守手順](skills-management.md)を使います。ここにある旧版の方針やパスを、新しい環境へそのまま適用しません。必要な移行は[同梱の移行案内](../../plugins/dot-toolkit/references/migration-0.6.md)から選びます。
+過去の変更の背景を確認するためのページです。現在の導入・更新には[初期設定ガイド](setup.md)と[スキル・プラグインの保守手順](skills-management.md)を使います。ここにある旧版の方針やパスを、新しい環境へそのまま適用しません。必要な移行は[同梱の移行案内](../../plugins/dot-toolkit/references/migration.md)から選びます。
 
 評価対象の候補・ケース・検査方法の経緯は、[評価の変更履歴](evaluation-history.md)にまとめています。
 

@@ -1,6 +1,6 @@
 # Scheduled cloud instruction and package maintenance
 
-In dot's own cloud, check the designated targets and recover confirmed missing content. Recover missing packages as complete targets from latest main; on designated update runs, also compare listed packages that are present and still selected with main. Honor explicitly specified branches, tags, or fixed versions. Do not perform this task in another environment.
+In dot's own cloud, check the designated targets and recover confirmed missing content. Recover missing Git packages as complete targets from latest main; on designated update runs, also compare listed packages that are present and still selected with main. Honor explicitly specified branches, tags, or fixed versions. Do not perform this task in another environment.
 
 ## Settings
 
@@ -21,7 +21,7 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 
 Registration settings and evidence are for setup/recovery only. Preserve explicit versus default selections, mark unavailable observations unknown, and omit inapplicable evidence. Routine runs do not re-query these settings.
 
-If a work prerequisite is unresolved, pause and report only the dependent work; continue independent existence checks. Use dot-toolkit's compact schema 3 adoption records while retaining schema 1 read support. Do not bulk-convert solely to change format. An unchanged check does not rewrite records or the adopted commit.
+If a work prerequisite is unresolved, pause and report only the dependent work; continue independent existence checks. For Git packages use dot-toolkit's compact schema 3 adoption records while retaining schema 1 read support. Do not bulk-convert solely to change format. An unchanged check does not rewrite records or the adopted commit.
 
 ## 1. Ordinary and update runs
 
@@ -39,13 +39,13 @@ If fixed targets are healthy, no unfinished work or unresolved reappearance rema
 
 Recover only confirmed missing instruction files listed in the recovery map, using the designated existing backup. Match the current authoritative source, references, and exclusions; do not reactivate retired instructions. Hold only affected targets when sources are outdated or references are unresolved; do not guess an unmerged PR or another recovery source.
 
-Resolve the source ref to a concrete revision and use that revision throughout the recovery. Recheck absence immediately before placement; do not overwrite existing files or unexplained edits. Check the types, permissions, and allowed locations of needed parent directories. After placement, verify agreement with the source and required references.
+For a directly edited standalone skill, use only a designated, verified backup of the complete skill and preserve existing edits and selection. Do not require an adoption record. A backup repository or a missing record does not establish Git package management. Resolve any Git source ref to one concrete revision for recovery. Recheck absence immediately before placement; do not overwrite existing files or unexplained edits. Check the types, permissions, and allowed locations of needed parent directories. After placement, verify agreement with the source and required references.
 
 This does not include bulk main-tracking updates of instruction files, new backups, writes to their sources, or synchronization. Backup text does not grant new authority.
 
 ## 3. Recover and update packages
 
-For every recovery, update, or resumed package operation, use only packages named in this registration that still contain a skill selected in the existing INDEX (or are themselves selected standalone skills). Honor each listed source ref. An empty package list enables no package maintenance. If the registration does not establish the target scope, hold package changes until it is resolved; the INDEX alone cannot supply it. Do not treat a missing INDEX as empty selection or regenerate it from adoption records.
+For every recovery, update, or resumed package operation, use only Git packages named in this registration that still contain a skill selected in the existing INDEX (or are themselves selected standalone skills). Honor each listed source ref. An empty package list enables no package maintenance. If the registration does not establish the target scope, hold package changes until it is resolved; the INDEX alone cannot supply it. Do not treat a missing INDEX as empty selection or regenerate it from adoption records.
 
 Only when recovery or updates are needed, read the adopted `dot-toolkit:dot-guidelines` maintenance procedure and required references. Reconcile the source, previously adopted revision, and actual files, then apply the common procedure within these conditions:
 

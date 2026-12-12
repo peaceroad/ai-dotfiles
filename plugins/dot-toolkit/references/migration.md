@@ -1,0 +1,49 @@
+# Upgrade dot-toolkit
+
+Use this guide for an update report, a requested migration or an unfinished transition. Start with the installed version and the settings actually in use. An update alone authorizes no changes to private files, permissions or registrations. For a review, report only relevant differences, their impact and any decisions needed. Reuse confirmed choices. Ask about missing conditions together.
+
+## Changes by version
+
+### 0.7.0
+
+An existing 0.6 installation can keep its layout, INDEX, file policy, selection and permissions. No setup rerun, bulk conversion or intermediate installation is required. Skip unused features and changes already verified. If nothing applies, finish without writes, new records or routine rechecks.
+
+#### Slack replies and discussions
+
+Keep working single replies, including replies to another dot. They need no discussion guide. Preserve the existing workspace, channel, requester, trigger and posting limits.
+
+To adopt discussions, adapt the configured [Slack skill](../skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md) and include [references/topic-discussion.md](../skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md) at that relative path. Keep one INDEX entry with the full configured description. Verify that the intended dot can read both files before switching. Include the guide in any existing backup and recovery scope covering the skill.
+
+Follow [shared Slack discussions](../skills/dot-configuration/references/private-guidance.md#shared-slack-discussions). Each owner authorizes their own dot. Check actual triggers, thread access, follow-ups and posting identity separately. Where owner prompts are needed, each owner can supply the thread link. A discussion request does not expand a mention-only route, start monitoring or delegate work.
+
+#### GitHub consultation and assignments
+
+Keep existing single-partner permissions. To add collaborators or work, align the [custom instructions](../skills/dot-configuration/assets/templates/custom-instructions.md) and [configured handoff skill](../skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). Confirm each participant’s ID, owner, account, routes and sharing scope. Distinguish consultation, assignment, reception changes and restart authority. A shared login grants no additional rights.
+
+An approved consultation can stay on the existing issue or PR without standing intake. For [separate assignments](../skills/dot-codex-workflow/references/comment-contract.md#participants-and-request-ids), use one recipient and a distinct `request_id` per assignment, even on one PR. Preserve IDs for ongoing work and track each required result. Share only information approved for every reader, even on private PRs. Use an approved alternative if required details cannot be shared there.
+
+For [consultations across services](../skills/dot-codex-workflow/SKILL.md#consult-across-services), align the configured Slack and handoff skills only if using both. Preserve restrictions on source material. Check permission to ask and to return the answer separately, plus the actual delivery method in each direction. No extra template or automatic forwarding is required.
+
+#### Direct edits and Git records
+
+Keep [directly maintained standalone skills](../skills/dot-guidelines/references/skills-maintenance.md#directly-maintained-standalone-skills) in place. A Git backup does not enroll one in Git updates. Recover a missing direct skill only from its designated, verified complete backup within the authorized recovery scope.
+
+Git adoption records stay at schema 3. Existing schema 1 remains readable. Missing records do not prove direct editing. If using [record checks](../skills/dot-guidelines/references/computer-checks.md#read-only-helper-commands), add `--direct <name>` to `--records` for each confirmed direct selection. Preserve conflicting records or duplicate JSON keys for investigation. Hold the affected change until the baseline is verified. Never pick a value by key order or delete a record to pass a check.
+
+#### Existing scheduled maintenance
+
+If you use [cloud maintenance](../skills/dot-configuration/assets/templates/automations/cloud-maintenance.md), reuse still-valid verification of the saved task. If evidence is missing, outdated or limited to “upgrade complete”, compare the editable source and actual registration once. Package recovery and updates cover only authorized Git packages named in the registration **and** selected in INDEX. Preserve pinned refs and authorized targets beyond setup defaults. Hold package changes whose scope is unclear. Keep directly edited skills out of that list. Their backups belong only in an authorized recovery map.
+
+If the saved task is broader, explain what the next run could still change. Editing the draft or updating the plugin leaves the live schedule in effect. If unreadable, report the last known scope as unverified. Change or pause a task only with authorization. For an authorized change, [update in place](../skills/dot-configuration/references/automations.md), preserve unrelated settings and read back the saved names, refs, schedule and enabled state.
+
+### Earlier or incomplete transitions
+
+For skipped 0.6 changes, unknown prior adoption or an unfinished move, apply the relevant [0.6 checks](migration-0.6.md#changes-by-version). Follow the [legacy layout](migration-0.6.md#legacy-files-and-records) or [former dot-handoff](migration-0.6.md#consolidate-a-former-dot-handoff-installation) steps only where needed. Carry verified work forward. An old backup alone triggers no migration.
+
+## Apply and verify
+
+1. Compare affected files and callers. Preserve local edits, permissions, exclusions, active assignments and rollback material. A missing or unreadable prior configuration is not a blank setup.
+2. Within authorization, prepare [private guidance](../skills/dot-configuration/references/private-guidance.md) and [selected skills](../skills/dot-guidelines/references/skills-maintenance.md) before switching dependent settings. Verify real access, relative references, INDEX links and descriptions. Keep working routes until replacements are ready. Never overwrite a configured copy with a blank template.
+3. Read back affected settings and recovery mappings. Report what was prepared, applied, registered or actually observed separately. Do not send a test message, create a subscription or start a task solely for verification.
+
+After interruption, reconcile later edits and in-flight operations. Resume only unfinished authorized steps. Never repeat an uncertain delivery. Hold dependent changes only and continue independent work. Before any authorized rollback, verify a usable prior version and coherent references, preserving newer edits.

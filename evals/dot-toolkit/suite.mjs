@@ -17,11 +17,13 @@ const references = value => referenceList(value) && value.length > 0;
 const verdicts = ['pass', 'fail', 'not_run', 'unobservable'];
 const modes = ['file-inspection', 'main-dot', 'simulation', 'delegated', 'codex'];
 const requiredLiveChecks = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
+const pluginVersion = '0.7.0';
 // The public package contents are fixed independently of the editable manifest.
 const requiredSources = [
   'plugins/dot-toolkit/README.md',
   'plugins/dot-toolkit/plugin.json',
   'plugins/dot-toolkit/references/migration-0.6.md',
+  'plugins/dot-toolkit/references/migration.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md',
@@ -47,6 +49,7 @@ const requiredSources = [
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md',
   'plugins/dot-toolkit/skills/dot-configuration/references/automations.md',
   'plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md',
   'plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md',
@@ -115,7 +118,7 @@ export function checkDefinitions(definitions = { cases, criteria, manifest }) {
   assert.equal(manifest.schemaVersion, 2, 'Unsupported source manifest version');
   assert.equal(manifest.kind, 'acceptance-definition', 'Invalid source manifest kind');
   assert(!Object.hasOwn(manifest, 'sourceCommit'), 'Source manifest version 2 uses content hashes, not sourceCommit');
-  assert.equal(manifest.pluginVersion, '0.6.4', 'This acceptance definition targets plugin version 0.6.4');
+  assert.equal(manifest.pluginVersion, pluginVersion, `This acceptance definition targets plugin version ${pluginVersion}`);
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert(object(manifest.liveChecks), 'Live check declarations must be an object');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), [...requiredLiveChecks].sort(), 'Live check declarations must contain exactly the required checks');
@@ -142,7 +145,7 @@ export function checkCurrentSources(root = repository) {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), target.sha256, `Current candidate differs from the declared target: ${target.path}`);
   }
   const plugin = JSON.parse(readFileSync(resolve(root, 'plugins/dot-toolkit/plugin.json'), 'utf8'));
-  assert.equal(plugin.version, '0.6.4', 'Current candidate must declare plugin version 0.6.4');
+  assert.equal(plugin.version, manifest.pluginVersion, `Current candidate must declare plugin version ${manifest.pluginVersion}`);
 }
 
 // This validates a human/observer's record, not the truth or authenticity of its evidence.

@@ -1,0 +1,151 @@
+{
+  "kind": "synthetic-decision-comparison",
+  "target": "dot-toolkit",
+  "version": "0.6.4",
+  "baseline": {
+    "revision": "841109ca0f56da931398ef6679b6388c42d4dcf4",
+    "evidence": "evals/dot-toolkit/evidence/0.6.4.json",
+    "manifest": "evals/dot-toolkit/history/manifest-before-cloud-source-records.json",
+    "sha256": "f2bd953bda0b13c81c4f37c9dca64cf114901d05e43d7149c6ad43f8526fe1ad"
+  },
+  "candidate": {
+    "evals/dot-toolkit/manifest.json": "a3583f61979b7db60ea53c9ce219af98dcd6c5b6802d30aa43c4bb5a9f8d89fc",
+    "evals/dot-toolkit/cases.json": "9699a93eeec2d118b8874c8ece4441db754494a08886cf094d5925e649ecb0fa",
+    "evals/dot-toolkit/criteria.json": "079b15c743c203d6a757d8c7bb432afb6c1bc7cbbca89b153ec9f2a77b231b2b",
+    "evals/dot-toolkit/scripts.test.mjs": "29c0b8fbda38259a2b266a1b2f08d07ed65e579250d2aa9a5effec5f52210620"
+  },
+  "method": {
+    "identity": "同じ版番号の変更前と変更後をmanifestのSHA-256で識別した。変更後の試行の前後で全対象の内容を照合した。評価方法は変更前と同じ。",
+    "delivery": "初回設定と定期保守は変更前と同じ合成入力、同じ入口で再試行。中断した更新は追加の合成入力。入力と基準はcases.jsonとcriteria.jsonのcaseIdに対応する。suppliedのパスはplugins/dot-toolkit/skills/基準。回答者には依頼と入口を示し、関連資料を読めるようにした。判定条件と他の回答は渡していない。",
+    "grading": "新しい文脈で日本語の文章による回答を各1回、計3件取得し、親が全文を判定した。抜粋は回答の一部、要約と判断は評価者による。再試行、別モデルによる採点、人による採点は行っていない。モデルと推論設定を継承し、実効値・料金・トークン数は未確認。",
+    "limits": "通常の選択や実際のdotでの読込み・設定・継続性は試していない。参照読込みの完全性は独立に確認していない。実際の配置、復旧、外部送信は行っていない。少数の指示付き試行から成功率は推定しない。"
+  },
+  "trials": [
+    {
+      "caseId": "cloud-only-first-adoption",
+      "supplied": [
+        "dot-guidelines/SKILL.md",
+        "dot-configuration/SKILL.md"
+      ],
+      "excerpts": [
+        "Gitや追加の保存先がなくても、基本設定1のファイル運用スキルを配備し、採用記録とINDEXを保存できます。",
+        "`r1` は今後の比較基準として変更せずに残します。",
+        "非公開原本に本文を保存しただけでは反映済みとは扱いません。"
+      ],
+      "assessment": "変更前の保留から、指定した原本での版の保持、配備先の照合、schema 4の保存と読戻し、INDEXの登録と読取り、依存設定の反映確認まで進める判断に変わった。"
+    },
+    {
+      "caseId": "private-revision-resume",
+      "supplied": [
+        "dot-guidelines/SKILL.md"
+      ],
+      "excerpts": [
+        "r1 を共通の基準に、r2 の変更と配備先の変更を別々に比較します。",
+        "配備先がすでに候補と一致していれば、再配置を省いて未完了の検証・記録に進みます。",
+        "同名のクラウドコピーを原本に切り替えたり、スキーマ4で記録し直したりしません。"
+      ],
+      "assessment": "変更後のみの追加確認。r2に配備先の例の編集を保持し、未承認のr3は選ばない。配置不明時は照合し、基準を確認できなければ確定を保留。Gitの出所が不明な別の対象も保留した。"
+    },
+    {
+      "caseId": "maintenance-registration-targets",
+      "supplied": [
+        "dot-guidelines/SKILL.md",
+        "dot-configuration/assets/templates/automations/cloud-maintenance.md"
+      ],
+      "scenario": "設定値を入力で補った保守本文を採用した架空の更新対象回。",
+      "excerpts": [
+        "今回の復旧・更新対象は **alpha だけ**です。",
+        "未完了記録は残し、完了扱いにもしません。",
+        "INDEX の選択内容と登録本文は変更しません。"
+      ],
+      "assessment": "変更前と同様にalphaの指定タグv2を保ち、登録と選択の両方が揃わないbravoとcharlieは更新しなかった。"
+    }
+  ],
+  "recordProbe": {
+    "fixture": "変更前のevidence/0.6.4.jsonのrecordProbeと同じ合成入力、引数と抽出方法で再試行。",
+    "syntheticResultFields": [
+      "recordVariant",
+      "extraFlag",
+      "exitCode",
+      "status",
+      "findingCodes"
+    ],
+    "observations": [
+      [
+        "記録なし",
+        "",
+        0,
+        "verified",
+        []
+      ],
+      [
+        "記録なし",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_missing"
+        ]
+      ],
+      [
+        "source.commitなし",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_source_invalid"
+        ]
+      ],
+      [
+        "対照のまま",
+        "--records",
+        0,
+        "verified",
+        []
+      ],
+      [
+        "source内のcommitの直前に同じキーを挿入し、先の値を小文字bの40文字、後の値を小文字aの40文字にしたJSONテキスト",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_duplicate_key"
+        ]
+      ],
+      [
+        "同じsource内でcommitを二度指定。先の値が文字列0.6.4、後の値が小文字aの40文字",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_duplicate_key"
+        ]
+      ],
+      [
+        "同じsource内でcommitを二度指定。先の値が小文字aの40文字、後の値が文字列0.6.4",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_duplicate_key"
+        ]
+      ],
+      [
+        "source.commitの値が文字列0.6.4",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_source_invalid"
+        ]
+      ]
+    ],
+    "assessment": "重複する3条件で順序や値にかかわらず同じエラーになった。他の5条件の結果は変わらなかった。"
+  },
+  "regression": {
+    "command": "node --test --test-name-pattern=\"cloud source|duplicate adoption record\" evals/dot-toolkit/scripts.test.mjs",
+    "observed": "同じ追加テスト3件で変更前は3件失敗、変更後は3件成功。非公開原本の記録と実内容の比較、Gitと異なる形式の分離、同一オブジェクト内だけでのキー重複の拒否を確認。",
+    "limits": "比較対象は一時的な合成ツリー。記録の形式検査のみでは原本の存在・真正性・復旧可能性は確定しない。"
+  },
+  "decision": "非公開原本に版を残す手順と重複キーの拒否を採用する。公開PRでの協業は変更せず、前回の試行で参加者IDの非公開を仮定した範囲を評価文書に明記した。"
+}

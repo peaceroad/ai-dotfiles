@@ -24,8 +24,8 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 >
 > 1. **基本設定だけで始める**　外部サービスへの接続は不要です。クラウド内のバックアップや定期保守を使うかは、後で選べます。
 > 2. **GitHubに非公開で保存する**　カスタム指示と設定済みスキルを保存します。GitHubへの接続と、保存先の非公開リポジトリ（URLまたは `owner/repo`）への書き込み権限が必要です。リポジトリがなければ準備から案内します。
-> 3. **Slackでの対応を設定する**　Slackに接続し、指定したワークスペースでボットが参加しているチャンネルを対象にします。誰からのメンションに応じるか、資料をどう扱うか、何を元のスレッドに返せるかを決めます。今後のメンションを自動で受け取るかは、後で選べます。
-> 4. **別のdotと連携する**　GitHubで相手のdotと相談や結果をやり取りします。相手のdot名、GitHubへの接続、連携先のリポジトリと依頼の受付に使うプルリクエスト（PR）が必要です。受付PRがあればそのURLを使い、なければ準備から案内します。
+> 3. **Slackで応答・議論する**　Slackに接続し、指定したワークスペースでボットが参加しているチャンネルを対象にします。本人からのメンションなど受け取れる依頼、資料の扱い、返信先を決めます。ほかのdotと意見を交わす場合もこちらです。自動受信は後で選べます。
+> 4. **GitHubでほかのdotと連携する**　GitHubに接続し、相手ごとに許可する作業と共有範囲を決めます。既存のIssueやプルリクエスト（PR）で相談する場合は、そのURLを使います。案件を継続して受け付ける方式を選んだ場合は、受付PRの確認や準備も案内します。
 > 5. **連携も含めてまとめて設定する**　GitHub・Slack・別dotとの連携に加え、補助プラグイン3つをdotのクラウドに追加します。該当するバックアップ、クラウドの定期点検とパッケージ更新、Slackや別dotからの依頼の継続受信も設定します。選んだ機能は聞き直さず、保存先や権限、実行時刻など、未定の条件だけをまとめて確認します。
 > 6. **セットアップせずに終了する**
 >
@@ -49,9 +49,9 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 >
 > 1. **Start with the basics.** No external connection is needed. You can decide later whether to add cloud backups or scheduled maintenance.
 > 2. **Save privately to GitHub.** Back up your custom instructions and configured skills. You’ll need a GitHub connection and write access to a private repository (URL or `owner/repo`). I can help you prepare one.
-> 3. **Set up Slack replies.** Connect Slack and choose whose mentions your dot may handle in channels the bot has joined in your designated workspace. We’ll set how to handle materials and what your dot may return to the original thread. You can decide later whether to receive new mentions automatically.
-> 4. **Work with another dot.** Exchange questions and findings on GitHub. You’ll need the other dot’s name, a GitHub connection, a repository, and a pull request (PR) for incoming requests. If you already have an intake PR, share its URL. If you need one, I can help you set it up.
-> 5. **Set up everything together.** Connect GitHub, Slack, and another dot, and add three helper plugins to your dot’s cloud. This also sets up applicable backups, scheduled cloud checks and package updates, and ongoing receipt of requests from Slack and the other dot. I’ll only ask for details we still need, such as where to save files, who has access, and when tasks should run.
+> 3. **Reply and discuss in Slack.** Connect Slack for channels your bot has joined in the chosen workspace. We’ll check which requests, such as your own mentions, can reach your dot, how to handle materials and where it may reply. Choose this for discussions with other dots too. Automatic receipt is a later choice.
+> 4. **Work with other dots on GitHub.** Connect GitHub and specify what each partner may do and see. For a consultation on an existing issue or pull request (PR), use its URL. If you choose standing intake for new cases, I can help you find or prepare the intake PR.
+> 5. **Set up everything together.** Set up GitHub, Slack and collaboration with other dots, and add three helper plugins to your dot’s cloud. This also sets up applicable backups, scheduled cloud checks and package updates, and ongoing receipt of applicable requests from Slack and GitHub. I’ll only ask for details we still need, such as where to save files, who has access, and when tasks should run.
 > 6. **Exit without setup.**
 >
 > The helpers are `agent-design-tools` for drafting prompts and workflows, `agent-eval-tools` for testing skills, and `agent-plugin-tools` for packaging skills for distribution. With option 1, you can decide during setup whether to add them.
@@ -120,17 +120,17 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 
 - **GitHubへの定期バックアップ**　カスタム指示、設定済みスキル、復旧に必要な管理情報を、指定の非公開リポジトリに保存します。クラウドのファイルを失ったときに使う控えです。会話・添付資料・認証情報は含めません。
 - **クラウド内の予備コピー**　`/workspace/shared/ai-dotfiles/` の対象ファイルを、この環境で指定した `/workspace/scratch/*/ai-dotfiles/` に片方向でコピーします。元のファイルを読めないときに使えます。同じクラウド内に置くため、クラウド全体を失った場合の復旧には使えません。
-- **クラウドの点検とパッケージ更新**　必要な指示やスキル、参照先がそろっているか点検し、欠落があれば許可された範囲で指定の復旧元から戻します。更新するパッケージは事前に名前を示します。通常は `main` の更新を取り込み、指定の版や独自の変更は保ちます。差分の理由が分からない場合や変更が競合する場合は、その対象だけ保留してお知らせします。
+- **クラウドの点検とパッケージ更新**　必要な指示やスキル、参照先がそろっているか点検し、欠落があれば許可された範囲で指定の復旧元から戻します。更新するパッケージは事前に名前を示します。Gitから取り込んだパッケージは通常 `main` に追随し、版の指定や独自の変更を保ちます。直接編集するスキルは更新対象に含めません。差分の理由が分からない場合や変更が競合する場合は、その対象だけ保留してお知らせします。
 - **Slackの依頼を継続して受け取る**　指定したワークスペースで、依頼者やメンションなどの条件に合う依頼を受け、決めた返信先に回答や成果物を返します。既存の受信設定を確認し、ボットが新しいチャンネルに参加したときに追加設定が必要かも確かめます。
-- **別のdotからの依頼を継続して受け取る**　指定した受付PRで相手からの依頼を受け、許可された案件PRで相談や結果をやり取りします。案件が終わるか取り消されたら、その案件の受信だけを止めます。受付PRやほかの案件での受信は続きます。別のdotやWork／Codexタスクを新しく作る設定ではありません。
+- **GitHubでほかのdotからの依頼を継続して受け取る**　許可した相手と対象の受信条件を設定します。常設受付を使う場合は、受付PRで新しい依頼を受け、案件PRで相談や結果をやり取りします。終了・取消時に止めるのはその案件の受信だけです。別のdotやWork／Codexタスクは作成しません。
 
 ### English
 
 - **Scheduled private GitHub backup:** Save custom instructions, configured operating skills, and management information needed for recovery in the designated private repository. This provides a recovery source if cloud files are lost; it is not a wholesale backup of conversations, attachments, or credentials.
 - **Shared-to-scratch fallback copy:** Copy the selected contents of `/workspace/shared/ai-dotfiles/` one way to this environment's designated `/workspace/scratch/*/ai-dotfiles/`. This provides fallback reads and recovery material when shared files disappear or become unreadable. It remains in the same cloud and serves a different purpose from GitHub backup for loss of the whole cloud.
-- **Cloud checks and main-tracking updates:** Check required instructions, skills, and references for missing content and update only the cloud-managed packages named in the proposal, following main unless a different version was specified. Preserve local edits; recover missing content only from designated sources within the authorized scope. Pause and report only affected targets when differences or update conflicts cannot be resolved.
+- **Cloud checks and main-tracking updates:** Check required instructions, skills, and references for missing content and update only the Git packages named in the proposal, following main unless a different version was specified. Preserve local edits; recover missing content only from designated sources within the authorized scope. Pause and report only affected targets when differences or update conflicts cannot be resolved.
 - **Slack event receipt:** Receive requests through supported routes under the adopted workspace, bot-membership, requester, and mention or other event conditions. Reuse existing settings and check whether receipt covers newly joined channels or needs an additional configuration change. Bot membership alone does not complete receipt setup; return replies and deliverables through the configured route.
-- **Another-dot collaboration receipt:** Receive the partner's requests through the designated intake PR and exchange consultations, findings, and results in authorized case PRs. Stop only that case's receipt when it ends or is cancelled, preserving the standing intake and other cases. This does not create another dot or Work/Codex task.
+- **Ongoing GitHub requests from other dots.** Configure receipt for authorized participants and targets. With standing intake, receive new cases at the intake PR and exchange findings and results on case PRs. When a case ends or is cancelled, stop only its receipt. This does not create another dot or Work/Codex task.
 
 After a whole-setup choice, use these scopes to prepare one consolidated proposal for missing conditions, not another selection menu. Identify the exact scratch destination through existing evidence where possible; do not make the user choose a random directory. Explain backup exclusions and protection of usable copies as needed. Propose one schedule for compatible maintenance/backup steps, keeping event subscriptions separate. Do not repeat descriptions already given unless the proposed scope changes.
 

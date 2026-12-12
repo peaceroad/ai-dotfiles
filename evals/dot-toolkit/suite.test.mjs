@@ -13,6 +13,7 @@ const sourcePaths = [
   'plugins/dot-toolkit/README.md',
   'plugins/dot-toolkit/plugin.json',
   'plugins/dot-toolkit/references/migration-0.6.md',
+  'plugins/dot-toolkit/references/migration.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md',
@@ -38,6 +39,7 @@ const sourcePaths = [
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md',
   'plugins/dot-toolkit/skills/dot-configuration/references/automations.md',
   'plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md',
   'plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md',
@@ -335,7 +337,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.6.4');
+  assert.equal(manifest.pluginVersion, '0.7.0');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -349,7 +351,7 @@ test('source definitions keep installed-resource access and ordinary main-dot ch
   for (const liveChecks of [undefined, null, [], 'not_run']) {
     assert.throws(() => checkDefinitions(definitions(d => { d.manifest.liveChecks = liveChecks; })), /must be an object/);
   }
-  for (const pluginVersion of [undefined, '0.1.0', '0.2.0', '0.3.0', '0.4.0', '0.4.1', '0.4.2', '0.5.0', '0.5.1', 0.4]) {
+  for (const pluginVersion of [undefined, '0.1.0', '0.2.0', '0.3.0', '0.4.0', '0.4.1', '0.4.2', '0.5.0', '0.5.1', '0.6.4', 0.4]) {
     assert.throws(() => checkDefinitions(definitions(d => { d.manifest.pluginVersion = pluginVersion; })), /targets plugin version/);
   }
   for (const behavioralRuns of ['pass', 'fail', null]) {
@@ -683,6 +685,13 @@ test('main tracking boundaries stay explicit synthetic cases', () => {
   }
 });
 
+test('migration cases cover configured integrations, live maintenance scope and partial upgrades', () => {
+  for (const id of ['migration-configured-discussion', 'migration-direct-and-scheduled', 'migration-resume-discussion']) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
 // Decision coverage only; actual comparisons are tested in scripts.test.mjs.
 test('compact maintenance keeps baseline protection and independent INDEX use', () => {
   for (const id of ['local-change-baseline', 'compact-record-adoption', 'index-without-record', 'maintenance-registration-targets', 'migration-enabled-maintenance-scope', 'migration-prior-scope-readback']) {
@@ -718,7 +727,32 @@ test('Pages and whole-setup boundary cases remain available as simulations', () 
 
 // Coverage only: these definitions do not establish runtime behavior.
 test('bundled collaboration preserves provider routes and independent skill scope', () => {
-  for (const id of ['adopt-six-bundled-collaboration', 'bundled-skills-independent-use']) {
+  for (const id of [
+    'adopt-six-bundled-collaboration',
+    'bundled-skills-independent-use',
+    'setup-existing-consultation',
+    'public-private-consultation',
+    'collaboration-by-owner',
+    'several-assignees',
+    'replaced-and-late-results',
+    'slack-pr-context-only',
+    'slack-github-question',
+    'slack-github-restricted',
+    'github-slack-return',
+    'slack-github-replay',
+    'slack-single-reply',
+    'slack-reply-to-reply',
+    'slack-topic-rounds',
+    'slack-topic-response',
+    'slack-ambiguous-topic',
+    'slack-followup-round',
+    'slack-address-and-intent',
+    'slack-host-invitation',
+    'slack-progress-and-close',
+    'slack-participant-no-relay',
+    'slack-conflict-and-cancellation',
+    'slack-narrow-route',
+  ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length);
   }

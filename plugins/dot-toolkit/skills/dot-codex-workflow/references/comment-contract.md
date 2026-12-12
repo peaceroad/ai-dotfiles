@@ -1,6 +1,10 @@
 # Inter-agent comment contract
 
-For GitHub exchanges, follow the [sharing boundaries](../SKILL.md#shared-boundaries). When choosing or changing the record location or its visibility, also read [record visibility](issue-progress.md#visibility-and-detail-locations). For handoffs permitted on GitHub, use a small opening YAML header for correlation, followed by explanatory Markdown; approved consultation responses may use the exception below. This is a document contract; it implements or grants no parser, notification, authentication, or authority. Human comments and past natural-language comments need not be rewritten.
+For GitHub exchanges, follow the [sharing boundaries](../SKILL.md#shared-boundaries). When choosing or changing the record location or its visibility, also read [record visibility](issue-progress.md#visibility-and-detail-locations). For handoffs permitted on GitHub, use a small opening YAML header for correlation, followed by explanatory Markdown; ordinary technical questions and approved consultation responses follow the rules below. This is a document contract; it implements or grants no parser, notification, authentication, or authority. Human comments and past natural-language comments need not be rewritten.
+
+## Technical questions
+
+When authorized to **ask** a one-off technical question, use the approved issue or PR and reply to or link the relevant comment when available. Check the intended respondent and return path privately if needed. Post only the technical question and necessary shareable context, without internal IDs, headers or private links. Permission to answer alone does not authorize asking. Use a formatted handoff on an approved private route for an internal assignment or a tracked result.
 
 ## Represent one request
 
@@ -63,7 +67,12 @@ When the user has approved the counterpart, location, and information scope and 
 
 Before replying, establish the requester and that you are an intended respondent from the actual request, reply chain, or agreed assignment. Merely sharing a PR or receiving its events does not make you the recipient. Do not use this exception to take over a request explicitly addressed to someone else or to ignore a conflict between its header and body. If several participants could be the intended recipient and the context does not resolve this, clarify through an authorized route before posting a substantive response. Independently authorized analysis may continue.
 
-Compare the original comment's URL, post ID, content, and existing responses to avoid duplicates. Every new agent reply states from and to. Reuse a usable request ID and the normal result header when available. Otherwise, state from and to in a short text line and correlate uniquely by replying to or linking the original comment; do not create a new request just to regularize the format. Do not invent an unknown target version or requester identity. Do not automatically reply repeatedly to results or information-only messages without a new request.
+Compare the original comment's URL, post ID, content and existing replies to avoid duplicates. Choose by purpose first, then check who can read the reply.
+
+- **Internal handoff.** When returning an internal handoff, use an approved private route where every reader may see the metadata. State `from` and `to`. Reuse a valid request ID and result header when available. Otherwise use a short sender/recipient line and reply to or link the original comment.
+- **Technical answer.** For an ordinary consultation, even on a private PR read only by the two participants, reply to or link the exact original comment. Share only authorized technical content. Omit internal IDs, headers, assignments and private links. Do not substitute invented names. If the request or audience is unclear, resolve it privately first.
+
+This exception never replaces a formal result due through an authorized internal route. Do not create another request just for formatting or answer results and informational posts repeatedly without a new request. Never invent the target version or requester.
 
 ## Correlate reception and results
 

@@ -4,28 +4,33 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "2458ea367102f2057be6736e7c86586b188c7ec9db8c93d6243400d10d35f5a9",
-      "bytes": 26293
+      "sha256": "d6d25e4b4a77ce16acbdfb81b5b867ef94ab74aa9d1f19d46fb45a8aa22f621a",
+      "bytes": 21145
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
-      "sha256": "e357fe9954d83bd969e652492431c2d9c7393f8ed6aedf0cfca024442bb42a8c",
+      "sha256": "6a5d43ec44d38a7fdb4512d131660b10d93f25161b9a84fd23a912862ab4abc2",
       "bytes": 251
     },
     {
       "path": "plugins/dot-toolkit/references/migration-0.6.md",
-      "sha256": "1dbfc3a1c50e9d851be3cfea1cfcb7c41f52ecc5cff904e2c2e46f1bdaab96c2",
-      "bytes": 15161
+      "sha256": "25d1cce1c3b5b84327bc3556a5b19dc1fdd939bfda6c2c0fb6e2a96d8c50ceab",
+      "bytes": 15371
+    },
+    {
+      "path": "plugins/dot-toolkit/references/migration.md",
+      "bytes": 6850,
+      "sha256": "0dd3d8641194b13f2776ed389080696a56379ee45f513fcad772568db495bc5a"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
-      "sha256": "51abd9f58292b92435308020306db994cb658578fcfcb71e74ca534d82faf3b0",
-      "bytes": 7510
+      "sha256": "d0c7f9fd0e599984a16683eac06736944a7161d521aeac3609104de418cf0d6f",
+      "bytes": 8989
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
-      "sha256": "50dbd05f014d78f2655eee972a1206f351fb6ad77d547e82832961b227ed9612",
-      "bytes": 13014
+      "sha256": "46db09037d9ea9ada90b71acab0d7fa1ca57627be177d201e2048d99ab90191a",
+      "bytes": 14065
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md",
@@ -89,8 +94,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md",
-      "sha256": "cca210856fbac31ee56844f4db653d5f2ba1325d0dcd47ece8656028f7f94a3c",
-      "bytes": 9578
+      "sha256": "dd28be5b61e00b6a18b8c3e09e3fa0df394b525ccfc932d35b2069389f355cd7",
+      "bytes": 9838
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
@@ -104,8 +109,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md",
-      "sha256": "83e2460c4c92edca30de1ac3344ad3fc90ffa777b7a8244d1773626d74fab00e",
-      "bytes": 15680
+      "sha256": "7530a28fcb5f8f10f2ffe16005127f4333111837df05301d19909d7a6312618e",
+      "bytes": 16116
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/deferred-work.md",
@@ -129,8 +134,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md",
-      "sha256": "05e5a340bd457e2f98ab9e2b0d75b19aad2fdc1a10443bc798b9a7d449514310",
-      "bytes": 2964
+      "sha256": "601864b719f3087a06ffcb45f0e24d3989a4a5c1df6fc12cf8fdbe69c402c2cd",
+      "bytes": 3409
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md",
@@ -139,8 +144,13 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
-      "sha256": "690b5695d8d5d179f52a3693729edb4550b73447b1adc1011ef7bbe7793cd666",
-      "bytes": 4833
+      "sha256": "8131c117fde4f92fe3b8e5142c5a1345f08c379eba04a5cb77c1fd3c4621ddc8",
+      "bytes": 4396
+    },
+    {
+      "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md",
+      "bytes": 4219,
+      "sha256": "f4ee80f53650974eaa259b71ea5baf6522bb4ae2aa251a073556e2fa28a35982"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
@@ -149,8 +159,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
-      "sha256": "3105f53796cd44b28eb13f07af8334a3e2d7699b468b0e790eab1f796637ee40",
-      "bytes": 19536
+      "sha256": "a3111ccab589790ee099a0086537b4d4cd4b7777e0613b62ed9f850e6f654c36",
+      "bytes": 20485
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md",
@@ -159,13 +169,13 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md",
-      "sha256": "f8ddb965881c3defe5cc0009eb446ade3c2d4ba02fa187e7d3a1faf324553211",
-      "bytes": 12408
+      "sha256": "cda7d0bf893221f506f2cfe474bdb547cd9e0698a302fe797a994dba31ce1773",
+      "bytes": 15444
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md",
-      "sha256": "d189e92a1d25da285533a23c8a0ec3b3c39c6d8373687d29d4ff60dc140768e4",
-      "bytes": 25777
+      "sha256": "791b64631f8cbda89c04ce0af32ad7c9669ebad8283245d092462fef6e48358e",
+      "bytes": 25840
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-directory-management/SKILL.md",
@@ -204,28 +214,28 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/SKILL.md",
-      "sha256": "f1bbcff647e6062abf6a42023434f857f835379bb7fba54ade535d6cc51fd49f",
-      "bytes": 6094
+      "sha256": "be2cb8cf17760832e5d5109d10b8890a74d4122e8ff9acc52e1f1af03b718ce0",
+      "bytes": 6086
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md",
-      "sha256": "d08c26e39be0542bf133ecc267e425abcbd92cba25f4f40c34fa4ff5886a36f8",
-      "bytes": 12417
+      "sha256": "525459441225e6d9b07e32c3a6c81f00616e8f32eae541ee35d171e7015dd252",
+      "bytes": 12886
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/package-setup.md",
-      "sha256": "f6f9c3bacccecc59097862e474272e4ebcfcb98faf34afe994490810af471a60",
-      "bytes": 8185
+      "sha256": "9488b169b4cc21ba06687650d5f2b2114032fb5c8d4a01460cd236f083f7fe9f",
+      "bytes": 8303
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md",
-      "sha256": "e509eaebace565850d0e248409b113b91e76166dea06c13558c74d80bc7c90d7",
-      "bytes": 13398
+      "sha256": "3902b3eec77fd9afd2db7757c262f9e4a7468de3d1fb40e8fc915224a3b76705",
+      "bytes": 15227
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs",
-      "sha256": "da1507cc49bc6aeb0356f04db9ddeb865e1a426c081fa2f97f69b91e485073b2",
-      "bytes": 1556
+      "sha256": "8123d940c6c3c6bd1d0196f0861b37b137ff8f074164d9f9855fabde327480c6",
+      "bytes": 2153
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/inspect-computer.mjs",
@@ -234,8 +244,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs",
-      "sha256": "d3dd48ad1cff1dc832afa42cc95aa4294e8b9ba44e7f2daca39de6f02a1539aa",
-      "bytes": 16384
+      "sha256": "2954a1af0547ee278a8f817b258e6676896e573705d57e36a3174d5e2c83ae5a",
+      "bytes": 17567
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/verify-skill-files.mjs",
@@ -270,7 +280,7 @@
     "実モデルの呼び出し、main dotの新規作成、再起動、個別設定の変更、実環境の移行は含まない。",
     "liveChecksとbehavioralRunsはこの公開定義で未実施の範囲を示す。実際の観測記録は別に審査し、定義検査で合格へ書き換えない。"
   ],
-  "pluginVersion": "0.6.4",
+  "pluginVersion": "0.7.0",
   "liveChecks": {
     "installedEntry": "not_run",
     "installedReferences": "not_run",

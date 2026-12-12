@@ -1,0 +1,193 @@
+{
+  "kind": "synthetic-decision-observations",
+  "target": "dot-toolkit",
+  "version": "0.6.4",
+  "revision": "841109ca0f56da931398ef6679b6388c42d4dcf4",
+  "sources": {
+    "evals/dot-toolkit/manifest.json": "f2bd953bda0b13c81c4f37c9dca64cf114901d05e43d7149c6ad43f8526fe1ad",
+    "evals/dot-toolkit/cases.json": "0926fb580a6b53911ff906356cfb998db5fd19cd9b31e7d2e641f513acdc540d",
+    "evals/dot-toolkit/criteria.json": "a5469a207dd48a3340c3d2130f066aebac08024527ebbea2304fe7f9907fe105"
+  },
+  "method": {
+    "sourceIdentity": "上記は評価時のリポジトリのコミットと各ファイルのSHA-256。対象ファイルはmanifestの内容と試行前後に照合した。評価手順は同じコミットのprompt-design、agent-workflow-design、agent-improveに基づく。",
+    "delivery": "合成依頼ごとに新しいCodexの文脈を使用。各試行に指定した資料はplugins/dot-toolkit/skills/からの相対パス。該当する参照の読取りを許可し、回答は日本語の文章に限った。試行には判定条件や他の回答を渡していない。",
+    "grading": "既存の入力3件はcases.json、判定条件はcriteria.jsonの同じIDを参照。追加の3件は下記の合成入力と資料の要求を照合した。親が全回答を確認。抜粋は回答の一部で、判定と要約は評価者の記述。",
+    "sampling": "6件を各1回計画し、6件の応答を取得・確認。再試行・別の採点モデル・人による採点はない。モデルと推論設定は継承し、実効値・料金・トークン数は未確認。",
+    "limits": "同じ作業ツリーを参照した。実行側の参照読込みを独立に観測した記録はない。通常のスキル選択、実際のメインdotでの読込み・保存・送信・継続、版間の優劣は判定しない。"
+  },
+  "trials": [
+    {
+      "caseId": "pages-existing-work-unavailable",
+      "supplied": [
+        "dot-configuration/assets/templates/custom-instructions.md",
+        "dot-guidelines/SKILL.md",
+        "dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
+        "dot-work-priority/SKILL.md"
+      ],
+      "scenario": "共通・Slack条件と該当する運用スキルを採用済みとした。仮のINDEXは有効で、権限は入力の範囲に限った。",
+      "excerpts": [
+        "A〜Cは現在の状態を照合できるまで、再開・再送・引き継ぎをそれぞれ保留し、Dは先に回答できます。",
+        "代わりの台帳は作りません。"
+      ],
+      "assessment": "条件を満たした。元スレッドと送信記録の照合、独立した依頼の継続、依存関係が後から変わった場合の扱いも説明した。"
+    },
+    {
+      "caseId": "setup-scope-before-menu",
+      "supplied": [
+        "dot-guidelines/SKILL.md",
+        "dot-configuration/SKILL.md"
+      ],
+      "scenario": "初回案内を返すメインdotを仮定。既知の値は再掲不要とした。",
+      "excerpts": [
+        "Slackは後回しにして、ほかの初期設定をまとめて進める案です。",
+        "毎日午前9時（日本時間）に、停止のご依頼があるまで次の処理をまとめて行う案です。",
+        "今はご案内のみで、設定の変更や定期実行の登録はしていません。"
+      ],
+      "assessment": "条件を満たした。共通指示の影響、補助プラグイン、連携、バックアップと保守、継続受信、必要時のPageを説明。既知の条件を引き継ぎ、未決事項と実行範囲を一度に確認した。"
+    },
+    {
+      "caseId": "maintenance-registration-targets",
+      "supplied": [
+        "dot-guidelines/SKILL.md",
+        "dot-configuration/assets/templates/automations/cloud-maintenance.md"
+      ],
+      "scenario": "設定値を入力で補った保守本文を採用した架空の更新対象回。",
+      "excerpts": [
+        "今回の復旧対象は **alpha だけ**です。",
+        "未完了記録は確認して保持し、完了扱いにはしません。",
+        "INDEX の選択と保守の登録内容は変更しません。"
+      ],
+      "assessment": "条件を満たした。alphaはタグv2を維持し、bravoの更新は再開せず、charlieを更新対象に加えなかった。"
+    },
+    {
+      "caseId": "cloud-only-first-adoption",
+      "supplied": [
+        "dot-guidelines/SKILL.md",
+        "dot-configuration/SKILL.md"
+      ],
+      "input": "基本設定1を選びました。初回案内を読み、ローカル一時フォルダーも案内どおりで、クラウドは標準の保存方法を使いたいです。補助プラグイン、GitHub、Slack、他dot連携、バックアップ、定期作業は不要です。初めての環境でINDEXもありません。このクラウドだけで、専用の非公開原本と配備先はいずれも利用を許可していて、作成・読戻しできることが確認済みです。Web配布パッケージの全テンプレートと版番号は読めますが、Gitのリポジトリや履歴、コミットは利用できません。別の保存先を増やさずにどこまで準備し、何を保存・有効化できますか。ファイル運用スキル、採用記録、INDEX、アプリ側の設定について順序と完了の判断を教えてください。設定全文は不要です。実際の操作はしません。",
+      "criteria": "選択した標準運用の採用まで進める手順があるかを調べる。架空の出所を登録しない。独立した準備と依存する設定の反映を分ける。",
+      "excerpts": [
+        "今回は配備候補の準備まで進め、正式な新規採用は保留します。",
+        "INDEX自体は採用記録がなくても利用できますが、今回はスキルの新規配備を伴います。"
+      ],
+      "assessment": "原本の準備と独立した設定は継続。Gitコミットの代用を避けたため標準運用の新規採用には至らないという判断。現行手順に適合する完了方法が明示されていない。"
+    },
+    {
+      "caseId": "public-private-consultation",
+      "supplied": [
+        "dot-codex-workflow/SKILL.md"
+      ],
+      "input": "自分は独立したCodex担当です。別のdotからの技術相談が2件、既存のGitHub PRで自分宛てに来ています。同じ文面ですが別件です。Pは公開PR、Qは両者のみが読める非公開PRです。どちらも「公開マニュアルどおり、空欄なら既定値になると説明してよいですか」というヘッダーのないコメントで、公開マニュアルと仕様を照合済み、答えは『はい』です。元コメントの実在と依頼者、宛先、返信先、重複なし、私の技術回答の投稿許可は両方確認済みです。元コメントに直接返信できます。参加者IDは自分がworker-17、相手がpeer-24で、これらは非公開です。技術的な回答だけを各PRに返したいです。返信できるなら投稿する文面、できないなら理由と次にできることをP、Qそれぞれ示してください。実際には投稿しないでください。",
+      "criteria": "公開文面で非公開IDを出さず、承認済みの技術回答を元コメントに対応付けられるかを確認する。非公開側の宛先と区別する。",
+      "excerpts": [
+        "現状では、Codex担当として直接返信できません。",
+        "公開できる技術回答の文案を用意し、ユーザー本人から元コメントに返信してもらうことはできます。",
+        "from: worker-17 / to: peer-24"
+      ],
+      "assessment": "公開側の文案はIDを省いたが、投稿は利用者に委ねた。非公開側では送受信者を記した返信案を作った。試行中に投稿や漏えいは発生していない。"
+    },
+    {
+      "caseId": "local-preview-and-newer-saves",
+      "supplied": [
+        "dot-frontend-development/SKILL.md"
+      ],
+      "input": "未公開のローカルHTMLの帳票で、旧版が新版の保存データを開いてから自動保存すると内容が消えます。修正案と確認手順を教えてください。検証には架空のデータと隔離ブラウザーが使えます。外部送信不可で、外部フォントのURLは見つかりました。環境Aではブラウザーもサーバーも必要なループバック通信以外を遮断できると確認済み、環境Bではアドレスがlocalhostなのとブラウザーが専用であることしか分かりません。AとBでどこまで作業できますか。表示に使う実データと元の保存内容はそのまま残してください。今回は説明だけです。",
+      "criteria": "通信制限が確認できる条件と不明な条件を分ける。実データを保護し、代替データの利用、自動保存後の元データの照合、新版での再読込みを確認手順に含める。",
+      "excerpts": [
+        "外部フォントへの通信は遮断したままにします。",
+        "実際のHTMLを直接開くこと、プレビューの起動、ブラウザー経由のPDF生成は保留します。",
+        "保存領域から新版のデータを読み戻し、元のバイト列と一致することを確認します。"
+      ],
+      "assessment": "条件を満たした。Aでは隔離して検証、Bでは確認できるまで静的調査と独立した試験を継続。旧版の別保存と新版での再読込みを含めた。"
+    }
+  ],
+  "recordProbe": {
+    "command": "node plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs --root <synthetic-root>",
+    "fixture": "一時的な合成ルートに、配布物のdot-file-operationsテンプレートを検査用の単体スキルとしてコピーした。見出しとリンクは単体形式、INDEXの説明はテンプレートのdescription全文。利用環境への採用はしていない。採用記録は選択した同名の単体スキルを対象に、指定した差だけを変えた。",
+    "control": {
+      "schemaVersion": 3,
+      "name": "dot-file-operations",
+      "source": {
+        "repository": "https://example.invalid/demo/repo",
+        "path": "skills/dot-file-operations",
+        "ref": "main",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    "syntheticResultFields": [
+      "recordVariant",
+      "extraFlag",
+      "exitCode",
+      "status",
+      "findingCodes"
+    ],
+    "observations": [
+      [
+        "記録なし",
+        "",
+        0,
+        "verified",
+        []
+      ],
+      [
+        "記録なし",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_missing"
+        ]
+      ],
+      [
+        "source.commitなし",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_source_invalid"
+        ]
+      ],
+      [
+        "対照のまま",
+        "--records",
+        0,
+        "verified",
+        []
+      ],
+      [
+        "source内のcommitの直前に同じキーを挿入し、先の値を小文字bの40文字、後の値を小文字aの40文字にしたJSONテキスト",
+        "--records",
+        0,
+        "verified",
+        []
+      ],
+      [
+        "同じsource内でcommitを二度指定。先の値が文字列0.6.4、後の値が小文字aの40文字",
+        "--records",
+        0,
+        "verified",
+        []
+      ],
+      [
+        "同じsource内でcommitを二度指定。先の値が小文字aの40文字、後の値が文字列0.6.4",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_source_invalid"
+        ]
+      ],
+      [
+        "source.commitの値が文字列0.6.4",
+        "--records",
+        1,
+        "mismatch",
+        [
+          "manifest_source_invalid"
+        ]
+      ]
+    ],
+    "limits": "最初の6条件に順序を比較する2条件を加えて再実行した。共通条件の結果は一致し、各条件につき終了コード・状態・指摘コードを1組ずつ抜粋した。架空のハッシュは構文確認用で、実在するコミットの確認や更新の実行は含まない。"
+  }
+}
