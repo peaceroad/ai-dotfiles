@@ -13,23 +13,30 @@ export function stateDeletionIssues(db) {
   const schema = db.prepare('SELECT type, name, tbl_name FROM sqlite_master').all();
   const tables = schema.filter(r => r.type === 'table').map(r => r.name);
   const quoted = name => '"' + name.replaceAll('"', '""') + '"';
-  const linked = new Set(['threads']);
+  const reviewed = new Set(['threads', 'thread_spawn_edges', 'thread_attachments', 'thread_dynamic_tools']);
+  const linked = new Set(reviewed);
+  // Some session data (e.g. session_model_ids) is removed explicitly, without a foreign key.
+  const ownerColumns = new Set(['thread_id', 'session_id', 'parent_thread_id', 'child_thread_id']);
+  for (const name of tables) {
+    if (reviewed.has(name)) continue;
+    const info = db.prepare(`PRAGMA table_xinfo(${quoted(name)})`).all();
+    if (info.some(c => ownerColumns.has(c.name.toLowerCase()))) linked.add(name.toLowerCase());
+  }
   const refs = new Map(tables.map(name => [name, db.prepare(`PRAGMA foreign_key_list(${quoted(name)})`).all()]));
   for (let before = -1; before !== linked.size;) {
     before = linked.size;
-    for (const [name, rows] of refs) if (rows.some(row => linked.has(row.table))) linked.add(name);
+    for (const [name, rows] of refs) if (rows.some(row => linked.has(row.table.toLowerCase()))) linked.add(name.toLowerCase());
   }
-  const reviewed = new Set(['threads', 'thread_spawn_edges', 'thread_attachments', 'thread_dynamic_tools']);
   const issues = [];
-  for (const name of tables) {
-    if (reviewed.has(name)) continue;
-    const owned = linked.has(name) || db.prepare(`PRAGMA table_info(${quoted(name)})`).all().some(c => ['thread_id', 'parent_thread_id', 'child_thread_id'].includes(c.name));
-    if (owned && db.prepare(`SELECT 1 FROM ${quoted(name)} LIMIT 1`).get()) issues.push('Unreviewed thread-owned state rows require preservation review before deletion.');
+  if (tables.some(name => !reviewed.has(name) && linked.has(name.toLowerCase())
+    && db.prepare(`SELECT 1 FROM ${quoted(name)} LIMIT 1`).get())) {
+    issues.push('Unreviewed thread-owned state rows require preservation review before deletion.');
   }
   const triggers = new Set(['threads_created_at_ms_after_insert', 'threads_created_at_ms_after_update',
     'threads_updated_at_ms_after_insert', 'threads_updated_at_ms_after_update', 'threads_recency_at_after_insert']);
-  if (schema.some(r => r.type === 'trigger' && (linked.has(r.tbl_name) || reviewed.has(r.tbl_name)) && !triggers.has(r.name))) issues.push('Unreviewed thread-owned state trigger blocks deletion.');
-  return [...new Set(issues)];
+  if (schema.some(r => r.type === 'trigger' && linked.has(r.tbl_name.toLowerCase())
+    && !(r.tbl_name === 'threads' && triggers.has(r.name)))) issues.push('Unreviewed thread-owned state trigger blocks deletion.');
+  return issues;
 }
 
 export async function openDynamicToolsReader(home) {

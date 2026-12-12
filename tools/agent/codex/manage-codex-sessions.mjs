@@ -365,6 +365,9 @@ export async function inspectSessions(home, { progress = () => {} } = {}) {
     const columns = requiredColumns('threads', ['id', 'rollout_path', 'name', 'title', 'updated_at',
       'updated_at_ms', 'recency_at_ms', 'archived', 'is_pinned', 'thread_section_id', 'history_mode']);
     requiredColumns('thread_spawn_edges', ['parent_thread_id', 'child_thread_id']);
+    if (columns.has('attached_thread_parent_id') && db.prepare('SELECT 1 FROM threads WHERE attached_thread_parent_id IS NOT NULL LIMIT 1').get()) {
+      protectionIssues.push('Attached thread relationships require preservation review before archive or deletion.');
+    }
     rows = db.prepare(`SELECT id, rollout_path, name, title, updated_at, updated_at_ms,
       recency_at_ms, archived, is_pinned, thread_section_id, history_mode,
       ${columns.has('cwd') ? 'cwd' : 'NULL AS cwd'}, ${columns.has('project_id') ? 'project_id' : 'NULL AS project_id'} FROM threads ORDER BY id`).all();
@@ -500,10 +503,10 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
   const owners = new Map(snapshot.sessions.map(row => [rolloutIdentity(row.path)?.rollout ?? row.id, row.id]));
   const indexedPaths = new Map(snapshot.sessions.map(row => [row.id, row.path]));
   const deletionIssuesBySession = new Map();
-  let inspectingId, deletionRollouts;
+  let inspectingId, deletionRollouts, hasAttachedThread = false;
   try {
     // Scan both history directories, including rollouts absent from the state index.
-    // history_base identifies a rollout; forked_from_id alone does not imply a dependency.
+    // An attached fork can depend on its parent even without a history_base.
     const rollouts = deletionRollouts = createRolloutIndex(snapshot.home)();
     for (const [id, paths] of rollouts) for (const path of paths) {
       const identity = rolloutIdentity(path);
@@ -527,6 +530,9 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
           if (value.type === 'session_meta' && value.payload?.id?.toLowerCase() !== identity.thread) fail('Rollout metadata does not match its filename; deletion is blocked.');
           if (identity.thread !== identity.rollout && (value.type !== 'session_meta' || value.payload?.id?.toLowerCase() !== identity.thread)) fail('Rollover metadata does not match its filename; deletion is blocked.');
           const owner = value.type === 'session_meta' ? value.payload?.id?.toLowerCase() : null;
+          if (value.type === 'session_meta' && Object.hasOwn(value.payload, 'attached_thread') && value.payload.attached_thread !== false) {
+            hasAttachedThread = true;
+          }
           if (indexedPaths.has(owner) && resolve(indexedPaths.get(owner)).toLowerCase() !== resolve(path).toLowerCase()) {
             if (!deletionIssuesBySession.has(owner)) deletionIssuesBySession.set(owner, []);
             deletionIssuesBySession.get(owner).push(path);
@@ -546,6 +552,7 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
     const reason = error instanceof SessionError || error instanceof ExportError ? error.message : errorTag(error);
     issues.push(`Fork history references could not be inspected${inspectingId ? ` for rollout ${inspectingId}` : ''}: ${reason}; deletion is blocked.`);
   }
+  if (hasAttachedThread) issues.push('Unverified attached thread metadata blocks deletion.');
   references.sort((a, b) => a.target.localeCompare(b.target) || a.rollout.localeCompare(b.rollout) || a.source.localeCompare(b.source));
   return { ...snapshot, deletionReferences: references, deletionIssues: issues, deletionIssuesBySession, deletionRollouts, boardOwners, attachmentMetadataOwners, dynamicToolOwners };
 }

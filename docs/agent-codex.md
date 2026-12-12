@@ -273,7 +273,9 @@ JSONLの空白はJSONのASCII空白だけを許可し、行頭BOMや文字列の
 
 添付関連の`thread_attachments`は`coverage.attachmentMetadata`（`thread-attachments-v1`）として保存・照合します。本文のJSONやパスは解釈せず保持し、関連先へアクセスしません。添付情報を持つセッションの直接削除は停止し、旧保存物は現在の対象に未保存の添付情報がない場合だけ削除に使えます。未知のDB構造や保存後の変更、削除後の残存は成功扱いにしません。
 
-動的ツール定義の`thread_dynamic_tools`は`coverage.dynamicTools`（`thread-dynamic-tools-v1`）として保存・照合します。文字列は元の値を保持し、SQLite整数は丸めない十進表記で保存します。定義を持つ対象の直接削除は停止します。旧保存物にこのcoverageがなくても閲覧できますが、現在の対象に未保存の定義があれば再exportが必要です。確認後の変更、削除後と再試行時の残存も検査します。未知のthread所有テーブルに行がある場合や未対応triggerがある場合は、保存範囲を確認できないため操作を停止します。
+動的ツール定義の`thread_dynamic_tools`は`coverage.dynamicTools`（`thread-dynamic-tools-v1`）として保存・照合します。文字列は元の値を保持し、SQLite整数は丸めない十進表記で保存します。定義を持つ対象の直接削除は停止します。旧保存物にこのcoverageがなくても閲覧できますが、現在の対象に未保存の定義があれば再exportが必要です。確認後の変更、削除後と再試行時の残存も検査します。
+
+新しい形式のデータを古いCLIで整理する場合にも保護が働きます。state DBに未分類のスレッド・セッション所有行、未対応のトリガー、または`attached_thread_parent_id`で示される親子関係があると、アーカイブと削除を全体で停止します。索引外の履歴でも、`attached_thread`が真または不正な値なら削除を停止します。[保全範囲の確認が必要なデータ](plans/ai-dotfiles-session-preservation-plan.md#01773の差分と未対応の範囲)があるためです。対応する履歴の書き出しや保存済みデータの閲覧は引き続き可能ですが、未分類のDB行は書き出しに含まれません。
 
 このexportはアプリ状態全体のバックアップではありません。公式削除で消える診断ログ、導出されたmemory、完了済みgoalの管理状態は保存対象に含めません。未完了goalと待機中入力は従来どおり削除を保護します。公開ソースで確認した削除範囲と保全対象の対応は[互換性更新計画](plans/ai-dotfiles-session-preservation-plan.md#後続版への互換性更新計画)に記載しています。
 

@@ -32,7 +32,19 @@ CLI 0.162.1を受入候補として、以下の順で調査・実装・検証し
 - 明示的に削除される`thread_dynamic_tools`を新たに保存対象へ加えました。opaqueなschema文字列と元の整数値を保存し、`thread-dynamic-tools-v1`のcoverageを追加します。未知の列・値型・所有関係では停止します。
 - 診断ログと導出されたmemoryは運用データとしてexport対象外です。memoryは[既存の各版を削除する処理](https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/state/src/runtime/memory_versions.rs)も確認しました。queueは待機中入力があれば保護し、goalは未完了なら保護します。完了済みgoalの管理DB全体は保存対象に加えません。履歴内の対応するgoalイベントはrawとして残します。
 
-state DBの新しい所有テーブルは、`threads`からの外部キー連鎖と`thread_id`・`parent_thread_id`・`child_thread_id`列を調べ、未分類の行があれば操作を止めます。所有テーブル上の未知triggerも停止条件です。この構造検査は、参照関係を宣言しない任意の将来schemaまで検出する保証ではありません。公式CLIの対応版制限と併用します。
+state DBでは、`threads`からたどれる外部キーと、スレッドやセッションを識別する列を手掛かりに所有テーブルを調べます。未分類の行や未対応のトリガーがあれば変更を止めます。所有関係を別の方法で表す将来の形式までは検出できないため、公式CLIの対応版も制限します。
+
+#### 0.177.3の差分と未対応の範囲
+
+**0.177.3はアーカイブ・削除の対応版に加えていません。** [公式の削除処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/threads.rs#L1210-L1258)と移行ファイルを照合し、現行の保全範囲から外れる次の項目を確認しました。
+
+- [レビューへのフィードバック](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0060_guardian_review_feedback.sql)は外部キーの連動削除、[既読情報](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0061_thread_read_state.sql)は明示的な削除の対象です。どちらも`thread_id`を持つため、既存の検査でも未分類の行を検出できます。
+- [セッション内のID対応表](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0063_session_model_ids.sql)は外部キーを持たず、[削除時に`session_id`を使います](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/model_ids.rs#L207-L213)。外部キーと`thread_id`系の列だけを調べる方法では、この行を検出できません。検査する列に`session_id`を加え、そのテーブルを参照するテーブルとトリガーも調べます。
+- [親に紐づくスレッド](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0062_threads_attached_parent.sql)は通常の子孫や`history_base`だけでは判断できません。公式実装は[履歴のメタデータで`attached_thread`と`forked_from_id`を組み合わせ](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/rollout/src/rollout_reference_index.rs#L123-L137)、[削除対象外の子が残るか検査します](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/thread-store/src/local/delete_thread.rs#L39-L58)。現段階では、DBにこの親子関係があればアーカイブと削除を止めます。履歴の検査でも、索引外を含めて`attached_thread`が真または不正な値なら削除を止めます。
+
+[合成試験](../../tools/agent/codex/manage-codex-sessions.test.mjs)で、未分類の行を確認時に追加した場合と、アーカイブ済みで索引外の履歴だけに親子関係がある場合を再現しました。変更前には、対応版を模した削除処理まで進む条件がありました。実際の0.177.3で版の検査を通ったことや、既存データの消失を示す結果ではありません。
+
+今回の変更は未対応データを検出する範囲までです。これらの行を新たに保存する処理は含みません。対応版に加えるには、各データの保全要否、親子の選択範囲と削除順、初回と再試行時の照合、起動時の更新抑止を確認し、候補版で隔離試験を行う必要があります。
 
 ### 2. 履歴schemaと診断を更新する
 
@@ -70,14 +82,19 @@ CLI runtimeの変更は`tools/agent/`に置き、installerが対応する版を�
 
 調査用の[inspect-codex-session-compatibility.mjs](../../scripts/inspect-codex-session-compatibility.mjs)を追加しました。Node.js 26.10.0以降の安定版を使い、Codexアプリ・CLIなどの書き込み元を閉じて、通常のPowerShellから実行します。引数と終了コードは`--help`で確認できます。
 
-スクリプトはcheckoutのコードを使い、公式CLIを起動せず、export・archive・delete・設定変更を行いません。既存のエクスポート先と新規レポートファイルを必須引数にします。レポートは元のhome、エクスポート先、Git checkoutの外に作成し、既存ファイルへの上書きを拒否します。SQLiteは読み取り専用ですが、WAL/SHMの調整ファイルが作られる可能性は残ります。
+スクリプトはcheckoutのコードを使い、公式CLIの起動、export、archive、delete、設定変更を行いません。`--report`で新規レポートを指定し、調査範囲を次のいずれかから選びます。
 
-- 既定の調査はセッションmetadata、home直下のSQLiteテーブル構造と外部キー、エクスポート先直下のsnapshot manifestです。カスタムDB配置とbatch receiptの完全検証は対象外です。
+- `--source-only` は元の履歴側だけを調べます。保存先へアクセスせず、`--export-root`や`--verify-exports`との併用はできません。
+- `--export-root <directory>` は指定した既存の保存先も調べます。保存済みデータを再検査する場合はこちらを使います。
+
+レポートは元のhome、調査対象のエクスポート先、Git checkoutの外に作成し、既存ファイルへの上書きを拒否します。SQLiteは読み取り専用ですが、WAL/SHMの調整ファイルが作られる可能性は残ります。
+
+- どちらの範囲でもセッションmetadata、home直下のSQLiteテーブル構造と外部キーを調べます。`--export-root`を指定したときは保存先直下のsnapshot manifestも読みます。カスタムDB配置とbatch receiptの完全検証は対象外です。
 - `--scan-history`で、active/archive内の認識可能なrolloutファイル名を持つ全ファイルを読みます。同じrollout IDの複数ファイルもそれぞれ数えます。レコードschemaの走査であり、系譜・所有者・全保存範囲の検証ではありません。
 - `--verify-exports`で保存済みsnapshotのdigestと既存readerによる整合性検査を追加します。容量に応じて時間がかかり、既存の処理量上限に達した場合は未完了として報告します。元データとの一致や復元可能性までは証明しません。
 - レポートには本文やDB行の値を保存せず、型とフィールド名、件数、検査結果を出します。それでも実環境の情報なので、リポジトリへ取り込みません。読み取り不能と空の一覧を区別し、一部だけ読めた状態を成功と扱いません。
 
-引数には実際のエクスポート先を指定し、端末固有のドライブや設定値はコード・fixture・この計画へ固定しません。読み取りが完了しても、互換性の受入完了や削除承認を意味しません。調査結果を確認し、上記1〜5の実装と合成検証を終えてから、停止中の実環境で再診断します。実データの新規export・削除は別の明示的な操作として扱います。
+端末固有のドライブや設定値はコード・fixture・この計画へ固定しません。読み取りの完了と、互換性の受入や削除の承認は別です。元の履歴だけを調べたときは、保存済みデータの検査は未実施です。調査結果を確認し、上記1〜5の実装と合成検証を終えてから、停止中の実環境で再診断します。実データの新規export・削除は別の明示的な操作として扱います。
 
 ### 変更の分け方と着手順
 
@@ -224,9 +241,9 @@ node --test --test-concurrency=1 tools/agent/codex/session-cli-compatibility.tes
 
 後続版への更新は次の順に行います。
 
-1. 公式配布物と起動・削除・保存形式・背景workerの変更を確認し、作業中のcheckoutの一覧へ候補版を追加する。合格する前に配布・インストールしない。
-2. その版のCLIを試験プロセスのPATHで選び、Windows／圧縮対応Nodeから`AGENT_TEST_CODEX_COMPAT=1`を設定して`node --test --test-concurrency=1 tools/agent/codex/session-cli-compatibility.test.mjs`を実行する。合成homeだけを対象にし、通常のCLIインストールや実履歴を変更しない。
-3. 対照条件・起動抑止・保存・削除後確認が通ることを確認し、単体回帰と対応版の説明を更新してから配布する。未知のDB・payload・接続方式の停止条件を緩めて合格扱いにしない。
+1. 公式配布物と起動・削除・保存形式・背景workerの変更を確認し、候補版を[隔離試験](../../tools/agent/codex/session-cli-compatibility.test.mjs)の候補一覧に登録する。本番の対応版一覧は維持する。
+2. その版のCLIを試験プロセスのPATHで選ぶ。Windowsと圧縮対応Nodeの環境で、`AGENT_TEST_CODEX_COMPAT=1`と`AGENT_TEST_CODEX_CANDIDATE`に指定した候補版を使い、`node --test --test-concurrency=1 tools/agent/codex/session-cli-compatibility.test.mjs`を実行する。候補版の許可は試験用にコピーしたruntimeだけに適用する。
+3. 対照条件、起動抑止、保存、削除後確認が通ったら本番の対応版一覧を更新し、候補指定を外して同じ隔離試験を再実行する。単体回帰と説明の更新を終えてから配布する。未知のDB・payload・接続方式の停止条件を緩めて合格扱いにしない。
 
 対応版同士でも、操作途中にCLIの版が変わったら停止します。明示的な版登録は、既存のファイル・DB・参照保護を省略するものではありません。
 

@@ -4,7 +4,7 @@
 
 本ノートでは、一括処理の範囲をどう決めるか、何を保護するか、エクスポートで何を残せるかを説明します。導入と各オプションの使い方は[利用ガイド](../agent-codex.md#manage-codex-sessionsmjs)、実装は[セッション管理スクリプト](../../tools/agent/codex/manage-codex-sessions.mjs)を参照してください。`agent`はこのリポジトリのコマンドであり、公式の`codex`コマンドとは別です。
 
-**実験的な機能です。** Codexの内部保存形式に依存し、互換性の検査だけで将来の形式や動作まで保証するものではありません。合成データによる回帰試験に加え、隔離した試験用ホームでCodex CLI 0.159.2と0.160.1の履歴読取・保存後削除を検証しています。未対応形式では削除を停止します。エクスポートからの復元機能はありません。
+**実験的な機能です。** Codexの内部保存形式に依存し、互換性の検査だけで将来の形式や動作まで保証するものではありません。合成データによる回帰試験に加え、隔離した試験用ホームでCodex CLI 0.159.2、0.160.1、0.162.1の履歴読取・保存後削除を検証しています。未対応形式では削除を停止します。エクスポートからの復元機能はありません。
 
 ## 整理・削除・保存を分ける
 
@@ -48,7 +48,7 @@ agent codex session plan delete --before 2026-07-01
 
 ## 公式コマンドへ渡す前後に検査する
 
-アーカイブ・削除にはWindows、PowerShell 7、起動時更新の抑止を検証したCodex CLI（現在は0.159.2と0.160.1）が必要です。共通adapterは`--no-daemon`で既存daemonの再利用を避け、`features.local_thread_store_compression=false`と`features.background_paginated_rollout_migration=false`を一回限りの`-c`で渡します。設定は恒久変更しません。未知版・remote環境は停止し、操作別help、保存形式、保護情報、各操作直前の版も確認します。Codex・ChatGPTのアプリ、CLI、IDE連携などを終了し、完了まで再起動しないでください。プロセス情報が取得できない場合も停止します。
+アーカイブ・削除にはWindows、PowerShell 7、起動時更新の抑止を検証したCodex CLIが必要です。導入済みの版が受け付けるCLIの一覧は`agent codex session help`で確認できます。共通adapterは`--no-daemon`で既存daemonの再利用を避け、`features.local_thread_store_compression=false`と`features.background_paginated_rollout_migration=false`を一回限りの`-c`で渡します。設定は恒久変更しません。未知版・remote環境は停止し、操作別help、保存形式、保護情報、各操作直前の版も確認します。Codex・ChatGPTのアプリ、CLI、IDE連携などを終了し、完了まで再起動しないでください。プロセス情報が取得できない場合も停止します。
 
 ピン留め、サイドバーのセクション所属、未完了の目標、自動実行・受信箱・実行待ち情報との関連を保護理由として確認します。保護情報を読み取れない場合は、一括アーカイブ・削除全体を止めます。既知の保護情報を確認する仕組みであり、利用者にとって重要なセッションを自動判定するものではありません。
 
@@ -101,6 +101,8 @@ v2 policyは通常のターン開始・終了、ターン設定、推論・ツ�
 公式CLI 0.159.2が削除するエージェント用メッセージボードも、`message-board.jsonl`へ対象ID単位で保存します。`session-message-board.mjs`で読取・構造検査・決定的な行順・同時更新の検査を共通化し、保存範囲をdigest対象の`coverage.messageBoard`へ記録します。64bit整数は十進文字列のtag付きで保存し、本文は生データとして扱います。一括exportと一回の削除計画ではそれぞれ一つの読取transactionを使い、全ボードの本文をメモリへ展開しません。
 
 添付membership metadataも`attachment-metadata.jsonl`へ対象ID単位で保存し、`coverage.attachmentMetadata`に範囲を記録します。関連先のパスをたどらず、未知schema・変更・削除後残存を検出します。直接削除は対象に添付情報があれば停止します。
+
+動的ツールの定義も対象IDごとに`dynamic-tools.jsonl`へ保存します。定義を持つ対象の直接削除は停止し、保存後の削除では`coverage.dynamicTools`と元の行を照合します。未分類のセッション所有データや、通常の子孫とは別に親へ紐づくスレッドがあると、対応版のCLIでも操作を停止します。[保存範囲と停止条件](../agent-codex.md#エクスポートした組をまとめて削除する)を確認してください。
 
 保存物は公開前・再利用時とexported deletion直前にOSへ同期し、同期失敗は削除を停止します。POSIXのディレクトリ同期も実装していますが、Windowsのディレクトリ同期や機器の停電耐久性は保証しません。
 

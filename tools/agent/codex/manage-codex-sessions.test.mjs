@@ -129,6 +129,76 @@ test('unreviewed state ownership blocks mutation without blocking raw export', a
   assert.match((await inspectSessions(f.home)).issues.join('\n'), /trigger/);
 });
 
+test('unreviewed session ownership and attached parents block mutations but allow raw export', async t => {
+  const f = renderableFixture(t);
+  f.update('CREATE TABLE session_model_ids(session_id TEXT NOT NULL, external_key TEXT)');
+  f.update('ALTER TABLE threads ADD COLUMN attached_thread_parent_id TEXT');
+  assert.deepEqual((await inspectSessions(f.home)).issues, []);
+  f.update('INSERT INTO session_model_ids VALUES (?, ?)', parent, 'synthetic key');
+  const snapshot = await inspectSessions(f.home);
+  assert.match(snapshot.issues.join('\n'), /Unreviewed thread-owned/);
+  assert.deepEqual(snapshot.exportIssues, []);
+  const output = exportParent(t);
+  const { batch } = await saveBatch(f, output);
+  assert.match((await planExportedDeletion(snapshot, output, batch.id)).problems.join('\n'), /Unreviewed thread-owned/);
+  f.update('DELETE FROM session_model_ids');
+  f.update('UPDATE threads SET attached_thread_parent_id=? WHERE id=?', parent, other);
+  const attached = await inspectSessions(f.home);
+  assert.match(makePlan(attached, parent).problems.join('\n'), /attached thread/i);
+  assert.deepEqual(attached.exportIssues, []);
+  f.update('UPDATE threads SET attached_thread_parent_id=NULL');
+  assert.deepEqual((await inspectSessions(f.home)).issues, []);
+  f.update('CREATE TRIGGER future_cleanup AFTER DELETE ON session_model_ids BEGIN SELECT 1; END');
+  assert.match((await inspectSessions(f.home)).issues.join('\n'), /trigger/);
+});
+
+test('unknown session rows added during confirmation stop exported deletion and retry', async t => {
+  const f = renderableFixture(t), output = exportParent(t), base = deletionOptions(f);
+  const { batch } = await saveBatch(f, output);
+  let calls = 0, confirmations = 0;
+  const options = { ...base,
+    ask: async prompt => {
+      confirmations++;
+      f.update('CREATE TABLE future_state(SESSION_ID TEXT)');
+      f.update('INSERT INTO future_state VALUES (?)', child);
+      return confirmPrompt(prompt);
+    },
+    cli(args) {
+      if (args[0] === '--version' || args.at(-1) === '--help') return base.cli(args);
+      calls++;
+      return { status: 0 };
+    },
+  };
+  for (let n = 0; n < 2; n++) {
+    assert.equal(await runSessions(['delete', '--exported', batch.id, '--in', output], options), 1);
+    assert.equal(confirmations, 1);
+    assert.equal(calls, 0);
+  }
+});
+
+test('an attached fork without a history base blocks deletion even outside the index', async t => {
+  const f = renderableFixture(t), output = exportParent(t);
+  const { batch } = await saveBatch(f, output);
+  const id = '00000000-0000-4000-8000-000000000090';
+  const folder = join(f.home, 'archived_sessions');
+  mkdirSync(folder);
+  for (const compressed of supportsZstdRuntime() ? [false, true] : [false]) {
+    const path = join(folder, id + (compressed ? '.jsonl.zst' : '.jsonl'));
+    for (const attached_thread of [false, true, 'invalid']) {
+      const raw = JSON.stringify({ type: 'session_meta', payload: { id, forked_from_id: parent, attached_thread } }) + '\n';
+      writeFileSync(path, compressed ? zstdCompressSync(raw) : raw);
+      const snapshot = await inspectDeletionReferences(await inspectSessions(f.home));
+      const direct = makePlan(snapshot, parent);
+      const saved = await planExportedDeletion(snapshot, output, batch.id);
+      for (const plan of [direct, saved]) {
+        if (attached_thread === false) assert.deepEqual(plan.problems, []);
+        else assert.match(plan.problems.join('\n'), /attached thread/i);
+      }
+    }
+    rmSync(path);
+  }
+});
+
 test('attachment metadata export scopes exact rows, rechecks changes and protects direct deletion', async t => {
   const f = renderableFixture(t), output = exportParent(t), metadata = attachmentMetadataFixture(f.home);
   metadata.put(parent); metadata.put(other);

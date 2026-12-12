@@ -83,12 +83,11 @@ a picker for up to 12 recent sessions, showing project, title, and update time.
 Select a number, choose `m` to enter the task ID and project manually, or press
 Enter/`q` to cancel. This also works from the `agent codex` interactive menu.
 
-Candidates are ordered by session-record file update time, not last-viewed time.
-Titles come from `session_index.jsonl`; project paths come from each record's first
-`session_meta` entry. It scans `sessions/`, excluding `archived_sessions/`.
-Listing reads metadata only,
-does not open SQLite, and falls back to manual entry if discovery fails. Titles
-may be missing or stale when the title index is unavailable or outdated.
+The picker reads titles, working directories and activity times from the SQLite
+state index. It sorts active sessions by `recency_at_ms`, falling back to their
+indexed update times. It checks that each current history file can be located
+under `sessions/` without reading the conversation body. If the index is
+unavailable or your task is missing, use manual entry.
 
 Explicit options and redirected input/output never open a picker. Without
 `--thread`, that mode uses `CODEX_THREAD_ID`; outside a Codex task, pass the ID.
@@ -129,7 +128,17 @@ the distinction between configuration layers, app selections, and recorded permi
 
 Installed command help is the authority for syntax and supported features. Check the actual entrypoint: another executable named `agent` is not the ai-dotfiles CLI. Update this plugin and the CLI separately when needed; do not bypass a version, ownership, integrity, or permission refusal to match an example.
 
-Session export/archive/delete remain experimental because they depend on internal Codex storage formats. Synthetic regression tests and isolated Codex CLI 0.159.2 and 0.160.1 compatibility checks cover the documented subset; unverified formats block deletion. Export is a private reference copy, not a restorable backup; deletion requires separate authorization and confirmation. Some operations require Codex clients to be closed and must be handed off to an external terminal. This plugin does not expand sandbox permissions or turn a confirmation token into user authorization.
+Session export, archive and deletion depend on internal Codex storage formats.
+An export is a private reference copy and cannot restore a session. Archive and
+deletion require Windows, closed clients and a verified Codex CLI startup
+profile. The tested versions are 0.159.2, 0.160.1 and 0.162.1. Check
+`agent codex session help` for the profiles your installed runtime accepts.
+You can still export supported data and read saved exports with an unlisted CLI.
+
+Unreviewed session data or attached threads can block maintenance even with
+a supported CLI. Keep the originals when coverage is uncertain. Deletion needs
+separate authorization and confirmation. Use an external terminal for operations
+that require Codex clients to be closed.
 
 For command details and validation limits, see [Codex maintenance](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-codex.md) and [session-management notes](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/codex/codex-session-management.md). These human-facing guides are not required reading for every skill invocation; execution guidance is bundled in the relevant skill references.
 
