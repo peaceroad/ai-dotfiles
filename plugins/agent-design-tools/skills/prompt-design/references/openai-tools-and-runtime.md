@@ -1,6 +1,6 @@
 # OpenAI tools and runtime boundaries
 
-Use for API routing, asynchronous execution, multi-agent coordination, conversation state, caching, or migration that affects instruction design. For managed products such as Codex, use their exposed contracts and documentation instead. This is a decision aid, not an integration manual.
+Use for API routing, asynchronous execution, multi-agent coordination, conversation state, media inputs, persistent reasoning, caching, or migration that affects instruction design. For managed products such as Codex, use their exposed contracts and documentation instead. This is a decision aid, not an integration manual.
 
 Verify the relevant official documentation before prescribing fields or compatibility. Individual feature support does not establish that a combination works.
 
@@ -35,23 +35,38 @@ The prompt reconciles new requirements with completed and pending work. The appl
 
 For workflow architecture, use an applicable workflow-design skill for state transitions and recovery instead of reproducing a complete orchestrator in a prompt.
 
+## Persistent reasoning in Responses
+
+Use [persistent reasoning](https://developers.openai.com/api/docs/guides/persistent-reasoning) for sustained attempts with useful feedback, when the application supports the mode and accepts the cost. A background request addresses transport and waiting separately. Verify the beta contract for the deployment.
+
+- With GPT-6.3 Astra, set `reasoning.experimental.persistent.deadline` to `"24h"`, include the hosted `clock` tool and omit `reasoning.effort`. The documented mode excludes Responses Multi-agent, the Conversations API and `truncation`. If an existing integration depends on one of these, keep a compatible execution path or agree on a redesign.
+- Repeat the original settings and tools on continuations. Preserve the response chain or replay the required items in order, including timing items. Track the absolute cutoff from `reasoning_deadline`. Mid-turn steering, returning tool results and compaction do not extend it, even if compaction emits `activated` again.
+- Tool waits count. A step may finish late. Check for `incomplete` with `reasoning_deadline_exceeded` and reconcile external effects. A late tool result alone can be rejected. To continue that turn when renewal is authorized, send the result followed by the documented `configuration_update` in the same input. Repeating top-level settings alone does not renew it. A new user turn after a final answer starts a fresh window.
+
+## Recording inputs in Responses
+
+Use [audio input](https://developers.openai.com/api/docs/guides/audio-understanding) when the sound itself matters. For [video](https://developers.openai.com/api/docs/guides/tools-video-understanding), pair a video reference with `video_read`. Choose hosted reads or have the application serve the requested intervals and modalities. Preserve the original media for authorized rereads. Distinguish a failed read, a silent source and a sampled interval with no observed event.
+
+Check decoded audio limits across turns and tool results, including the soundtrack. Repeated reads can incur repeated input charges. Verify data retention, background execution and replay requirements before choosing a route.
+
 ## State and caching
 
 Separate visible history, opaque reasoning/compaction state, and durable task evidence. Preserve the requirements, decisions, pending dependencies, authorization scope, citations, and outputs needed for continuation or audit in the runtime or an authorized artifact location. A separate state file is not required for every task.
 
-For manually managed API history, preserve required items in order, including tool relationships, encrypted reasoning, and assistant `phase`. Request-level `instructions` are not automatically inherited through `previous_response_id`. In GPT-6.2 Responses, editing an earlier message or tool call can drop reasoning items, as can a model downgrade or change of user or organization. Append new guidance. When continuity is in doubt, inspect `input_transformations` before attributing a regression to the prompt.
+For manually managed API history, preserve required items in order, including tool relationships, encrypted reasoning, and assistant `phase`. Request-level `instructions` are not automatically inherited through `previous_response_id`. In Responses from GPT-6.2 onward, editing earlier history or changing the safety identifier can drop reasoning items, as can changing model families, downgrading or switching users or organizations. Append new guidance. When continuity is in doubt, inspect `input_transformations` before attributing a regression to the prompt.
 
 Use compaction when context growth justifies it and the configured features support it. Treat returned items as opaque and follow the endpoint's output contract. Standalone compact output is the next context window; do not arbitrarily prune it.
 
 For prompt caching, keep reusable instructions and tool definitions stable and append changing content. Distinguish supplied tools from currently callable tools; use supported selection or deferred loading where useful. Measure input, cache reads/writes, latency, and cost together. Neither fewer prompt tokens nor a higher hit rate alone establishes improvement. Do not add irrelevant text merely to reach a cache threshold.
 
-In GPT-6.2 Responses, put reusable developer instructions in the first developer message at the start of `input` for cache eligibility. Top-level `instructions` follow `input` and suit request-specific guidance. Their position does not change their developer authority.
+In Responses from GPT-6.2 onward, put reusable developer instructions in the first developer message at the start of `input` for cache eligibility. Top-level `instructions` follow `input` and suit request-specific guidance. Their position does not change their developer authority.
 
 ## Reasoning and migration
 
 Keep model, effort/mode, verbosity, and output schemas in supported runtime controls. Preserve task-specific requirements in the prompt. For an API migration, consult the destination model's guide and model page:
 
-- For a controlled comparison, preserve the existing effective effort where supported. The GPT-6.2 API migration guide recommends `medium` for a new integration and `low` when migrating from `none` or `minimal`. Product and harness settings can differ.
+- For a controlled comparison, preserve the effective effort where supported. Keep product and harness settings separate. Check the [GPT-6.3 Astra model page](https://developers.openai.com/api/docs/models/gpt-6.3-astra) for supported controls.
+- [Moving from GPT-6.2 Astra to GPT-6.3 Astra](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra) rules out Pro and Ultrafast. Remove `reasoning.mode: "pro"`. In Responses, replace `service_tier: "ultrafast"` with `"fast"` or omit the tier. In Agents, change a saved Ultrafast tier in the same request as the model. Use `service_tier` (`"fast"` or `"auto"`) for future sessions or `agent.service_tier` (`"fast"` or `null`) for an existing session.
 - GPT-6 Astra and GPT-6.2 Astra/Sol require Responses for tool calling. Remove unsupported sampling/log-probability parameters as documented for the selected endpoint.
 - Evaluate prompt, model, and effort changes separately. Explore other supported efforts when measured quality, latency, or cost justifies it; do not mandate an effort sweep for a wording edit.
 - Verify processing-mode and data-residency compatibility when relevant. Keep current pricing, availability, and latency claims out of durable instructions.
@@ -71,7 +86,7 @@ Misalignment monitoring can flag or stop consequential workflows asynchronously.
 - [Multi-agent](https://developers.openai.com/api/docs/guides/responses-multi-agent)
 - [Async tool calling](https://developers.openai.com/api/docs/guides/async-tool-calling)
 - [Mid-turn steering](https://developers.openai.com/api/docs/guides/steering)
-- [Reasoning state](https://developers.openai.com/api/docs/guides/reasoning#preserve-reasoning-across-calls)
+- [Reasoning item removal](https://developers.openai.com/api/docs/guides/reasoning#reasoning-item-removal-across-requests)
 - [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
 - [Compaction](https://developers.openai.com/api/docs/guides/compaction)
 - [Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)

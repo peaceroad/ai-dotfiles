@@ -16,6 +16,8 @@
 
 記録は`agent-design-tools/prompt-design/`にあります。Codexで実施した試行の保存データであり、このディレクトリ自体が自動評価を実行するものではありません。
 
+[GPT-6.3 Astraへの移行](agent-design-tools/prompt-design/gpt-6.3-design-trials.md)では、乗客への通知を題材に、生成した指示と別の担当が書いた通知を比較できます。[移行後の追加比較](agent-design-tools/prompt-design/gpt-6.3-design-trials.md#移行後の追加比較)には、受け手にどんな行動を勧めるかを調べた市民講座と宅配ボックスの例もあります。[採用判断と検証範囲](../docs/prompt-design/gpt-6.3-design-review.md)も参照してください。
+
 | 記録 | 入力と評価対象 |
 | --- | --- |
 | 初回の指示生成・レビューと下流試行 | [ケース](agent-design-tools/prompt-design/evaluation-cases.json)、[manifest](agent-design-tools/prompt-design/evaluation-manifest.json) |
@@ -28,17 +30,19 @@
 | スキルあり・なしの比較 | [対にした依頼・生成指示・下流出力](agent-design-tools/prompt-design/skill-on-off-paired.json)、[判定と限界](../docs/prompt-design/gpt-6.2-design-review.md#スキル有無による下流比較) |
 | 数値設定の提案範囲の調整 | [manifestと復元用差分](agent-design-tools/prompt-design/numeric-settings-review-manifest.json)、[変更理由と確認範囲](../docs/prompt-design/README.md#数値設定を提案する範囲の調整)。静的な条件照合であり、新たな動作試行は含まない |
 
-応答原文は同ディレクトリの`evidence/`に保存しています。確認した内容と限界は、[全体評価](../docs/prompt-design/README.md)、[根拠保持の追加評価](../docs/prompt-design/history/source-preservation-review.md)、[モデル別参照のレビュー](../docs/prompt-design/history/model-reference-review.md)を参照してください。
+応答原文は同ディレクトリの`evidence/`に保存しています。確認した内容と限界は、[初回評価](../docs/prompt-design/history/initial-review.md)、[根拠保持の追加評価](../docs/prompt-design/history/source-preservation-review.md)、[モデル別参照のレビュー](../docs/prompt-design/history/model-reference-review.md)を参照してください。
 
 2026年9月12日のAstra公式ブログに基づく2スキルの再確認は、[ケースと判定条件](agent-design-tools/prompt-design/astra-blog-review-cases.json)、[応答と読込申告](agent-design-tools/prompt-design/evidence/2026-09-12-astra-blog-review.json)、[manifest](agent-design-tools/prompt-design/astra-blog-review-manifest.json)に保存しています。評価対象はmanifestのコミットとファイルハッシュで特定できます。別文脈の候補版2件を確認したもので、新旧比較、通常環境での自動選択率、採点器の実測ではありません。応答の読込報告は構造化し、ローカル絶対パスを残さない形で記録しました。[変更理由と限界](../docs/prompt-design/history/astra-blog-review.md)も参照してください。
 
 ## agent-design-tools / agent-workflow-design
 
-共用PCの並列数は[余力不明・空き枠保証の2ケース](agent-design-tools/agent-workflow-design/shared-pc/cases.json)で回帰評価する。[手順と実行結果](agent-design-tools/agent-workflow-design/shared-pc/results.json)と[採否・再実行方法](../docs/agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)を参照。
+[GPT-6.3 Astraでの共通試行](agent-design-tools/prompt-design/gpt-6.3-design-trials.md)では、画面の検査方法を変更できてもPDFの再生成は禁じられている場合と、監視の終了時刻が決まっている場合を扱いました。[色校の処理](agent-design-tools/prompt-design/gpt-6.3-design-trials.md#色校の処理)では、通知に含まれる情報に応じて結果の取得方法を選べるかを調べています。
 
-記録は`agent-design-tools/agent-workflow-design/`にあります。[5件の比較入力と継続イベント](agent-design-tools/agent-workflow-design/cases.json)、[判定条件](agent-design-tools/agent-workflow-design/criteria.json)、[追加の保守メモ入力](agent-design-tools/agent-workflow-design/fresh-cases.json)、[定性的な判定](agent-design-tools/agent-workflow-design/results.json)、[manifest](agent-design-tools/agent-workflow-design/manifest.json)を保存しています。
+共用PCで同時にいくつの処理を進めるかを、[余力が不明な場合と空き枠が保証された場合](agent-design-tools/agent-workflow-design/shared-pc/cases.json)で比べました。[手順と実行結果](agent-design-tools/agent-workflow-design/shared-pc/results.json)に記録した操作は、[模擬キューで再現できます](../docs/agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)。
 
-旧版・候補から生成した設計と、別の実行者による机上継続の応答は同ディレクトリの`evidence/`にあります。[保存ソース](agent-design-tools/agent-workflow-design/candidate-snapshots.json)から初回候補と最終候補を復元でき、旧版はmanifestの基点コミットで確認できます。実ランタイムの動作試験や統計的な性能比較ではありません。[改訂判断と評価の限界](../docs/agent-workflow-design/README.md)も参照してください。
+初回改訂の記録は`agent-design-tools/agent-workflow-design/`にあります。[5件の比較入力と継続イベント](agent-design-tools/agent-workflow-design/cases.json)、[判定条件](agent-design-tools/agent-workflow-design/criteria.json)、[追加の保守メモ入力](agent-design-tools/agent-workflow-design/fresh-cases.json)、[定性的な判定](agent-design-tools/agent-workflow-design/results.json)、[manifest](agent-design-tools/agent-workflow-design/manifest.json)を保存しています。
+
+旧版と候補で作った手順、別の担当がその手順で次の操作を判断したときの応答は同ディレクトリの`evidence/`にあります。[保存ソース](agent-design-tools/agent-workflow-design/candidate-snapshots.json)から初回候補と最終候補を復元でき、旧版はmanifestの基点コミットで確認できます。実ランタイムの動作試験や統計的な性能比較ではありません。[初回改訂の判断と評価の限界](../docs/agent-workflow-design/initial-review.md)も参照してください。
 
 使いやすさと冗長さの再監査では、[追加の比較入力](agent-design-tools/agent-workflow-design/second-review-cases.json)と[再監査manifest](agent-design-tools/agent-workflow-design/second-review-manifest.json)に、基準版・途中候補・修正候補の設計生成を記録しています。[再監査の判断と限界](../docs/agent-workflow-design/second-review.md)も参照してください。
 

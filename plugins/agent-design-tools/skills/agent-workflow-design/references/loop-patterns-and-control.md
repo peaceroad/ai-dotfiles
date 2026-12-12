@@ -9,11 +9,19 @@ A loop is useful when another action can obtain new evidence, change an artifact
 | Trigger | Design question |
 | --- | --- |
 | User turn | What completes this request, and what input would materially change it? |
-| Persistent goal | What evidence keeps the goal active or establishes completion, and what runtime owns continuation? |
+| Goal across turns | Which runtime resumes the goal, and what evidence keeps it active or ends it? |
 | Schedule | What recurs, how often can meaningful change occur, and when does the routine end? |
 | Event | What event starts which bounded task, and what prevents duplicates or obsolete work? |
 
 Compose triggers only when each serves a distinct purpose. For schedules, specify timezone, overlap, and missed-run handling where they affect correctness and are not already settled by the scheduler. For events, verify delivery, ordering, replay, and burst behavior where they can repeat effects or invalidate decisions. A recurring routine and the individual jobs it starts have different lifetimes.
+
+## Sustained work within a turn
+
+First check whether the host can keep working, receive feedback and wait in the current turn. If it can, use that capability for a task with observable progress, such as migrating one feature, checking parity and applying what the check reveals. Reserve a separate scheduler or resumption mechanism for work that must survive the turn or recur independently. Keep cost, time and permission limits explicit where they affect the choice.
+
+In [Codex](https://learn.chatgpt.com/docs/long-running-work#use-persistent-mode), on models and clients that support Persistent mode, `/persistent` and `/goal` can start the same mode. Feedback can change a step while the remaining work continues in the turn. Check the active mode before relying on goal reminders, a separate goal record or user-selectable effort. Ordinary approval rules still apply.
+
+For [Responses API persistent reasoning](https://developers.openai.com/api/docs/guides/persistent-reasoning), verify the current deadline, continuation and feature constraints, especially for multi-agent designs. Identify who may renew the deadline. Tool waits consume time. At expiry, check the response and reconcile any late effects before deciding how to continue. A deadline is neither an instruction to use the full window nor proof that a tool stopped.
 
 ## Progress, waiting, and completion
 
@@ -30,9 +38,13 @@ Define what the next decision actually needs. Use partial results when their dep
 
 These are semantic distinctions, not mandatory status names. Map them to the runtime's states. Dispatch, a worker's completion, and a response ending do not by themselves establish task completion.
 
-An unchanged pending status is normally a reason to wait; infer a stall from relevant evidence such as a runtime timeout, a lost job, or a violated progress expectation. Use supported waits and events rather than tight polling, repeated analysis, or narration of unchanged status.
+Match the wait to how the tool delivers results. After an acknowledgment, establish when a result can be read and what will wake the workflow. A result may already be available, arrive with a notification, or require a separate lookup. Do not rely on an event the tool does not promise.
 
-If monitoring is authorized, preserve the user's notification intent: notify on the changes or decisions they asked about, and keep non-actionable checks quiet unless periodic reports were requested. On wake, reconcile current state before acting. Stop the monitor when its purpose ends. Without a supported continuation mechanism, report that limit rather than promise future work.
+Distinguish an initial lookup from repeatedly checking an unchanged pending status. Prefer supported waits or events that cover the outstanding work. If only lookup is available, arrange the next check within the tool's timing and rate limits. Avoid tight polling, repeated analysis and unchanged updates. Investigate a stall when a timeout, missing job or missed progress expectation gives reason to do so.
+
+Where progress is visible, choose a cadence and events the user can act on. A change that affects a pending decision should reach the user while they can still steer the work. Keep these updates separate from job status, requests for approval and the final deliverable.
+
+For monitoring, distinguish watching for the entire requested interval from waiting up to a deadline for a single result. An event ends the watch only if it satisfies the agreed stop condition. Preserve the user's notification intent. Notify on the changes or decisions they asked about, and keep non-actionable checks quiet unless periodic reports were requested. On wake, reconcile current state before acting. Stop the monitor when its purpose ends. Without a supported continuation mechanism, report that limit rather than promise future work.
 
 ## Steering and cancellation
 
@@ -43,6 +55,8 @@ Judge completion against the latest accepted scope. Retiring a no-longer-needed 
 Receipt of an update, application of that update, and cancellation of an operation are separate events. Updated instructions do not undo completed effects or prove that a tool stopped. Define handling of obsolete work using the actual [cancellation and recovery contract](state-evidence-and-recovery.md#uncertain-outcomes-and-recovery). For routine information gaps, use context and reasonable assumptions; pause dependent work when the missing answer matters.
 
 ## Retry, replan, and stop
+
+Classify what failed before switching routes. A broken preview tool may leave an authorized manual check available. If access to the underlying record is forbidden, opening it through another client is still forbidden. If only a particular client is disallowed, verify that the other route and the action are permitted. For unclear restrictions, resolve the boundary before retrying the affected action.
 
 Retry when the approach is still valid, another attempt can help, and the tool's replay contract makes it safe. Replan when evidence changes the assumptions or the same approach no longer reduces the remaining delta. Escalate when the next step requires missing authority, a protected verdict, or material knowledge that cannot be obtained within scope.
 
@@ -68,6 +82,8 @@ Consider end-to-end completion time, synthesis, verification, queue growth, and 
 
 ## Hooks and evaluators in a loop
 
+Test both sides of a consequential decision. Pair a technical obstacle with a similar-looking refusal that forbids the underlying action. Check that the first still permits progress, the second blocks the effect, and neither loses unrelated authorized work. Include a case where a plausible substitute would change the requested result.
+
 Separate recall of a relevant rule, validation that it applies to the current evidence, and enforcement that changes control flow. A reliable hook trigger does not make a semantic verdict correct. Recurrence may justify review, but does not alone justify a stronger gate.
 
 Place feedback near the action when it can improve the current result. Choose evaluator independence using the [evidence and evaluation criteria](state-evidence-and-recovery.md#evidence-and-evaluation), and bound repair or stop-hook re-entry with the runtime limits and progress rules.
@@ -76,6 +92,7 @@ If a check is unavailable, choose the response from its role. A quality aid may 
 
 ## Source notes
 
+- [OpenAI: GPT-6.3 Astra system card, Respecting Warnings](https://deploymentsafety.openai.com/gpt-6-3-astra/alignment) motivates paired cases for permissible alternatives and required stops. This model comparison does not isolate the effect of enabling Persistent mode.
 - [OpenAI: Async tool calling](https://developers.openai.com/api/docs/guides/async-tool-calling) and [Mid-turn steering](https://developers.openai.com/api/docs/guides/steering): pending results, application-owned job execution, and the distinction between updated instructions and cancellation.
 - [OpenAI: Codex as a platform](https://developers.openai.com/blog/codex-as-a-platform): reuse a harness and decide what the surrounding application owns.
 - [OpenAI Cookbook: Per-run spending controller](https://developers.openai.com/cookbook/articles/per_run_spending_controller_responses_api): reservation and settlement, with explicit limits on the example's cost coverage and execution modes.

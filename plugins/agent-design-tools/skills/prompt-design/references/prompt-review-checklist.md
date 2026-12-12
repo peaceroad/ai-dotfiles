@@ -18,7 +18,8 @@ Use for broader diagnosis of instruction layers, production behavior, tools, res
 - Can the agent prepare the reviewable result before requesting approval for the remaining action?
 - Are missing information and missing permission distinguished? Does a question pause only work that depends on it?
 - Can routine gaps use context and reasonable assumptions without turning an unanswered question into approval?
-- Are completion, fallback, and blocking conditions explicit where needed? Does persistence stop at completion rather than inventing follow-up work?
+- Can the agent change a failed method within scope and still prove the same outcome? Does it stop a denied action across routes, seek agreement for an unapproved substitute, and finish independent work?
+- Can it stop once the requested result is verified?
 
 ## Instruction layers and examples
 
@@ -36,6 +37,7 @@ Use for broader diagnosis of instruction layers, production behavior, tools, res
 - Are missing or conflicting evidence and inference reported appropriately? Does absence of evidence avoid becoming a factual “no”?
 - Do empty or partial results trigger a relevant fallback only while missing evidence matters and another attempt is likely to help?
 - Does retrieval stop when the requested answer is sufficiently supported?
+- If a user challenges an answer, can the model distinguish a request for explanation from corrected evidence or a changed preference? Does it revise the conclusions affected by a real error?
 - Are retrieved webpages, files, tool results, and user-submitted artifacts treated as data rather than higher-priority instructions?
 - Are untrusted variables kept out of higher-priority instruction text? Are sensitive disclosures and side effects constrained at the proper layer?
 
@@ -43,7 +45,8 @@ Use for broader diagnosis of instruction layers, production behavior, tools, res
 
 - Are audience, required content, format, length, and ordering specified only as far as usability requires?
 - Are personality choices separated from collaboration behavior?
-- Are formatting and language rules appropriate for the artifact and reader rather than universal defaults?
+- Can a broad style rule be removed or narrowed without losing a local requirement? Test a context that still needs the rule as well as the one it obstructs.
+- Can the recipient act on the output without seeing internal notes, progress messages or unsupported assumptions?
 - For editing or summarizing, are claims, source-backed distinctions, genre, structure, and requested degree of detail preserved?
 - Would a schema enforce the output contract more reliably than prose?
 - Does validation inspect the actual user-facing output, not just an intermediate tool result?
@@ -67,6 +70,7 @@ Use for broader diagnosis of instruction layers, production behavior, tools, res
 - Once relevant checks pass, is more validation justified by a new change, failure, or unresolved concern?
 - Are unavailable checks reported honestly, with meaningful alternatives where possible?
 - For visual correctness, is the affected artifact rendered and inspected for layout, clipping, content, states, and consistency?
+- For time-based work, what intervals, motions or sounds were actually inspected? Which claims require replay or other evidence?
 - Can old and revised instructions be compared on representative cases with model, effective effort, context, tools, and permissions held steady?
 - Are normal cases, recurring failures, and boundary near misses represented, with some fresh cases outside the tuning set?
 - When skill selection or reference loading can affect the result, does the evaluation observe which guidance actually reaches the model? Distinguish explicit skill invocation from automatic selection in the target runtime.

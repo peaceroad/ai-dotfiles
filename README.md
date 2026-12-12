@@ -16,13 +16,13 @@ Codexの設定例と、AIエージェントに仕事を頼むためのスキル�
 
 ### プロンプトや作業手順を設計する
 
-[agent-design-tools](plugins/agent-design-tools/README.md) は、エージェントに何をどう頼むかを設計するためのプラグインです。単発の依頼文から、複数の担当が引き継ぐ作業手順まで扱い、Gemini向けの指示や生成プロンプトにも対応します。
+[agent-design-tools](plugins/agent-design-tools/README.md) は、モデルに渡す指示や、複数の担当者とツールで進める仕事の手順を設計するためのプラグインです。
 
-- [prompt-design](plugins/agent-design-tools/skills/prompt-design/SKILL.md) は、依頼文や `AGENTS.md`、スキルの指示を作成・レビューします。たとえば「元の要件を保ったまま、出力形式が明確になるように書き直して」と頼めます。Codexで利用先を指定せずにプロンプト作成を頼むと、GPT-6.2 Astra向けに設計します。GPT-6.2 Solや従来のGPT-6 Astraなど、利用先が決まっていればそちらを優先します。
-- [agent-workflow-design](plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md) は、定期作業や長時間の作業について、誰が何を担当し、どの結果を待ち、中断後にどこから再開するかを設計します。ワークフロー全体のモデルは固定せず、委任先のモデルを選べる場合は、仕事の難しさや必要な能力を考慮します。
-- [gemini-instruction-design](plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md) は、Gemini AppsやWorkspaceのスキル、minis・Gemini CLI・Antigravity・APIに渡す指示、画像・動画の生成や編集に使うプロンプトを作ります。利用する製品と欲しい成果物を伝えると、それに合う形式で指示をまとめます。
+- [prompt-design](plugins/agent-design-tools/skills/prompt-design/SKILL.md) で、プロンプト、`AGENTS.md`、スキルの指示を作成・レビューします。[通知の例](docs/prompt-design/README.md)では、申込者に必要な手続きを伝え、内部メモを除く条件を決めます。
+- [agent-workflow-design](plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md) で、担当の分け方や、待機・再開の手順を設計します。[照合の例](docs/agent-workflow-design/README.md)では、結果を待つ間に進められる作業や、接続が切れたときに同じ依頼を二重に出さずに済む方法を考えます。
+- [gemini-instruction-design](plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md) で、Gemini AppsやWorkspaceのSkill、minis、CLI、Antigravity、API向けの指示や、画像・動画用のプロンプトを作ります。[利用する製品と欲しい成果物](plugins/agent-design-tools/README.md#how-gemini-design-works)を伝えてください。
 
-`prompt-design` のモデル指定は、作成する指示の設計基準です。実行中のモデルは利用先の設定で決まります。[対象モデルの選び方](plugins/agent-design-tools/README.md#model-targeting) · [依頼例で見るスキルの使い分け](docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)
+Codexでプロンプトの作成を頼み、利用先のモデルが決まっていなければ **GPT-6.3 Astra** 向けに設計します。実際に動くモデルや推論レベルは利用先の設定で決まります。[対象モデルの選び方](plugins/agent-design-tools/README.md#model-targeting) · [組み込みのskill-creatorと設計スキルの使い分け](docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)
 
 ### スキルの変更に効果があったか確かめる
 
@@ -62,7 +62,7 @@ Codexの設定例と、AIエージェントに仕事を頼むためのスキル�
 
 目的のプラグインを配布しているMarketplace（プラグインのカタログ）をCodexに登録し、そこから導入します。このリポジトリのソースを直接試す場合は、ローカルのカタログに開発元を登録します。[Marketplaceからの導入](docs/marketplace/agent-marketplace-distribution.md#利用者がmarketplaceを登録する) · [ローカル開発版の導入](plugins/agent-plugin-tools/README.md#local-development)
 
-スキルを個別に使う場合は、`SKILL.md` と参照資料・スクリプトを含むディレクトリ全体を導入します。開発中なら、ソースを `~/.agents/skills/` から直接参照するスキルリンクも使えます。同名スキルは個別版かプラグイン版のどちらか一方から読み込みます。たとえばGemini向け設計を個別に導入する場合は、共通の `prompt-design`、作業の分担や再開も設計するなら `agent-workflow-design` を併せて用意します。[スキルリンクの手順](docs/skill-links.md) · [設計スキルの導入](plugins/agent-design-tools/README.md#installation-and-updates)
+スキルを個別に使う場合は、`SKILL.md` と参照資料・スクリプトを含むディレクトリ全体を導入します。開発中なら、ソースを `~/.agents/skills/` から直接参照するスキルリンクも使えます。同名スキルは個別版かプラグイン版のどちらか一方から読み込みます。たとえばGemini向け設計を個別に導入する場合は、共通の `prompt-design`、作業の分担や再開も設計するなら `agent-workflow-design` もあわせて用意します。[スキルリンクの手順](docs/skill-links.md) · [設計スキルの導入](plugins/agent-design-tools/README.md#installation-and-updates)
 
 ## Codexの設定例
 

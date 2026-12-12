@@ -146,7 +146,7 @@ OpenAI の [Rethinking skills and prompts for GPT-6 Astra](https://developers.op
 
 たとえば「中断できるワークフローを設計できた」と「実行中の中断を正しく処理できた」は別の証拠です。さらに、エージェントのターンを中断できても、既に送った外部操作まで取り消せるとは限りません。評価報告には、設計のレビュー、模擬環境での実行、実サービスでの確認のどれを行ったかを明記します。
 
-既存の [agent-workflow-design のケース](../../evals/agent-design-tools/agent-workflow-design/cases.json)や[評価記録](../agent-workflow-design/README.md)は、期待する振る舞いを定める出発点として使います。既に改善に利用した公開ケースは回帰確認に使い、未見の最終評価用ケースとは扱いません。
+既存の [agent-workflow-design のケース](../../evals/agent-design-tools/agent-workflow-design/cases.json)や[初回の評価記録](../agent-workflow-design/initial-review.md)は、期待する振る舞いを定める出発点として使います。既に改善に利用した公開ケースは回帰確認に使い、未見の最終評価用ケースとは扱いません。
 
 ## 4. プラグインと実行部分の構成
 

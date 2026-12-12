@@ -36,6 +36,6 @@
 ## 関連記録
 
 - [評価記録の配置と保全](../../evals/README.md)
-- [Astra向け改訂と評価](README.md)
+- [GPT-6 Astra向けの初回改訂と評価](initial-review.md)
 - [使いやすさ・冗長さの再監査](second-review.md)
 - [3スキルの役割と使い分け](../prompt-design/skill-creator-prompt-design-agent-workflow-design.md)

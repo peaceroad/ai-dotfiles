@@ -2,7 +2,7 @@
 
 現行配布には、ここで扱うGPT-5.6専用参照を含めていません。以下は当時の採用理由と評価の記録です。現在の参照選択は[prompt-design](../../../plugins/agent-design-tools/skills/prompt-design/SKILL.md#reference-loading)を参照してください。
 
-レビュー日：2026年9月6日。[全体評価](../README.md)を受け、GPT-5.6向け指示の設計を継続して支援できるか、Geminiを別スキルへ分けると使いやすくなるかを検討しました。
+レビュー日：2026年9月6日。[初回評価](initial-review.md)を受け、GPT-5.6向け指示の設計を継続して支援できるか、Geminiを別スキルへ分けると使いやすくなるかを検討しました。
 
 GPT-5.6参照を監査して復元し、Geminiの3参照は`prompt-design`内に維持しました。共通の指示設計を`SKILL.md`に置き、設計対象に応じてモデル・製品の参照を選ぶ構成です。指示を書くモデルがAstraであっても、設計対象がGPT-5.6やGeminiなら、その対象を優先します。
 

@@ -1,68 +1,90 @@
 # agent-design-tools
 
-Use this plugin to write instructions an agent can follow or to design how an agent will carry out a recurring job. It bundles three skills in an [Agent Plugins v1 package](plugin.json).
+Use `agent-design-tools` to write prompts, review instructions, or plan how an agent will work with people and tools. Say what you want back, whether that’s a review, text you can paste, or changes to specific files. You can design a task without running it.
+
+[Choose a skill](#choose-a-skill) · [Try an example](#example-requests) · [Install or update](#installation-and-updates) · [日本語で使い分けを読む](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md)
 
 ## Choose a skill
 
-- **[prompt-design](skills/prompt-design/SKILL.md)** writes and reviews prompts, `AGENTS.md`, skill instructions, and tool descriptions. Choose it when the work depends on what the model should understand, preserve, or return.
-- **[agent-workflow-design](skills/agent-workflow-design/SKILL.md)** designs how work starts, who does it, when to wait, how to resume, and what counts as done. Choose it when those decisions affect the outcome. It uses `prompt-design` if the workflow also needs instructions for a worker.
-- **[gemini-instruction-design](skills/gemini-instruction-design/SKILL.md)** writes instructions for Gemini Apps, Workspace Skills and minis, Gemini CLI, Antigravity, and the API, including prompts for images and video. Start here for Gemini work that needs product-specific instructions. It uses `prompt-design` and adds `agent-workflow-design` when the task involves scheduling, delegation, or recovery.
+- **[prompt-design](skills/prompt-design/SKILL.md)** writes and reviews prompts, `AGENTS.md`, skill instructions, and tool descriptions. Use it to decide what evidence the model should trust, which requirements it must preserve, and what it should return.
+- **[agent-workflow-design](skills/agent-workflow-design/SKILL.md)** designs the steps around a task. Use it to plan schedules, handoffs, retries, and recovery after interruptions. It uses `prompt-design` when you also need instructions for the people or agents doing the work.
+- **[gemini-instruction-design](skills/gemini-instruction-design/SKILL.md)** adapts instructions for Gemini Apps, Workspace, Gemini CLI, Antigravity, and the Gemini API. Start here for product-specific instructions or prompts for images and video.
 
-For a new Codex skill or a change to its structure, start with Codex’s separately provided `skill-creator` and use `prompt-design` for the instructions.
+To create a Codex skill or change its structure, start with Codex’s built-in `skill-creator`. It is separate from the three skills in this package. Use `prompt-design` for the wording and add workflow design if the skill must coordinate work.
 
 ## Example requests
 
-- “Rewrite this system prompt so that a missing record and a negative finding produce distinct results. Preserve the JSON output format.”
-- “Design a weekly documentation check that can resume after an interruption without publishing the same update twice.”
-- “Turn our press-briefing Gem into a Gemini Apps Skill that two editors can share. Give me the text to paste into the editor and tell me which source files they need.”
-- “Design a Workspace mini's weekly project recap using our shared Drive sources. Separate the reusable skill from the routine, and explain how to review and stop its work.”
+In Codex, you can name a skill with `$`. Include your current instructions, a sample input, or an example of what went wrong when you have one.
 
-Include the existing instructions or an example of the problem when you have one. Say whether you want findings, revised text, or files. In Codex you can also name a skill explicitly, for example `$prompt-design`.
+### Write a prompt for a notification
 
-## Model targeting
+> $prompt-design Write a reusable prompt for a model that turns a library record into a short notice for the applicant. The model must return a single JSON object with just `id` (the application number as a string, including any leading zeros) and `message`. Use confirmed corrections and keep internal notes private. Give me just the prompt.
 
-If you ask Codex to “write a prompt” or “write instructions for a skill” and the destination is unspecified, `prompt-design` designs for **GPT-6.2 Astra**. A model established by the request, conversation, or existing deployment takes precedence. A migration uses the requested destination. Shared instructions must work for all their intended models.
+Test the prompt on both a completed application and one that needs a correction. An applicant who has already collected a copy may need only confirmation. Someone correcting a form needs to know which field to change, where, and by when. If the record omits the deadline, check that the notice avoids claiming the library has yet to set one.
 
-GPT-6.2 Sol uses the same family guide, with observations specific to Astra identified separately. Choose GPT-6 Astra when maintaining instructions for that earlier model. This choice determines which design guidance the author uses. The host controls which model actually runs. [GPT-6.2 family notes](skills/prompt-design/references/openai-gpt-6.2-prompt-design.md) · [GPT-6 Astra notes](skills/prompt-design/references/openai-gpt-6-astra-prompt-design.md)
+### Design the workflow behind the same notice
 
-`agent-workflow-design` has no default worker model. It preserves assigned models and starts from configured or inherited settings. When choosing a model is part of the task and the runtime allows it, it weighs the subtask’s difficulty, required capabilities, latency, and cost. Both Astra and Sol can be considered where available. [Worker assignment guidance](skills/agent-workflow-design/references/loop-patterns-and-control.md#parallel-work-and-resource-control)
+> $agent-workflow-design Design the library’s verification process. One branch lets us look up requests by receipt number at a specified time. Another sends the full result and forbids lookups. Some applications change while a check is running. Explain how to resume after a disconnect without creating duplicate requests. Do not submit or send anything.
 
-## How Gemini design works
+A useful design says how each branch delivers results, how to match a result to the current application, and what to do while another request is pending. If you also need the notification prompt, ask for both in one request.
 
-Name the product and the artifact you want the agent to return. For a plain text prompt, the shared design method usually suffices.
+### Adapt an existing Gem
 
-- **Gemini Apps.** Ask for text to paste into the skill editor or a package to import. When adapting a Gem, include its instructions and identify the files, tools, and sharing arrangements the new skill needs. A Gem made by Labs (Opal) needs its workflow rebuilt. [Apps Skills and Gem migration](skills/gemini-instruction-design/references/apps-skills.md#adapt-an-existing-gem)
-- **Workspace and minis.** Specify whether you need a Workspace Skill, standing agent instructions, or a recurring job. The guide separates Skills, routines, and flows; checks the agent's identity, resources, and supported actions; and uses Workspace's approval and task controls. Mini availability depends on the account and rollout. [Workspace agent guidance](skills/gemini-instruction-design/references/workspace-agents.md)
-- **Gemini CLI and Antigravity.** Specify the client when requesting project instructions, Rules, or Skills. Antigravity model and thinking settings depend on the client and plan. [Gemini CLI instructions](skills/gemini-instruction-design/references/cli-instructions.md) · [Antigravity controls](skills/gemini-instruction-design/references/antigravity-instructions.md#respect-model-and-continuation-controls)
-- **Gemini API.** Specify the API when tool selection, state, or file processing matters. For example, a request to read a chart from a long report can include both the prompt and the page-selection settings. [API instructions](skills/gemini-instruction-design/references/api-instructions.md) · [Multimodal inputs](skills/gemini-instruction-design/references/multimodal-inputs.md)
+> $gemini-instruction-design Turn our press-briefing Gem into a Gemini Apps Skill for two editors. Give me the text to paste into the editor and list the source files and access each editor will need.
 
-The general-purpose guidance targets **Gemini 4 Carbon, Neon, and Hydrogen**. Argon is outside the maintained skill scope. The image guide targets **Nano Banana 3**. It distinguishes ordinary edits, masks, transparent assets, raster layers, editable layered SVG, and upscaling, with controls checked for the selected product. For video, the guide starts with Omni 1.2 Flash and covers Cloud Veo when explicitly selected. An Apps Skill that writes image prompts uses both the Apps and image guidance. Importing a skill or generating media requires access to the destination product. [Image prompts](skills/gemini-instruction-design/references/image-prompts.md) · [Video prompts](skills/gemini-instruction-design/references/video-prompts.md)
+Attach the Gem instructions and identify the resources it uses. Importing or sharing the resulting Skill is a separate step in the destination product.
 
 ## Installation and updates
 
-Install `agent-design-tools` through a host that supports Agent Plugins v1 to get all three skills and their references. The package requires no MCP server or separate service configuration. For a source managed with ai-dotfiles, follow the [development guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md).
+Install [the package](plugin.json) through a host that supports Agent Plugins v1. All three skills and their references ship together. No MCP server or separate service is required. For local development with ai-dotfiles, see the [development guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md).
 
-For a standalone installation, place each complete skill directory under the host’s skill root. Gemini design requires `prompt-design`. Add `agent-workflow-design` when designing delegation, waiting, retries, or recovery. Install companions as siblings or make them discoverable through the host’s skill catalog. Keep one active installation per skill name and use its manager to apply updates.
+For a standalone installation, place the complete skill directories under the host’s skill root. Keep companion skills together or make them discoverable through the host’s catalog.
+
+- For prompt writing alone, install `prompt-design`.
+- For a workflow that includes worker prompts, install `agent-workflow-design` and `prompt-design`.
+- For Gemini, install `gemini-instruction-design` and `prompt-design`. Include `agent-workflow-design` for delegation, scheduling, waiting, or recovery.
+
+Keep one active installation per skill name. Apply updates through the manager that owns that installation. Since version 0.4.0, `gemini-instruction-design` replaces `prompt-gemini-reference`. Update older invocations and replace the old installation through its manager.
+
+## Model targeting
+
+When you ask for Codex or OpenAI instructions and the target model is unspecified, `prompt-design` writes for **GPT-6.3 Astra**. If a worker already runs GPT-6.2 Sol, a wording fix keeps Sol as the target. Asking to migrate that worker’s instructions to GPT-6.3 Astra changes the target. Shared prompts must still serve every intended model.
+
+The host sets the model and reasoning effort for each run. `agent-workflow-design` has no default worker model. It preserves assigned or inherited settings. If choosing workers is part of the task, weigh capabilities, difficulty, latency, and cost against the [runtime’s assignment options](skills/agent-workflow-design/references/loop-patterns-and-control.md#parallel-work-and-resource-control).
+
+For a migration, try the existing prompt first. Narrow broad style rules one at a time and compare on the same inputs with the reasoning settings you use in production. Preserve required output formats, tests, and design constraints. See the notes for [GPT-6.3 Astra](skills/prompt-design/references/openai-gpt-6.3-astra-prompt-design.md), [GPT-6.2 Astra and Sol](skills/prompt-design/references/openai-gpt-6.2-prompt-design.md), and [GPT-6 Astra](skills/prompt-design/references/openai-gpt-6-astra-prompt-design.md).
+
+For long jobs, describe how to verify the result, which methods can change, and which operations need approval. Distinguish work that can [continue within a turn](skills/agent-workflow-design/references/loop-patterns-and-control.md#sustained-work-within-a-turn) from a recurring schedule. Check [Responses API limits](skills/prompt-design/references/openai-tools-and-runtime.md#persistent-reasoning-in-responses) before combining persistent reasoning with other features. An expired deadline alone cannot tell you whether a tool stopped.
+
+## How Gemini design works
+
+For a plain text prompt, the shared method usually suffices. For product-specific work, tell the agent where the instructions will run.
+
+- For **[Gemini Apps](skills/gemini-instruction-design/references/apps-skills.md#adapt-an-existing-gem)**, ask for text to paste into the editor or a package to import. Adapting a Labs Gem built in Opal requires rebuilding its workflow.
+- For **[Workspace and minis](skills/gemini-instruction-design/references/workspace-agents.md)**, specify whether you need a reusable Skill, standing instructions, a routine, or a flow. For a weekly recap, say whose Drive files the agent may read, who approves the result, and how to stop the current task or future runs. Mini availability depends on the account and rollout.
+- **[Gemini CLI](skills/gemini-instruction-design/references/cli-instructions.md) and [Antigravity](skills/gemini-instruction-design/references/antigravity-instructions.md#respect-model-and-continuation-controls)** use different project instructions and controls. Name the client when asking for Rules or Skills. Antigravity model and thinking settings depend on the client and plan.
+- **[Gemini API](skills/gemini-instruction-design/references/api-instructions.md)** requests can include tool choice, state, and [multimodal inputs](skills/gemini-instruction-design/references/multimodal-inputs.md). For a chart in a long report, ask for both the prompt and the page selection.
+
+The general model guidance covers Gemini 4 Carbon, Neon, and Hydrogen. Argon is outside the maintained scope.
+
+The [image guide](skills/gemini-instruction-design/references/image-prompts.md) covers Nano Banana 3, including masks, transparency, raster layers, editable SVG, and upscaling. The [video guide](skills/gemini-instruction-design/references/video-prompts.md) starts with Omni 1.2 Flash and covers Cloud Veo on request. For an Apps Skill that writes image prompts, combine the Apps and image guides. Check what the destination account and client support before deployment.
 
 ## Design sources
 
-For ordinary work, each skill selects its bundled references. For a migration, a request for current guidance, or a consequential question about a product capability, verify the guidance for the intended model and product.
+The skills use bundled guidance for routine work. Check the current product documentation for migrations, feature combinations, and limits.
 
-- OpenAI’s prompting guides inform the model-specific advice on writing, preserving requirements, and completing delegated work. [GPT-6.2 prompting guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra#prompting-best-practices) · [Prompting in Codex](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra) · [Rethinking skills and prompts for GPT-6 Astra](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)
-- Google’s developer guides inform the Gemini references on model selection, migration, and API settings. Each bundled reference lists the sources for its product or medium. [Carbon](https://aistudio.google.com/learn/gemini-4-carbon-developer-guide) · [Neon](https://aistudio.google.com/docs/whats-new-gemini-4-neon) · [Hydrogen](https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen). For background on the excluded model, see [Argon deprecation and migration](https://aistudio.google.com/docs/whats-new-gemini-4-argon).
-- The [workflow improvement reference](skills/agent-workflow-design/references/agent-improvement-and-rsi.md) draws on published examples of evaluation, human review, and changes informed by execution evidence. [OpenAI research acceleration](https://openai.com/index/research-acceleration-view-inside-openai/) · [Agent Improvement Loop](https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement_loop) · [Iterating Development Workflows with Codex](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex) · [Warp’s use of feedback](https://claude.com/blog/how-warp-builds-self-improving-agents-on-claude) · [Anthropic’s harness design](https://www.anthropic.com/engineering/harness-design-long-running-apps)
+- OpenAI’s [GPT-6.3 guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra#prompting-best-practices), [GPT-6.2 guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra#prompting-best-practices), [Codex examples](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra), and [earlier Astra guidance](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) inform the migration checks.
+- Google’s guides for [Carbon](https://aistudio.google.com/learn/gemini-4-carbon-developer-guide), [Neon](https://aistudio.google.com/docs/whats-new-gemini-4-neon), [Hydrogen](https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen), and [migration from Argon](https://aistudio.google.com/docs/whats-new-gemini-4-argon) inform the Gemini references.
+- The [workflow improvement notes](skills/agent-workflow-design/references/agent-improvement-and-rsi.md) draw on [OpenAI’s research workflows](https://openai.com/index/research-acceleration-view-inside-openai/), [agent evaluation](https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement_loop), [development with Codex](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex), [Warp’s use of feedback](https://claude.com/blog/how-warp-builds-self-improving-agents-on-claude), and [Anthropic’s harness design](https://www.anthropic.com/engineering/harness-design-long-running-apps).
 
 ## Design and evaluation records
 
-The Japanese evaluation records describe the tasks, observed results, and limits of each check.
+These Japanese notes separate what the generated instructions said from what another worker actually did with them.
 
-The [Gemini whole-skill review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gemini-instruction-review.md) explains the retained architecture, corrected product contracts, catalog-limited selection check, and execution of a generated image-prompt Skill in Codex.
+- The [GPT-6.3 review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.3-design-review.md) covers passenger notices, interruptions during verification, and waiting. In the color proofing exercise, the revised procedure explained when to use a result included in a notification. Workers following either version chose the correct action in all four scenarios.
+- The [prompt design guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/README.md) links to a [GPT-6.2 comparison](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.2-design-review.md#スキル有無による下流比較) that shows how a prompt can change the meaning of an ambiguous quantity.
+- The [workflow design guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え) explains how to replay a queue test on a simulated shared PC. With and without the skill, workers adjusted the schedule to the available capacity and passed all four runs in each group.
+- The [Gemini review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gemini-instruction-review.md), [Neon checks](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gemini-4-neon-review.md), and [earlier Gemini 4 work](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/history/gemini-4-rewrite.md) cover skill selection and tests of generated instructions in Codex.
+- The [Workspace cases](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/gemini-instruction-design/workspace-forward-checks.json) show how a manual writing Skill and a recurring team mini differ in their access, approval, and stopping conditions.
 
-- **Prompt design.** GPT-6.2 Astra generated prompts with and without the skill, then separate Astra runs used those prompts on the same tasks. The sheet-labeling task exposed a difference in how prompts handled an ambiguous quantity. Both conditions preserved supplied identifiers and publication requirements. [Downstream comparison](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.2-design-review.md#スキル有無による下流比較) · [Earlier evaluations](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/README.md)
-- **Workflow design.** A shared-PC regression exercised scheduling with unknown spare capacity and with two guaranteed slots. Procedures generated with the skill passed all four runs, as did procedures generated without it. [Cases, results, and replay instructions](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)
-- **Gemini instruction design.** Checks covered choosing among the three skills, adapting a Gem, separating Antigravity Rules from model settings, and writing file-processing and tool-selection instructions. A separate Codex run used the generated Apps Skill instructions on two press briefings. Live Gemini Apps import, sharing, and automatic selection remain unverified. [Gemini review and regression records](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gemini-4-neon-review.md) · [Earlier Gemini 4 review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/history/gemini-4-rewrite.md)
-- **Workspace and minis.** Two authoring trials covered a manual writing Skill and a recurring team mini. The designs separated data access, Skills libraries, approval, and stopping tasks from stopping future runs. Live Workspace deployment and execution remain unverified. [Inputs, response excerpts, and judgments](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/gemini-instruction-design/workspace-forward-checks.json)
-
-For more examples, see [how the design skills work together](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md).
-
-**Upgrading from `prompt-gemini-reference`?** The skill has been named `gemini-instruction-design` since 0.4.0. Update invocations that use the old name and replace the old installation through its manager.
+These checks did not test import, automatic selection, sharing, or execution in live Gemini products.

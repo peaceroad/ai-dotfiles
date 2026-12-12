@@ -6,7 +6,7 @@ Codexの設定は、全体で共通する既定値を`~/.codex/config.toml`へ�
 
 Codexアプリの権限メニューや、既存タスクが保持する承認設定も含めた確認は、[Codexアプリで承認設定が反映されないときの確認と対処](../troubleshooting/codex-desktop-permission-diagnostics.md)を参照してください。設定ファイル同士の優先順位だけで、アプリのタスクの実効値を判断することはできません。
 
-この設定の `model` はCodexで実行するモデルの指定です。たとえば、[公開用の設定例](../../../home/.codex/config.toml)は `gpt-6-astra` を指定しています。一方、`prompt-design` が利用先未指定の依頼でGPT-6.2 Astra向けの文面を書くのは、スキル側の設計方針です。[設計対象の選び方](../../../plugins/agent-design-tools/README.md#model-targeting)
+この設定の `model` はCodexで実行するモデルの指定です。たとえば、[公開用の設定例](../../../home/.codex/config.toml)は `gpt-6-astra` を指定しています。`prompt-design` が利用先未指定の依頼でGPT-6.3 Astra向けの文面を書くのは、スキル側の設計方針です。[設計対象の選び方](../../../plugins/agent-design-tools/README.md#model-targeting)
 
 ## 設定ファイルの役割
 
