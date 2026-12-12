@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { digest, readJson, saveJson } from './records.mjs';
 
 export const hostCapabilities = Object.freeze({
@@ -14,7 +14,7 @@ export function readHostInput(file, expectedHash) {
   if (typeof expectedHash !== 'string' || !/^[a-f0-9]{64}$/.test(expectedHash)) throw new Error('Provide the reserved input hash.');
   const bytes = readFileSync(file);
   if (bytes.length > 4 * 1024 * 1024) throw new Error('Host input exceeds the text delivery limit.');
-  const text = new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+  const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   if (digest(text) !== expectedHash) throw new Error('Host input differs from the reserved payload.');
   const input = JSON.parse(text);
   if (typeof input.prompt !== 'string' || !Object.hasOwn(input,'outputSchema') || Object.keys(input).some(k=>!['prompt','outputSchema'].includes(k))) throw new Error('Invalid host input envelope.');
@@ -29,34 +29,49 @@ export function hostInputSlice(input, offset, limit) {
 
 export function hostInvoker(runtime, workRoot) {
   const invoke = async request => {
-    const id = digest({ key: request.trialKey, prompt: request.prompt, schema: request.outputSchema });
+    const id = digest({ run: request.runId, key: request.trialKey, prompt: request.prompt, schema: request.outputSchema });
     const root = join(workRoot, 'requests', id);
     const requestFile = join(root, 'request.json');
-    const responseFile = join(root, 'response.json');
     const inputFile = join(root, 'input.json');
     const input = { prompt: request.prompt, outputSchema: request.outputSchema ?? null };
     const inputHash = digest(`${JSON.stringify(input,null,2)}\n`);
-    if (!existsSync(requestFile)) saveJson(inputFile,input);
-    readHostInput(inputFile,inputHash);
-    if (!existsSync(requestFile)) saveJson(requestFile, {
-      schema: 1, requestId: id, trialKey: request.trialKey, prompt: request.prompt,
-      outputSchema: request.outputSchema ?? null, expiresAt: request.deadline,
-      inputFile, inputHash,
-      delivery: 'Fresh subagent context, no conversation fork. Read only the verified input packet for transport; then follow its prompt and schema without task tools or other file lookup.',
-    });
-    const job = readJson(requestFile);
-    if (job.requestId !== id || job.trialKey !== request.trialKey || job.prompt !== request.prompt || digest(job.outputSchema) !== digest(request.outputSchema ?? null) || job.expiresAt !== request.deadline) throw new Error('Reserved host request was changed; start a new experiment.');
-    const pending = { requestId: id, requestFile, inputFile, inputHash, inputChars: request.prompt.length, expiresAt: job.expiresAt };
-    if (!existsSync(responseFile)) {
+    const pending = { requestId: id, requestFile, inputFile, inputHash, inputChars: request.prompt.length, expiresAt: request.deadline };
+    // A reservation already returned to the host owns both original files.
+    // Never recreate missing evidence during resume, even after receipt.
+    if (!request.pending && !existsSync(requestFile)) {
+      saveJson(inputFile, input);
+      saveJson(requestFile, {
+        schema: 1, requestId: id, trialKey: request.trialKey, prompt: request.prompt,
+        outputSchema: input.outputSchema, expiresAt: request.deadline, inputFile, inputHash,
+        delivery: 'Fresh subagent context, no conversation fork. Read only the verified input packet for transport; then follow its prompt and schema without task tools or other file lookup.',
+      });
+    }
+    try {
+      readHostInput(inputFile, inputHash);
+      const job = readJson(requestFile);
+      if (job.schema !== 1 || job.requestId !== id || job.trialKey !== request.trialKey || job.prompt !== request.prompt
+        || digest(job.outputSchema) !== digest(input.outputSchema) || job.expiresAt !== request.deadline
+        || job.inputFile !== inputFile || job.inputHash !== inputHash
+        || request.pending && Object.entries(pending).some(([key, value]) => request.pending[key] !== value)) {
+        throw new Error('Reserved host request was changed.');
+      }
+    } catch (cause) {
+      if (!request.pending) throw cause;
+      const error = new Error('Cannot verify pending host input. Reconcile the outstanding request before resuming.', { cause });
+      error.code = 'HOST_INPUT_UNAVAILABLE';
+      throw error;
+    }
+    const { receipt, receiptHash } = request;
+    if (!receipt && !receiptHash) {
       const error = new Error('The host must execute or reconcile this reserved subagent request.');
       error.code = 'HOST_RESPONSE_PENDING'; error.pending = pending; throw error;
     }
-    const receipt = readJson(responseFile);
-    if (receipt.requestId !== id || !receipt.executionId || !Number.isFinite(receipt.receivedAt)) throw new Error('Invalid host response binding.');
-    const late = receipt.status === 'completed' && receipt.receivedAt > job.expiresAt;
+    if (!receipt || digest(receipt) !== receiptHash || receipt.requestId !== id || !request.executionId
+      || receipt.executionId !== request.executionId || !Number.isFinite(receipt.receivedAt)) throw new Error('Invalid host response binding.');
+    const late = receipt.status === 'completed' && receipt.receivedAt > request.deadline;
     return { status: late ? 'timeout' : receipt.status, output: receipt.output,
       reason: late ? 'Host response arrived after the reserved deadline.' : receipt.reason ?? null,
-      usage: receipt.usage ?? null, executionId: receipt.executionId, observedModel: null,
+      usage: receipt.usage ?? null, requestId: id, receivedAt: receipt.receivedAt, observedModel: null,
       provenance: 'host-reported subagent result; backend model and token usage are not independently verified',
     };
   };
@@ -78,8 +93,10 @@ export function attachHostExecution(store, id, executionId) {
   const trial = pendingTrial(store, id);
   if (trial.executionId && trial.executionId !== executionId) throw new Error('Request already attached to another execution; do not dispatch twice.');
   if (store.state.trials.some(t => t !== trial && t.executionId === executionId)) throw new Error('Execution ID already belongs to another request; use a fresh subagent.');
-  trial.executionId = executionId; trial.attempted = true;
-  store.save();
+  if (!trial.executionId || !trial.attempted) {
+    trial.executionId = executionId; trial.attempted = true;
+    store.save();
+  }
   return { attached: true, requestId: id, executionId };
 }
 
@@ -99,10 +116,12 @@ export function receiveHostResponse(store, response) {
   if (response.status === 'completed' && typeof response.output !== 'string') throw new Error('A completed response needs the unedited final output.');
   if (response.reason !== undefined && typeof response.reason !== 'string') throw new Error('Response reason must be text.');
   if (response.usage != null && (!Number.isSafeInteger(response.usage.input_tokens) || response.usage.input_tokens < 0 || !Number.isSafeInteger(response.usage.output_tokens) || response.usage.output_tokens < 0)) throw new Error('Supply measured usage or omit it; do not estimate.');
-  const responseFile = join(dirname(trial.pending.requestFile), 'response.json');
-  if (existsSync(responseFile)) throw new Error('Host response already received; resume without replacing it.');
-  saveJson(responseFile, { requestId: response.requestId, executionId: response.executionId,
+  if (trial.receipt || trial.receiptHash) throw new Error('Host response already received. Resume without replacing it.');
+  // The same atomic record owns the reservation and receipt. No side file can settle a trial.
+  trial.receipt = { requestId: response.requestId, executionId: response.executionId,
     status: response.status, output: response.output, reason: response.reason,
-    usage: response.usage ?? null, receivedAt: Date.now() });
+    usage: response.usage ?? null, receivedAt: store.now() };
+  trial.receiptHash = digest(trial.receipt);
+  store.save();
   return { received: true, requestId: response.requestId };
 }

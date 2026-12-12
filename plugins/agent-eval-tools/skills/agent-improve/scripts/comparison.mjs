@@ -12,7 +12,7 @@ export function validateComparison(value) {
   const alpha = value.alpha ?? 0.05;
   if (!Number.isFinite(alpha) || alpha <= 0 || alpha >= 1) throw new Error('comparison.alpha must be in (0, 1).');
   const samples = value.calibration;
-  if (!Array.isArray(samples) || !samples.some(s => ['A', 'B'].includes(s.winner)) || !samples.some(s => s.winner === 'tie') || !samples.some(s => s.winner === 'both_bad')) throw new Error('Comparison calibration needs a preference, a valid tie, and both-bad outputs.');
+  if (!Array.isArray(samples) || !samples.some(s => ['A', 'B'].includes(s?.winner)) || !samples.some(s => s?.winner === 'tie') || !samples.some(s => s?.winner === 'both_bad')) throw new Error('Comparison calibration needs a preference, a valid tie, and both-bad outputs.');
   for (const sample of samples) if (!sample || !['input', 'a', 'b', 'labelSource'].every(k => typeof sample[k] === 'string') || !sample.input.trim() || !sample.labelSource.trim() || !winners.includes(sample.winner)) throw new Error('Comparison calibration requires input, two outputs, a known winner and labelSource provenance.');
   return { rubric: value.rubric, policy: value.policy, minEffect: value.minEffect, alpha, calibration: samples };
 }
@@ -68,9 +68,10 @@ export async function calibrateComparison(store, prefix, comparison, invoke, bud
 // Stable recurrence avoids factorial overflow. Related cases and all their
 // repeats are collapsed BEFORE counting observations.
 export function signTail(wins, losses) {
-  if (![wins, losses].every(n => Number.isSafeInteger(n) && n >= 0)) throw new Error('Sign counts must be nonnegative integers.');
+  // The adoption boundary is exact in binary for a unanimous result.
+  if (!wins) return 1;
+  if (!losses) return 2 ** -wins;
   const n = wins + losses;
-  if (!n) return 1;
   let logP = -n * Math.LN2;
   for (let i = 1; i <= wins; i++) logP += Math.log(n - i + 1) - Math.log(i);
   let logTail = logP;
@@ -82,6 +83,26 @@ export function signTail(wins, losses) {
   return Math.min(1, Math.exp(logTail));
 }
 
+// Add one fraction per distinct group size. Rounding each group before
+// averaging can move a result to either side of an inclusive minEffect.
+function meanEffect(groups) {
+  const totals = new Map();
+  for (const { count, sum } of groups.values()) totals.set(count, (totals.get(count) ?? 0) + sum);
+  let numerator = 0n, denominator = 1n;
+  for (const [count, sum] of totals) {
+    numerator = numerator * BigInt(count) + BigInt(sum) * denominator;
+    denominator *= BigInt(count);
+  }
+  denominator *= BigInt(groups.size);
+  if (denominator <= Number.MAX_SAFE_INTEGER) return Number(numerator) / Number(denominator);
+  // For many different sizes, the denominator can exceed Number's range.
+  // A positive no-loss mean is >= 1 / rows.length². With 128 fractional
+  // bits it retains over 53 significant bits. Keep any remainder for rounding.
+  const scaled = (numerator < 0n ? -numerator : numerator) << 128n;
+  const value = (scaled / denominator) | (scaled % denominator ? 1n : 0n);
+  return Number(numerator < 0n ? -value : value) / 2 ** 128;
+}
+
 export function summarizePreference(rows, entries, comparison, looks = 1) {
   const alpha = comparison.alpha ?? 0.05;
   if (!['review', 'sign-test'].includes(comparison.policy) || !Number.isFinite(comparison.minEffect) || comparison.minEffect <= 0 || comparison.minEffect > 1 || !Number.isFinite(alpha) || alpha <= 0 || alpha >= 1 || !Number.isSafeInteger(looks) || looks < 1) throw new Error('Invalid comparative decision settings.');
@@ -89,25 +110,29 @@ export function summarizePreference(rows, entries, comparison, looks = 1) {
     scope: 'Conditional group sign test; not a population quality guarantee or a magnitude confidence interval.' };
   if (!rows.length || rows.some(r => r.status !== 'graded')) return { ...result, reason: 'Missing, unstable or uncertain comparative judgments.' };
   if (rows.some(r => r.winner === 'both_bad')) return { ...result, reason: 'Both outputs are unsuitable; a preference cannot establish adequate quality.' };
-  const byCase = new Map();
-  const seen = new Set();
+  const cases = new Map(entries.map(e => [e.id, { group: e.group, count: 0 }]));
+  const groups = new Map(), seen = new Set();
   for (const row of rows) {
     const key = `${row.id}/${row.repeat}`;
     if (seen.has(key) || ![-1, 0, 1].includes(row.delta)) throw new Error('Duplicate or invalid comparison observation.');
     seen.add(key);
-    if (!byCase.has(row.id)) byCase.set(row.id, []);
-    byCase.get(row.id).push(row.delta);
+    const entry = cases.get(row.id);
+    if (!entry?.group) throw new Error('Comparison references an unknown case.');
+    entry.count++;
+    if (!groups.has(entry.group)) groups.set(entry.group, { sum: 0, count: 0 });
+    const group = groups.get(entry.group);
+    group.sum += row.delta;
+    group.count++;
   }
-  const groups = new Map();
-  for (const [id, values] of byCase) {
-    const group = entries.find(e => e.id === id)?.group;
-    if (!group) throw new Error('Comparison references an unknown case.');
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push(values.reduce((a, b) => a + b, 0) / values.length);
+  // The runner plans the same repeats for every case. With full coverage,
+  // averaging all its rows gives each case in a group exactly equal weight.
+  const repeats = rows.length / cases.size;
+  for (const entry of cases.values()) {
+    if (entry.count !== repeats) return { ...result, reason: 'Incomplete repetitions across comparison cases.' };
   }
-  const effects = [...groups].map(([group, values]) => ({ group, delta: values.reduce((a, b) => a + b, 0) / values.length }));
+  const effects = [...groups].map(([group, { sum, count }]) => ({ group, delta: sum / count }));
   const wins = effects.filter(x => x.delta > 0).length, losses = effects.filter(x => x.delta < 0).length;
-  const effect = effects.reduce((sum, x) => sum + x.delta, 0) / effects.length;
+  const effect = meanEffect(groups);
   const pValue = signTail(wins, losses), threshold = alpha / looks;
   const status = rows.some(r => r.delta < 0) ? 'reject' : !wins ? 'retain' : comparison.policy === 'review' || effect < comparison.minEffect || pValue > threshold ? 'inconclusive' : 'accept';
   return { ...result, status, groups: effects, wins, losses, ties: effects.length - wins - losses, effect, pValue, threshold, plannedLooks: looks,

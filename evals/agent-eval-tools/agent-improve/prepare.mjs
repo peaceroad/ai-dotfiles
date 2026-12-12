@@ -1,23 +1,14 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { saveJson, outsideRepositories } from '../../../plugins/agent-eval-tools/skills/agent-improve/scripts/records.mjs';
+import { join } from 'node:path';
+import { readJson, saveJson } from '../../../plugins/agent-eval-tools/skills/agent-improve/scripts/records.mjs';
+import { improvementMethod, newOutput } from './preparation.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const out = process.argv[2];
-if (!out || process.argv.includes('--help')) {
-  console.log('Usage: node evals/agent-eval-tools/agent-improve/prepare.mjs <new-private-directory>\nCreates local comparison, improvement, no-change, invalid-grader and self-application inputs. Makes no model calls.');
-  process.exit(out ? 0 : 1);
-}
-outsideRepositories(out);
-if (existsSync(out)) throw new Error('Use a new private directory; existing evidence is not overwritten.');
-mkdirSync(out, { recursive: true });
-const compare = JSON.parse(readFileSync(join(here, 'compare.json'), 'utf8'));
+const here = import.meta.dirname;
+const out = newOutput('Creates local comparison, improvement, no-change, invalid-grader and self-application inputs. Makes no model calls.');
+const compare = readJson(join(here, 'compare.json'));
 compare.target.root = join(here, 'fixtures/current');
 compare.candidates[0].root = join(here, 'fixtures/candidate');
-const method = { root: resolve(here, '../../../plugins/agent-eval-tools/skills/agent-improve'), files: ['SKILL.md', 'references/experiments.md', 'references/measurement.md', 'references/improvement.md', 'references/runtime.md', 'references/host-execution.md'] };
-const proposalMethodFiles = ['SKILL.md', 'references/experiments.md', 'references/improvement.md'];
+const { method, proposalMethodFiles } = improvementMethod();
 const improve = { ...compare, mode: 'improve', method, proposalMethodFiles, candidates: [], editable: ['SKILL.md'], maxCandidates: 2,
   budget: { maxCalls: 16, maxMs: 1200000, callTimeoutMs: 180000 } };
 const noChange = structuredClone(improve); noChange.target.root = join(here, 'fixtures/candidate');

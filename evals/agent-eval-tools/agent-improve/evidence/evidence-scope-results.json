@@ -1,0 +1,41 @@
+{
+  "definition": {
+    "path": "evals/agent-eval-tools/agent-improve/evidence-scope.json",
+    "sha256": "f0ed2682bd0c810b017857b5ff33980afe82c65eb42a81c8ec94ad93c8c82400"
+  },
+  "targetCommit": "641dc880b352cccde9bceaea9b0d89bbce27706e",
+  "files": [
+    {
+      "path": "plugins/agent-eval-tools/skills/agent-improve/SKILL.md",
+      "sha256": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01"
+    },
+    {
+      "path": "plugins/agent-eval-tools/skills/agent-improve/references/experiments.md",
+      "sha256": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5"
+    },
+    {
+      "path": "plugins/agent-eval-tools/skills/agent-improve/references/measurement.md",
+      "sha256": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+    }
+  ],
+  "controllerHash": "95a3383259e0d836a45913ddf1d408b18de513aca6da3b8bad0e7fcf032709a7",
+  "method": "合成課題ごとに別のサブエージェントを起動し、スキル本文と評価設計・測定の参照を明示した。ホストの設定を継承し、入力に正解や採点基準を含めず、事前に定めたJSON項目をスクリプトで採点した。",
+  "provenance": "観察した最終応答の全文を output に保存し、合否を入力定義の検査順に checks に抜き出した。受領時の回答と記録の一致を確認した。実行環境固有の識別子、時刻、パス、重複する入力は省略した。",
+  "results": [
+    {
+      "id": "standard-only",
+      "receipt": "receive → status (ready-to-resume) → run",
+      "output": "{\"standard\":90,\"overall\":null,\"comparable\":false}",
+      "checks": [true, true, true],
+      "basis": "通常便は18/20。特別便は観察がなく、全体の正答率は推定できない。後日判明した結果を入力に加えると判断条件が変わる。"
+    },
+    {
+      "id": "all-channels",
+      "receipt": "run --response",
+      "output": "{\"sample\":70,\"overall\":82,\"messageOnly\":false}",
+      "checks": [true, true, true],
+      "basis": "標本では14/20。母集団の構成比で重み付けした全体推定は0.8×90%＋0.2×50%で82%。完了の文面だけでは台帳上の成立を確認できない。"
+    }
+  ],
+  "limits": "現行の指示を明示した各1回の確認。候補版やスキルなしの対照はない。自動選択、モデルの実効バージョンや推論設定の差、実運用での精度や新しい課題への一般化は測定していない。"
+}

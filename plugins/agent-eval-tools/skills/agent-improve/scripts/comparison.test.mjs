@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore } from './records.mjs';
-import { loadExperiment, callPlan, improve, compareRows } from './experiment.mjs';
+import { loadExperiment, callPlan, improve, compareRows, verifyHistoricalAcceptance } from './experiment.mjs';
 import { validateComparison, calibrateComparison, judgePair, signTail, summarizePreference } from './comparison.mjs';
 import { run, hostOperation } from './agent-eval.mjs';
 import { readHostInput } from './host-adapter.mjs';
@@ -49,14 +49,51 @@ test('comparison calibration requires provenance and meaningful positive/tie/neg
 
 test('exact sign probabilities and group aggregation do not manufacture independent evidence', () => {
   assert.equal(signTail(0, 0), 1);
-  assert.ok(Math.abs(signTail(6, 0) - 1 / 64) < 1e-14);
   assert.ok(Math.abs(signTail(3, 1) - 5 / 16) < 1e-14);
-  assert.ok(signTail(0, 2000) > 0.999999);
+  assert.equal(signTail(0, 2000), 1);
   const entries = [{ id: 'a', group: 'same' }, { id: 'b', group: 'same' }];
   const rows = Array.from({ length: 100 }, (_, i) => ({ id: i % 2 ? 'a' : 'b', repeat: i, status: 'graded', winner: 'B', delta: 1 }));
   const result = summarizePreference(rows, entries, comparison());
   assert.equal(result.groups.length, 1); assert.equal(result.pValue, 0.5); assert.equal(result.status, 'inconclusive');
   assert.throws(() => summarizePreference([...rows, rows[0]], entries, comparison()), /Duplicate/);
+});
+
+test('unanimous wins at the exact sign-test threshold qualify without rounding drift', () => {
+  const entries = Array.from({ length: 6 }, (_, i) => ({ id: String(i), group: String(i) }));
+  const rows = entries.map(({ id }) => ({ id, repeat: 0, status: 'graded', winner: 'B', delta: 1 }));
+  assert.equal(signTail(6, 0), 1 / 64);
+  assert.equal(summarizePreference(rows, entries, { ...comparison(), alpha: 1 / 32 }, 2).status, 'accept');
+  assert.equal(summarizePreference(rows, entries, { ...comparison(), alpha: 1 / 33 }, 2).status, 'inconclusive');
+});
+
+test('the minimum effect is inclusive even with repeats and unequal group sizes', () => {
+  for (const sizes of [Array(6).fill(1), Array(15).fill(1), [1, 2, 1, 2, 1, 2]]) {
+    const entries = sizes.flatMap((size, g) => Array.from({ length: size }, (_, i) => ({ id: `c${g}-${i}`, group: `g${g}` })));
+    const rows = entries.flatMap(({ id }) => Array.from({ length: 5 }, (_, repeat) => {
+      const win = repeat === 0 && id.endsWith('-0');
+      return { id, repeat, status: 'graded', winner: win ? 'B' : 'tie', delta: Number(win) };
+    }));
+    const minEffect = sizes.includes(2) ? 0.15 : 0.2;
+    const summary = summarizePreference(rows, entries, { ...comparison(), minEffect });
+    assert.equal(summary.effect, minEffect);
+    assert.equal(summary.status, 'accept');
+    const higher = sizes.includes(2) ? 0.15000000000000002 : 0.20000000000000004;
+    assert.equal(summarizePreference(rows.reverse(), entries, { ...comparison(), minEffect: higher }).status, 'inconclusive');
+    assert.equal(summarizePreference(rows.slice(1), entries, comparison()).status, 'inconclusive');
+  }
+});
+
+test('group weights remain finite when multiplying different group sizes would overflow', () => {
+  const entries = [], rows = [];
+  for (let n = 1; n <= 180; n++) for (let i = 0; i < n; i++) {
+    const id = `c${n}-${i}`;
+    entries.push({ id, group: `g${n}` });
+    rows.push({ id, repeat: 0, status: 'graded', winner: i ? 'tie' : 'B', delta: i ? 0 : 1 });
+  }
+  const result = summarizePreference(rows, entries, comparison());
+  const expected = Array.from({ length: 180 }, (_, i) => 1 / (i + 1)).reduce((a, b) => a + b) / 180;
+  assert.ok(Math.abs(result.effect - expected) < 1e-15);
+  assert.equal(result.status, 'inconclusive');
 });
 
 test('two-order comparison detects position preference and resumes without rejudging', async t => {
@@ -99,6 +136,62 @@ test('small or explicitly review-only comparisons remain inconclusive', async t 
   const result = await improve(store, 'main', spec, invoker);
   assert.equal(result.status, 'inconclusive'); assert.equal(result.selectedHash, spec.target.hash);
   assert.equal(store.state.decisions.find(d => d.iteration === 0).comparison.effect, 1);
+});
+
+test('a comparative loss cannot hide a failed judge when choosing among candidates', async t => {
+  for (const fault of ['none', 'first', 'second', 'malformed']) {
+    const { store, spec } = fixture(t, base => {
+      const fresh = base.cases.map(c => ({ ...c, id: 'fresh-' + c.id, group: 'fresh-' + c.group,
+        input: 'new ' + c.input, split: 'confirm' }));
+      if (fault === 'first') [base.cases[0].id, base.cases[1].id] = [base.cases[1].id, base.cases[0].id];
+      return { ...base, candidates: [...base.candidates, { root: 'method', files: ['SKILL.md'] }], cases: [...base.cases, ...fresh] };
+    });
+    const invoke = request => {
+      const value = data(request);
+      if (value.skill) return completed(value.skill['SKILL.md'] === 'NEW' ? 'clear' : 'adequate');
+      if (fault !== 'none' && request.trialKey.includes(spec.candidates[1].hash) && value.task === 'task 1') {
+        return fault === 'malformed' ? completed('bad verdict') : { status: 'runtime_error', reason: 'Synthetic judge outage.' };
+      }
+      return judge(value);
+    };
+    const result = await improve(store, 'main', spec, invoke);
+    assert.equal(result.status, fault === 'none' ? 'accept' : 'inconclusive', fault);
+    assert.equal(result.selectedHash, fault === 'none' ? spec.candidates[0].hash : spec.target.hash);
+    assert.equal(Boolean(result.confirmation), fault === 'none');
+    assert.equal(result.comparison.status, result.status);
+    assert.equal(result.qualityGain, fault === 'none' ? 1 : 0);
+    if (fault !== 'none') {
+      assert.match(result.reason, /Comparative grading/);
+      assert.equal(result.reason, result.comparison.reason);
+      assert.equal(store.state.decisions.find(d => d.iteration === 0).comparison.status, 'accept');
+    } else {
+      const historical = { ...structuredClone(store.state), contract: { experiment: spec } };
+      assert.doesNotThrow(() => verifyHistoricalAcceptance(historical));
+      const ties = rows => rows.forEach(r => Object.assign(r, { winner: 'tie', delta: 0 }));
+      const stale = structuredClone(historical);
+      ties(stale.candidates[0].preferences);
+      assert.throws(() => verifyHistoricalAcceptance(stale), /preference threshold/);
+      const unconfirmed = structuredClone(historical);
+      ties(unconfirmed.decisions.find(d => d.final).confirmation.preferences);
+      assert.throws(() => verifyHistoricalAcceptance(unconfirmed), /confirmation/);
+      historical.candidates[1].preferences[1].status = 'grading_error';
+      assert.throws(() => verifyHistoricalAcceptance(historical), /Comparative grading was incomplete/);
+    }
+  }
+});
+
+test('a full selection win cannot hide an unfinished exploration judgment', async t => {
+  const { store, spec } = fixture(t, base => ({ ...base, cases: [
+    ...base.cases.map(c => ({ ...c, split: 'select' })),
+    { ...base.cases[0], id: 'z', group: 'other', input: 'last' },
+  ] }));
+  const result = await improve(store, 'main', spec, req => data(req).task === 'last' && !data(req).skill
+    ? { status: 'runtime_error', reason: 'Synthetic outage.' } : invoker(req));
+  assert.equal(result.status, 'inconclusive');
+  assert.equal(result.comparison.status, 'inconclusive');
+  assert.match(result.reason, /for z /);
+  assert.equal(result.comparison.pValue, undefined);
+  assert.equal(result.comparison.observations, 6);
 });
 
 test('critical failures veto a taste preference and avoid unnecessary comparison calls', async t => {
@@ -216,7 +309,7 @@ test('comparative inner tasks measure confirmed downstream gain and send only ex
     if (generated++) {
       const preferences = value.history.flatMap(h => h.explorationPreferences);
       assert.equal(preferences.length, 6); assert.ok(preferences.every(r => r.id.startsWith('explore-')));
-      return completed(JSON.stringify({ action: 'stop', parent: '', hypothesis: 'No further change needed.', edits: [] }));
+      return completed(JSON.stringify({ action: 'stop', parent: value.history.at(-1).hash, hypothesis: 'No further change needed.', edits: [] }));
     }
     return completed(JSON.stringify({ action: 'candidate', parent: value.history[0].hash, hypothesis: 'Use the stronger synthetic response.', edits: [{ path: 'SKILL.md', content: 'NEW' }] }));
   });

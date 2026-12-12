@@ -16,16 +16,28 @@ export function readRecord(root) {
 }
 export function saveJson(file, value) {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeJson(file, value);
+}
+
+function writeJson(file, value) {
+  replaceFile(file, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+// Source replacements preserve permissions. Only JSON publication retries
+// sharing conflicts, since a source replacement requires a fresh preflight.
+function replaceFile(file, content, sourceMode) {
   const temp = `${file}.${randomUUID()}.tmp`;
   const fd = openSync(temp, 'wx', 0o600); // Only clean up a file this save created.
   let published = false;
   try {
-    try { writeFileSync(fd, `${JSON.stringify(value, null, 2)}\n`); }
+    try { writeFileSync(fd, content); }
     finally { closeSync(fd); }
+    if (sourceMode !== undefined) chmodSync(temp, sourceMode);
     for (let attempt = 0; ; attempt++) {
       try { renameSync(temp, file); published = true; break; }
       catch (error) {
-        if (process.platform !== 'win32' || (error.code !== 'EPERM' && error.code !== 'EBUSY') || attempt >= recordRetryDelays.length) throw error;
+        if (sourceMode !== undefined || process.platform !== 'win32' || attempt >= recordRetryDelays.length
+          || (error.code !== 'EPERM' && error.code !== 'EBUSY')) throw error;
         // Windows can briefly deny replacement even when both files are writable.
         // Retry only publication of this staged value; never delete the old record
         // or repeat model work. Keep this synchronous store's total wait bounded.
@@ -55,11 +67,14 @@ export function safeFile(root, name, { existing = true } = {}) {
   let path = base;
   for (let i = 0; i < parts.length; i++) {
     path = join(path, parts[i]);
-    if (existsSync(path)) {
-      const metadata = lstatSync(path);
-      if (metadata.isSymbolicLink() || !inside(base, realpathSync(path))) throw new Error('Symlink or path escape in bundle.');
-      if (i < parts.length - 1 && !metadata.isDirectory()) throw new Error('Bundle parent is not a directory.');
-    } else if (existing) throw new Error(`Missing bundle file: ${name}`);
+    const metadata = lstatSync(path, { throwIfNoEntry: false });
+    if (!metadata) {
+      if (existing) throw new Error(`Missing bundle file: ${name}`);
+      continue;
+    }
+    if (metadata.isSymbolicLink() || !inside(base, realpathSync(path))) throw new Error('Symlink or path escape in bundle.');
+    if (i < parts.length - 1 && !metadata.isDirectory()) throw new Error('Bundle parent is not a directory.');
+    if (i === parts.length - 1 && !metadata.isFile()) throw new Error('Bundle entries must be files.');
   }
   return path;
 }
@@ -70,9 +85,7 @@ export function snapshot(spec, base = process.cwd()) {
   const files = Object.create(null);
   for (const name of [...spec.files].sort()) {
     if (Object.hasOwn(files, name)) throw new Error('Duplicate bundle file.');
-    const path = safeFile(root, name);
-    if (!lstatSync(path).isFile()) throw new Error('Bundle entries must be files.');
-    const bytes = readFileSync(path);
+    const bytes = readFileSync(safeFile(root, name));
     if (bytes.length > 512 * 1024 || bytes.includes(0)) throw new Error('Only bounded text files are supported.');
     // Treat a leading BOM as content, matching UTF-8 application and rollback.
     const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
@@ -100,7 +113,11 @@ export function editBundle(parent, edits, editable) {
 
 export function outsideRepositories(path) {
   let ancestor = resolve(path);
-  while (!existsSync(ancestor)) ancestor = dirname(ancestor);
+  while (!existsSync(ancestor)) {
+    const parent = dirname(ancestor);
+    if (parent === ancestor) throw new Error('Cannot locate an accessible parent of the experiment directory.');
+    ancestor = parent;
+  }
   ancestor = realpathSync(ancestor);
   while (true) {
     const marker = join(ancestor, '.git');
@@ -118,7 +135,9 @@ export function outsideRepositories(path) {
 
 export function openStore(root, contract, { now = Date.now } = {}) {
   outsideRepositories(root);
-  mkdirSync(root, { recursive: true, mode: 0o700 });
+  // Without a supplied contract the caller can only open an existing record.
+  if (contract !== undefined) mkdirSync(root, { recursive: true, mode: 0o700 });
+  else if (!existsSync(root)) throw new Error('Experiment directory does not exist.');
   // Never silently chmod a caller-owned or shared directory. POSIX modes do
   // not verify Windows ACLs; those require an owner-controlled location.
   if (process.platform !== 'win32' && (statSync(root).mode & 0o077)) {
@@ -126,26 +145,32 @@ export function openStore(root, contract, { now = Date.now } = {}) {
   }
   const lock = join(root, 'run.lock');
   let fd;
-  try { fd = openSync(lock, 'wx', 0o600); } catch { throw new Error('Experiment is locked. Verify the prior runner has stopped before removing run.lock.'); }
+  try { fd = openSync(lock, 'wx', 0o600); }
+  catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    throw new Error('Experiment is locked. Verify the prior runner has stopped before removing run.lock.');
+  }
   const file = join(root, 'record.json');
-  const contractHash = digest(contract);
-  let state;
+  const close = () => { closeSync(fd); unlinkSync(lock); };
   try {
     writeFileSync(fd, `${JSON.stringify({ pid: process.pid })}\n`);
-    state = existsSync(file) ? readRecord(root) : {
-      schema: 1, id: randomUUID(), contractHash, contract, started: now(),
+    const fresh = contract !== undefined && !existsSync(file);
+    const state = fresh ? {
+      schema: 1, id: randomUUID(), contractHash: digest(contract), contract, started: now(),
       trials: [], candidates: [], decisions: [], observations: [], application: null,
-    };
-    if (state.schema !== 1 || state.contractHash !== contractHash) throw new Error('Contract, source, model, or controller version changed. Start a new experiment.');
-    if (state.trials.some(t => t.status === 'running')) {
-      for (const t of state.trials) if (t.status === 'running') { t.status = 'interrupted'; t.reason = 'Runner stopped without a terminal record; inspect before any retry.'; }
+    } : readRecord(root);
+    if (!fresh && contract !== undefined && state.contractHash !== digest(contract)) throw new Error('Contract, source, model, or controller version changed. Start a new experiment.');
+    const save = () => writeJson(file, state);
+    let changed = fresh;
+    if (contract !== undefined) for (const trial of state.trials) {
+      if (trial.status !== 'running') continue;
+      trial.status = 'interrupted';
+      trial.reason = 'Runner stopped without a terminal record; inspect before any retry.';
+      changed = true;
     }
-    saveJson(file, state);
-  } catch (e) { closeSync(fd); unlinkSync(lock); throw e; }
-  return {
-    root, state, now, save: () => saveJson(file, state),
-    close: () => { closeSync(fd); unlinkSync(lock); },
-  };
+    if (changed) save();
+    return { root, state, now, save, close };
+  } catch (error) { close(); throw error; }
 }
 
 export function usageTotals(trials) {
@@ -158,34 +183,54 @@ export function usageTotals(trials) {
   return { input_tokens: input, output_tokens: output, unknown_trials: unknown };
 }
 
-export const reservedCalls = trials => trials.filter(t => t.reserved || t.attempted).length;
+export const reservedCalls = trials => trials.reduce((n, t) => t.reserved || t.attempted ? n + 1 : n, 0);
+
+// Trials are append-only within an open store. Rebuild this transient index
+// from the locked record on each new invocation, without serializing it.
+export function trialByKey(store, key) {
+  if (!store.trialsByKey) {
+    const index = new Map();
+    for (const trial of store.state.trials) {
+      if (index.has(trial.key)) throw new Error('Duplicate trial key in the recorded experiment.');
+      index.set(trial.key, trial);
+    }
+    store.trialsByKey = index;
+  }
+  return store.trialsByKey.get(key);
+}
 
 // Pending reservations count against the shared budget, including nested calls.
 export async function measuredCall(store, key, role, request, invoke, budget) {
-  const old = store.state.trials.find(t => t.key === key);
-  if (old) {
-    if (old.requestHash !== digest(request)) throw new Error('Trial key reused with a different request.');
-    if (old.status !== 'awaiting_response') return old;
-  }
-  const elapsed = store.now() - store.state.started;
-  const used = usageTotals(store.state.trials.filter(t => t.attempted));
-  let stop = null;
-  if (store.state.trials.some(t => ['cleanup_unconfirmed', 'interrupted', 'not_dispatched'].includes(t.status))) stop = 'Prior execution needs reconciliation or was cancelled.';
-  else if (reservedCalls(store.state.trials) >= budget.maxCalls) stop = 'Call budget reached.';
-  else if (elapsed >= budget.maxMs) stop = 'Elapsed-time budget reached.';
-  else if (budget.maxTokens && (used.input_tokens + used.output_tokens >= budget.maxTokens || used.unknown_trials > 0)) stop = 'Token accounting cannot allow another call.';
-  const trial = old ?? { key, role, requestHash: digest(request), started: store.now(), status: stop ? 'budget_stopped' : 'running',
-    attempted: !stop && !invoke.deferred, reserved: !stop, timeoutMs: Math.min(budget.callTimeoutMs, budget.maxMs - elapsed), request };
-  if (!old) {
+  let trial = trialByKey(store, key);
+  const requestHash = digest(request);
+  if (trial) {
+    if (trial.requestHash !== requestHash || trial.role !== role) throw new Error('Trial key reused with a different request.');
+    if (trial.status !== 'awaiting_response') return trial;
+  } else {
+    const { trials, started } = store.state;
+    const now = store.now(), elapsed = now - started;
+    let stop = null;
+    if (trials.some(t => ['cleanup_unconfirmed', 'interrupted', 'not_dispatched'].includes(t.status))) stop = 'Prior execution needs reconciliation or was cancelled.';
+    else if (reservedCalls(trials) >= budget.maxCalls) stop = 'Call budget reached.';
+    else if (elapsed >= budget.maxMs) stop = 'Elapsed-time budget reached.';
+    else if (budget.maxTokens) {
+      const used = usageTotals(trials.filter(t => t.attempted));
+      if (used.input_tokens + used.output_tokens >= budget.maxTokens || used.unknown_trials > 0) stop = 'Token accounting cannot allow another call.';
+    }
+    trial = { key, role, requestHash, started: now, status: stop ? 'budget_stopped' : 'running',
+      attempted: !stop && !invoke.deferred, reserved: !stop, timeoutMs: Math.min(budget.callTimeoutMs, budget.maxMs - elapsed), request };
     if (stop) trial.reason = stop;
-    store.state.trials.push(trial);
+    trials.push(trial);
+    store.trialsByKey.set(key, trial);
     store.save(); // Never start paid work before its reservation is durable.
     if (stop) return trial;
   }
   try {
-    const result = await invoke({ ...request, trialKey: key, timeoutMs: trial.timeoutMs, deadline: trial.started + trial.timeoutMs });
+    const binding = invoke.deferred ? { runId: store.state.id, pending: trial.pending, executionId: trial.executionId,
+      receipt: trial.receipt, receiptHash: trial.receiptHash } : {};
+    const result = await invoke({ ...request, ...binding, trialKey: key, timeoutMs: trial.timeoutMs, deadline: trial.started + trial.timeoutMs });
     Object.assign(trial, result);
-    trial.attempted = true; delete trial.pending;
+    trial.attempted = true; delete trial.pending; delete trial.receipt;
     if (!['completed', 'runtime_error', 'timeout', 'interrupted', 'unsupported', 'cleanup_unconfirmed'].includes(trial.status)) {
       trial.status = 'runtime_error'; trial.reason = 'Invalid adapter terminal status.';
     }
@@ -194,8 +239,12 @@ export async function measuredCall(store, key, role, request, invoke, budget) {
     }
   } catch (e) {
     if (e.code === 'HOST_RESPONSE_PENDING') {
-      trial.status = 'awaiting_response'; trial.pending = e.pending; store.save(); throw e;
+      if (trial.status !== 'awaiting_response') {
+        trial.status = 'awaiting_response'; trial.pending = e.pending; store.save();
+      }
+      throw e;
     }
+    if (e.code === 'HOST_INPUT_UNAVAILABLE') throw e;
     trial.status = 'runtime_error'; trial.reason = e.message;
   }
   trial.ended = store.now();
@@ -204,9 +253,20 @@ export async function measuredCall(store, key, role, request, invoke, budget) {
   return trial;
 }
 
+export function verifySelection(state, final) {
+  const start = state.contract.experiment.target, selected = final.bundle;
+  if (!selected?.files || Object.keys(selected.files).length !== Object.keys(start.files).length
+    || Object.keys(start.files).some(name => !Object.hasOwn(selected.files, name))) throw new Error('Selected bundle changed the declared files.');
+  if (!Object.values(selected.files).every(validReplacementText)) throw new Error('Invalid replacement text.');
+  const accepted = state.candidates.findLast(c => c.experiment === 'main' && c.status === 'accept');
+  if (digest(start.files) !== start.hash || digest(selected.files) !== selected.hash || selected.hash !== final.selectedHash
+    || accepted?.hash !== selected.hash || digest(accepted.files) !== selected.hash) throw new Error('Selected bundle differs from the accepted candidate.');
+}
+
 export function applyBundle(root, baseline, candidate) {
   // Lossy UTF-8 decoding would hide byte changes that become replacement characters.
   const hasContent = (file, content) => readFileSync(file).equals(Buffer.from(content, 'utf8'));
+  if (Object.keys(baseline.files).length !== Object.keys(candidate.files).length) throw new Error('Adding or removing source files is not supported by this applicator.');
   // Check the entire relevant bundle before writing any file; never reset a tree.
   for (const [name, content] of Object.entries(baseline.files)) {
     if (!hasContent(safeFile(root, name), content)) throw new Error(`Intervening edit in ${name}; application refused.`);
@@ -216,17 +276,9 @@ export function applyBundle(root, baseline, candidate) {
     if (!Object.hasOwn(baseline.files, name)) throw new Error('Adding or removing source files is not supported by this applicator.');
     // Retained candidates can bypass editBundle; validate all replacements before writing.
     if (!validReplacementText(candidate.files[name])) throw new Error('Invalid replacement text.');
-    safeFile(root, name);
   }
   const written = [];
-  const replace = (file, content) => {
-    const temp = `${file}.${randomUUID()}.tmp`;
-    try {
-      writeFileSync(temp, content, { flag: 'wx' });
-      chmodSync(temp, lstatSync(file).mode);
-      renameSync(temp, file);
-    } finally { if (existsSync(temp)) unlinkSync(temp); }
-  };
+  const replace = (file, content) => replaceFile(file, content, lstatSync(file).mode);
   try {
     for (const name of changed) {
       const file = safeFile(root, name);

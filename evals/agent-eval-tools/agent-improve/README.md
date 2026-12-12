@@ -31,7 +31,26 @@ node plugins/agent-eval-tools/skills/agent-improve/scripts/agent-eval.mjs run /p
 
 生成した自己適用の設定は、そのまま大量実行するための既定手順ではありません。現在の方法が小課題の採点上の上限に達しているなら、その尺度では得点の上昇による改善を判断できません。実行前に、証拠から立てた仮説と課題の感度を確認し、必要な改善課題を選びます。時間上限はホストでの入力受け渡しと待機も含み、自己適用では入れ子になった対象実行・候補生成・採点の全体が呼び出し上限を共有します。
 
+## 集計結果から判断できる範囲を確かめる
+
+[出荷案内と施設予約の2件](evidence-scope.json)は、前回の[抽出計画の比較](evidence/pre-decision-case-selection.md)に続く課題です。通常便の成績しか分からない場合と、全経路の成績と構成比が分かる場合を対にしました。事後の情報を入力に加えた試行と、完了案内を台帳で確かめる判断も検査します。
+
+リポジトリルートから次のように実行できます。現行の `agent-improve` 本文と参照2点を明示し、ホストの新しい担当に1件ずつ渡します。採点はJSONの各項目を既知の値と照合します。
+
+```text
+node plugins/agent-eval-tools/skills/agent-improve/scripts/agent-eval.mjs validate evals/agent-eval-tools/agent-improve/evidence-scope.json
+node plugins/agent-eval-tools/skills/agent-improve/scripts/agent-eval.mjs run evals/agent-eval-tools/agent-improve/evidence-scope.json --out /private/agent-eval-runs/evidence-scope
+```
+
+[ホスト経由の手順](../../../plugins/agent-eval-tools/skills/agent-improve/references/host-execution.md)に従い、各応答を受領して再開します。候補を置かず現行版だけを測るので、最終表示の `retain` からは成績が分かりません。`development.baseline` で採点済み件数と合格件数を確かめ、項目別の判定は `record.json` で確認します。
+
+[保存した応答と判定](evidence/evidence-scope-results.json)は、終了判断と再開処理の追加修正前に得たものです。対象の指示と評価入力が同じでも、再実行時にはコントローラーのハッシュを区別してください。[検証の狙いと限界](../../../docs/agent-eval-tools/agent-rsi-research.md#11-評価プラグインの再検証)も参照してください。
+
 ## 改善と現行維持を確かめる
+
+[終了判断の記録](evidence/host-stop.json)は、正しい応答が得られたら変更しないよう指定した小さな合成課題です。改善担当が返した `stop` の形式と親のハッシュ、最終的に選んだ版を確認できます。終了判断と不正な応答を区別する[実行処理の検証](../../../docs/agent-eval-tools/implementation-review.md#比較が途中で止まった場合の扱い)に使います。
+
+この記録と[評価範囲の確認結果](evidence/evidence-scope-results.json)には、それぞれ試行時のコントローラーのハッシュを残しています。[保存済みの応答による再判定](../../../docs/agent-eval-tools/implementation-review.md#保存済みの応答による再判定)では修正後も同じ結論になりました。現行版で新たに生成した応答と比べる場合は、別の実験として保存します。
 
 [improve-retention.json](improve-retention.json) は、架空の保持ポリシーが変わったときに、分類用のスキルを更新する課題です。候補は改善方法から生成させ、保持義務と承認条件を維持したまま、新しい日数条件を反映できるか比較します。実際の削除は行いません。意図的に古い対象を使う処理確認であり、改善方法を弱めた対照や、汎用的な改善能力のベンチマークではありません。
 

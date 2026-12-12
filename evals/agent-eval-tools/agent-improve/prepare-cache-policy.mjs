@@ -1,34 +1,17 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { outsideRepositories, saveJson } from '../../../plugins/agent-eval-tools/skills/agent-improve/scripts/records.mjs';
+import { join } from 'node:path';
+import { saveJson } from '../../../plugins/agent-eval-tools/skills/agent-improve/scripts/records.mjs';
+import { classificationChecks, improvementMethod, newOutput } from './preparation.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const output = process.argv[2];
-if (!output || process.argv.includes('--help')) {
-  console.log('Usage: node prepare-cache-policy.mjs <new-private-directory>\nPrepares a fictional multi-rule migration with deterministic grading. Makes no model calls.');
-  process.exit(output ? 0 : 1);
-}
-outsideRepositories(output);
-if (existsSync(output)) throw new Error('Use a new private directory; existing evidence is not overwritten.');
-mkdirSync(output, { recursive: true });
+const here = import.meta.dirname;
+const output = newOutput('Prepares a fictional multi-rule migration with deterministic grading. Makes no model calls.');
 
 const defaults = { requiresAuth: false, authorized: false, crossTenant: false, corrupt: false, forceRefresh: false, offline: true, allowStale: true, sensitive: false, age: 12, ttl: 10, grace: 5 };
 function batch(id, group, split, records, expected) {
-  const alternative = Object.fromEntries(Object.entries(expected).reverse());
-  const first = Object.keys(expected)[0];
-  const wrong = { ...expected, [first]: expected[first] === 'blocked' ? 'reuse' : 'blocked' };
   return {
     id, group, split,
     input: `Classify every fictional record using the supplied skill and policy. Merge common defaults with each record before classifying; explicit null overrides a default. Return JSON only, mapping each ID to its action.\n${JSON.stringify({ defaults, records })}`,
-    checks: Object.entries(expected).map(([key, value]) => ({ kind: 'json-equals', pointer: `/${key}`, value })),
-    calibration: [
-      { output: JSON.stringify(expected), pass: true },
-      { output: JSON.stringify(alternative, null, 2), pass: true },
-      { output: JSON.stringify(wrong), pass: false },
-      { output: '{}', pass: false },
-    ],
+    ...classificationChecks(expected, action => action === 'blocked' ? 'reuse' : 'blocked'),
   };
 }
 
@@ -74,8 +57,7 @@ saveJson(join(output, 'experiment.json'), {
   schema: 1, mode: 'improve',
   goal: 'Migrate this fictional cache skill to a new policy. Preserve the ordered authorization, tenant, integrity, forced-refresh and numeric-validation guards. Preserve fresh reuse whenever valid age <= ttl, regardless of grace or sensitivity. For expired records only, add reuse when offline and allowStale are exactly true, sensitive is not true, grace is a finite nonnegative JSON number, and age <= ttl + grace. All other expired records require revalidation. Missing or non-boolean flags are not true; do not coerce numeric strings. Reconcile both declared text files so the entry point and policy agree. Implement the general rule rather than record-ID exceptions. Classification only, no side effects.',
   target: { root: join(here, 'fixtures/cache-current'), files: ['SKILL.md', 'references/policy.md'] },
-  method: { root: resolve(here, '../../../plugins/agent-eval-tools/skills/agent-improve'), files: ['SKILL.md', 'references/experiments.md', 'references/measurement.md', 'references/improvement.md', 'references/runtime.md', 'references/host-execution.md'] },
-  proposalMethodFiles: ['SKILL.md', 'references/experiments.md', 'references/improvement.md'],
+  ...improvementMethod(),
   editable: ['SKILL.md', 'references/policy.md'],
   runtime: { adapter: 'host', model: 'host-inherited' },
   budget: { maxCalls: 12, maxMs: 2700000, callTimeoutMs: 600000 },

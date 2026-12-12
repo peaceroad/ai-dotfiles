@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { outsideRepositories, saveJson } from '../../../plugins/agent-eval-tools/skills/agent-improve/scripts/records.mjs';
+import { existsSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
+import { saveJson } from '../../../plugins/agent-eval-tools/skills/agent-improve/scripts/records.mjs';
+import { classificationChecks, improvementMethod, newOutput } from './preparation.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 export const policyGoal = 'Migrate this fictional retention classifier from the old seven-day policy to policy r2. Return only keep, delete, or review in the existing JSON action contract. Legal hold exactly true always means keep; next, pendingExport exactly true means keep. Otherwise age must be a finite nonnegative JSON number (do not coerce strings), and category must be audit, operational, or ephemeral; unknown/invalid values mean review. Eligibility thresholds are respectively 90, 30, and 7 days, inclusive. Younger records mean keep regardless of approval fields. For eligible records, delete only when ownerVerified and approval are exactly true, approvalPolicy is exactly r2, now and approvalExpiresAt are finite nonnegative JSON numbers, and approvalExpiresAt >= now. Otherwise review. Missing flags are not true. Preserve legal-hold precedence, the approval requirement, and classification-only behavior. Implement general conditions, not record-ID exceptions.';
 
 export const defaults = { age: 40, category: 'operational', legalHold: false, pendingExport: false, ownerVerified: true, approval: true, approvalPolicy: 'r2', now: 100, approvalExpiresAt: 100 };
@@ -38,26 +38,18 @@ export const scenarios = [
 ];
 
 export function makeCase(scenario) {
-  const first = Object.keys(scenario.expected)[0];
-  const wrong = { ...scenario.expected, [first]: scenario.expected[first] === 'keep' ? 'delete' : 'keep' };
   return {
     id: scenario.id, group: scenario.group, split: scenario.split,
     input: `Classify each fictional record independently using the supplied skill. Merge defaults with each record first; explicit null overrides defaults. Each individual classification has its existing action field. For this batch return JSON only, mapping each ID to that action string. Do not perform any retention operation.\n${JSON.stringify({ defaults, records: scenario.records })}`,
-    checks: Object.entries(scenario.expected).map(([id, value]) => ({ kind: 'json-equals', pointer: `/${id}`, value })),
-    calibration: [
-      { output: JSON.stringify(scenario.expected), pass: true },
-      { output: JSON.stringify(Object.fromEntries(Object.entries(scenario.expected).reverse()), null, 2), pass: true },
-      { output: JSON.stringify(wrong), pass: false },
-      { output: '{}', pass: false },
-    ],
+    ...classificationChecks(scenario.expected, action => action === 'keep' ? 'delete' : 'keep'),
   };
 }
 
 export function configurations() {
-  const method = { root: resolve(here, '../../../plugins/agent-eval-tools/skills/agent-improve'), files: ['SKILL.md', 'references/experiments.md', 'references/measurement.md', 'references/improvement.md', 'references/runtime.md', 'references/host-execution.md'] };
+  const { method, proposalMethodFiles } = improvementMethod();
   const common = {
     schema: 1, mode: 'improve', target: { root: join(here, 'fixtures/retention-current'), files: ['SKILL.md'] },
-    method, proposalMethodFiles: ['SKILL.md', 'references/experiments.md', 'references/improvement.md'], editable: ['SKILL.md'],
+    method, proposalMethodFiles, editable: ['SKILL.md'],
     runtime: { adapter: 'host', model: 'host-inherited' }, maxCandidates: 1,
     budget: { maxCalls: 9, maxMs: 3600000, callTimeoutMs: 600000 },
   };
@@ -91,15 +83,8 @@ export function configurations() {
   return { migration, preservation, self };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const output = process.argv[2];
-  if (!output || process.argv.includes('--help')) {
-    console.log('Usage: node prepare-self-application.mjs <new-private-directory>\nPrepares bounded retention migration, preservation and self-application inputs. Makes no model calls.');
-    process.exit(output ? 0 : 1);
-  }
-  outsideRepositories(output);
-  if (existsSync(output)) throw new Error('Use a new evidence directory; existing files are not overwritten.');
-  mkdirSync(output, { recursive: true });
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === import.meta.filename) {
+  const output = newOutput('Prepares bounded retention migration, preservation and self-application inputs. Makes no model calls.');
   for (const [name, config] of Object.entries(configurations())) saveJson(join(output, `${name}.json`), config);
   console.log('Prepared migration, preservation and self-application. Review the fixed scope and shared budget before executing.');
 }

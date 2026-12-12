@@ -3,10 +3,10 @@ import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readJson, readRecord, saveJson, openStore, applyBundle, usageTotals, reservedCalls } from './records.mjs';
+import { readJson, readRecord, saveJson, openStore, applyBundle, verifySelection, usageTotals, reservedCalls } from './records.mjs';
 import { codexInvoker, capabilities } from './codex-adapter.mjs';
 import { hostInvoker, hostCapabilities, attachHostExecution, receiveHostResponse, cancelHostRequest, readHostInput, hostInputSlice } from './host-adapter.mjs';
-import { loadExperiment, callPlan, controllerHash, improve } from './experiment.mjs';
+import { loadExperiment, callPlan, controllerHash, improve, verifyHistoricalAcceptance } from './experiment.mjs';
 
 const help = `Agent Eval — bounded skill comparisons (experimental)
 
@@ -31,16 +31,32 @@ See references/runtime.md for the contract, examples, and limitations.
 
 const publicMessage = value => String(value).replaceAll(homedir(), '~').replaceAll(homedir().replaceAll('\\', '/'), '~');
 
+function developmentSummary(spec, final) {
+  if (!spec.cases || !final?.baseline || !final.selected) return {};
+  const counts = rows => {
+    const graded = rows.filter(row => row.status === 'graded');
+    return { graded: graded.length, passed: graded.filter(row => row.score === 1).length };
+  };
+  return { development: {
+    plannedPerVersion: spec.cases.filter(c => c.split !== 'confirm').length * spec.repeats,
+    baseline: counts(final.baseline), selected: counts(final.selected),
+  } };
+}
+
 export function report(state) {
   const final = state.decisions.findLast(d => d.prefix === 'main' && d.final);
   const counts = {};
   for (const trial of state.trials) counts[trial.status] = (counts[trial.status] || 0) + 1;
   const pending = state.trials.find(t => t.status === 'awaiting_response');
-  return { id: state.id, contractHash: state.contractHash, outcome: final?.status || (pending ? 'needs-host-response' : 'incomplete'), selectedHash: final?.selectedHash || null,
+  const next = pending?.receipt ? 'ready-to-resume' : pending ? 'needs-host-response' : 'incomplete';
+  const attempted = state.trials.filter(t => t.attempted);
+  return { id: state.id, contractHash: state.contractHash, outcome: final?.status || next, selectedHash: final?.selectedHash || null,
     reservedCalls: reservedCalls(state.trials), pending: pending ? { ...pending.pending, executionId: pending.executionId ?? null } : null,
-    attempted: state.trials.filter(t => t.attempted).length, outcomes: counts, usage: usageTotals(state.trials.filter(t => t.attempted)),
+    attempted: attempted.length, outcomes: counts, usage: usageTotals(attempted),
+    ...developmentSummary(state.contract.experiment, final),
     ...(final?.comparison ? { comparison: final.comparison, qualityGain: final.qualityGain } : {}),
     ...(final?.stopReason ? { stopReason: final.stopReason } : {}),
+    ...(final?.reason ? { reason: final.reason } : {}),
     scope: state.contract.experiment.evidenceScope, application: state.application };
 }
 
@@ -49,18 +65,15 @@ export async function run(configFile, output, invokerFactory, response) {
   const spec = loadExperiment(config, dirname(resolve(configFile)));
   const factory = invokerFactory ?? (spec.runtime.adapter === 'host' ? hostInvoker : codexInvoker);
   const adapter = factory(spec.runtime, join(resolve(output), 'work'));
-  const contract = { controller: controllerHash(), experiment: spec, execution: adapter.identity };
+  const contract = { controller: controllerHash(), experiment: spec, execution: adapter.identity, evidenceVersion: 1 };
   const store = openStore(resolve(output), contract);
   try {
     if (response !== undefined) {
       if (spec.runtime.adapter !== 'host') throw new Error('Bound responses require the host adapter.');
       receiveHostResponse(store, response);
     }
-    const existing = store.state.decisions.findLast(d => d.prefix === 'main' && d.final);
-    if (!existing) {
-      try { await improve(store, 'main', spec, adapter.invoke); }
-      catch (error) { if (error.code !== 'HOST_RESPONSE_PENDING') throw error; }
-    }
+    try { await improve(store, 'main', spec, adapter.invoke); }
+    catch (error) { if (error.code !== 'HOST_RESPONSE_PENDING') throw error; }
     const result = report(store.state);
     saveJson(join(output, 'report.json'), result);
     return result;
@@ -68,10 +81,11 @@ export async function run(configFile, output, invokerFactory, response) {
 }
 
 export function hostOperation(output, operation, value) {
-  const before = readRecord(output);
-  if (before.contract.experiment.runtime.adapter !== 'host') throw new Error('This record is not a host experiment.');
-  const store = openStore(resolve(output), before.contract);
+  const store = openStore(resolve(output));
   try {
+    const { contract } = store.state;
+    if (contract.experiment.runtime.adapter !== 'host') throw new Error('This record is not a host experiment.');
+    if (contract.controller !== controllerHash()) throw new Error('Controller changed. Use the original controller to reconcile this reservation.');
     if (operation === 'attach') return attachHostExecution(store, value.requestId, value.executionId);
     if (operation === 'receive') return receiveHostResponse(store, value);
     if (operation === 'cancel') return cancelHostRequest(store, value.requestId);
@@ -80,34 +94,34 @@ export function hostOperation(output, operation, value) {
 }
 
 export function applyRecord(output, root, rollback = false) {
-  const before = readRecord(output);
-  const store = openStore(output, before.contract);
+  const store = openStore(output);
+  let intent;
   try {
     const state = store.state;
     const final = state.decisions.findLast(d => d.prefix === 'main' && d.final);
     if (!final || final.status !== 'accept') throw new Error('No accepted candidate is available.');
     const start = state.contract.experiment.target;
     if (rollback) {
-      if (state.application?.status !== 'source-applied' || state.application.root !== resolve(root)) throw new Error('No matching source application to restore.');
-      // Retain the restore direction even if its final receipt cannot be saved.
-      state.application = { ...state.application, status: 'restoring' };
-      store.save();
-      const files = applyBundle(root, final.bundle, start);
-      state.application = { ...state.application, status: 'source-restored', files, activeVersion: 'unverified' };
-    } else {
-      if (state.application) throw new Error('Application already recorded; inspect its state before another operation.');
-      // Save a recovery intent before touching source. A write failure is visible.
-      state.application = { status: 'applying', root: resolve(root), from: start.hash, to: final.bundle.hash, activeVersion: 'unverified' };
-      store.save();
-      const files = applyBundle(root, start, final.bundle);
-      state.application = { ...state.application, status: 'source-applied', files };
-    }
+      if (state.application?.status !== 'source-applied' || state.application.root !== resolve(root)
+        || state.application.from !== start.hash || state.application.to !== final.selectedHash) throw new Error('No matching source application to restore.');
+    } else if (state.application) throw new Error('Application already recorded; inspect its state before another operation.');
+
+    // Fail read-only checks before creating an intent. Rollback must remain
+    // possible even if a later controller would no longer adopt this result.
+    verifySelection(state, final);
+    if (!rollback) verifyHistoricalAcceptance(state);
+    intent = rollback ? { ...state.application, status: 'restoring' }
+      : { status: 'applying', root: resolve(root), from: start.hash, to: final.selectedHash, activeVersion: 'unverified' };
+    state.application = intent;
+    store.save();
+    const files = rollback ? applyBundle(root, final.bundle, start) : applyBundle(root, start, final.bundle);
+    state.application = { ...state.application, status: rollback ? 'source-restored' : 'source-applied', files, activeVersion: 'unverified' };
     store.save();
     return { status: state.application.status, files: state.application.files, activeVersion: 'unverified' };
   } catch (e) {
-    if (['applying', 'restoring'].includes(store.state.application?.status)) {
-      store.state.application.status = store.state.application.status === 'restoring' ? 'restoration-needs-inspection' : 'application-needs-inspection';
-      store.state.application.reason = e.message; store.save();
+    if (intent && store.state.application === intent) {
+      intent.status = rollback ? 'restoration-needs-inspection' : 'application-needs-inspection';
+      intent.reason = e.message; store.save();
     }
     throw e;
   } finally { store.close(); }
@@ -150,9 +164,8 @@ async function main(args) {
     result = applyRecord(resolve(path), resolve(options['--root']), command === 'rollback');
   } else if (command === 'note') {
     if (!options['--text']) throw new Error('Specify a meaningful observation and evidence reference with --text.');
-    const before = readRecord(path);
-    const store = openStore(resolve(path), before.contract);
-    try { store.state.observations.push({ text: options['--text'], contractHash: before.contractHash }); store.save(); result = { recorded: true, changedInstructions: false }; }
+    const store = openStore(resolve(path));
+    try { store.state.observations.push({ text: options['--text'], contractHash: store.state.contractHash }); store.save(); result = { recorded: true, changedInstructions: false }; }
     finally { store.close(); }
   } else throw new Error('Unknown command. Use --help.');
   console.log(publicMessage(JSON.stringify(result, null, 2)));

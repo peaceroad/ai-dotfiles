@@ -20,22 +20,32 @@ The subject area of the target skill or plugin is unrestricted. The target suppl
 
 ## Included implementation
 
-The skill owns its references and a Node.js runner. The runner snapshots declared bundles, calibrates graders, records all attempted calls, compares candidates, supports bounded text proposals and improvement-task comparisons, and provides conflict-aware source application and restoration. It never installs or publishes a skill as part of an experiment.
+The Node.js runner snapshots declared text bundles, calibrates graders, records trials, compares candidates and supports bounded proposals. Use it for baseline checks, supplied comparisons or improvement tasks. An experiment never edits source, installs a skill or publishes a package.
 
-Validation estimates runner request counts for ordinary experiments before execution; host workers may make more than one internal model call. Individual semantic grading remains the default; optional `judgeBatchSize` uses a common protocol for calibration and result grading, validates every item ID and preserves fresh target executions. Choose batching only after checking relevant errors and cross-item effects; fewer calls alone do not establish equal quality or lower total cost.
+Choose the [execution route](skills/agent-improve/references/measurement.md#choose-the-execution-route) that can observe the outcome.
 
-Optional comparative grading distinguishes quality among adequate outputs, checks both presentation orders and preserves ties and uncertainty. Repeated semantic grading can test the same frozen output for disagreement. Deterministic requirements need neither feature. Comparative adoption policies and their statistical limits are explicit; graders still need task-specific validation.
+- For code, rendered files or live workflow effects, use project checks or a bounded comparison coordinated by the parent. Those checks keep their own records.
+- For text tasks, the [host adapter](skills/agent-improve/references/host-execution.md) uses a fresh subagent for each reserved request. The parent dispatches workers and handles deadlines. The runner binds responses to requests and grades them. Settings are inherited and unreported usage stays unknown.
+- For standalone text experiments, the optional Codex CLI adapter requires an authenticated CLI.
 
-Choose execution by the claim: existing project checks, a bounded parent-coordinated comparison, or the bundled runner. The [execution-route guide](skills/agent-improve/references/measurement.md#choose-the-execution-route) explains their shared evidence requirements. Project checks keep their own records and guarantees; they do not need bundled request receipts. For the bundled host adapter, the parent uses the host's existing subagent tools while the runner manages frozen requests, response binding, grading, and records. Fresh model-trial contexts avoid carrying the parent conversation into the task. A separate CLI login is not required. An optional Codex CLI adapter remains available for standalone and manually launched experiments.
+Both adapters provide the skill text explicitly. They cannot establish natural skill discovery, live tool behavior, protected isolation, safe execution of generated helpers or the actual backend model version. Validation estimates requests for ordinary cases. Each host worker may use several internal calls, so a request limit does not guarantee a token or spending limit.
 
-Both adapters are limited to explicit text bundles. Natural discovery, live workflow events, protected held-out isolation, generated executable helpers, and backend model-version verification are not supported. Host execution uses inherited settings; it needs neither effort overrides nor detailed usage to compare quality. Work limits bound worker requests and elapsed time, not a guaranteed token or monetary cost. Host deadlines require parent coordination, and unreported token usage stays unknown. Source and synthetic tests must not be mistaken for evidence of improved skill quality.
+Use deterministic checks for observable requirements. Semantic judges grade individually by default. Optional `judgeBatchSize` groups judgments while keeping target trials separate. Check for item interactions and grader errors before relying on batching. Repeated judgments test agreement on the same output. Optional comparative grading evaluates adequate answers in both orders and retains ties and uncertainty. See the [runtime contract](skills/agent-improve/references/runtime.md) for calibration, budgets, configuration and statistical limits.
 
-See the [runtime contract](skills/agent-improve/references/runtime.md) for commands, configuration, budget semantics, record handling and limitations, and [host execution](skills/agent-improve/references/host-execution.md) for the subagent path. Node.js 24 or newer is required; an authenticated Codex CLI is needed only for CLI trials. Run the following commands from the plugin root. The tests use synthetic model responses and incur no model usage.
+Run these checks from the plugin root with Node.js 24 or newer. The tests use synthetic responses and make no model calls.
 
 ```text
 node skills/agent-improve/scripts/agent-eval.mjs --help
 node --test skills/agent-improve/scripts/agent-eval.test.mjs skills/agent-improve/scripts/comparison.test.mjs
 ```
+
+## Reading a result
+
+- `needs-host-response` signals a reserved trial. Check the attached execution before dispatch. At `ready-to-resume` the response is already recorded. Resume without sending it again.
+- `retain` keeps the starting version. For a baseline-only run, inspect `development.baseline` for graded and passed case repetitions. A completed call can still fail its task.
+- `accept` selects a candidate. Under [the default rule](skills/agent-improve/references/runtime.md#how-a-candidate-qualifies), a fresh paired win must also preserve the recorded incumbent's passing checks and improve on its selection results. Review and source application remain separate.
+- `inconclusive` leaves the comparison unresolved. Read `reason` and `stopReason` when present. An interrupted judgment can block an earlier winner, and an invalid proposal cannot count as a decision to stop. Inspect individual attempts in `record.json`.
+- For `evaluation-invalid`, inspect the evaluation itself before trusting scores. An `unsupported` requirement needs an execution route that can observe it.
 
 ## Package structure
 
@@ -88,6 +98,9 @@ This package is independently implemented. The following sources informed the de
 - [OpenAI: Build an Agent Improvement Loop with Traces, Evals, and Codex](https://developers.openai.com/cookbook/examples/agents_sdk/agent_improvement_loop) — connecting observed behavior and domain feedback to reusable evaluations and harness changes.
 - [OpenAI: Testing Agent Skills Systematically with Evals](https://developers.openai.com/blog/eval-skills) — observing selection, execution and artifacts, with checks matched to the claim.
 - [OpenAI: Rethinking skills and prompts for GPT-6 Astra](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) — task-scoped instructions and testing whether scaffolding remains useful.
+- [OpenAI: GPT-6.3 Astra system card](https://deploymentsafety.openai.com/gpt-6-3-astra/held-out-evaluations) — tracking known failures separately from testing generalization.
+- [Anthropic: Building strong safety evaluations](https://www.anthropic.com/research/building-strong-safety-evaluations) — checking reference solutions and preserving individual requirements.
+- [Google Research: Verifiable Social Reasoning for LLM Assistants](https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/) — separating the evidence available to the assistant from the underlying state used to judge it.
 - [STOP](https://arxiv.org/abs/2310.02304v3) and [Hyperagents](https://arxiv.org/abs/2603.19461v1) — self-application, mutable improvement methods, and evaluating downstream improvement.
 - [Inspect scorers](https://inspect.aisi.org.uk/scorers.html), [metrics](https://inspect.aisi.org.uk/metrics.html) and [scoring workflow](https://inspect.aisi.org.uk/scoring-workflow.html) — task-appropriate evidence, grouped observations and reusing outputs for grader work.
 - [Judging the Judges](https://arxiv.org/abs/2406.07791v9) — task-dependent position bias and the distinction between repetition stability and order consistency.
@@ -100,7 +113,13 @@ The [research note](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agen
 
 ## Compatibility and recovery
 
-In 0.2.4, `json-equals` treats numeric `-0` and `0` as equal, including inside arrays and objects. The runner checks numeric limits on the value selected by each JSON pointer. For experiments that need to distinguish signed zeros, choose a grader that preserves that distinction. [Grading configuration](skills/agent-improve/references/runtime.md#experiment-configuration)
+**Upgrading to 0.3.0.** Finish pending requests with the controller that created them. Start new experiments in fresh directories. Requests now have experiment-specific IDs, and the runner stores each receipt with its reservation. Submit a bound response once with `receive` or `run --response`. If a command fails, check `status` before retrying. A missing input or request file leaves the reservation and any received response in place. Follow the [host instructions](skills/agent-improve/references/host-execution.md#deliver-one-reserved-request) to resume the existing execution.
+
+Use `status` to inspect the recorded outcome. Before any new `apply`, the runner [rechecks the saved evidence](skills/agent-improve/references/runtime.md#commands) for lost gains, incomplete comparisons, contradictory stopping decisions and missing confirmation. Records created by 0.3.0 also include a hash of the completed evidence. If a required check fails, the recorded decision stays intact. Remeasure before adopting that change.
+
+Application and rollback verify the selected files against the accepted candidate and recorded hashes. You can restore a matching earlier application even if a new comparison would be required to adopt it today. Rollback checks the source and versions in the application receipt.
+
+`json-equals` treats numeric `-0` and `0` as equal, including inside arrays and objects. The runner checks numeric limits on the value selected by each JSON pointer. For experiments that need to distinguish signed zeros, choose a grader that preserves that distinction. [Grading configuration](skills/agent-improve/references/runtime.md#experiment-configuration)
 
 The runner saves a `restoring` record before rollback changes source files. If rollback is interrupted, inspect the saved record and the source before retrying. On Windows, publishing a JSON record can retry a transient `EPERM` or `EBUSY` up to five times, with 310 ms of total scheduled waiting. These file retries preserve the previous record, keep permissions intact and do not repeat model calls. Persistent errors stop the operation. [Application and rollback commands](skills/agent-improve/references/runtime.md#commands)
 

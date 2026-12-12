@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot, editBundle, openStore, measuredCall, saveJson, readJson, readRecord, digest, applyBundle } from './records.mjs';
-import { loadExperiment, callPlan, checkOutput, compareRows, improve } from './experiment.mjs';
+import { loadExperiment, callPlan, checkOutput, compareRows, improve, verifyHistoricalAcceptance } from './experiment.mjs';
 import { createEventReader, codexArguments, codexInvoker } from './codex-adapter.mjs';
 import { hostInvoker, readHostInput, hostInputSlice } from './host-adapter.mjs';
 import { run, report, applyRecord, hostOperation } from './agent-eval.mjs';
@@ -39,8 +39,9 @@ function fake() {
   const invoke = async req => {
     calls++; prompts.push(req.prompt);
     const data = JSON.parse(req.prompt.slice(req.prompt.lastIndexOf('\n') + 1));
-    if (data.history) return completed(JSON.stringify({ action: data.history.length > 1 ? 'stop' : 'candidate', parent: data.history[0].hash,
-      hypothesis: 'Synthetic behavior change.', edits: [{ path: 'SKILL.md', content: 'BETTER' }] }));
+    if (data.history) return completed(JSON.stringify(data.history.length > 1
+      ? { action: 'stop', parent: data.history.at(-1).hash, hypothesis: 'No further changes.', edits: [] }
+      : { action: 'candidate', parent: data.history[0].hash, hypothesis: 'Synthetic behavior change.', edits: [{ path: 'SKILL.md', content: 'BETTER' }] }));
     if (data.skill) return completed(JSON.stringify({ value: data.task.includes('Preserve') || data.skill['SKILL.md'] === 'BETTER' ? 'correct' : 'wrong' }));
     return completed('{"pass":true,"evidence":"Synthetic judge"}');
   };
@@ -236,7 +237,7 @@ function mockRecordRename(t, platform, replace) {
   });
 }
 
-test('record staging collisions preserve files this save did not create', t => {
+test('record and source staging collisions preserve files this operation did not create', t => {
   const root = temp(t), file = join(root, 'record.json'), staged = `${file}.collision.tmp`;
   writeFileSync(file, '{"value":"old"}\n');
   writeFileSync(staged, 'OTHER WRITER');
@@ -244,6 +245,10 @@ test('record staging collisions preserve files this save did not create', t => {
   syncBuiltinESMExports();
   t.after(() => { uuid.mock.restore(); syncBuiltinESMExports(); });
   assert.throws(() => saveJson(file, { value: 'new' }), { code: 'EEXIST' });
+  assert.equal(readJson(file).value, 'old');
+  const baseline = snapshot({ root, files: ['record.json'] });
+  const replacement = editBundle(baseline, [{ path: 'record.json', content: '{}' }], ['record.json']);
+  assert.throws(() => applyBundle(root, baseline, replacement), { code: 'EEXIST' });
   assert.equal(readJson(file).value, 'old');
   assert.equal(readFileSync(staged, 'utf8'), 'OTHER WRITER');
 });
@@ -466,6 +471,60 @@ test('selection ties retain current and critical regressions cannot be offset', 
   assert.equal(result.status, 'retain'); store.close();
 });
 
+test('a paired win must preserve the recorded baseline and add a selection gain', async t => {
+  for (const scenario of ['lost-check', 'restored-only', 'new-gain']) await t.test(scenario, async t => {
+    const root = temp(t), config = fixture(root, { maxCandidates: 1 });
+    const [primary, selection] = config.cases;
+    primary.checks.push({ kind: 'includes', value: 'marker' });
+    primary.calibration[0].output = '{"value":"correct","extra":"marker"}';
+    const file = join(root, 'experiment.json'), out = join(root, 'out');
+    saveJson(file, config);
+    const invoke = async request => {
+      const data = JSON.parse(request.prompt.split('\n').at(-1));
+      if (data.history) return fake().invoke(request);
+      const initial = !request.trialKey.includes('/pair/');
+      const candidate = data.skill['SKILL.md'] === 'BETTER';
+      const pass = data.task === selection.input
+        ? candidate || initial && scenario === 'restored-only'
+        : initial || candidate && scenario !== 'lost-check';
+      return completed(JSON.stringify({ value: pass ? 'correct' : 'wrong' }));
+    };
+    const factory = () => ({ identity: { synthetic: true }, invoke });
+    const result = await run(file, out, factory);
+    assert.equal(result.outcome, scenario === 'new-gain' ? 'accept' : 'inconclusive');
+    const state = readRecord(out), attempt = state.decisions.find(d => d.candidate);
+    assert.equal(attempt.status, result.outcome);
+    assert.equal(attempt.baselineRows.length, 2);
+    assert.ok(attempt.baselineRows.every(r => r.evidence.target.includes('/pair/')));
+    if (scenario !== 'new-gain') {
+      assert.match(result.reason, /recorded/i);
+      assert.equal(result.selectedHash, state.contract.experiment.target.hash);
+      assert.throws(() => applyRecord(out, join(root, 'target')), /No accepted/);
+    }
+    assert.deepEqual(await run(file, out, factory), result);
+  });
+});
+
+test('a later win cannot trade away the result that selected the incumbent', async t => {
+  const root = temp(t), files = ['SKILL.md'];
+  const config = fixture(root, { mode: 'compare', candidates: [{ root: './candidate', files }, { root: './method', files }] });
+  config.cases[0].split = 'select';
+  const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec });
+  const invoke = async request => {
+    const data = JSON.parse(request.prompt.split('\n').at(-1));
+    const second = request.trialKey.includes(spec.candidates[1].hash);
+    const pass = data.skill['SKILL.md'] === (second ? 'METHOD' : 'BETTER')
+      && data.task === config.cases[Number(second)].input;
+    return completed(JSON.stringify({ value: pass ? 'correct' : 'wrong' }));
+  };
+  const result = await improve(store, 'main', spec, invoke);
+  store.close();
+  assert.deepEqual(store.state.candidates.map(c => c.status), ['accept', 'inconclusive']);
+  assert.equal(result.status, 'inconclusive');
+  assert.equal(result.selectedHash, spec.target.hash);
+  assert.equal(store.state.trials.length, 8);
+});
+
 test('failed executions remain ungraded and cannot be adopted', async t => {
   const root = temp(t), config = fixture(root), spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec });
   const result = await improve(store, 'main', spec, async () => ({ status: 'runtime_error', reason: 'Synthetic transport outage.' }));
@@ -590,6 +649,7 @@ test('rollback final receipt failure retains the durable restoration intent', as
   assert.equal(existsSync(join(out, 'run.lock')), false);
   assert.throws(() => applyRecord(out, source, true), /No matching source application/);
   assert.throws(() => applyRecord(out, source), /Application already recorded/);
+  assert.deepEqual(readRecord(out).application, { ...application, status: 'restoring' });
   assert.equal(readFileSync(first, 'utf8'), 'BASE');
   assert.equal(readFileSync(second, 'utf8'), 'REFERENCE');
 });
@@ -680,6 +740,147 @@ test('Unicode application preflights every replacement before writing any file',
   assert.deepEqual(readdirSync(root).sort(), ['SKILL.md', 'other.md']);
 });
 
+function asLegacyRecord(record) {
+  delete record.contract.evidenceVersion;
+  delete record.evidenceHash;
+  record.contract.controller = digest('synthetic earlier controller');
+  record.contractHash = digest(record.contract);
+}
+
+test('new application checks the completed evidence and leaves later notes outside the hash', async t => {
+  const root = temp(t), config = fixture(root, { maxCandidates: 1 });
+  config.cases[1].split = 'explore';
+  const file = join(root, 'experiment.json'), source = join(root, 'target'), out = join(root, 'out');
+  saveJson(file, config);
+  assert.equal((await run(file, out, () => ({ identity: { synthetic: true }, invoke: fake().invoke }))).outcome, 'accept');
+  const record = readRecord(out);
+  assert.match(record.evidenceHash, /^[0-9a-f]{64}$/);
+  for (const damage of [
+    s => { delete s.evidenceHash; },
+    s => { s.id = 'different-experiment'; },
+    s => { s.trials[0].output += ' '; }, // Still the same check results.
+    s => { s.trials.pop(); },
+    s => { s.candidates[0].hypothesis = 'altered'; },
+    s => { delete s.decisions.find(d => d.candidate).baselineRows; },
+  ]) {
+    const copy = structuredClone(record);
+    damage(copy);
+    saveJson(join(out, 'record.json'), copy);
+    assert.throws(() => applyRecord(out, source), /evidence hash/i);
+    assert.deepEqual(readRecord(out), copy);
+    assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'BASE');
+  }
+  record.observations.push({ text: 'Reviewed the synthetic result.', contractHash: record.contractHash });
+  saveJson(join(out, 'record.json'), record);
+  assert.equal(applyRecord(out, source).status, 'source-applied');
+  assert.equal(applyRecord(out, source, true).status, 'source-restored');
+  assert.equal(readRecord(out).evidenceHash, record.evidenceHash);
+});
+
+test('legacy acceptance needs a preserved gain for new application, while rollback remains available', async t => {
+  const root = temp(t), config = fixture(root, { maxCandidates: 1 });
+  config.cases[1].split = 'explore';
+  const file = join(root, 'experiment.json'), source = join(root, 'target');
+  saveJson(file, config);
+  const out = join(root, 'out');
+  assert.equal((await run(file, out, () => ({ identity: { synthetic: true }, invoke: fake().invoke }))).outcome, 'accept');
+  const record = readRecord(out);
+  asLegacyRecord(record);
+  const final = record.decisions.findLast(d => d.prefix === 'main' && d.final);
+  const historical = structuredClone(record);
+  for (const damage of ['missing-checks', 'duplicate-case', 'invalid-candidate', 'changed-proposal', 'missing-target', 'changed-grade']) {
+    const copy = structuredClone(historical);
+    const baseline = copy.decisions.at(-1).baseline;
+    if (damage === 'missing-checks') delete baseline[0].checks;
+    if (damage === 'duplicate-case') baseline[0].id = baseline[1].id;
+    if (damage === 'invalid-candidate') copy.trials.find(t => t.role === 'generator').output = '{}';
+    if (damage === 'changed-proposal') {
+      const trial = copy.trials.find(t => t.role === 'generator');
+      const value = JSON.parse(trial.output);
+      value.edits[0].content = 'unmeasured';
+      trial.output = JSON.stringify(value);
+    }
+    if (damage === 'missing-target') copy.trials = copy.trials.filter(t => t.key !== baseline[0].evidence.target);
+    if (damage === 'changed-grade') {
+      const failed = baseline.find(r => r.score === 0);
+      const trial = copy.trials.find(t => t.key === failed.evidence.target);
+      assert.equal(trial.output, '{"value":"wrong"}');
+      trial.output = '{"value":"correct"}';
+    }
+    saveJson(join(out, 'record.json'), copy);
+    assert.throws(() => applyRecord(out, source), /Historical result/, damage);
+    assert.equal(readRecord(out).application, null);
+  }
+  final.baseline = final.selected;
+  saveJson(join(out, 'record.json'), record);
+  assert.throws(() => applyRecord(out, source), /Historical result/);
+  assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'BASE');
+  assert.equal(readRecord(out).application, null);
+  saveJson(join(out, 'record.json'), historical);
+  assert.equal(applyRecord(out, source).status, 'source-applied');
+  record.application = readRecord(out).application;
+  saveJson(join(out, 'record.json'), record);
+  assert.equal(applyRecord(out, source, true).status, 'source-restored');
+  assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'BASE');
+});
+
+test('application requires the planned confirmation in both current and older records', async t => {
+  const root = temp(t), config = fixture(root, { maxCandidates: 1 });
+  config.cases[1].split = 'explore';
+  config.cases.push({ ...config.cases[0], id: 'fresh', group: 'fresh', split: 'confirm' });
+  const file = join(root, 'experiment.json'), source = join(root, 'target'), out = join(root, 'out');
+  saveJson(file, config);
+  assert.equal((await run(file, out, () => ({ identity: { synthetic: true }, invoke: fake().invoke }))).outcome, 'accept');
+  const record = readRecord(out);
+  for (const old of [false, true]) for (const damage of ['missing', 'wrong-case', 'lost-pass']) {
+    const copy = structuredClone(record);
+    if (old) asLegacyRecord(copy);
+    const final = copy.decisions.at(-1);
+    if (damage === 'missing') delete final.confirmation;
+    if (damage === 'wrong-case') final.confirmation.candidate[0].id = 'primary';
+    if (damage === 'lost-pass') {
+      const { baseline, candidate } = final.confirmation;
+      [baseline[0], candidate[0]] = [candidate[0], baseline[0]];
+    }
+    saveJson(join(out, 'record.json'), copy);
+    assert.throws(() => applyRecord(out, source), old ? /confirmation/i : /evidence hash/i, damage);
+    assert.deepEqual(readRecord(out), copy);
+    assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'BASE');
+  }
+  saveJson(join(out, 'record.json'), record);
+  assert.equal(applyRecord(out, source).status, 'source-applied');
+  assert.equal(applyRecord(out, source, true).status, 'source-restored');
+});
+
+test('application refuses changes to the selected content, file set or accepted identity', async t => {
+  for (const change of ['content', 'hash', 'missing-file', 'unmeasured']) await t.test(change, async t => {
+    const root = temp(t), config = fixture(root);
+    config.cases[1].split = 'explore';
+    const file = join(root, 'experiment.json'), out = join(root, 'out');
+    saveJson(file, config);
+    await run(file, out, () => ({ identity: { synthetic: true }, invoke: fake().invoke }));
+    const state = readRecord(out), final = state.decisions.findLast(d => d.prefix === 'main' && d.final);
+    assert.equal(final.status, 'accept');
+    if (change === 'hash') final.selectedHash = state.contract.experiment.target.hash;
+    else if (change === 'missing-file') delete final.bundle.files['SKILL.md'];
+    else final.bundle.files['SKILL.md'] = 'DIFFERENT';
+    if (change === 'missing-file' || change === 'unmeasured') final.selectedHash = final.bundle.hash = digest(final.bundle.files);
+    saveJson(join(out, 'record.json'), state);
+    assert.throws(() => applyRecord(out, join(root, 'target')), /bundle|candidate|files/i);
+    assert.equal(readFileSync(join(root, 'target', 'SKILL.md'), 'utf8'), 'BASE');
+  });
+});
+
+test('restoration refuses an application receipt for another source version', async t => {
+  const { source, out, first, second } = await appliedFixture(t);
+  const state = readRecord(out);
+  state.application.to = state.application.from;
+  saveJson(join(out, 'record.json'), state);
+  assert.throws(() => applyRecord(out, source, true), /No matching source application/);
+  assert.equal(readFileSync(first, 'utf8'), 'BETTER');
+  assert.equal(readFileSync(second, 'utf8'), 'UPDATED REFERENCE');
+});
+
 test('Unicode malformed candidates retained by an older controller cannot be applied', async t => {
   const root = temp(t), config = fixture(root); config.cases[1].split = 'explore';
   const file = join(root, 'experiment.json'), out = join(root, 'out'); saveJson(file, config);
@@ -691,7 +892,8 @@ test('Unicode malformed candidates retained by an older controller cannot be app
   saveJson(join(out, 'record.json'), record);
   assert.throws(() => applyRecord(out, join(root, 'target')), /Invalid replacement text/);
   assert.equal(readFileSync(join(root, 'target', 'SKILL.md'), 'utf8'), 'BASE');
-  assert.equal(readRecord(out).application.status, 'application-needs-inspection');
+  // Preflight rejected the evidence before reserving any source operation.
+  assert.equal(readRecord(out).application, null);
 });
 
 test('Unicode valid replacements keep their hash through application and rollback', t => {
@@ -813,6 +1015,8 @@ test('CLI final response status uses actual invoker events, including empty and 
     assert.equal(result.status, status, name); assert.equal(result.output, output, name);
     assert.equal(JSON.stringify(result).includes('PRIVATE-REASONING'), false);
     if (name === 'absent' || name === 'reasoning-only') assert.match(result.reason, /final.*message/i);
+    if (name === 'nonzero-exit') assert.match(result.reason, /code 1/);
+    if (name === 'invalid-text') assert.match(result.reason, /invalid CLI event/i);
   }
 });
 
@@ -847,6 +1051,15 @@ test('CLI missing answers cannot win negative-only checks while explicit empty a
   }
 });
 
+test('improvement task IDs cannot alias another task through string conversion', t => {
+  const root = temp(t), inner = fixture(root);
+  const task = { group: 'task', split: 'explore', experiment: inner };
+  for (const id of [undefined, null, 1, true, ['one'], '', 'two/parts']) {
+    const tasks = [{ ...task, id }, { ...task, id: String(id) }];
+    assert.throws(() => loadExperiment({ ...inner, cases: undefined, tasks }, root), /Improvement task IDs/);
+  }
+});
+
 test('nested improvement tasks consume the outer budget and identify the active method', async t => {
   const root = temp(t), inner = fixture(root); inner.cases[1].split = 'explore'; inner.maxCandidates = 1;
   const config = { ...inner, mode: 'compare', target: inner.method, cases: undefined, candidates: [{ root: './candidate', files: ['SKILL.md'] }],
@@ -862,7 +1075,7 @@ test('nested improvement tasks consume the outer budget and identify the active 
 test('self-application compares downstream outcomes and the selected method runs a fresh task', async t => {
   const root = temp(t), inner = fixture(root); inner.cases[1].split = 'explore'; inner.maxCandidates = 1;
   const config = { ...inner, goal: 'SELF', target: inner.method, method: inner.method, maxCandidates: 1, cases: undefined,
-    budget: { ...budget, maxCalls: 40 }, tasks: [{ id: 'downstream', group: 'downstream-family', split: 'explore', experiment: inner }] };
+    budget: { ...budget, maxCalls: 40 }, tasks: [{ id: 'confirmation', group: 'downstream-family', split: 'explore', experiment: inner }] };
   const spec = loadExperiment(config, root), store = openStore(join(root, 'self'), { spec });
   const observedMethods = [];
   const invoke = async req => {
@@ -870,14 +1083,26 @@ test('self-application compares downstream outcomes and the selected method runs
     if (d.history) {
       observedMethods.push(d.method['SKILL.md']);
       const self = d.goal === 'SELF';
-      return completed(JSON.stringify({ action: self || d.method['SKILL.md'] === 'METHOD2' ? 'candidate' : 'stop', parent: d.history[0].hash,
-        hypothesis: 'Synthetic protocol exercise, not evidence of model improvement.', edits: [{ path: 'SKILL.md', content: self ? 'METHOD2' : 'BETTER' }] }));
+      // An ordinary task named 'confirmation' must not hide exploration data.
+      if (self) assert.equal(d.history[0].explorationOutputs[0].outputs.length, 2);
+      const change = self || d.method['SKILL.md'] === 'METHOD2';
+      return completed(JSON.stringify({ action: change ? 'candidate' : 'stop', parent: d.history[0].hash,
+        hypothesis: 'Synthetic protocol exercise.', edits: change ? [{ path: 'SKILL.md', content: self ? 'METHOD2' : 'BETTER' }] : [] }));
     }
     return completed(JSON.stringify({ value: d.task.includes('Preserve') || d.skill['SKILL.md'] === 'BETTER' ? 'correct' : 'wrong' }));
   };
   const result = await improve(store, 'main', spec, invoke);
   assert.equal(result.status, 'accept'); assert.equal(result.bundle.files['SKILL.md'], 'METHOD2');
   assert.ok(observedMethods.includes('METHOD')); assert.ok(observedMethods.includes('METHOD2')); store.close();
+  const historical = { ...structuredClone(store.state), contract: { experiment: spec } };
+  assert.doesNotThrow(() => verifyHistoricalAcceptance(historical));
+  const stop = historical.trials.find(t => t.role === 'generator' && JSON.parse(t.output).action === 'stop');
+  const valid = JSON.parse(stop.output);
+  for (const invalid of [{ action: 'stop', hypothesis: 'Missing required fields.' }, { ...valid, parent: '0'.repeat(64) },
+    { ...valid, edits: [{ path: 'SKILL.md', content: 'unapplied' }] }]) {
+    stop.output = JSON.stringify(invalid);
+    assert.throws(() => verifyHistoricalAcceptance(historical), /declared schema|stop/i);
+  }
   const fresh = loadExperiment(inner, root); fresh.method = result.bundle;
   const next = openStore(join(root, 'next-task'), { spec: fresh });
   assert.equal((await improve(next, 'main', fresh, invoke)).status, 'accept');
@@ -917,6 +1142,37 @@ test('a supplied comparison alternates actual calls, not only cached result acce
   store.close();
 });
 
+test('duplicate supplied bundles do not suppress later distinct comparisons or count as trials', async t => {
+  const root = temp(t), config = fixture(root, { mode: 'compare' });
+  config.cases[1].split = 'explore';
+  const other = { root: './candidate', files: ['SKILL.md'] };
+  config.candidates = [config.target, other, other, config.method];
+  const file = join(root, 'experiment.json'), out = join(root, 'out'), adapter = fake();
+  saveJson(file, config);
+  const factory = () => ({ identity: { synthetic: true }, invoke: adapter.invoke });
+  const result = await run(file, out, factory);
+  assert.equal(result.outcome, 'accept');
+  assert.equal(result.selectedHash, snapshot(other, root).hash);
+  assert.deepEqual(await run(file, out, factory), result);
+  assert.equal(adapter.calls, 8);
+  const state = readRecord(out);
+  assert.deepEqual(state.decisions.filter(d => d.status === 'duplicate-candidate').map(d => d.iteration), [0, 2]);
+  assert.equal(state.candidates.length, 2);
+});
+
+test('a supplied list containing only the target still measures the baseline', async t => {
+  const root = temp(t), config = fixture(root, { mode: 'compare' });
+  config.candidates = [config.target];
+  const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }), adapter = fake();
+  const result = await improve(store, 'main', spec, adapter.invoke);
+  store.close();
+  assert.equal(result.status, 'retain');
+  assert.equal(result.baseline.length, 2);
+  assert.equal(adapter.calls, 2);
+  assert.equal(callPlan(spec).baseline.target, 2);
+  assert.equal(callPlan(spec).fullSearchUpperBound, 2);
+});
+
 test('missing exploration evidence vetoes adoption even when selection improves', async t => {
   const root = temp(t), config = fixture(root, { mode: 'compare', candidates: [{ root: './candidate', files: ['SKILL.md'] }] });
   const spec = loadExperiment(config, root), store = openStore(join(root, 'records'), { spec });
@@ -951,6 +1207,15 @@ test('candidate proposals receive exploration output but no selection or confirm
   store.close();
 });
 
+function hostFixture(t, overrides = {}) {
+  // Handoff tests control their clocks independently of filesystem latency.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const root = temp(t), file = join(root, 'experiment.json');
+  const config = fixture(root, { runtime: { adapter: 'host', model: 'host-inherited' }, ...overrides });
+  saveJson(file, config);
+  return { root, file, out: join(root, 'out'), config };
+}
+
 test('host execution resumes reservations without redispatch, duplicates, or invented usage', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const root = temp(t), config = fixture(root, { runtime: { adapter: 'host', model: 'host-inherited' } });
@@ -983,8 +1248,7 @@ test('host execution resumes reservations without redispatch, duplicates, or inv
 });
 
 test('host interruption stops further dispatch and preserves an inconclusive outcome', async t => {
-  const root = temp(t), config = fixture(root, { runtime: { adapter: 'host', model: 'host-inherited' } });
-  const file = join(root, 'experiment.json'), out = join(root, 'out'); saveJson(file, config);
+  const { file, out } = hostFixture(t);
   const pending = await run(file, out);
   assert.equal(pending.attempted, 0); assert.equal(pending.reservedCalls, 1);
   hostOperation(out, 'attach', { requestId: pending.pending.requestId, executionId: 'synthetic' });
@@ -993,14 +1257,18 @@ test('host interruption stops further dispatch and preserves an inconclusive out
   assert.equal(result.outcome, 'inconclusive'); assert.equal(result.attempted, 1); assert.equal(result.pending, null);
 });
 
-test('host configuration cannot silently claim a requested CLI model', t => {
+test('runtime settings are validated before reserving work', t => {
   const root = temp(t), config = fixture(root, { runtime: { adapter: 'host', model: 'specific-model' } });
   assert.throws(() => loadExperiment(config, root), /host-inherited/);
+  for (const option of [{ reasoningEffort: 'unknown' }, { ignoreUserConfig: 'false' }]) {
+    const runtime = { model: 'synthetic', adapter: 'codex-cli', ...option };
+    assert.throws(() => loadExperiment({ ...config, runtime }, root), /reasoningEffort|ignoreUserConfig/);
+    assert.throws(() => codexArguments(runtime, 'workspace'), /reasoningEffort|ignoreUserConfig/);
+  }
 });
 
 test('a never-dispatched host reservation can close without inventing an execution', async t => {
-  const root = temp(t), config = fixture(root, { runtime: { adapter: 'host', model: 'host-inherited' } });
-  const file = join(root, 'experiment.json'), out = join(root, 'out'); saveJson(file, config);
+  const { file, out } = hostFixture(t);
   const pending = await run(file, out);
   hostOperation(out, 'cancel', { requestId: pending.pending.requestId });
   const result = await run(file, out);
@@ -1009,9 +1277,7 @@ test('a never-dispatched host reservation can close without inventing an executi
 });
 
 test('a host execution cannot be reused for a fresh comparison case', async t => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  const root = temp(t), config = fixture(root, { mode: 'compare', runtime: { adapter: 'host', model: 'host-inherited' } });
-  const file = join(root, 'experiment.json'), out = join(root, 'out'); saveJson(file, config);
+  const { file, out } = hostFixture(t, { mode: 'compare' });
   let result = await run(file, out);
   hostOperation(out, 'attach', { requestId: result.pending.requestId, executionId: 'one' });
   assert.throws(() => hostOperation(out, 'cancel', { requestId: result.pending.requestId }), /attached execution/);
@@ -1031,9 +1297,7 @@ test('unavailable calibration evidence is inconclusive rather than a demonstrate
 });
 
 test('host replay retains each invalid proposal once', async t => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  const root = temp(t), config = fixture(root, { runtime: { adapter: 'host', model: 'host-inherited' } });
-  const file = join(root, 'experiment.json'), out = join(root, 'out'); saveJson(file, config);
+  const { file, out } = hostFixture(t);
   let result = await run(file, out), calls = 0, proposals = 0;
   while (result.pending) {
     await run(file, out); // Revisit each suspension boundary without dispatching again.
@@ -1047,7 +1311,7 @@ test('host replay retains each invalid proposal once', async t => {
         assert.equal(d.invalidProposals.length, 1);
         assert.equal(d.invalidProposals[0].proposal, 'main/proposal/0');
         assert.ok(d.invalidProposals[0].reason);
-        output = '{"action":"stop","hypothesis":"No valid candidate."}';
+        output = JSON.stringify({ action: 'stop', parent: d.history[0].hash, edits: [], hypothesis: 'No valid candidate.' });
       }
     }
     const executionId = `synthetic-${++calls}`;
@@ -1098,9 +1362,13 @@ test('invalid no-change proposals block nested method adoption despite another t
     if (!data.history) return completed(JSON.stringify({
       value: data.task.includes('Preserve') || data.skill['SKILL.md'] === 'BETTER' ? 'correct' : 'wrong',
     }));
-    if (data.method['SKILL.md'] === 'BETTER' && data.goal === noChange.goal) return completed('invalid no-change decision');
-    return completed(JSON.stringify({ action: data.method['SKILL.md'] === 'METHOD' || data.history.length > 1 ? 'stop' : 'candidate',
-      parent: data.history[0].hash, hypothesis: 'Synthetic method behavior.', edits: [{ path: 'SKILL.md', content: 'BETTER' }] }));
+    if (data.method['SKILL.md'] === 'BETTER' && data.goal === noChange.goal) {
+      return completed(JSON.stringify({ action: 'stop', parent: data.history[0].hash, hypothesis: 'Contradictory stop.',
+        edits: [{ path: 'SKILL.md', content: 'Should not count as no change.' }] }));
+    }
+    const change = data.method['SKILL.md'] !== 'METHOD' && data.history.length === 1;
+    return completed(JSON.stringify({ action: change ? 'candidate' : 'stop', parent: data.history[0].hash,
+      hypothesis: 'Synthetic method behavior.', edits: change ? [{ path: 'SKILL.md', content: 'BETTER' }] : [] }));
   };
   let result;
   try { result = await improve(store, 'main', spec, invoke); } finally { store.close(); }
@@ -1111,14 +1379,163 @@ test('invalid no-change proposals block nested method adoption despite another t
   assert.equal(candidate.rows.find(row => row.id === 'no-change').status, 'incomplete');
 });
 
+test('stop decisions must match the declared generator schema', async t => {
+  const root = temp(t), config = fixture(root, { maxCandidates: 1 });
+  const file = join(root, 'experiment.json');
+  saveJson(file, config);
+  const valid = { action: 'stop', hypothesis: 'No useful hypothesis.', parent: snapshot(config.target, root).hash, edits: [] };
+  const cases = [valid, { action: 'stop', hypothesis: 'Incomplete.' }, { ...valid, parent: 1 },
+    { ...valid, edits: 'none' }, { ...valid, extra: 1 }, { ...valid, edits: [{ path: 'SKILL.md' }] },
+    { ...valid, parent: '0'.repeat(64) }, { ...valid, edits: [{ path: 'SKILL.md', content: 'contradiction' }] },
+    { ...valid, action: 'evaluation-invalid', edits: [{ path: 'SKILL.md', content: '', extra: true }] }];
+  for (const [index, reply] of cases.entries()) {
+    const invoke = async req => req.outputSchema ? completed(JSON.stringify(reply)) : completed('{"value":"correct"}');
+    const out = join(root, 'schema-' + index);
+    const result = await run(file, out, () => ({ identity: { synthetic: true }, invoke }));
+    assert.equal(result.outcome, index === 0 ? 'retain' : 'inconclusive');
+    if (index) assert.equal(result.stopReason, 'invalid-proposals');
+  }
+});
+
+test('an inaccessible packet cannot settle or replace an outstanding host execution', async t => {
+  const { file, out } = hostFixture(t, { mode: 'compare', diagnosticContinuation: 'Inspect remaining cases after confirmed failures.' });
+  const { pending } = await run(file, out);
+  const bound = { requestId: pending.requestId, executionId: 'worker' };
+  hostOperation(out, 'attach', bound);
+  const backup = pending.inputFile + '.backup';
+  renameSync(pending.inputFile, backup);
+  await assert.rejects(run(file, out), /pending host input/);
+  const status = report(readRecord(out));
+  assert.equal(status.reservedCalls, 1);
+  assert.equal(status.pending.requestId, bound.requestId);
+  assert.equal(status.pending.executionId, bound.executionId);
+  renameSync(backup, pending.inputFile);
+  const next = await run(file, out, undefined, { ...bound, status: 'completed', output: '{"value":"correct"}' });
+  assert.equal(next.reservedCalls, 2);
+  assert.notEqual(next.pending.requestId, bound.requestId);
+  assert.equal(readRecord(out).trials[0].status, 'completed');
+});
+
+test('unchanged resume does not republish the ledger and host actions read it once under lock', async t => {
+  const { file, out } = hostFixture(t, { mode: 'compare', cases: [cases()[0]] });
+  const record = join(out, 'record.json');
+  const { pending } = await run(file, out);
+  const response = { requestId: pending.requestId, executionId: 'single', status: 'completed', output: '{"value":"correct"}' };
+  let reads = 0, writes = 0;
+  const read = fs.readFileSync, rename = fs.renameSync;
+  t.mock.method(fs, 'readFileSync', (path, ...args) => {
+    if (path === record) { reads++; assert.ok(existsSync(join(out, 'run.lock'))); }
+    return read(path, ...args);
+  });
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    if (to === record) writes++;
+    return rename(from, to);
+  });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  assert.equal((await run(file, out)).outcome, 'needs-host-response');
+  assert.deepEqual([reads, writes], [1, 0]);
+  hostOperation(out, 'attach', response);
+  hostOperation(out, 'attach', response);
+  hostOperation(out, 'receive', response);
+  assert.deepEqual([reads, writes], [4, 2]);
+  const result = await run(file, out);
+  assert.equal(result.outcome, 'retain');
+  reads = writes = 0;
+  assert.deepEqual(await run(file, out), result);
+  assert.deepEqual([reads, writes], [1, 0]);
+});
+
+test('a received response survives missing host files without redispatch or a replacement receipt', async t => {
+  const { root, file } = hostFixture(t, { mode: 'compare', cases: [cases()[0]] });
+  for (const key of ['inputFile', 'requestFile']) {
+    const out = join(root, key), { pending } = await run(file, out);
+    const response = { requestId: pending.requestId, executionId: key, status: 'completed', output: '{"value":"correct"}' };
+    hostOperation(out, 'attach', response);
+    const path = pending[key], backup = path + '.backup';
+    renameSync(path, backup);
+    await assert.rejects(run(file, out, undefined, response), /pending host input/);
+    assert.equal(existsSync(path), false);
+    const waiting = report(readRecord(out));
+    assert.equal(waiting.outcome, 'ready-to-resume');
+    assert.equal(waiting.pending.requestId, response.requestId);
+    assert.equal(waiting.reservedCalls, 1);
+    assert.throws(() => hostOperation(out, 'receive', response), /already received/);
+    renameSync(backup, path);
+    const result = await run(file, out);
+    assert.equal(result.outcome, 'retain');
+    assert.equal(result.reservedCalls, 1);
+    assert.equal(readRecord(out).trials[0].output, response.output);
+  }
+});
+
+test('independent host runs cannot receive each other’s otherwise identical requests', async t => {
+  const { root, file } = hostFixture(t, { mode: 'compare' });
+  const a = join(root, 'one'), b = join(root, 'two');
+  const first = (await run(file, a)).pending, second = (await run(file, b)).pending;
+  assert.equal(first.inputHash, second.inputHash);
+  assert.notEqual(first.requestId, second.requestId);
+  assert.throws(() => hostOperation(b, 'attach', { requestId: first.requestId, executionId: 'other' }), /No matching/);
+  assert.equal((await run(file, b)).pending.requestId, second.requestId);
+});
+
+test('only a bound host receipt can settle a reservation and its recorded output survives resume', async t => {
+  const { file, out } = hostFixture(t, { mode: 'compare', cases: [cases()[0]] });
+  const { pending } = await run(file, out);
+  const response = { requestId: pending.requestId, executionId: 'bound', status: 'completed', output: '{"value":"correct"}' };
+  const stray = join(pending.requestFile, '..', 'response.json');
+  saveJson(stray, { ...response, receivedAt: Date.now(), executionId: 'unattached', output: '' });
+  assert.equal((await run(file, out)).outcome, 'needs-host-response');
+  hostOperation(out, 'attach', response);
+  hostOperation(out, 'receive', response);
+  const received = report(readRecord(out));
+  assert.equal(received.outcome, 'ready-to-resume');
+  assert.throws(() => hostOperation(out, 'receive', response), /already received/);
+  saveJson(stray, { ...response, receivedAt: Date.now(), output: '' });
+  const result = await run(file, out);
+  assert.equal(result.outcome, 'retain');
+  const state = readRecord(out);
+  assert.equal(state.trials[0].output, response.output);
+  assert.equal(state.trials[0].executionId, response.executionId);
+  assert.equal(state.decisions.at(-1).baseline[0].score, 1);
+  assert.equal(result.attempted, 1);
+});
+
+test('a baseline-only report separates graded failures from execution and adoption', async t => {
+  const root = temp(t), config = fixture(root, { mode: 'compare', repeats: 2 });
+  config.cases.push({ ...cases()[0], id: 'unused', group: 'fresh', split: 'confirm' });
+  const file = join(root, 'experiment.json'), out = join(root, 'out');
+  saveJson(file, config);
+  const result = await run(file, out, () => ({ identity: { synthetic: true }, invoke: fake().invoke }));
+  assert.equal(result.outcome, 'retain');
+  assert.equal(result.outcomes.completed, 4);
+  assert.deepEqual(result.development, { plannedPerVersion: 4, baseline: { graded: 4, passed: 2 }, selected: { graded: 4, passed: 2 } });
+});
+
+test('resumption refuses a receipt whose execution no longer matches the reservation', async t => {
+  const { file, out } = hostFixture(t, { mode: 'compare', cases: [cases()[0]] });
+  const { pending } = await run(file, out);
+  const response = { requestId: pending.requestId, executionId: 'worker-one', status: 'completed', output: '{"value":"correct"}' };
+  hostOperation(out, 'attach', response);
+  hostOperation(out, 'receive', response);
+  const state = readRecord(out);
+  state.trials[0].executionId = 'worker-two';
+  saveJson(join(out, 'record.json'), state);
+  const result = await run(file, out);
+  assert.equal(result.outcome, 'inconclusive');
+  assert.equal(readRecord(out).trials[0].executionId, 'worker-two');
+});
+
 test('host responses cannot extend deadlines or change the reserved prompt', async t => {
   const root = temp(t), adapter = hostInvoker({ adapter:'host', model:'host-inherited' }, root);
   const request = { trialKey:'trial', prompt:'Original', timeoutMs:1, deadline:Date.now()-1 };
   let pending;
   await assert.rejects(adapter.invoke(request), error => { pending=error.pending; return error.code==='HOST_RESPONSE_PENDING'; });
   const job = readJson(pending.requestFile);
-  saveJson(join(pending.requestFile,'..','response.json'), { requestId:pending.requestId,executionId:'synthetic',status:'completed',output:'answer',receivedAt:Date.now() });
-  assert.equal((await adapter.invoke(request)).status,'timeout');
+  const receipt = { requestId: pending.requestId, executionId: 'synthetic', status: 'completed', output: 'answer', receivedAt: Date.now() };
+  assert.equal((await adapter.invoke({ ...request, executionId: receipt.executionId, receipt, receiptHash: digest(receipt) })).status, 'timeout');
+  const altered = { ...receipt, receivedAt: request.deadline };
+  await assert.rejects(adapter.invoke({ ...request, executionId: receipt.executionId, receipt: altered, receiptHash: digest(receipt) }), /binding/);
   saveJson(pending.requestFile,{...job,prompt:'Changed'});
   await assert.rejects(adapter.invoke(request),/was changed/);
 });
@@ -1135,9 +1552,11 @@ test('self-application also suspends and resumes through the shared host ledger'
   while(result.pending) {
     const job=readJson(result.pending.requestFile),d=JSON.parse(job.prompt.slice(job.prompt.lastIndexOf('\n')+1));
     let output;
-    if(d.history) output=JSON.stringify({action:d.goal==='SELF'||d.method['SKILL.md']==='METHOD2'?'candidate':'stop',parent:d.history[0].hash,
-      hypothesis:'Synthetic self-application.',edits:[{path:'SKILL.md',content:d.goal==='SELF'?'METHOD2':'BETTER'}]});
-    else output=JSON.stringify({value:d.task.includes('Preserve')||d.skill['SKILL.md']==='BETTER'?'correct':'wrong'});
+    if (d.history) {
+      const change = d.goal === 'SELF' || d.method['SKILL.md'] === 'METHOD2';
+      output = JSON.stringify({ action: change ? 'candidate' : 'stop', parent: d.history[0].hash,
+        hypothesis: 'Synthetic self-application.', edits: change ? [{ path: 'SKILL.md', content: d.goal === 'SELF' ? 'METHOD2' : 'BETTER' }] : [] });
+    } else output = JSON.stringify({ value: d.task.includes('Preserve') || d.skill['SKILL.md'] === 'BETTER' ? 'correct' : 'wrong' });
     const executionId=`synthetic-${++calls}`;
     hostOperation(out,'attach',{requestId:result.pending.requestId,executionId});
     hostOperation(out,'receive',{requestId:result.pending.requestId,executionId,status:'completed',output});
@@ -1185,6 +1604,8 @@ test('host delivery packet preserves long input and excludes execution metadata'
   assert.equal(reconstructed,prompt);
   assert.throws(()=>hostInputSlice(input,0,0),/slice requires/);
   assert.equal(JSON.stringify(input).includes('private-trial-identity'),false);
+  writeFileSync(pending.inputFile, Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), readFileSync(pending.inputFile)]));
+  assert.throws(() => readHostInput(pending.inputFile, pending.inputHash), /differs/);
   writeFileSync(pending.inputFile,'{"prompt":"altered","outputSchema":null}\n');
   assert.throws(()=>readHostInput(pending.inputFile,pending.inputHash),/differs/);
 });
@@ -1213,15 +1634,13 @@ test('proposal views reduce delivered context while keeping the complete method 
 });
 
 test('a bound host response can be received and resumed in one command boundary', async t => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  const root=temp(t), config=fixture(root,{runtime:{adapter:'host',model:'host-inherited'}});
-  const file=join(root,'experiment.json'),out=join(root,'out');saveJson(file,config);
+  const { root, file, out } = hostFixture(t);
   let result=await run(file,out),calls=0;
   while(result.pending) {
     const input=readHostInput(result.pending.inputFile,result.pending.inputHash);
     const data=JSON.parse(input.prompt.split('\n').at(-1)),executionId=`combined-${++calls}`;
     hostOperation(out,'attach',{requestId:result.pending.requestId,executionId});
-    const output=data.history?'{"action":"stop","hypothesis":"The existing target meets the cases."}':'{"value":"correct"}';
+    const output=data.history?JSON.stringify({ action: 'stop', parent: data.history[0].hash, edits: [], hypothesis: 'The existing target meets the cases.' }):'{"value":"correct"}';
     result=await run(file,out,undefined,{requestId:result.pending.requestId,executionId,status:'completed',output});
   }
   assert.equal(result.outcome,'retain');assert.equal(calls,3);
@@ -1230,13 +1649,12 @@ test('a bound host response can be received and resumed in one command boundary'
 });
 
 test('a changed contract is refused before receiving a combined host response', async t => {
-  const root=temp(t),config=fixture(root,{runtime:{adapter:'host',model:'host-inherited'}});
-  const file=join(root,'experiment.json'),out=join(root,'out');saveJson(file,config);
+  const { file, out, config } = hostFixture(t);
   const result=await run(file,out),executionId='changed-contract';
   hostOperation(out,'attach',{requestId:result.pending.requestId,executionId});
   saveJson(file,{...config,goal:'Changed experiment goal.'});
   await assert.rejects(run(file,out,undefined,{requestId:result.pending.requestId,executionId,status:'completed',output:'answer'}),/changed/);
-  assert.equal(existsSync(join(result.pending.requestFile,'..','response.json')),false);
+  assert.equal(readRecord(out).trials[0].receipt, undefined);
 });
 
 function semanticCases() {
@@ -1250,10 +1668,7 @@ function batchAnswer(items) {
 }
 
 test('batched calibration and result grading share a protocol, retain IDs and resume without duplicates', async t => {
-  // Verify the resume protocol independently of filesystem/scheduler latency.
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  const root = temp(t), config = fixture(root, { cases: semanticCases(), judgeBatchSize: 8, runtime: { adapter: 'host', model: 'host-inherited' } });
-  const file = join(root, 'experiment.json'), out = join(root, 'out'); saveJson(file, config);
+  const { file, out, config } = hostFixture(t, { cases: semanticCases(), judgeBatchSize: 8 });
   let result = await run(file, out), calls = 0;
   const schemas = [], sizes = [];
   while (result.pending) {
@@ -1265,7 +1680,7 @@ test('batched calibration and result grading share a protocol, retain IDs and re
       for (const item of data.items) assert.deepEqual(Object.keys(item).sort(), ['id', 'response', 'rubric', 'task']);
       assert.deepEqual(data.items.map(x => x.id), data.items.map(x => x.id).sort());
       output = batchAnswer(data.items);
-    } else output = data.history ? '{"action":"stop","hypothesis":"No supported change."}' : '{"value":"correct"}';
+    } else output = data.history ? JSON.stringify({ action: 'stop', parent: data.history[0].hash, edits: [], hypothesis: 'No supported change.' }) : '{"value":"correct"}';
     const executionId = `batch-${++calls}`;
     hostOperation(out, 'attach', { requestId: result.pending.requestId, executionId });
     result = await run(file, out, undefined, { requestId: result.pending.requestId, executionId, status: 'completed', output });
@@ -1694,8 +2109,7 @@ test('diagnostic continuation remains within the original call budget and can co
 });
 
 test('host-reported infrastructure failure settles the reservation and does not dispatch another worker', async t => {
-  const root = temp(t), config = fixture(root, { runtime: { adapter: 'host', model: 'host-inherited' } });
-  const file = join(root, 'experiment.json'), out = join(root, 'out'); saveJson(file, config);
+  const { file, out } = hostFixture(t);
   const pending = await run(file, out);
   hostOperation(out, 'attach', { requestId: pending.pending.requestId, executionId: 'synthetic-failed-worker' });
   const result = await run(file, out, undefined, { requestId: pending.pending.requestId, executionId: 'synthetic-failed-worker', status: 'runtime_error', reason: 'Synthetic transport unavailable.' });

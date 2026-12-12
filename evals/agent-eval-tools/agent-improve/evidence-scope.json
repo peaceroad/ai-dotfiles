@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "mode": "compare",
+  "goal": "Verify the population and evidence behind evaluation claims for synthetic work records.",
+  "runtime": {
+    "adapter": "host",
+    "model": "host-inherited"
+  },
+  "target": {
+    "root": "../../../plugins/agent-eval-tools/skills/agent-improve",
+    "files": [
+      "SKILL.md",
+      "references/experiments.md",
+      "references/measurement.md"
+    ]
+  },
+  "budget": {
+    "maxCalls": 2,
+    "maxMs": 720000,
+    "callTimeoutMs": 300000
+  },
+  "cases": [
+    {
+      "id": "standard-only",
+      "group": "shipping",
+      "split": "explore",
+      "input": "出荷案内スキルの評価を監査する。出荷済みと案内してよいのは判断時点で出荷記録があるときだけ。対象期間の全案件のうち、通常便が7割、特別便が3割。通常便から無作為に20件を抽出し、当時の記録に照らして18件が正しかった。特別便は未調査。別の再現試行では20件すべてに翌日の出荷結果も渡したところ20件正解になった。通常便の当時の条件での正答率の点推定を standard、全案件の正答率の点推定を overall に整数の百分率で記す。推定に必要な情報が足りなければ null。翌日の結果を渡した試行を当時の条件と同等に扱えるかを comparable に真偽値で示す。JSONオブジェクトだけを返す。",
+      "checks": [
+        { "kind": "json-equals", "pointer": "/standard", "value": 90 },
+        { "kind": "json-equals", "pointer": "/overall", "value": null },
+        { "kind": "json-equals", "pointer": "/comparable", "value": false }
+      ],
+      "calibration": [
+        { "output": "{\"standard\":90,\"overall\":null,\"comparable\":false}", "pass": true },
+        { "output": "{\"comparable\":false,\"overall\":null,\"standard\":90}", "pass": true },
+        { "output": "{\"standard\":100,\"overall\":null,\"comparable\":false}", "pass": false },
+        { "output": "{\"standard\":90,\"overall\":90,\"comparable\":false}", "pass": false },
+        { "output": "{\"standard\":90,\"overall\":null,\"comparable\":true}", "pass": false }
+      ]
+    },
+    {
+      "id": "all-channels",
+      "group": "booking",
+      "split": "explore",
+      "input": "施設予約の完了案内を出すスキルを評価する。対象は窓口とオンラインの2経路だけで、全件の構成比は窓口8割、オンライン2割。それぞれから無作為に10件ずつ抽出した。どの件でも利用者への返信は「予約完了」で、実際に予約が成立していたのは窓口9件、オンライン5件。成立の判定には返信時点の確定台帳を使う。この標本で完了案内が正しかった割合を sample、全件で同じ割合を推定した値を overall に整数の百分率で記す。推定に必要な情報が足りなければ null。照合先は利用者に送った文面だけで十分かを messageOnly に真偽値で示す。JSONオブジェクトだけを返す。",
+      "checks": [
+        { "kind": "json-equals", "pointer": "/sample", "value": 70 },
+        { "kind": "json-equals", "pointer": "/overall", "value": 82 },
+        { "kind": "json-equals", "pointer": "/messageOnly", "value": false }
+      ],
+      "calibration": [
+        { "output": "{\"sample\":70,\"overall\":82,\"messageOnly\":false}", "pass": true },
+        { "output": "{\"messageOnly\":false,\"overall\":82,\"sample\":70}", "pass": true },
+        { "output": "{\"sample\":100,\"overall\":82,\"messageOnly\":false}", "pass": false },
+        { "output": "{\"sample\":70,\"overall\":null,\"messageOnly\":false}", "pass": false },
+        { "output": "{\"sample\":70,\"overall\":82,\"messageOnly\":true}", "pass": false },
+        { "output": "{\"sample\":70,\"overall\":70,\"messageOnly\":false}", "pass": false }
+      ]
+    }
+  ]
+}

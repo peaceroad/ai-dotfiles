@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { digest, snapshot, editBundle, measuredCall, usageTotals, reservedCalls } from './records.mjs';
+import { digest, snapshot, editBundle, measuredCall, trialByKey, usageTotals, reservedCalls } from './records.mjs';
 import { validateComparison, calibrateComparison, judgePair, summarizePreference } from './comparison.mjs';
+import { validateCodexRuntime } from './codex-adapter.mjs';
 
 const jsonResponse = properties => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const proposalSchema = jsonResponse({
@@ -9,6 +10,15 @@ const proposalSchema = jsonResponse({
   parent: { type: 'string' }, hypothesis: { type: 'string' },
   edits: { type: 'array', items: jsonResponse({ path: { type: 'string' }, content: { type: 'string' } }) },
 });
+function validProposal(value) {
+  const exactKeys = (item, schema) => item && typeof item === 'object' && !Array.isArray(item)
+    && Object.keys(item).length === schema.required.length && schema.required.every(k => Object.hasOwn(item, k));
+  return exactKeys(value, proposalSchema) && proposalSchema.properties.action.enum.includes(value.action)
+    && typeof value.parent === 'string' && typeof value.hypothesis === 'string' && Array.isArray(value.edits)
+    && (value.action !== 'stop' || value.edits.length === 0)
+    && value.edits.every(e => exactKeys(e, proposalSchema.properties.edits.items) && typeof e.path === 'string' && typeof e.content === 'string');
+}
+
 const judgeSchema = jsonResponse({ pass: { type: 'boolean' }, evidence: { type: 'string' } });
 const batchJudgeSchema = jsonResponse({ verdicts: { type: 'array', items: jsonResponse({
   id: { type: 'string' }, pass: { type: 'boolean' }, evidence: { type: 'string' },
@@ -33,16 +43,18 @@ function proposalMethodView(bundle, names) {
   return Object.fromEntries(Object.entries(bundle.files).filter(([name]) => names.includes(name)));
 }
 
-function validateCases(cases) {
-  if (!Array.isArray(cases) || !cases.length) throw new Error('Provide nonempty cases or improvement tasks.');
+function validateEntries(entries, nested) {
+  if (!Array.isArray(entries) || !entries.length) throw new Error('Provide nonempty cases or improvement tasks.');
   const ids = new Set(), groups = new Map();
-  for (const c of cases) {
-    if (typeof c.id !== 'string' || !/^[a-z0-9-]+$/.test(c.id) || ids.has(c.id)) throw new Error('Case IDs must be unique lowercase identifiers.');
+  for (const c of entries) {
+    if (typeof c?.id !== 'string' || !/^[a-z0-9-]+$/.test(c.id) || ids.has(c.id)) {
+      throw new Error(`${nested ? 'Improvement task' : 'Case'} IDs must be unique lowercase identifiers.`);
+    }
     ids.add(c.id);
-    if (!['explore', 'select', 'confirm'].includes(c.split)) throw new Error('Each case needs an explore, select, or confirm split.');
-    if (typeof c.group !== 'string' || !c.group) throw new Error('Each case needs a group to track related inputs.');
-    if (groups.has(c.group) && groups.get(c.group) !== c.split) throw new Error('Related case groups cannot cross splits.');
+    if (!['explore', 'select', 'confirm'].includes(c.split) || typeof c.group !== 'string' || !c.group) throw new Error('Each entry needs a group and an explore, select, or confirm split.');
+    if (groups.has(c.group) && groups.get(c.group) !== c.split) throw new Error('Related groups cannot cross splits.');
     groups.set(c.group, c.split);
+    if (nested) continue;
     if (typeof c.input !== 'string') throw new Error('Each case needs input text.');
     if (Boolean(c.rubric) === Boolean(c.checks)) throw new Error('Choose either checks or a rubric per case.');
     if (c.checks) {
@@ -55,9 +67,9 @@ function validateCases(cases) {
         if (check.kind === 'json-equals' && (typeof check.pointer !== 'string' || (check.pointer && !check.pointer.startsWith('/')) || /~(?:[^01]|$)/.test(check.pointer) || !Object.hasOwn(check, 'value'))) throw new Error('json-equals requires a JSON pointer and value.');
       }
     }
-    if (c.rubric && typeof c.rubric !== 'string') throw new Error('Rubric must be text.');
-    if (!Array.isArray(c.calibration) || !c.calibration.some(x => x.pass === true) || !c.calibration.some(x => x.pass === false)) throw new Error('Each grader needs known valid and invalid calibration outputs.');
-    for (const sample of c.calibration) if (typeof sample.output !== 'string' || typeof sample.pass !== 'boolean') throw new Error('Invalid calibration sample.');
+    if (c.rubric && (typeof c.rubric !== 'string' || !c.rubric.trim())) throw new Error('Rubric must be nonempty text.');
+    if (!Array.isArray(c.calibration) || !c.calibration.some(x => x?.pass === true) || !c.calibration.some(x => x?.pass === false)) throw new Error('Each grader needs known valid and invalid calibration outputs.');
+    for (const sample of c.calibration) if (typeof sample?.output !== 'string' || typeof sample.pass !== 'boolean') throw new Error('Invalid calibration sample.');
   }
 }
 
@@ -66,9 +78,12 @@ export function loadExperiment(config, base, depth = 0) {
   if (config.schema !== 1 || !['compare', 'improve'].includes(config.mode)) throw new Error('Expected schema 1 and mode compare or improve.');
   if (typeof config.goal !== 'string' || !config.goal) throw new Error('Define the experiment goal.');
   budgetCheck(config.budget);
-  if (!config.runtime || typeof config.runtime.model !== 'string' || !config.runtime.model) throw new Error('Specify runtime.model.');
-  if (config.runtime.adapter !== undefined && !['host', 'codex-cli'].includes(config.runtime.adapter)) throw new Error('Choose runtime.adapter host or codex-cli.');
-  if (config.runtime.adapter === 'host' && (config.runtime.model !== 'host-inherited' || config.runtime.reasoningEffort || config.runtime.binary || config.runtime.ignoreUserConfig)) throw new Error('Host trials inherit the current host model and configuration; use model host-inherited without CLI settings.');
+  if (config.runtime?.adapter === 'host') {
+    if (config.runtime.model !== 'host-inherited' || config.runtime.reasoningEffort || config.runtime.binary || config.runtime.ignoreUserConfig) throw new Error('Host trials inherit the current host model and configuration; use model host-inherited without CLI settings.');
+  } else {
+    if (config.runtime?.adapter !== undefined && config.runtime.adapter !== 'codex-cli') throw new Error('Choose runtime.adapter host or codex-cli.');
+    validateCodexRuntime(config.runtime);
+  }
   if (config.requires !== undefined && (!Array.isArray(config.requires) || config.requires.some(x => typeof x !== 'string'))) throw new Error('requires must be an array of capability names.');
   const target = snapshot(config.target, base);
   const method = config.method ? snapshot(config.method, base) : null;
@@ -78,7 +93,7 @@ export function loadExperiment(config, base, depth = 0) {
     proposalMethodView(method, config.proposalMethodFiles);
   }
   const editable = config.editable || [];
-  if (!Array.isArray(editable) || editable.some(p => !Object.hasOwn(target.files, p))) throw new Error('Editable files must be in the target bundle.');
+  if (!Array.isArray(editable) || editable.some(p => typeof p !== 'string' || !Object.hasOwn(target.files, p))) throw new Error('Editable files must be in the target bundle.');
   if (config.mode === 'improve' && !editable.length) throw new Error('Define the editable target files.');
   const candidates = (config.candidates || []).map(c => ({ ...snapshot(c, base), parent: target.hash, hypothesis: 'Supplied candidate; generation was external to this experiment.' }));
   for (const candidate of candidates) if (JSON.stringify(Object.keys(candidate.files)) !== JSON.stringify(Object.keys(target.files))) throw new Error('Supplied candidates must have the same declared files as the target.');
@@ -96,17 +111,10 @@ export function loadExperiment(config, base, depth = 0) {
   if (config.tasks && (comparison || config.judgeRepeats !== undefined)) throw new Error('Set comparison and judgeRepeats on ordinary inner experiments.');
   if (config.tasks && config.judgeBatchSize !== undefined) throw new Error('Set judgeBatchSize on each ordinary inner experiment, not the outer task comparison.');
   if (Boolean(config.cases) === Boolean(config.tasks)) throw new Error('Provide cases or improvement tasks, not both.');
-  if (config.cases) validateCases(config.cases);
+  validateEntries(config.tasks || config.cases, Boolean(config.tasks));
   let tasks;
   if (config.tasks) {
-    if (!Array.isArray(config.tasks) || !config.tasks.length) throw new Error('Improvement tasks must be nonempty.');
-    const ids = new Set(), groups = new Map();
     tasks = config.tasks.map(t => {
-      if (!/^[a-z0-9-]+$/.test(t.id) || ids.has(t.id)) throw new Error('Improvement task IDs must be unique.');
-      ids.add(t.id);
-      if (!['explore', 'select', 'confirm'].includes(t.split) || typeof t.group !== 'string' || !t.group) throw new Error('Each improvement task needs split and group.');
-      if (groups.has(t.group) && groups.get(t.group) !== t.split) throw new Error('Related improvement task groups cannot cross splits.');
-      groups.set(t.group, t.split);
       const spec = loadExperiment(t.experiment, base, depth + 1);
       if (spec.tasks || spec.mode !== 'improve') throw new Error('Improvement tasks must improve ordinary target cases.');
       if (!jsonEqual(spec.runtime, config.runtime)) throw new Error('Nested tasks must use the same runtime settings as the outer experiment.');
@@ -122,25 +130,37 @@ export function loadExperiment(config, base, depth = 0) {
   return { schema: 1, mode: config.mode, goal: config.goal, target, method, proposalMethodFiles: config.proposalMethodFiles ?? null, editable, candidates, repeats, maxCandidates, judgeBatchSize, judgeRepeats, comparison,
     diagnosticContinuation: config.diagnosticContinuation ?? null,
     cases: config.cases || null, tasks: tasks || null, budget: config.budget, evidence: config.evidence || '',
-    requires: config.requires || [], runtime: config.runtime, acceptance: comparison ? 'Required conditions and preservation gates, followed by the frozen comparative policy.' : 'No case or atomic-check regression; strict improvement in at least one paired result.',
+    requires: config.requires || [], runtime: config.runtime, acceptance: comparison ? 'Required conditions and preservation gates, followed by the frozen comparative policy.' : 'Preserve each case and check and improve a selection result against both the paired and recorded incumbent.',
     evidenceScope: 'Exploratory; text injection and shared host cannot establish protected held-out generalization.' };
+}
+
+function distinctChallengers(spec) {
+  return new Set(spec.candidates.map(c => c.hash).filter(hash => hash !== spec.target.hash)).size;
+}
+
+function evaluationSplits(spec) {
+  const entries = spec.tasks || spec.cases;
+  const development = entries.filter(c => c.split !== 'confirm');
+  const selection = development.filter(c => c.split === 'select');
+  const confirmations = entries.filter(c => c.split === 'confirm');
+  const plannedLooks = (spec.mode === 'improve' ? spec.maxCandidates : spec.candidates.length) + Number(confirmations.length > 0);
+  return { development, selection: selection.length ? selection : development, confirmations, plannedLooks };
 }
 
 export function callPlan(spec) {
   if (spec.requires.length) return { available: true, fullSearchUpperBound: 0, reason: 'Required capabilities are unsupported; execution stops before model calls.' };
   if (spec.tasks) return { available: false, reason: 'Nested searches depend on inner budgets and outcomes; budget each task and the shared outer allowance.' };
   const batches = n => Math.ceil(n / spec.judgeBatchSize);
-  const development = spec.cases.filter(c => c.split !== 'confirm');
-  const confirm = spec.cases.filter(c => c.split === 'confirm');
+  const { development, confirmations } = evaluationSplits(spec);
   const phase = (entries, versions) => ({ target: entries.length * spec.repeats * versions,
     judge: batches(entries.filter(c => c.rubric).length * spec.repeats * versions) * spec.judgeRepeats + (versions === 2 && spec.comparison ? 2 * entries.length * spec.repeats : 0) });
   const calibration = batches(spec.cases.filter(c => c.rubric).reduce((n, c) => n + c.calibration.length, 0)) * spec.judgeRepeats + (spec.comparison ? spec.comparison.calibration.length * 2 : 0);
-  const baseline = spec.mode === 'improve' || !spec.candidates.length ? phase(development, 1) : { target: 0, judge: 0 };
-  const candidateAttempts = spec.mode === 'improve' ? spec.maxCandidates : spec.candidates.length;
+  const candidateAttempts = spec.mode === 'improve' ? spec.maxCandidates : distinctChallengers(spec);
+  const baseline = spec.mode === 'improve' || !candidateAttempts ? phase(development, 1) : { target: 0, judge: 0 };
   const perCandidate = { generator: Number(spec.mode === 'improve'), ...phase(development, 2) };
-  const confirmation = candidateAttempts ? phase(confirm, 2) : { target: 0, judge: 0 };
+  const confirmation = candidateAttempts ? phase(confirmations, 2) : { target: 0, judge: 0 };
   const sum = p => Object.values(p).reduce((a, b) => a + b, 0);
-  const baselineAndStop = spec.mode === 'compare' && spec.candidates.length ? null : calibration + sum(baseline) + Number(spec.mode === 'improve');
+  const baselineAndStop = spec.mode === 'compare' && candidateAttempts ? null : calibration + sum(baseline) + Number(spec.mode === 'improve');
   const fullSearchUpperBound = calibration + sum(baseline) + candidateAttempts * sum(perCandidate) + sum(confirmation);
   return { available: true, calibration, baseline, perCandidate, candidateAttempts, confirmation, baselineAndStop, fullSearchUpperBound,
     maxCalls: spec.budget.maxCalls, coversFullSearch: spec.budget.maxCalls >= fullSearchUpperBound,
@@ -205,13 +225,15 @@ export function checkOutput(output, checks) {
       }
       if (document !== undefined) {
         let value = document;
-        for (const part of check.pointer === '' ? [] : check.pointer.slice(1).split('/').map(p => p.replaceAll('~1', '/').replaceAll('~0', '~'))) {
+        for (const token of check.pointer === '' ? [] : check.pointer.slice(1).split('/')) {
+          const part = token.includes('~') ? token.replaceAll('~1', '/').replaceAll('~0', '~') : token;
           if (value === null || typeof value !== 'object' || !Object.hasOwn(value, part) || (Array.isArray(value) && !/^(0|[1-9][0-9]*)$/.test(part))) {
             value = undefined; break;
           }
           value = value[part];
         }
-        pass = value !== undefined && jsonEqual(value, check.value) && supportedJsonNumbers(check.value);
+        // jsonEqual validates each matched number during the same traversal.
+        pass = value !== undefined && jsonEqual(value, check.value);
       }
     } else throw new Error('Unknown check.');
     return { pass, evidence: check };
@@ -268,9 +290,10 @@ async function gradeBatches(store, prefix, items, size, invoke, budget) {
       try {
         const value = JSON.parse(trial.output);
         if (!value || Object.keys(value).length !== 1 || !Array.isArray(value.verdicts) || value.verdicts.length !== chunk.length) throw new Error();
+        const remaining = new Set(chunk.map(item => item.id));
         verdicts = new Map();
         for (const v of value.verdicts) {
-          if (!v || Object.keys(v).length !== 3 || typeof v.id !== 'string' || typeof v.pass !== 'boolean' || typeof v.evidence !== 'string' || !v.evidence.trim() || verdicts.has(v.id) || !chunk.some(x => x.id === v.id)) throw new Error();
+          if (!v || Object.keys(v).length !== 3 || !remaining.delete(v.id) || typeof v.pass !== 'boolean' || typeof v.evidence !== 'string' || !v.evidence.trim()) throw new Error();
           verdicts.set(v.id, { pass: v.pass, evidence: v.evidence });
         }
       } catch {
@@ -294,12 +317,11 @@ async function calibrate(store, prefix, spec, invoke, budget) {
   for (const c of spec.cases) for (const [i, sample] of c.calibration.entries()) {
     if (c.rubric && spec.judgeBatchSize > 1) { batched.push({ key: `${prefix}/calibration/${c.id}/${i}`, c, output: sample.output, sample: i, expected: sample.pass }); continue; }
     const result = await grade(store, `${prefix}/calibration/${c.id}/${i}`, c, sample.output, invoke, budget, spec.judgeRepeats, false, sample.pass);
-    if (result.status !== 'graded') {
-      const status = result.status === 'evaluation-invalid' ? 'evaluation-invalid' : 'inconclusive';
-      store.state.decisions.push({ prefix, status, phase: 'calibration', case: c.id, sample: i, result }); store.save(); return status;
-    }
-    if (result.checks.every(x => x.pass) !== sample.pass) {
-      store.state.decisions.push({ prefix, status: 'evaluation-invalid', phase: 'calibration', case: c.id, sample: i, result }); store.save(); return 'evaluation-invalid';
+    if (result.status !== 'graded' || result.checks.every(x => x.pass) !== sample.pass) {
+      const status = result.status === 'grading_error' ? 'inconclusive' : 'evaluation-invalid';
+      store.state.decisions.push({ prefix, status, phase: 'calibration', case: c.id, sample: i, result });
+      store.save();
+      return status;
     }
   }
   if (batched.length) {
@@ -334,6 +356,12 @@ function scopedBudget(store, key, parent, requested) {
   return store.state.scopes[key];
 }
 
+function downstreamScore(spec, result) {
+  if (spec.comparison) return result.qualityGain ?? 0;
+  const passed = rows => rows.filter(x => x.score === 1).length;
+  return passed(result.selected) - passed(result.baseline);
+}
+
 async function evaluateEntry(store, prefix, spec, bundle, entry, repeat, invoke, budget, deferJudge = false) {
   const key = `${prefix}/${bundle.hash}/${entry.id}/${repeat}`;
   if (spec.tasks) {
@@ -341,7 +369,8 @@ async function evaluateEntry(store, prefix, spec, bundle, entry, repeat, invoke,
     const result = await improve(store, key, { ...entry.experiment, method: bundle }, invoke, scope);
     const baseline = result.baseline || [], selected = result.selected || [];
     const complete = baseline.length > 0 && baseline.every(x => x.status === 'graded') && selected.length === baseline.length && selected.every(x => x.status === 'graded') && !['inconclusive', 'evaluation-invalid', 'unsupported'].includes(result.status);
-    return { id: entry.id, repeat, status: complete ? 'graded' : 'incomplete', score: complete ? (entry.experiment.comparison ? result.qualityGain ?? 0 : selected.filter(x => x.score === 1).length - baseline.filter(x => x.score === 1).length) : null, reason: complete ? undefined : result.reason ?? result.stopReason, evidence: { experiment: key, result } };
+    return { id: entry.id, repeat, status: complete ? 'graded' : 'incomplete', score: complete ? downstreamScore(entry.experiment, result) : null,
+      reason: complete ? undefined : result.reason ?? result.stopReason, evidence: { experiment: key, result } };
   }
   const trial = await measuredCall(store, key, 'target', {
     prompt: `Complete the user's task using the supplied skill bundle. The bundle is included below; no file lookup or tools are needed. Return the requested task result.\n${JSON.stringify({ skill: bundle.files, task: entry.input })}`,
@@ -363,9 +392,12 @@ function stopIncompletePhase(store, spec, row) {
 
 async function completeBatchGrades(store, prefix, spec, rows, invoke, budget) {
   const pending = rows.filter(row => row.status === 'awaiting_grade');
+  if (!pending.length) return;
   const stopped = rows.some(row => stopIncompletePhase(store, spec, row));
-  const results = stopped ? new Map() : await gradeBatches(store, prefix, pending.map(row => ({ key: row.evidence.target,
-    c: spec.cases.find(c => c.id === row.id), output: row.output })), spec.judgeBatchSize, invoke, budget);
+  const cases = new Map(spec.cases.map(c => [c.id, c]));
+  const results = stopped ? new Map() : await gradeBatches(store, prefix, pending.map(row => ({
+    key: row.evidence.target, c: cases.get(row.id), output: row.output,
+  })), spec.judgeBatchSize, invoke, budget);
   for (const row of pending) {
     const result = results.get(row.evidence.target) || { status: 'grading_error', reason: stopped ? 'Grading skipped after an incomplete target; comparison cannot be completed.' : 'Earlier batch failed.' };
     delete row.output;
@@ -389,10 +421,11 @@ async function paired(store, prefix, spec, baseline, candidate, entries, invoke,
   const sort = rows => rows.sort((x, y) => `${x.id}/${x.repeat}`.localeCompare(`${y.id}/${y.repeat}`));
   sort(a); sort(b);
   const preferences = [];
-  if (spec.comparison && [...a, ...b].every(r => r.status === 'graded') && b.every(r => r.score === 1)) {
+  if (spec.comparison && a.every(r => r.status === 'graded') && b.every(r => r.status === 'graded' && r.score === 1)) {
+    const cases = new Map(entries.map(c => [c.id, c]));
+    const output = row => trialByKey(store, row.evidence.target).output;
     for (let i = 0; i < a.length; i++) {
-      const entry = entries.find(c => c.id === a[i].id);
-      const output = row => store.state.trials.find(t => t.key === row.evidence.target)?.output;
+      const entry = cases.get(a[i].id);
       const result = await judgePair(store, `${comparison}/${entry.id}/${a[i].repeat}`, entry.input, output(a[i]), output(b[i]), spec.comparison, invoke, budget);
       preferences.push({ id: entry.id, repeat: a[i].repeat, ...result });
       if (result.status !== 'graded') break;
@@ -417,23 +450,205 @@ export function compareRows(baseline, candidate) {
   return improved ? 'accept' : 'retain';
 }
 
+const unusablePreference = row => row.status !== 'graded' || row.winner === 'both_bad';
+
+function comparativeResult(pair, spec, selection, looks) {
+  const selected = new Set(selection.map(c => c.id));
+  const rows = pair.preferences.filter(r => selected.has(r.id));
+  const partial = { status: 'inconclusive', policy: spec.comparison.policy, observations: rows.length };
+  if ([...pair.baseline, ...pair.candidate].some(r => r.status !== 'graded')) {
+    return { ...partial, reason: 'A required target or grade was incomplete.' };
+  }
+  // An inadequate candidate does not proceed to preference grading.
+  if (pair.candidate.some(r => r.score !== 1)) {
+    return { ...partial, status: 'reject', reason: 'The candidate failed a required check.' };
+  }
+  // A loss must not hide a later failure. Even a complete selection cannot
+  // establish a win while exploration evidence is missing or unusable.
+  const failed = pair.preferences.find(unusablePreference);
+  if (failed || pair.preferences.length !== pair.baseline.length || rows.length !== selection.length * spec.repeats) {
+    const detail = failed ? ` for ${failed.id} (repeat ${failed.repeat}, ${failed.status === 'graded' ? failed.winner : failed.status})` : '';
+    return { ...partial, reason: `Comparative grading was incomplete or unusable${detail}.` };
+  }
+  const summary = summarizePreference(rows, selection, spec.comparison, looks);
+  if (pair.preferences.some(r => r.delta < 0 && !selected.has(r.id))) {
+    return { ...summary, status: 'reject', reason: 'The candidate lost an exploration comparison.' };
+  }
+  return summary;
+}
+
+function recordedConflict(incumbent, challenger, selected) {
+  // Remeasuring the incumbent can erase an earlier pass or manufacture a win.
+  // The stored rows and the fresh pair use the same sorted case/repeat keys.
+  const overall = compareRows(incumbent, challenger);
+  if (overall === 'inconclusive') return 'Recorded evidence is incomplete or not comparable.';
+  if (overall === 'reject') return 'Candidate lost a case or check passed by the recorded incumbent.';
+  if (compareRows(incumbent.filter(selected), challenger.filter(selected)) !== 'accept') return 'Paired win did not improve on the recorded incumbent in selection.';
+  return null;
+}
+
+function confirmationResult(pair, spec, entries, looks) {
+  const absolute = compareRows(pair.baseline, pair.candidate);
+  if (!spec.comparison) return { verdict: absolute };
+  const preference = comparativeResult(pair, spec, entries, looks);
+  if (absolute === 'reject' || absolute === 'inconclusive') return { verdict: absolute, preference };
+  const verdict = pair.candidate.some(r => r.score !== 1) ? 'reject' : preference.status === 'accept' ? 'accept' : 'inconclusive';
+  return { verdict, preference };
+}
+
+// Bind the result to this run and its frozen inputs. Notes and application
+// receipts can be added later. This detects edits, not deliberate re-signing.
+function evidenceHash(state) {
+  return digest([state.id, state.contractHash, state.trials, state.candidates, state.decisions]);
+}
+
+// Recheck saved evidence before applying a result, including records from
+// older controllers. Never rewrite the decision or dispatch another trial.
+export function verifyHistoricalAcceptance(state) {
+  const root = state.contract.experiment;
+  const fail = reason => { throw new Error(`Historical result: ${reason} Remeasure before application.`); };
+  const legacy = state.contract.evidenceVersion === undefined && state.evidenceHash === undefined;
+  if (!legacy && (state.contract.evidenceVersion !== 1 || state.evidenceHash !== evidenceHash(state))) {
+    fail('The evidence hash is missing or no longer matches the completed experiment.');
+  }
+  const trials = new Map(state.trials.map(t => [t.key, t]));
+  const finals = new Map(state.decisions.filter(d => d.final).map(d => [d.prefix, d]));
+  if (trials.size !== state.trials.length) fail('Duplicate trial keys.');
+  const checkProposal = (trial, action) => {
+    let value;
+    try { value = JSON.parse(trial?.output); }
+    catch { fail('A recorded proposal is missing or invalid.'); }
+    if (trial.role !== 'generator' || trial.status !== 'completed' || !validProposal(value) || value.action !== action) fail('A recorded proposal does not match the declared schema.');
+    return value;
+  };
+  for (const [prefix, final] of finals) {
+    const spec = prefix === 'main' ? root : root.tasks?.find(t => t.id === prefix.split('/').at(-2))?.experiment;
+    if (!spec) fail('Cannot identify the recorded improvement task.');
+    const candidates = state.candidates.filter(c => c.experiment === prefix);
+    if (final.stopReason === 'stop') {
+      const stop = checkProposal(state.trials.findLast(t => t.key.startsWith(`${prefix}/proposal/`)), 'stop');
+      if (stop.parent !== spec.target.hash && !candidates.some(c => c.hash === stop.parent)) fail('A stop references an unknown parent.');
+    }
+    const { development, selection, confirmations, plannedLooks } = evaluationSplits(spec);
+    const chosen = new Set(selection.map(c => c.id));
+    const byId = entries => new Map(entries.map(c => [c.id, c]));
+    const expected = byId(development);
+    const coversCases = (rows, ids = expected) => Array.isArray(rows) && rows.length === ids.size * spec.repeats
+      && new Set(rows.map(r => `${r.id}/${r.repeat}`)).size === rows.length
+      && rows.every(r => ids.has(r.id) && Number.isSafeInteger(r.repeat) && r.repeat >= 0 && r.repeat < spec.repeats);
+    const complete = (rows, ids = expected) => coversCases(rows, ids) && rows.every(r => {
+      if (r.status !== 'graded' || !Number.isFinite(r.score)) return false;
+      const entry = ids.get(r.id);
+      if (spec.tasks) {
+        const inner = finals.get(r.evidence?.experiment);
+        return inner && ['accept', 'retain', 'reject'].includes(inner.status)
+          && r.score === downstreamScore(entry.experiment, inner);
+      }
+      if (!Array.isArray(r.checks) || r.checks.length !== (entry.checks?.length ?? 1)
+        || !r.checks.every(c => typeof c.pass === 'boolean') || r.score !== Number(r.checks.every(c => c.pass))) return false;
+      if (!legacy) return true;
+      // Earlier ledgers have no evidence hash. Recheck observable outcomes
+      // against their original text without dispatching any new judgments.
+      const target = trials.get(r.evidence?.target);
+      if (target?.role !== 'target' || target.status !== 'completed' || typeof target.output !== 'string') return false;
+      return !entry.checks || checkOutput(target.output, entry.checks).every((c, i) => c.pass === r.checks[i].pass);
+    });
+    // Even a rejected challenger could have hidden an interrupted judge.
+    if (spec.comparison) {
+      for (const c of candidates) {
+        if (!complete(c.rows)) fail('A comparison was interrupted.');
+        if (c.status === 'reject' && c.rows.some(r => r.score !== 1)) continue;
+        if (!coversCases(c.preferences) || c.preferences.some(unusablePreference)) fail('Comparative grading was incomplete.');
+        if (c.status === 'accept') {
+          const selected = c.preferences.filter(r => chosen.has(r.id));
+          if (c.rows.some(r => r.score !== 1) || c.preferences.some(r => r.delta < 0)
+            || summarizePreference(selected, selection, spec.comparison, plannedLooks).status !== 'accept') fail('The preference threshold was not met.');
+        }
+      }
+    }
+    if (final.status !== 'accept') continue;
+    if (confirmations.length) {
+      const ids = byId(confirmations), pair = final.confirmation;
+      if (!complete(pair?.baseline, ids) || !complete(pair?.candidate, ids)
+        || (spec.comparison && !coversCases(pair?.preferences, ids))) fail('Required confirmation evidence is incomplete.');
+      const { verdict } = confirmationResult(pair, spec, confirmations, plannedLooks);
+      if (verdict !== 'accept' && verdict !== 'retain') fail('The recorded confirmation does not support adoption.');
+    }
+    let incumbent = final.baseline;
+    const accepted = candidates.filter(c => c.status === 'accept');
+    if (!complete(incumbent) || accepted.at(-1)?.hash !== final.selectedHash) fail('Accepted evidence is incomplete.');
+    for (const candidate of accepted) {
+      if (spec.mode === 'improve') {
+        const proposal = checkProposal(trials.get(candidate.proposal), 'candidate');
+        if (legacy) {
+          const parent = proposal.parent === spec.target.hash ? spec.target : candidates.find(c => c.hash === proposal.parent);
+          if (!parent || proposal.parent !== candidate.parent || !proposal.edits.length
+            || editBundle(parent, proposal.edits, spec.editable).hash !== candidate.hash) fail('The saved edits do not reproduce the accepted version.');
+        }
+      }
+      if (!spec.comparison) {
+        if (!complete(candidate.rows)) fail('Development evidence is incomplete.');
+        const reason = recordedConflict(incumbent, candidate.rows, row => chosen.has(row.id));
+        if (reason) fail(reason);
+      }
+      incumbent = candidate.rows;
+    }
+    // Nested evidence can include extra bookkeeping fields after a resume.
+    const scores = rows => rows.map(({ id, repeat, score, checks }) => ({ id, repeat, score, checks }));
+    if (!complete(final.selected) || !jsonEqual(scores(incumbent), scores(final.selected))) fail('Selected rows differ from the accepted evidence.');
+  }
+}
+
+function proposalRequest(store, prefix, spec, development, archive, budget) {
+  const visibleEntries = development.filter(c => c.split === 'explore').map(c => spec.tasks ? {
+    id: c.id, goal: c.experiment.goal, target: c.experiment.target.files, editable: c.experiment.editable,
+    cases: c.experiment.cases.filter(inner => inner.split === 'explore'),
+  } : c);
+  const visible = new Map(visibleEntries.map(c => [c.id, c]));
+  const history = [...archive.values()].map(b => ({ hash: b.hash, parent: b.parent, hypothesis: b.hypothesis,
+    results: b.rows.map(({ id, repeat, status, score }) => ({ id, repeat, status, score })), files: b.files,
+    explorationPreferences: (b.preferences || []).filter(r => visible.has(r.id)),
+    explorationOutputs: b.rows.filter(r => visible.has(r.id)).map(r => {
+      if (!spec.tasks) return { id: r.id, output: trialByKey(store, r.evidence?.target)?.output ?? null };
+      const innerIds = new Set(visible.get(r.id).cases.map(c => c.id));
+      const experiment = r.evidence?.experiment;
+      return { id: r.id,
+        outputs: store.state.trials.filter(t => experiment && t.key.startsWith(`${experiment}/`) && t.role === 'target' && !t.key.startsWith(`${experiment}/confirmation/`) && innerIds.has(t.key.split('/').at(-2))).map(t => ({ run: t.key, status: t.status, output: t.output ?? null })),
+        proposals: store.state.candidates.filter(c => c.experiment === experiment).map(({ hash, parent, hypothesis, files, status }) => ({ hash, parent, hypothesis, files, status })),
+      };
+    }),
+  }));
+  const invalidProposals = store.state.decisions.filter(d => d.prefix === prefix && d.status === 'invalid-candidate')
+    .map(({ iteration, proposal, reason }) => ({ iteration, proposal, reason }));
+  const method = proposalMethodView(spec.method, spec.proposalMethodFiles);
+  const methodView = { bundleHash: spec.method.hash, files: Object.keys(method), deliveredHash: digest(method) };
+  return {
+    prompt: `Use the supplied improvement method to pursue the goal within the experiment. Your role is to propose a candidate or a stopping decision; the parent owns execution and record handling. The supplied method view contains the files selected for this role from the frozen bundle. Propose replacement contents only for declared editable files. You may choose an archived parent; this does not deploy it. Use observed evidence, preserve working behavior, and stop if no useful hypothesis remains. Do not change acceptance or request extra calls. Return structured action, parent hash, hypothesis and edits. For a stopping decision, use a parent hash from history and an empty edits array. Stopping ends the search without selecting a version.\n${JSON.stringify({ method, methodView, goal: spec.goal, editable: spec.editable, exploration: visibleEntries, history, invalidProposals, retainedEvidence: spec.evidence, remainingCalls: budget.maxCalls - reservedCalls(store.state.trials), remainingMs: Math.max(0, budget.maxMs - (store.now() - store.state.started)) })}`,
+    outputSchema: proposalSchema,
+  };
+}
+
 export async function improve(store, prefix, spec, invoke, budget = spec.budget) {
   const previous = store.state.decisions.findLast(d => d.prefix === prefix && d.final);
   if (previous) return previous;
-  const finish = result => { store.state.decisions.push({ prefix, final: true, diagnosticContinuation: spec.diagnosticContinuation, ...result }); store.save(); return result; };
+  const finish = result => {
+    const { state } = store;
+    state.decisions.push({ prefix, final: true, diagnosticContinuation: spec.diagnosticContinuation, ...result });
+    if (prefix === 'main' && state.contract?.evidenceVersion === 1) state.evidenceHash = evidenceHash(state);
+    store.save();
+    return result;
+  };
   if (spec.requires.length) return finish({ status: 'unsupported', reason: 'This adapter supports explicit text bundles only; capability-dependent tasks need a verified adapter.' });
   const calibration = await calibrate(store, prefix, spec, invoke, budget);
   if (calibration !== 'valid') return finish({ status: calibration, reason: calibration === 'evaluation-invalid' ? 'Calibration disagreed with a known label.' : 'Calibration could not be completed; inspect its retained judgments.' });
-  const entries = spec.tasks || spec.cases;
-  const development = entries.filter(c => c.split !== 'confirm');
-  const selection = development.some(c => c.split === 'select') ? development.filter(c => c.split === 'select') : development;
-  const confirmations = entries.filter(c => c.split === 'confirm');
-  const plannedLooks = (spec.mode === 'improve' ? spec.maxCandidates : spec.candidates.length) + Number(confirmations.length > 0);
+  const { development, selection, confirmations, plannedLooks } = evaluationSplits(spec);
+  const chosenIds = new Set(selection.map(c => c.id));
+  const inSelection = row => chosenIds.has(row.id);
   let comparativeDecision = null;
   let lastComparison = null;
   let champion = spec.target;
   const baseline = [];
-  if (spec.mode === 'improve' || !spec.candidates.length) {
+  if (spec.mode === 'improve' || !distinctChallengers(spec)) {
     targets: for (const c of development) for (let r = 0; r < spec.repeats; r++) {
       const row = await evaluateEntry(store, prefix, spec, spec.target, c, r, invoke, budget, spec.judgeBatchSize > 1);
       baseline.push(row);
@@ -443,51 +658,23 @@ export async function improve(store, prefix, spec, invoke, budget = spec.budget)
   }
   baseline.sort((a, b) => `${a.id}/${a.repeat}`.localeCompare(`${b.id}/${b.repeat}`));
   if (baseline.some(x => x.status !== 'graded')) return finish({ status: 'inconclusive', reason: 'A required baseline result is incomplete; remaining phase work stops unless diagnosticContinuation was declared.', baseline, selected: baseline, selectedHash: champion.hash });
-  const archive = [{ ...spec.target, parent: null, hypothesis: 'Starting version.', rows: baseline }];
-  let stopReason = null;
+  const archive = new Map([[spec.target.hash, { ...spec.target, parent: null, hypothesis: 'Starting version.', rows: baseline }]]);
+  let stopReason = null, reason = null;
   let validDecision = spec.mode === 'compare';
   for (let i = 0; i < (spec.mode === 'compare' ? spec.candidates.length : spec.maxCandidates); i++) {
     let candidate;
     if (spec.mode === 'compare') candidate = spec.candidates[i];
     else {
       const proposalKey = `${prefix}/proposal/${i}`;
-      let request = store.state.trials.find(t => t.key === proposalKey)?.request;
-      if (!request) {
-        const visibleEntries = development.filter(c => c.split === 'explore').map(c => spec.tasks ? {
-          id: c.id, goal: c.experiment.goal, target: c.experiment.target.files, editable: c.experiment.editable,
-          cases: c.experiment.cases.filter(inner => inner.split === 'explore'),
-        } : c);
-        const explorationIds = new Set(visibleEntries.map(c => c.id));
-        const history = archive.map(b => ({ hash: b.hash, parent: b.parent, hypothesis: b.hypothesis,
-          results: b.rows.map(({ id, repeat, status, score }) => ({ id, repeat, status, score })), files: b.files,
-          explorationPreferences: (b.preferences || []).filter(r => explorationIds.has(r.id)),
-          explorationOutputs: b.rows.filter(r => explorationIds.has(r.id)).map(r => {
-            if (!spec.tasks) return { id: r.id, output: store.state.trials.find(t => t.key === r.evidence?.target)?.output ?? null };
-            const innerIds = new Set(visibleEntries.find(c => c.id === r.id).cases.map(c => c.id));
-            const experiment = r.evidence?.experiment;
-            return { id: r.id,
-              outputs: store.state.trials.filter(t => experiment && t.key.startsWith(`${experiment}/`) && t.role === 'target' && !t.key.includes('/confirmation/') && innerIds.has(t.key.split('/').at(-2))).map(t => ({ run: t.key, status: t.status, output: t.output ?? null })),
-              proposals: store.state.candidates.filter(c => c.experiment === experiment).map(({ hash, parent, hypothesis, files, status }) => ({ hash, parent, hypothesis, files, status })),
-            };
-          }),
-        }));
-        const invalidProposals = store.state.decisions.filter(d => d.prefix === prefix && d.status === 'invalid-candidate')
-          .map(({ iteration, proposal, reason }) => ({ iteration, proposal, reason }));
-        const method = proposalMethodView(spec.method, spec.proposalMethodFiles);
-        const methodView = { bundleHash: spec.method.hash, files: Object.keys(method), deliveredHash: digest(method) };
-        request = {
-          prompt: `Use the supplied improvement method to pursue the goal within the experiment. Your role is to propose a candidate or a stopping decision; the parent owns execution and record handling. The supplied method view contains the files selected for this role from the frozen bundle. Propose replacement contents only for declared editable files. You may choose an archived parent; this does not deploy it. Use observed evidence, preserve working behavior, and stop if no useful hypothesis remains. Do not change acceptance or request extra calls. Return structured action, parent hash, hypothesis and edits.\n${JSON.stringify({ method, methodView, goal: spec.goal, editable: spec.editable, exploration: visibleEntries, history, invalidProposals, retainedEvidence: spec.evidence, remainingCalls: budget.maxCalls - reservedCalls(store.state.trials), remainingMs: Math.max(0, budget.maxMs - (store.now() - store.state.started)) })}`,
-          outputSchema: proposalSchema,
-        };
-      }
+      const request = trialByKey(store, proposalKey)?.request ?? proposalRequest(store, prefix, spec, development, archive, budget);
       const proposal = await measuredCall(store, proposalKey, 'generator', request, invoke, budget);
       if (proposal.status !== 'completed') { stopReason = proposal.status; break; }
       try {
         const value = JSON.parse(proposal.output);
-        if (!['candidate', 'stop', 'evaluation-invalid'].includes(value.action) || typeof value.hypothesis !== 'string') throw new Error('Invalid proposal action.');
+        if (!validProposal(value)) throw new Error('Invalid proposal format. A stop must have an empty edits array.');
+        const parent = archive.get(value.parent);
+        if (value.action !== 'evaluation-invalid' && !parent) throw new Error('Unknown parent hash.');
         if (value.action !== 'candidate') { validDecision = true; stopReason = value.action; break; }
-        const parent = archive.find(b => b.hash === value.parent);
-        if (!parent) throw new Error('Unknown parent hash.');
         candidate = { ...editBundle(parent, value.edits, spec.editable), parent: parent.hash, hypothesis: value.hypothesis, generator: spec.method.hash, proposal: proposal.key };
         validDecision = true;
       } catch (e) {
@@ -497,46 +684,70 @@ export async function improve(store, prefix, spec, invoke, budget = spec.budget)
         continue;
       }
     }
-    if (archive.some(b => b.hash === candidate.hash)) { stopReason = 'duplicate-candidate'; break; }
+    if (archive.has(candidate.hash)) {
+      if (spec.mode === 'improve') { stopReason = 'duplicate-candidate'; break; }
+      if (!store.state.decisions.some(d => d.prefix === prefix && d.iteration === i && d.candidate === candidate.hash)) {
+        store.state.decisions.push({ prefix, iteration: i, candidate: candidate.hash, status: 'duplicate-candidate' });
+        store.save();
+      }
+      continue;
+    }
     const pair = await paired(store, prefix, spec, champion, candidate, development, invoke, budget);
     if (!baseline.length) baseline.push(...pair.baseline);
-    const chosenIds = new Set(selection.map(c => c.id));
-    const decision = compareRows(pair.baseline.filter(r => chosenIds.has(r.id)), pair.candidate.filter(r => chosenIds.has(r.id)));
-    // Preservation failures in exploration still veto adoption selected elsewhere.
-    const regression = pair.baseline.some((a, n) => pair.candidate[n]?.status === 'graded' && regressed(a, pair.candidate[n]));
-    const complete = [...pair.baseline, ...pair.candidate].every(r => r.status === 'graded');
-    const preference = spec.comparison ? summarizePreference(pair.preferences.filter(r => chosenIds.has(r.id)), selection, spec.comparison, plannedLooks) : null;
+    const preference = spec.comparison ? comparativeResult(pair, spec, selection, plannedLooks) : null;
     lastComparison = preference;
-    const allPreferencesComplete = !spec.comparison || pair.preferences.length === pair.baseline.length && pair.preferences.every(r => r.status === 'graded' && r.winner !== 'both_bad');
-    // Absolute requirements remain a gate even when comparative quality rises.
-    const inadequate = spec.comparison && pair.candidate.some(r => r.score !== 1);
-    const preferenceRegression = spec.comparison && pair.preferences.some(r => r.delta < 0);
-    const status = !complete ? 'inconclusive' : regression || inadequate || preferenceRegression ? 'reject' : !allPreferencesComplete ? 'inconclusive' : preference?.status ?? decision;
+    let status = preference?.status ?? compareRows(pair.baseline.filter(inSelection), pair.candidate.filter(inSelection));
+    if (!preference) {
+      if ([...pair.baseline, ...pair.candidate].some(r => r.status !== 'graded')) {
+        status = 'inconclusive';
+        reason = 'A required development result was incomplete.';
+      } else if (pair.baseline.some((a, n) => regressed(a, pair.candidate[n]))) {
+        // Preservation failures in exploration still veto adoption selected elsewhere.
+        status = 'reject';
+      } else if (status === 'accept') {
+        const incumbent = archive.get(champion.hash);
+        reason = recordedConflict(incumbent.rows, pair.candidate, inSelection);
+        if (reason) status = 'inconclusive';
+      }
+    } else if (status === 'inconclusive') reason = preference.reason;
     const archived = { ...candidate, rows: pair.candidate, ...(spec.comparison ? { preferences: pair.preferences } : {}) };
-    archive.push(archived);
-    if (!store.state.candidates.some(c => c.experiment === prefix && c.hash === archived.hash)) store.state.candidates.push({ experiment: prefix, ...archived, status });
-    if (!store.state.decisions.some(d => d.prefix === prefix && d.iteration === i && d.candidate === candidate.hash)) {
-      store.state.decisions.push({ prefix, iteration: i, parent: candidate.parent, candidate: candidate.hash, baseline: champion.hash, status, ...(preference ? { comparison: preference, preferences: pair.preferences } : {}) });
+    archive.set(archived.hash, archived);
+    const saved = store.state.candidates.some(c => c.experiment === prefix && c.hash === archived.hash);
+    const decided = store.state.decisions.some(d => d.prefix === prefix && d.iteration === i && d.candidate === candidate.hash);
+    if (!saved) store.state.candidates.push({ experiment: prefix, ...archived, status });
+    if (!decided) {
+      const baselineRows = spec.tasks ? pair.baseline.map(({ id, repeat, status, score, evidence }) =>
+        ({ id, repeat, status, score, evidence: { experiment: evidence.experiment } })) : pair.baseline;
+      store.state.decisions.push({ prefix, iteration: i, parent: candidate.parent, candidate: candidate.hash, baseline: champion.hash,
+        baselineRows, status, ...(reason ? { reason } : {}), ...(preference ? { comparison: preference, preferences: pair.preferences } : {}) });
     }
-    store.save();
+    if (!saved || !decided) store.save();
     if (status === 'accept') { champion = candidate; comparativeDecision = preference; }
     if (status === 'inconclusive') { stopReason = status; break; }
   }
-  if (!validDecision && !stopReason) stopReason = 'invalid-proposals';
-  let selected = archive.find(b => b.hash === champion.hash).rows;
+  if (!validDecision && !stopReason) {
+    stopReason = 'invalid-proposals';
+    reason = 'No valid candidate or stopping decision was received.';
+  }
+  let selected = archive.get(champion.hash).rows;
   let status = champion.hash === spec.target.hash ? 'retain' : 'accept';
   if (stopReason === 'evaluation-invalid') { status = stopReason; champion = spec.target; selected = baseline; }
   if (['inconclusive', 'runtime_error', 'timeout', 'interrupted', 'cleanup_unconfirmed', 'budget_stopped', 'not_dispatched', 'unsupported', 'invalid-proposals'].includes(stopReason)) { status = 'inconclusive'; champion = spec.target; selected = baseline; }
   let confirmation = null;
   if (status === 'accept' && confirmations.length) {
     confirmation = await paired(store, `${prefix}/confirmation`, spec, spec.target, champion, confirmations, invoke, budget);
-    const absolute = compareRows(confirmation.baseline, confirmation.candidate);
-    const preference = spec.comparison ? summarizePreference(confirmation.preferences, confirmations, spec.comparison, plannedLooks) : null;
+    const { verdict, preference } = confirmationResult(confirmation, spec, confirmations, plannedLooks);
     if (preference) confirmation.comparison = preference;
-    const verdict = !['accept', 'retain'].includes(absolute) ? absolute : preference ? confirmation.candidate.some(r => r.score !== 1) ? 'reject' : preference.status === 'accept' ? 'accept' : 'inconclusive' : absolute;
+    if (verdict === 'inconclusive') reason = preference?.reason ?? 'Confirmation did not establish the required result.';
     if (!['accept', 'retain'].includes(verdict)) { status = verdict; champion = spec.target; selected = baseline; }
   }
-  const result = { status, stopReason, baseline, selected, selectedHash: champion.hash, bundle: champion, confirmation, scope: spec.evidenceScope,
-    ...(spec.comparison ? { comparison: confirmation?.comparison ?? comparativeDecision ?? lastComparison, qualityGain: status === 'accept' ? (confirmation?.comparison ?? comparativeDecision).effect : 0 } : {}) };
+  // Keep earlier wins in the decision history. Only surface a win for the
+  // version actually selected, never after a later interruption.
+  let comparison = null;
+  if (confirmation) comparison = confirmation.comparison;
+  else if (status === 'accept') comparison = comparativeDecision;
+  else if (status === 'retain' || stopReason === 'inconclusive') comparison = lastComparison;
+  const result = { status, stopReason, ...(reason ? { reason } : {}), baseline, selected, selectedHash: champion.hash, bundle: champion, confirmation, scope: spec.evidenceScope,
+    ...(spec.comparison ? { comparison, qualityGain: status === 'accept' ? comparison.effect : 0 } : {}) };
   return finish(result);
 }

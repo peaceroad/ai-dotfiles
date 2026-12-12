@@ -45,13 +45,16 @@ export function findCodex(explicit) {
   throw new Error('Native Codex executable not found; set runtime.binary to the installed executable.');
 }
 
+export function validateCodexRuntime(runtime) {
+  if (typeof runtime?.model !== 'string' || !runtime.model.trim()) throw new Error('Specify runtime.model for comparable trials.');
+  if (runtime.reasoningEffort !== undefined && !['low', 'medium', 'high', 'xhigh', 'max', 'ultra'].includes(runtime.reasoningEffort)) throw new Error('Unsupported reasoningEffort.');
+  if (runtime.ignoreUserConfig !== undefined && typeof runtime.ignoreUserConfig !== 'boolean') throw new Error('ignoreUserConfig must be a boolean.');
+}
+
 export function codexArguments(runtime, cwd, schemaFile) {
-  if (!runtime.model || typeof runtime.model !== 'string') throw new Error('Specify runtime.model for comparable trials.');
+  validateCodexRuntime(runtime);
   const args = ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '-c', 'approval_policy="never"', '-m', runtime.model, '-C', cwd];
-  if (runtime.reasoningEffort) {
-    if (!['low', 'medium', 'high', 'xhigh', 'max', 'ultra'].includes(runtime.reasoningEffort)) throw new Error('Unsupported reasoningEffort.');
-    args.push('-c', `model_reasoning_effort=${JSON.stringify(runtime.reasoningEffort)}`);
-  }
+  if (runtime.reasoningEffort) args.push('-c', `model_reasoning_effort=${JSON.stringify(runtime.reasoningEffort)}`);
   if (runtime.ignoreUserConfig === true) args.push('--ignore-user-config');
   for (const name of ['shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks', 'multi_agent', 'browser_use', 'computer_use', 'image_generation', 'daemon_auto_start']) args.push('--disable', name);
   if (schemaFile) args.push('--output-schema', schemaFile);
@@ -130,11 +133,20 @@ export function codexInvoker(runtime, workRoot) {
           process.removeListener('SIGINT', onInterrupt); process.removeListener('SIGTERM', onTerminate);
           reader.push(decoder.end());
           const result = reader.finish();
-          let status = 'completed';
-          if (termination) status = termination.requestSucceeded && closed ? (termination.interrupted ? 'interrupted' : 'timeout') : 'cleanup_unconfirmed';
-          else if (error || code !== 0 || !result.completed || result.invalidLines || typeof result.output !== 'string') status = 'runtime_error';
-          else if (result.toolActivity) status = 'unsupported';
-          const reason = error || (termination ? termination.reason : result.toolActivity ? 'Tool activity is outside the text adapter contract.' : status === 'runtime_error' ? result.errors.at(-1) || stderr.slice(-1600) || (typeof result.output !== 'string' ? 'Missing final agent message.' : 'Missing successful turn completion.') : null);
+          let status = 'completed', reason = null;
+          if (termination) {
+            status = termination.requestSucceeded && closed ? (termination.interrupted ? 'interrupted' : 'timeout') : 'cleanup_unconfirmed';
+            reason = error || termination.reason;
+          } else if (error || code !== 0 || !result.completed || result.invalidLines || typeof result.output !== 'string') {
+            status = 'runtime_error';
+            reason = error || result.errors.at(-1) || stderr.slice(-1600);
+            if (!reason && code !== 0) reason = signal ? `CLI terminated by ${signal}.` : `CLI exited with code ${code}.`;
+            if (!reason && result.invalidLines) reason = 'Invalid CLI event data.';
+            if (!reason) reason = typeof result.output !== 'string' ? 'Missing final agent message.' : 'Missing successful turn completion.';
+          } else if (result.toolActivity) {
+            status = 'unsupported';
+            reason = 'Tool activity is outside the text adapter contract.';
+          }
           child.stdout?.destroy(); child.stderr?.destroy(); child.stdin?.destroy(); child.unref();
           resolveResult({ status, reason, output: result.output, usage: result.usage, threadId: result.threadId, eventTypes: result.eventTypes, observedModel: result.observedModel, exitCode: code, signal, workspace: cwd,
             ...(termination ? { termination: { requestSucceeded: termination.requestSucceeded, closeObserved: closed } } : {}) });

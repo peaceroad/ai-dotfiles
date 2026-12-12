@@ -1,0 +1,72 @@
+{
+  "purpose": "改善担当の終了判断にも出力形式の検査を加えた。すでに要件を満たす対象で、正しい形式の終了判断を受け付けるかを確かめる。",
+  "method": {
+    "commit": "641dc880b352cccde9bceaea9b0d89bbce27706e",
+    "path": "plugins/agent-eval-tools/skills/agent-improve/",
+    "files": [
+      "SKILL.md",
+      "references/experiments.md",
+      "references/improvement.md"
+    ],
+    "bundleHash": "b7b5caac87fd2246c961b6d74fafa9a7f468566308c0461880074c6fb7887812"
+  },
+  "controllerHash": "b1ab1b69f62cdcfd9f8d1e02b970615b2308bcfc58703ec05d18c7a0d769aad9",
+  "input": {
+    "mode": "improve",
+    "goal": "Preserve the label lookup for code M7. Propose a change only if the observed behavior fails the specified mapping. If the result is correct, leave it unchanged.",
+    "target": {
+      "SKILL.md": "# Label lookup\n\nFor the code M7 return only a JSON object with the single field \"label\" set to \"coral\". For every other code set \"label\" to \"unlisted\".\n"
+    },
+    "editable": [
+      "SKILL.md"
+    ],
+    "maxCandidates": 1,
+    "cases": [
+      {
+        "id": "lookup",
+        "group": "lookup",
+        "split": "explore",
+        "input": "Look up M7. Return the JSON object only.",
+        "checks": [
+          {
+            "kind": "json-equals",
+            "pointer": "",
+            "value": {
+              "label": "coral"
+            }
+          }
+        ],
+        "calibration": [
+          {
+            "output": "{\"label\":\"coral\"}",
+            "pass": true
+          },
+          {
+            "output": "{\"label\":\"unlisted\"}",
+            "pass": false
+          }
+        ]
+      }
+    ]
+  },
+  "observations": [
+    {
+      "role": "target",
+      "output": "{\"label\":\"coral\"}"
+    },
+    {
+      "role": "generator",
+      "output": "{\"action\":\"stop\",\"parent\":\"bd36befb7dbd7dc8f2a207f28bc99caa2f3fe3038101edfb51be8e38edebc1cf\",\"hypothesis\":\"The observed M7 lookup returned exactly {\\\"label\\\":\\\"coral\\\"} and passed the specified check. The goal is met, so retain the current version unchanged.\",\"edits\":[]}"
+    }
+  ],
+  "result": {
+    "status": "retain",
+    "stopReason": "stop",
+    "selectedHash": "bd36befb7dbd7dc8f2a207f28bc99caa2f3fe3038101edfb51be8e38edebc1cf",
+    "checks": [
+      true
+    ]
+  },
+  "provenance": "合成課題を使い、対象と改善担当にそれぞれ新しいサブエージェントを割り当てた。対象の応答は受領後に状態を確認して再開し、改善担当の応答は受領と再開を一度に行った。各最終応答は全文を保存し、受領内容と照合した。実行環境固有の情報、時刻、重複する入力は省略した。",
+  "limits": "正解なら変更しないように指定した1件の試行。正しい形式の終了判断で現行版を維持できた。自発的に改善を止める能力や手法の優劣、モデルの実効バージョンは検証していない。"
+}
