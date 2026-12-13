@@ -116,7 +116,7 @@ Use [operational Pages](skills/dot-configuration/references/operational-pages.md
 
 The [cloud-maintenance template](skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) defines checks and recovery specific to maintenance. Editing a template or a private definition leaves saved tasks unchanged. The toolkit supplies no scheduler, registration script or delivery service.
 
-When you ask to install a new Git-backed package in the cloud, your dot can offer to add it to an eligible existing maintenance task after verifying the installation. Asking to install does not add it automatically. You can explicitly opt in to automatic enrollment for future installations; pinned versions and directly edited skills are not added to branch tracking. See [maintenance enrollment](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance).
+After a verified new installation from a Git branch, your dot can [offer to add the package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance). This covers missing-content checks and recovery on each run, plus updates from the tracked branch (normally main) at the scheduled time. Both require approval. You can decline offers or preauthorize both for specific packages and sources.
 
 ## Upgrade an existing setup
 
@@ -125,7 +125,7 @@ After updating the plugin, ask your main dot to check the [changes by version](r
 > Check which changes in 0.7.1 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
 
 - **Slack.** Keep single replies as they are. To add discussions, update the configured skill and its thread guide together. Verify access from your dot and preserve existing reception and posting limits.
-- **GitHub.** Keep approved consultations. Before adding people or assigning work, agree on each participant’s scope and how to match requests to results.
+- **GitHub.** For standing intake, [check saved version references](references/migration.md#071). Keep approved consultations. Before adding people or assigning work, agree on each participant’s scope and how to match requests to results.
 - **Cloud skills and scheduled tasks.** Keep directly edited skills out of Git updates. If maintenance is scheduled, verify the saved task’s package names and source refs. Reuse a current check. An updated draft leaves the live schedule in effect.
 
 If you skipped earlier changes or still use dot-handoff, `AGENTS-private.md` or the old `/workspace/.codex/` and `/workspace/.agents/` locations, follow the relevant [0.6 transition steps](references/migration-0.6.md). You can go directly to the current version. Preserve existing edits and recovery material. Switch callers only when their replacements are readable.

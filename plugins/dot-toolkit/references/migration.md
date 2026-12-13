@@ -2,11 +2,14 @@
 
 Use this guide for an update report, a requested migration or an unfinished transition. Start with the installed version and the settings actually in use. An update alone authorizes no changes to private files, permissions or registrations. For a review, report only relevant differences, their impact and any decisions needed. Reuse confirmed choices. Ask about missing conditions together.
 
+Check only the changes that apply to the saved setup, including skipped or unfinished transitions. Follow any required conversion before switching versions. If compatibility is unclear, keep the working setup and hold only the affected change.
+
 ## Changes by version
 
 ### 0.7.1
 
-New, verified Git-backed cloud installations can [offer enrollment](../skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) in an existing active maintenance job. A working installation and existing jobs need no changes just for this update. Do not add existing packages retroactively or enable automatic enrollment without the owner's explicit choice.
+- **New cloud installations.** [Offer existing maintenance](../skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) for eligible Git packages. No conversion or retroactive enrollment is needed. Keep existing limits, including any permission for updates alone.
+- **Registered GitHub intake.** Check the saved instructions for a dot-toolkit version. Leave intentional pins and unversioned instructions alone. For a stale reference, confirm compatibility with the adopted version in the intake environment. If the reason for a pin is unclear, leave it unchanged and ask. Only when authorized, [update the reference in place](../skills/dot-configuration/references/automations.md#reconcile-before-changing-registration) and read it back. Preserve filters, destinations, enabled state, permissions and pending work. Do not change the handoff format.
 
 ### 0.7.0
 
@@ -24,7 +27,7 @@ Follow [shared Slack discussions](../skills/dot-configuration/references/private
 
 Keep existing single-partner permissions. To add collaborators or work, align the [custom instructions](../skills/dot-configuration/assets/templates/custom-instructions.md) and [configured handoff skill](../skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). Confirm each participant’s ID, owner, account, routes and sharing scope. Distinguish consultation, assignment, reception changes and restart authority. A shared login grants no additional rights.
 
-If a GitHub standing intake is already registered, read its saved instructions. Updating the plugin does not rewrite them. If they still name the previous dot-toolkit version and that is not an intentional pin, verify the adopted version. When authorized, update only the version reference in place, then read back the instructions. Preserve the destination, subscription filters, enabled state, and permissions. If the instructions do not name a version, do not add a pin just for migration.
+For standing intake, see [the version check in 0.7.1](#071).
 
 An approved consultation can stay on the existing issue or PR without standing intake. For [separate assignments](../skills/dot-codex-workflow/references/comment-contract.md#participants-and-request-ids), use one recipient and a distinct `request_id` per assignment, even on one PR. Preserve IDs for ongoing work and track each required result. Share only information approved for every reader, even on private PRs. Use an approved alternative if required details cannot be shared there.
 

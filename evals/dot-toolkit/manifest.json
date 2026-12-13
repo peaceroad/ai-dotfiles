@@ -4,8 +4,8 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "0ffad7a0e726d2f73ff30d37e3fbf1263be8478661090da8302a0a1c857a1cd1",
-      "bytes": 21639
+      "sha256": "a1009aa4d3e34c00c13fbab944973fc7822b711986fdfb4ddbd557d945f12e2f",
+      "bytes": 21689
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
@@ -19,8 +19,8 @@
     },
     {
       "path": "plugins/dot-toolkit/references/migration.md",
-      "bytes": 7750,
-      "sha256": "ae48f9bf43e4ebbf3de2c19f290ae78598819d47a56417d4e31624ed3f8c5258"
+      "bytes": 8055,
+      "sha256": "23afb5f87521aac8a244ffd7dfffcfb2c6528d52be700a22daddad86f6f50ab2"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
@@ -94,8 +94,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md",
-      "sha256": "dbf25a841c00bd82c9641f6597836d7d64c059d8efbafeb02613b454d49f8c94",
-      "bytes": 10650
+      "sha256": "dd28be5b61e00b6a18b8c3e09e3fa0df394b525ccfc932d35b2069389f355cd7",
+      "bytes": 9838
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
@@ -154,8 +154,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
-      "sha256": "4981c4e3d2bb956f4e95fa7b48f41fbb33223ffe67e3249c536ee96703fe0cbb",
-      "bytes": 12103
+      "sha256": "18c0d7188956a36d6142574b3930172b2b06a5149f8d219479c039f745faf2c2",
+      "bytes": 10881
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md",
-      "sha256": "03e69f0db2ca773408d6ad77597d10fd48436bfdb67084de0184770f5e430b18",
-      "bytes": 15680
+      "sha256": "c8baf60040006dc3c7c9e22d2ca9c9f6333188dd8be8a0885445497eba929685",
+      "bytes": 15518
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs",

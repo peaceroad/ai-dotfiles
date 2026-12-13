@@ -12,8 +12,6 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 - Management root: {{MANAGEMENT_ROOT}}
 - Fixed existence-check targets: {{EXISTENCE_TARGETS}}
 - Packages authorized for recovery and updates (names and source refs, or none): {{MAINTENANCE_PACKAGES}}
-- Additional packages authorized only for scheduled branch updates (names and source refs, or none): {{UPDATE_ONLY_PACKAGES}}
-- Policy for adding future installations (offer, do not offer, or explicitly authorized package types and sources): {{FUTURE_ENROLLMENT_POLICY}}
 - Instruction recovery map: destination, existing recovery source, source path, adopted ref, and current authoritative source: {{INSTRUCTION_RECOVERY_MAP}}
 - Files and references excluded from recovery: {{RECOVERY_EXCLUSIONS}}
 - Existing skill selection: {{SELECTION_INDEX}}
@@ -21,7 +19,7 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 - Existing recovery/update record: {{STATE_REFERENCE}}
 - Result notification destination: {{NOTIFICATION_DESTINATION}}
 
-Registration settings and evidence are for setup/recovery only. Preserve explicit versus default selections, mark unavailable observations unknown, and omit inapplicable evidence. Routine runs do not re-query these settings. The future enrollment policy guides the installer after a verified new installation; it never authorizes a maintenance run to add targets or edit its own registration.
+Registration settings and evidence are for setup/recovery only. Preserve explicit versus default selections, mark unavailable observations unknown, and omit inapplicable evidence. Routine runs do not re-query these settings.
 
 If a work prerequisite is unresolved, pause and report only the dependent work; continue independent existence checks. For Git packages use dot-toolkit's compact schema 3 adoption records while retaining schema 1 read support. Do not bulk-convert solely to change format. An unchanged check does not rewrite records or the adopted commit.
 
@@ -47,7 +45,7 @@ This does not include bulk main-tracking updates of instruction files, new backu
 
 ## 3. Recover and update packages
 
-For every recovery, update, or resumed package operation, use only Git packages named in this registration that still contain a skill selected in the existing INDEX (or are themselves selected standalone skills). Honor each listed source ref. Packages listed only for scheduled branch updates are eligible only on the designated update run while present, or for resuming a recorded operation of that same kind. Do not recover their missing content, including after a storage disappearance, unless separately authorized. If such a package returns with unexplained differences, hold its update and preserve the current files. An empty list authorizes no work of its kind. If the registration does not establish the target scope, hold package changes until it is resolved; the INDEX alone cannot supply it. Do not treat a missing INDEX as empty selection or regenerate it from adoption records.
+For every recovery, update, or resumed package operation, use only Git packages named in this registration that still contain a skill selected in the existing INDEX (or are themselves selected standalone skills). Honor each listed source ref. An empty package list enables no package maintenance. If the registration does not establish the target scope, hold package changes until it is resolved; the INDEX alone cannot supply it. Do not treat a missing INDEX as empty selection or regenerate it from adoption records.
 
 Only when recovery or updates are needed, read the adopted `dot-toolkit:dot-guidelines` maintenance procedure and required references. Reconcile the source, previously adopted revision, and actual files, then apply the common procedure within these conditions:
 

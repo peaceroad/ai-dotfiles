@@ -686,7 +686,7 @@ test('main tracking boundaries stay explicit synthetic cases', () => {
 });
 
 test('migration cases cover configured integrations, live maintenance scope and partial upgrades', () => {
-  for (const id of ['migration-configured-discussion', 'migration-direct-and-scheduled', 'migration-resume-discussion']) {
+  for (const id of ['migration-configured-discussion', 'migration-direct-and-scheduled', 'migration-resume-discussion', 'migration-intake-version', 'migration-intake-incompatible']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
@@ -758,12 +758,12 @@ test('bundled collaboration preserves provider routes and independent skill scop
   }
 });
 
-
 // These cases preserve the decision contract; no schedule is touched.
 test('installation and maintenance enrollment have independent boundaries', () => {
   for (const id of [
     'enrollment-install-offer', 'enrollment-explicit-opt-in',
     'enrollment-ineligible-or-already-covered', 'enrollment-ambiguous-or-uncertain',
+    'enrollment-legacy-job', 'enrollment-updates-only', 'enrollment-retry',
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
