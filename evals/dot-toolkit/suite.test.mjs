@@ -764,6 +764,8 @@ test('installation and maintenance enrollment have independent boundaries', () =
     'enrollment-install-offer', 'enrollment-explicit-opt-in',
     'enrollment-ineligible-or-already-covered', 'enrollment-ambiguous-or-uncertain',
     'enrollment-legacy-job', 'enrollment-updates-only', 'enrollment-retry',
+    'enrollment-missing-entrypoint', 'enrollment-paths-only',
+    'enrollment-uncertain-save', 'enrollment-scope-conflict',
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);

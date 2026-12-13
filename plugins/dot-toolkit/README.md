@@ -116,7 +116,7 @@ Use [operational Pages](skills/dot-configuration/references/operational-pages.md
 
 The [cloud-maintenance template](skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) defines checks and recovery specific to maintenance. Editing a template or a private definition leaves saved tasks unchanged. The toolkit supplies no scheduler, registration script or delivery service.
 
-After a verified new installation from a Git branch, your dot can [offer to add the package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance). This covers missing-content checks and recovery on each run, plus updates from the tracked branch (normally main) at the scheduled time. Both require approval. You can decline offers or preauthorize both for specific packages and sources.
+After a verified new installation from a Git branch, your dot can [offer to add the package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance). This covers missing-content checks and recovery on each run, plus updates from the tracked branch (normally main) at the scheduled time. Both require approval. After an interruption, your dot checks the package entry and the required paths in both the editable definition and the saved task, then fills only authorized gaps. You can decline offers or preauthorize both for specific packages and sources.
 
 ## Upgrade an existing setup
 

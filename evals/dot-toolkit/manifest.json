@@ -4,8 +4,8 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "a1009aa4d3e34c00c13fbab944973fc7822b711986fdfb4ddbd557d945f12e2f",
-      "bytes": 21689
+      "sha256": "d99b9ff3efd5727fd5aa87da858bf5655c9f9aeeddf630dc69cffe4730853e28",
+      "bytes": 21854
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
@@ -154,8 +154,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
-      "sha256": "18c0d7188956a36d6142574b3930172b2b06a5149f8d219479c039f745faf2c2",
-      "bytes": 10881
+      "sha256": "f09e988f61180126613556b71047fcae2c440eba09eecac7893a262edb5f71b1",
+      "bytes": 11194
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md",
-      "sha256": "c8baf60040006dc3c7c9e22d2ca9c9f6333188dd8be8a0885445497eba929685",
-      "bytes": 15518
+      "sha256": "37b1080c8ff15fbb994399446accadb07f5eb1665658846992cd247249fe2d86",
+      "bytes": 15560
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs",

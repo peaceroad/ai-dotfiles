@@ -31,13 +31,15 @@ If the selected workflow needs a Page for deferred work, priority coordination, 
 
 ## Enroll a new cloud package in maintenance
 
-Only after a verified new cloud installation, check whether the package can join **existing maintenance**. Installation succeeds independently. Maintenance covers missing-content recovery on every run and branch updates at the configured time.
+Use after a verified new cloud installation or to finish its interrupted enrollment. Installation succeeds independently. Maintenance covers missing-content checks and recovery on each run, plus branch updates at the scheduled time.
 
-1. **Check eligibility.** Require a verified Git branch (default main), adoption record and INDEX selection of the skill or at least one skill in the plugin. Skip pins, direct edits, backup-only copies and provider-managed installs. Require one unambiguous active job for this dot and environment with both functions. Check the saved targets and exclusions. Skip a matching package, source and branch. Report missing checks without duplicating the entry.
-2. **Check permission first.** For an updates-only request, explain the limit and leave the job unchanged. Proceed without asking if the current request or a verified standing permission covers both recovery and updates for this job, package or package type, source and branch. Without a decision, offer both together once with the installation result, naming the job, package, source and branch. Group offers. Skip declined, pending or unwanted offers. Keep explicit preferences in the existing private definition.
-3. **Apply and verify.** Only with permission, [recheck the registration](#reconcile-before-changing-registration). Add the package and source ref to the maintenance list and its root and selected entrypoints to the fixed existence checks. Preserve other targets, exclusions, timing and permissions. Reconcile the editable definition. Read back both lists and unchanged settings before reporting success.
+1. **Check both lists.** Verify the Git branch (default main), adoption record and selection of at least one skill from this package in INDEX. Require one unambiguous active job for this dot and environment covering both operations. Skip pins, direct edits, backup-only copies and provider-managed installs. Compare the editable definition and saved job with the intended scope. Enrollment is complete only when both contain:
+   - The maintenance entry matching the package, source and tracked branch.
+   - Fixed checks for the package root (directory) and each selected skill’s `SKILL.md` (regular file), respecting explicit exclusions.
+2. **Check permission.** If complete, stop without asking or writing. An entry or path alone grants nothing. For an updates-only request, explain the limit and leave the job unchanged. Proceed if the current request or verified standing permission covers both operations for this job, package or package type, source and branch. For new installations without a decision, group offers once with the installation result, naming both operations, the job, packages, sources and branches. Respect declined, pending or unwanted offers. Keep explicit preferences in the existing private definition.
+3. **Fill only authorized gaps.** [Recheck the registration](#reconcile-before-changing-registration) and definition before writing, especially after uncertain saves. Preserve later edits, exclusions, other targets, timing and permissions. Add only missing entries or checks where needed. Never duplicate a row, switch branches or overwrite a conflict. Read back both lists in both places and verify unchanged settings before reporting completion.
 
-Leave ambiguous, conflicting or incompatible registrations unchanged. Explain any blocker to requested enrollment. Never create, resume or run a job for enrollment. Check uncertain writes before retrying.
+Leave incompatible jobs, conflicting entries, wrong path types and changes with unclear authority, state or ownership on hold. Report unresolved gaps in requested enrollment. Never create, resume or run a job for enrollment.
 
 ## Verify and resume
 
