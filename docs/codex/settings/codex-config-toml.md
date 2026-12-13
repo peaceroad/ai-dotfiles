@@ -1,12 +1,22 @@
 # Codexの`config.toml`をユーザー設定とプロジェクト設定に分ける
 
-Codexの設定は、全体で共通する既定値を`~/.codex/config.toml`へ置き、特定のリポジトリやサブフォルダーだけで必要な差分を`.codex/config.toml`へ置けます。承認方針を全体で維持しながら、モデルやファイルシステム権限などをプロジェクト単位で変えたい場合に、この設定レイヤーを使います。
+全プロジェクトで使う既定値は `~/.codex/config.toml` に置きます。特定のプロジェクトだけの差分は、そのプロジェクトの `.codex/config.toml` に書きます。このページでは、モデル、承認、Git操作、Windowsサンドボックスを順に確認します。
 
-このノートでは、設定の読み込み順と役割、自動レビューに承認判断を任せる設定を説明します。あわせて、`approval_policy = "never"`を維持したまま、特定のプロジェクトでCodexにGit変更操作を任せる例も示します。
+## モデルと推論レベルを選ぶ
 
-Codexアプリの権限メニューや、既存タスクが保持する承認設定も含めた確認は、[Codexアプリで承認設定が反映されないときの確認と対処](../troubleshooting/codex-desktop-permission-diagnostics.md)を参照してください。設定ファイル同士の優先順位だけで、アプリのタスクの実効値を判断することはできません。
+GPT-6.3 Astraを利用できる場合に、普段の作業を `medium` で始める例です。以下の3行は、最初のテーブル宣言より前に置きます。同じキーがあれば上書きしてください。
 
-この設定の `model` はCodexで実行するモデルの指定です。たとえば、[公開用の設定例](../../../home/.codex/config.toml)は `gpt-6-astra` を指定しています。`prompt-design` が利用先未指定の依頼でGPT-6.3 Astra向けの文面を書くのは、スキル側の設計方針です。[設計対象の選び方](../../../plugins/agent-design-tools/README.md#model-targeting)
+```toml
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+service_tier = "default"
+```
+
+文書の下書きや日常作業ではこの設定を使い、複雑な実装や複数の前提を照合する調査では、その会話に限って `high` 以上を選べます。CLIで一度だけ変更する例は `codex -c 'model_reasoning_effort="high"'` です。選べる推論レベルはモデルとクライアントに依存します。サブエージェントの指定については[委任と継承](codex-subagent-runtime.md)を参照してください。
+
+処理速度と推論レベルは別々に選べます。この例では通常の速度を使います。対応するモデルとアカウントでFastを既定にするには、`service_tier = "priority"` を指定します。Fastでは利用量が増えます。`features.fast_mode` を有効にするだけではFastに切り替わりません。[設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)
+
+[公開用コピー](../../../home/.codex/config.toml)は書き出した時点の設定です。特にモデル名、実行権限、通信先は利用先で確認してください。`prompt-design` が作る指示の[設計対象](../../../plugins/agent-design-tools/README.md#model-targeting)は、Codexで実際に動くモデルを変更しません。
 
 ## 設定ファイルの役割
 
@@ -20,8 +30,11 @@ Codexアプリの権限メニューや、既存タスクが保持する承認設
 2. プロジェクトの`.codex/config.toml`
 3. 選択したプロファイルファイル
 4. `~/.codex/config.toml`
+5. システム設定、組み込みの既定値
 
 Permission profileも同じ設定レイヤーに従います。上位の設定は、同じプロファイル名の項目をすべて書き直さず、必要なエントリーだけ追加または置換できます。
+
+管理者の必須条件は、これらの設定で選べる値を制限します。また、管理側の `[models.new_thread]` には新しいローカルスレッドに適用する既定値を設定できます。モデルや推論レベルが戻ってしまうときは[新規チャットの確認手順](../troubleshooting/codex-new-chat-model-selection.md)、承認設定が反映されないときは[アプリと実行記録の照合](../troubleshooting/codex-desktop-permission-diagnostics.md)を参照してください。
 
 ## 承認方針と操作権限を分けて考える
 
@@ -30,6 +43,14 @@ Permission profileも同じ設定レイヤーに従います。上位の設定�
 実際に操作できる範囲は、Permission profileのファイルシステム規則やネットワーク規則で決まります。したがって、`never`を維持したままGit操作を許可する場合は、承認方針を変更せず、使用中のPermission profileへ対象リポジトリの`.git`に対する`write`を追加します。許可された範囲の操作は承認なしで実行されるため、対象パスと依頼する操作の両方を限定します。
 
 Permission profileはベータ機能です。`default_permissions`と`[permissions]`を使う方式は、旧方式の`sandbox_mode`や`[sandbox_workspace_write]`と併用しません。通常は、読み込まれる設定に`sandbox_mode`があるか、CLIで`--sandbox`を指定すると旧方式が優先されます。ただし、Codex 0.138.0以降で管理側の`allowed_permission_profiles`が適用される場合は、名前付きプロファイルが使われます。設定を追記する前に、[管理設定](https://learn.chatgpt.com/docs/enterprise/managed-configuration)と実効値も確認してください。
+
+### コマンドの通信先を確認する
+
+[公開設定](../../../home/.codex/config.toml)の `workspace-with-agents` は、サンドボックス内のコマンドにネットワーク通信を許可します。**この設定だけでは、通信先は列挙したドメインに限定されません。** `enabled = true` だけではプロキシが起動せず、公開設定では `features.network_proxy` を有効にしていないためです。
+
+プロキシが有効な場合、`domains` で通信先を、`mode` でHTTPメソッドを制限します。`limited` はGET、HEAD、OPTIONSなどに制限しますが、URLに含めた情報は送信できます。`full` でも通信先の制限は残ります。[通信制限の適用範囲](https://learn.chatgpt.com/docs/permissions#what-the-network-proxy-does-not-control)と[HTTPメソッドの判定](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/network-proxy/src/policy.rs#L252-L264)を参照してください。
+
+Web検索、Apps、MCPにはそれぞれ別の設定が適用されます。Web検索で最新情報を必要としない場合は、トップレベルの `web_search = "live"` を `"cached"` に変更できます。
 
 ## Auto-reviewに承認判断を任せる
 
@@ -42,6 +63,8 @@ approvals_reviewer = "auto_review"
 
 `approval_policy`は承認を求める条件、`approvals_reviewer`はその審査担当です。`approvals_reviewer = "user"`ではユーザーが判断し、`"auto_review"`では別のレビュー用エージェントが判断します。`approval_policy = "never"`では承認要求が発生しないため、自動レビューは行われません。
 
+CLI 0.177.3では、`approvals_reviewer` を省略すると原則として `user` が選ばれます。モデルに自動レビューが必須の場合や、管理者が審査担当を制限している場合は、適用される値が変わります。[設定の読み込み](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/mod.rs#L4703-L4716)と[審査担当の決定](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/guardian_policy.rs#L56-L73)を参照してください。
+
 自動レビューで承認されれば作業は続行します。拒否された場合は、より安全な代替手段で進めるか、ユーザーに確認します。すでに許可された範囲内の操作は審査対象外であり、この設定だけで書き込み先や通信先の許可範囲が広がるわけではありません。Computer Useのアプリへのアクセス承認など、直接ユーザーに確認するものも残ります。詳細は[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)を参照してください。
 
 追加権限を求めるコマンド実行ツールでは、エージェントが実行時の引数に`sandbox_permissions = "require_escalated"`を指定する場合があります。Auto-reviewはその承認要求を審査します。この指定はツールの引数であり、`config.toml`へ追加するキーではありません。
@@ -50,63 +73,19 @@ Auto-reviewを有効にしても、通常の実行に必要な読み取り権限
 
 ### ポリシーの追加と置き換え
 
-通常は`[auto_review]`を指定せず、標準ポリシーを使います。カスタマイズする場合、`extra_policy`は主ポリシーに追加する指示、`policy`は既存のレビューポリシーを置き換える本文です。どちらもMarkdownの文字列で、管理者設定に対応するポリシーがある場合はそちらが優先されます。[公式設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)で適用条件を確認してください。
+通常は `[auto_review]` を省略し、標準ポリシーを使います。ユーザー設定の `[auto_review]` に `policy` を書くと、**主ポリシーの本文全体が置き換わります**。短い指示だけを書くと、元の規則は引き継がれません。
 
-設定方法をコメントとして残す場合は、次のように書けます。
+置き換える場合は、適用中のポリシー全文を複製してから編集します。標準ポリシーが更新されたら、必要な変更を自分で取り込みます。`[auto_review]` はトップレベルの設定を書き終えた後に置き、`approvals_reviewer` や `default_permissions` がテーブル内に入らないようにします。
 
-```toml
-# 自動レビューのポリシー。通常は省略し、標準ポリシーを使う。
-# カスタマイズ時は、テーブル宣言と使用する項目のコメントを外す。
-# [auto_review]
+CLI 0.177.3では、ユーザー設定の `auto_review.extra_policy` は使えません。管理者が主ポリシーに指示を追加する場合は `guardian_extra_policy` を使います。管理者が `guardian_policy_config` で主ポリシーを指定している場合は、ユーザーの `policy` よりも優先されます。[公式ガイド](https://learn.chatgpt.com/docs/sandboxing/auto-review#configuration)と[ポリシーの選択処理](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/guardian_policy.rs#L45-L54)を参照してください。
 
-# 主ポリシーに追加する指示。
-# extra_policy = """
-# ここに追加の指示を記述する。
-# """
+### 利用量の説明を確認する
 
-# 既存ポリシーを置き換える場合のみ指定する。
-# 適用中のポリシー全文を複製し、既存の規則を維持して編集する。
-# 本文を用意してから有効にする。
-# policy = """
-# ここに置き換え後のポリシー全文を記述する。
-# """
-```
-
-`approvals_reviewer`はトップレベルに置き、`[auto_review]`の中へ移しません。テーブル宣言以降のキーは次のテーブル宣言までそのテーブルに属するため、上の例はトップレベル設定が終わった後、`[features]`などの既存テーブルの直前へ置きます。これにより、コメントを外した際に`default_permissions`などを誤って`auto_review`の項目にすることを防げます。
-
-### ChatGPTサインイン時の無料化
-
-[Tibo氏（@thsottiaux）の「Day 2.1/」で始まる発表](https://x.com/thsottiaux/status/2107368734981517634)では、ChatGPTアカウントでサインインする全ユーザーについて、Auto-reviewを無料化し、プランの利用枠を消費しないとしています。この無料化の説明は自動レビュー自体を対象としており、主エージェントの通常の作業やAPIキーでの利用まで無料になるという意味ではありません。
-
-無料化の発表直後のため、[Agent approvals & security](https://learn.chatgpt.com/docs/agent-approvals-security#automatic-approval-reviews)には、追加のモデル呼び出しによってCodexの利用量が増える可能性があるという従来の説明が残っています。このノートでは、提供された投稿本文と出典URLに基づき、ChatGPTサインイン時の扱いを上記の発表に沿って記載しています。
+[ChatGPTサインイン時の扱いに関する発表](https://x.com/thsottiaux/status/2107368734981517634)では、Auto-review自体がプランの利用枠を消費しないと案内されました。[公式の承認ガイド](https://learn.chatgpt.com/docs/agent-approvals-security#automatic-approval-reviews)には、追加のモデル呼び出しにより利用量が増える場合があるとの記載もあります。利用枠を見積もるときは、ログイン方法や契約に対応する最新の案内を確認してください。
 
 ## 特定のプロジェクトでGit変更を許可する
 
-次の例は、`~/.codex/config.toml`で名前付きのPermission profileを選択している環境を前提とします。
-
-```toml
-approval_policy = "never"
-default_permissions = "workspace-with-agents"
-```
-
-`workspace-with-agents`は、この環境で定義したプロファイル名です。対象リポジトリの`.codex/config.toml`へ、同じプロファイル名と`.git`の絶対パスを指定します。
-
-```toml
-[permissions.workspace-with-agents.filesystem]
-"C:/work/my-project/.git" = "write"
-```
-
-`C:/work/my-project`は対象リポジトリの絶対パスに置き換えます。既に同じテーブルがある場合は、パスの行だけを追加します。ユーザー設定にある`approval_policy`や`default_permissions`をプロジェクト設定へ複製する必要はありません。
-
-絶対パスを使うため、この設定は端末固有です。リポジトリの`.gitignore`へ次を追加し、ローカル設定をコミット対象から外します。
-
-```gitignore
-/.codex/
-```
-
-既に`.codex/`内のファイルを追跡している場合、この指定だけでは追跡が解除されません。チームでプロジェクト設定を共有する場合は、端末固有の絶対パスを含めずに成立する構成を別途設計します。
-
-この指定は`.git`全体への書き込みを許可します。`commit`だけを許可するようなGitコマンド単位の制御ではありません。`push`など外部リポジトリへ影響する操作は、ローカルの書き込み権限とは別に依頼の範囲を決めます。
+ステージやコミットが必要な場合は、まず対象のGit管理ディレクトリと、実際に選ばれたPermission profileを確認します。個別の承認で足りる場合は恒久的な権限追加を避けられます。プロジェクト設定へ書き込み許可を加える例、worktreeでの注意点、反映の確認方法は[Git操作の設定](git-operations.md)にまとめました。
 
 ## 設定を反映して確認する
 
@@ -122,9 +101,11 @@ default_permissions = "workspace-with-agents"
 
 ## WindowsでMXCを優先する
 
-Microsoft Execution Containers（MXC）は、Windowsのプロセス隔離機能を使うサンドボックスの実行方式です。2026年10月25日時点の[公式Windows sandboxガイド](https://learn.chatgpt.com/docs/windows/windows-sandbox)では、対応端末での利用を推奨しています。従来の`elevated`方式と異なり、管理者承認を伴うセットアップ、専用Windowsアカウント、ローカルのファイアウォールルールを必要としません。
+Microsoft Execution Containers（MXC）は、Windowsのプロセス隔離機能を使うサンドボックスの実行方式です。[公式Windows sandboxガイド](https://learn.chatgpt.com/docs/windows/windows-sandbox)では対応端末での利用を推奨しています。管理者承認を伴う従来のセットアップや専用Windowsアカウントは不要です。
 
-MXCを優先し、利用条件を満たさない場合は`elevated`を使う例です。
+[公開設定](../../../home/.codex/config.toml)では、dotからWindows PCで直接コマンドを実行するため、`[windows]` に `allow_mxc = false` を指定しています。管理されたネットワークで `allow_local_binding = false` が必要な場合、MXCはコマンドの起動前に実行を拒否します。通信制限を維持するため、この例では従来の `elevated` を使います。この設定を読み込むローカルCodexタスクでもMXCは無効です。
+
+以下はMXCを優先する場合の設定例です。公開設定から切り替える場合は、先に[互換性の条件](https://learn.chatgpt.com/docs/windows/windows-sandbox#mxc-compatibility)を確認し、`allow_mxc = false` を外します。
 
 ```toml
 [features]
@@ -138,11 +119,15 @@ sandbox = "elevated"
 
 既存の`[features]`と`[windows]`があれば、それぞれの中へキーを追加・更新します。同じテーブルを重複して定義しないでください。`prefer_mxc`は`[features]`に属するキーなので、次のテーブル宣言より前に置きます。
 
-デスクトップアプリは、個人向けアカウントと対応端末ではMXCを自動的に優先します。したがって、保存済みの`windows.sandbox = "elevated"`だけから、実行方式も`elevated`だとは判断できません。単体CLIではMXC優先は既定で無効です。また、MXCで開始したコマンドの失敗を理由に、従来方式で再実行する設定ではありません。[設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)も参照してください。
+デスクトップアプリにはMXCを自動的に優先する構成があります。単体CLIの既定では優先しません。`windows.sandbox = "elevated"` が保存されていても、実行方式は機能フラグ、端末とポリシーの条件によって変わります。MXCで実行したコマンドの失敗を契機に従来方式で再試行することはありません。[設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)
+
+**MXCを無効にしている場合**は、先にその理由を確認します。CLI 0.177.3では、通常の `config.toml` の `[windows]` に `allow_mxc = false` があれば、`prefer_mxc = true` でも自動選択されません。明示的な `sandbox = "mxc"` との併用はエラーです。管理側の `requirements.toml` の制約も確認します。[自動選択の判定](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/windows_sandbox_config.rs#L120-L141) · [明示指定の判定](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/mod.rs#L3805-L3811)
+
+MXCを使うためだけにループバック通信の許可範囲を広げないでください。dotを使う場合は、PCでの直接実行と、新しく作成したローカルCodexタスクを個別に確認します。片方の成功からもう一方の動作や、実際に選択されたサンドボックスは判断できません。
 
 ### 対応状況を確認する
 
-Codex CLI 0.162.0以降では、PowerShellで対象プロジェクトへ移動し、次のコマンドでMXCによる起動を確認できます。
+MXCが許可された環境で、Codex CLI 0.162.0以降を使う場合は、対象プロジェクトで次のコマンドを実行すると、保存値を変えずに起動を確認できます。
 
 ```powershell
 codex -c windows.sandbox=mxc sandbox --include-managed-config --permission-profile :workspace -- cmd.exe /d /c echo MXC_OK
@@ -194,19 +179,17 @@ Windowsでは、設定を有効にしても、以前に付与された拒否ACL�
 
 対象条件と診断・修復手順は、[Windows版CodexでGitの書き込みが拒否される場合の対処](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/codex/troubleshooting/codex-windows-git-write-acl-recovery.md)を参照してください。ACL修復は、プロジェクト設定を作るたびに実行する操作ではありません。
 
-## この環境で確認した範囲
+## 確認範囲
 
-2026年9月7日、Windows上のリポジトリで、プロジェクト設定による`.git`の書き込み許可と、残存していた拒否ACLの修復後に動作を確認しました。CodexからGit参照を書き込み、ファイルを含まないコミットを作成して履歴から取り除く操作が成功し、作業ファイルの状態も維持されました。
-
-この結果は、確認時点の環境で書き込みが復旧したことを示します。将来のCodex更新後の動作や、別のPermission profile、旧方式のサンドボックス設定でも同じ結果になることは保証しません。
+設定ファイルの構文、クライアントで選択した値、実際のファイル操作は別々に確認します。ある端末での設定例を別の環境へ移すときは、対象の権限、アプリの版、作業ルート、管理ポリシーが一致するとは限りません。
 
 ## 実験的コンテキスト管理と関連Issueの調査メモ
 
-2026年10月25日時点の[設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)では、`features.context_management.experimental_mode`が対象とする機能は現在利用不可とされています。これは通常のコンテキスト管理全体が利用できないという意味ではなく、この実験機能の提供状態です。設定が無視されるかどうかまで、同リファレンスは説明していません。
+[設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)では、`features.context_management.experimental_mode` の対象機能は利用不可とされています。会話の `/compact` や[保存済みの履歴ファイルの圧縮](../../agent-codex.md#圧縮履歴の対応範囲)は、それぞれ独立した機能です。
 
 このノートでは、有効化のための設定例は示しません。利用不可の機能を明示的に無効化するためだけに`experimental_mode = false`を残す必要はないと判断し、関連する調査情報を設定コメントではなく、この節にまとめます。設定の省略は、次の不具合が修正されたことを根拠とするものではありません。
 
-同日に公開Issueの状態、コメント、タイムラインを確認した結果、次の5件はすべてOpenでした。確認した範囲では、これらを解決したと判断できるCodex本体のマージ済み修正PRは見つかりませんでした。
+以下は2026年10月25日時点の調査記録です。当時はいずれもOpenで、確認した範囲にCodex本体の解決済みの修正はありませんでした。現在の状態を調べる場合は、各Issueと利用中の版を照合してください。
 
 - [#42918](https://github.com/openai/codex/issues/42918)：リマインダー閾値だけの上書きで、モデル由来の引き継ぎ指示やフォールバック設定が失われる報告。設定解決処理の追加分析があります。
 - [#42693](https://github.com/openai/codex/issues/42693)：圧縮後に未完了の作業を継続せず停止する報告。重複候補と利用者による改善提案があります。

@@ -4,7 +4,7 @@
 ############################################################
 
 # デフォルトのモデル
-model = "gpt-6-astra"
+model = "gpt-6.3-astra"
 
 # モデルの推論レベル。モデルによって利用可能な値が異なる。
 # "none"、"minimal"、"low"、"medium"、"high"、"xhigh"、"max"、"ultra"
@@ -15,9 +15,9 @@ model_reasoning_effort = "medium"
 # https://learn.chatgpt.com/docs/config-file/config-basic#communication-style
 personality = "pragmatic"
 
-# リクエストの処理速度・料金クラス。利用可能な値はモデルやログイン方式によって異なる。
-# Fastを既定にする場合は service_tier = "fast" を指定する。利用量も増えるため必要に応じて選ぶ。
-# features.fast_mode は現在既定でtrue。選択機能の有効化であり、それだけでFastには切り替わらない。
+# リクエストの処理速度・料金クラス。利用可能な値はモデルやアカウントによって異なる。
+# Fastを既定にする場合は service_tier = "priority" を指定する。利用量が増えるため、必要に応じて選ぶ。
+# features.fast_mode はFastを選択可能にする設定（既定値はtrue）。有効にするだけではFastに切り替わらない。
 service_tier = "default"
 
 # 応答時の説明度合。 "low"、"medium"、"high"
@@ -34,7 +34,7 @@ model_verbosity = "medium"
 # cached: OpenAIが事前取得した検索キャッシュを使用
 # indexed: 外部Webアクセスが必要な場合も、検索インデックスによるゲートを通す
 # live: 最新のWebにアクセス
-# 注意：最新情報を取得しなくても済む場合には、cachedなどを十分か検討したほうが安全。
+# 最新情報が不要な場合は、外部Webへのアクセスを減らすためcachedも検討する。
 web_search = "live"
 
 # 承認プロセス。
@@ -46,8 +46,10 @@ web_search = "live"
 approval_policy = "on-request"
 
 # 承認要求の審査担当。
-# "user": ユーザーが手動で承認・拒否を判断する（既定値）
+# "user": ユーザーが手動で承認・拒否を判断する
 # "auto_review": 別のレビュー用エージェントが審査し、承認されれば自動で続行する
+# CLIでは指定を省略すると原則としてuserが選ばれる。
+# モデルに自動レビューが必須の場合や管理者の設定によっては、auto_reviewが適用される。
 # on-requestなど、承認要求が発生するポリシーと組み合わせる。neverでは審査されない。
 # 許可範囲内の操作は審査対象外。この設定自体はファイルや通信の許可範囲を変更しない。
 # エージェントがコマンド実行時に sandbox_permissions = "require_escalated" で追加権限を求めると、
@@ -61,29 +63,23 @@ approvals_reviewer = "auto_review"
 # Permission profileでローカルコマンドのファイルアクセスとネットワークを制御する
 default_permissions = "workspace-with-agents"
 
-# 自動レビューのポリシー。
-# 通常は以下を省略し、標準ポリシーを使う。
-# カスタマイズする場合は、[auto_review]と使用する項目のコメントを外す。
-# 管理者設定に対応するポリシーがある場合は、そちらが優先される。
-# https://learn.chatgpt.com/docs/config-file/config-reference
-# [auto_review]
-
-# 主ポリシーに追加する指示。既存ポリシーを維持して補足する場合に使う。
-# extra_policy = """
-# ここに追加の指示を記述する。
-# """
-
-# 既存のレビューポリシーを置き換える本文。単に指示を追加する場合はextra_policyを使う。
-# 適用中のポリシー全文を複製し、既存の規則を維持して編集する。
-# 本文を用意してから有効にする。適用中のポリシーを確認できない場合は指定しない。
+# 自動レビューのポリシー。通常はこのセクションを省略し、標準ポリシーを使用する。
+# policyを指定すると、標準ポリシーの本文全体が置き換わる。
+# 既存の規則を維持するには、適用中のポリシー全文を取得してから編集する。
+# 標準ポリシーが更新されたら、変更内容を確認し、必要な規則を自分でpolicyに取り込む。
+#
+# 管理者設定のguardian_policy_configは、ユーザー指定のpolicyより優先される。
+# 主ポリシーへの指示の追加は、管理者設定のguardian_extra_policyで行う。
 # https://learn.chatgpt.com/docs/sandboxing/auto-review
+#
+# [auto_review]
 # policy = """
-# ここに、適用中のポリシー全文をもとに編集した本文を記述する。
+# ここに編集したポリシー全文を記述する。
 # """
 
 [features]
 # 端末と管理ポリシーが対応していれば、WindowsサンドボックスにMXCを優先して使う。
-# 利用できない場合は、[windows] の sandbox = "elevated" にフォールバックする。
+# ただし、後述のwindows.allow_mxc = falseを指定している間はMXCを使用しない。
 # https://learn.chatgpt.com/docs/windows/windows-sandbox
 prefer_mxc = true
 
@@ -108,14 +104,24 @@ chronicle = false
 # 有効に切り替えた場合は、必要な通信が成功し、許可リスト外への通信が拒否されることを確認する。
 # network_proxy = true
 
-# CodexのWindowsサンドボックス設定。対応端末・クライアント・組織ポリシーではMXCが推奨される。
-# elevated: MXCを利用できない場合に使う従来方式。管理者承認を伴うセットアップが必要。
-# エージェントのコマンド自体を管理者として実行する意味ではない。
-# unelevated: 組織ポリシーが許可し、elevatedのセットアップを利用できない場合の次のフォールバック。
-# ユーザープロファイル以下の開発ツールは、必要な読み取り・書き込み先をPermission profileで許可する。
-# MXCの選択条件・互換性: https://learn.chatgpt.com/docs/windows/windows-sandbox#mxc-compatibility
+# Windowsサンドボックス。MXCを利用できない場合は従来のelevatedを使う。
+# elevatedは初回セットアップに管理者承認が必要だが、
+# サンドボックス内のコマンド自体は管理者権限で実行されない。
 [windows]
 sandbox = "elevated"
+
+# dotからWindows PCで直接コマンドを実行できるように、MXCを無効にする。
+# MXCはホストとのループバック通信を双方向に許可するため、
+# 管理されたネットワークでallow_local_binding=falseを適用できない。
+# この組み合わせでは、従来のサンドボックスに切り替わらず、
+# コマンドの起動前にエラーになる場合がある。
+#
+# 通信制限は変更せず、従来のサンドボックスを使う。
+# この設定を読み込むローカルCodexタスクでもMXCは無効になる。
+# dotの直接実行とローカルCodexタスクの両方で動作を確認できたら、再有効化を検討する。
+# https://learn.chatgpt.com/docs/windows/windows-sandbox#mxc-compatibility
+# https://github.com/openai/codex/blob/main/codex-rs/mxc-sandbox/README.md
+allow_mxc = false
 
 # エージェント権限 workspace-with-agents の説明
 [permissions.workspace-with-agents]
@@ -252,19 +258,18 @@ description = "ワークスペース、~/.agents、および許可した開発�
 # ".env.sample" = "read"
 # ".env.template" = "read"
 
-# サンドボックス内のコマンドによるネットワーク操作に関する設定。
-# enabled=trueだけではプロキシは起動しない。features.network_proxy、または管理者設定で
-# プロキシが有効な場合に限り、modeとdomainsによる通信先制限が適用される。
-# 現在はこのファイルではプロキシを有効化していないため、単体では直接通信を許可する。
-# Web検索・Apps・MCPなどの通信は、このドメインリストの制御対象外。
+# サンドボックス内のコマンドによるネットワーク通信を許可する。
+# enabled = trueだけではプロキシは起動しない。
+# プロキシが有効な場合は、modeとdomainsで通信を制限する。
+# limited: HTTPメソッドをGET、HEAD、OPTIONSなどに制限する。
+# full: HTTPメソッドを制限しない。通信先の制限は引き続き適用される。
+# limitedでも情報の外部送信を完全に防げるわけではない。
 [permissions.workspace-with-agents.network]
-enabled = true      # 許可するかどうか。true, false
-mode = "limited"    # モード。制限付き（"limited"）、全許可（"full"）
-# mode = "full"
+enabled = true
+mode = "limited"
 
 # プロキシ有効時に許可するドメインのリスト。常時接続を行う設定ではない。
 # 日常的に使う取得先を許可し、追加の配布元やリダイレクト先は必要時に個別に確認する。
-# 許可は読み取り専用を意味しない。同じホストへの送信・更新操作も通信可能になる。
 [permissions.workspace-with-agents.network.domains]
 # GitHub
 "github.com" = "allow"
