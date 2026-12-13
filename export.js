@@ -22,13 +22,19 @@ const HOME_DIRECTORY = os.homedir();
 const LOCAL_USER_NAME = path.basename(HOME_DIRECTORY);
 const MAX_SCAN_BYTES = 5 * 1024 * 1024;
 const IO_CONCURRENCY = 16;
-const UTF16_BE_DECODER = new TextDecoder("utf-16be");
+const TEXT_DECODERS = {
+  utf8: new TextDecoder("utf-8", { fatal: true }),
+  le: new TextDecoder("utf-16le", { fatal: true }),
+  be: new TextDecoder("utf-16be", { fatal: true }),
+};
 const SHARED_SECTION_START = "# Shared settings start here.";
 const SHARED_SECTION_END = "# Shared settings end here.";
-const REQUIRE_SHARED_SECTIONS = new Set([".codex/config.toml"]);
 const CODEX_CONFIG_PATH = ".codex/config.toml";
 const SKILL_LINKS_PATH = ".agents/ai-dotfiles/skill-links.json";
+// Public filtering rules must also apply on case-insensitive filesystems.
 const LOCAL_ONLY_EXPORT_PATHS = [
+  ".codex/auth.json", ".codex/sessions", ".codex/archived_sessions", ".codex/attachments",
+  ".codex/history.jsonl", ".codex/session_index.jsonl",
   ".agents/development.json", ".agents/ai-dotfiles/development.json", ".agents/ai-dotfiles/state",
   ".agents/ai-dotfiles/codex-session-export.json",
   ".agents/skill-links.json",
@@ -193,7 +199,7 @@ function redactDisplayPaths(text) {
 
 function usage() {
   console.log(`Usage:
-  npm run check:export      Show the export plan and scan source files
+  npm run check:export      Scan sources and preview additions, updates and removals
   npm run build             Scan and copy source files into this repository's home/ mirror
 
 Direct usage:
@@ -214,8 +220,9 @@ username is treated as intentional.
 Other checks still apply to those lines. Configured directories are synchronized:
 dry runs list obsolete destination entries, and writes remove them.
 
-When exporting .agents/ai-dotfiles/skill-links.json, only links whose targets are inside this
-repository are written to the public copy.
+Only skill links into this repository are published. Configuration, JSON, Markdown
+and module files require valid UTF-8 or BOM-marked UTF-16 text. Protected paths
+are checked regardless of case. Dry runs compare the filtered bytes with home/.
 
 OS metadata files such as Desktop.ini, .DS_Store, and Thumbs.db are skipped.
 Existing destination metadata and its containing directories are retained;
@@ -321,6 +328,7 @@ function normalizeConfiguredPath(configuredPath) {
     normalized === "" ||
     path.isAbsolute(configuredPath) ||
     /^[A-Za-z]:/.test(normalized) ||
+    (process.platform === "win32" && segments.some((segment) => /[. ]$|:/.test(segment))) ||
     segments.some((segment) => segment === "" || segment === "." || segment === "..")
   ) {
     throw new Error(`Unsafe configured path: ${configuredPath}`);
@@ -545,20 +553,20 @@ function isAllowedUsernameMetadataLine(text, label) {
   return /^\s*#\s*(?:ENV|NOTE):\s+\S/.test(text);
 }
 
-function decodeText(buffer) {
-  if (buffer[0] === 0xff && buffer[1] === 0xfe) {
-    return buffer.subarray(2).toString("utf16le");
+function decodeText(buffer, relativePath) {
+  const required = /\.(?:json|toml|md|mjs)$/i.test(relativePath);
+  const encoding = buffer[0] === 0xff && buffer[1] === 0xfe ? "le"
+    : buffer[0] === 0xfe && buffer[1] === 0xff ? "be" : "utf8";
+  if (!required && encoding === "utf8") {
+    return buffer.includes(0) ? null : buffer.toString("utf8").replace(/^\uFEFF/, "");
   }
-
-  if (buffer[0] === 0xfe && buffer[1] === 0xff) {
-    return UTF16_BE_DECODER.decode(buffer.subarray(2));
+  try {
+    const text = TEXT_DECODERS[encoding].decode(buffer);
+    if (!text.includes("\0")) return text;
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
   }
-
-  if (buffer.includes(0)) {
-    return null;
-  }
-
-  return buffer.toString("utf8").replace(/^\uFEFF/, "");
+  throw new Error(`${relativePath}: expected valid text (UTF-8 or UTF-16 with BOM), without NUL characters`);
 }
 
 function oversizedFileResult(file, size, findings) {
@@ -766,16 +774,13 @@ async function scanFile(file) {
     return oversizedFileResult(file, buffer.byteLength, findings);
   }
 
-  const decodedContent = decodeText(buffer);
-  const content = decodedContent !== null && file.relativePath === SKILL_LINKS_PATH
+  const key = file.relativePath.toLowerCase();
+  const isCodexConfig = key === CODEX_CONFIG_PATH;
+  const decodedContent = decodeText(buffer, file.relativePath);
+  const content = key === SKILL_LINKS_PATH
     ? await selectRepositorySkillLinks(decodedContent, file.relativePath)
     : decodedContent;
   if (content === null) {
-    if (REQUIRE_SHARED_SECTIONS.has(file.relativePath)) {
-      throw new Error(
-        `${file.relativePath}: Shared settings markers require a text file`,
-      );
-    }
     return {
       findings,
       content: buffer,
@@ -790,10 +795,7 @@ async function scanFile(file) {
   const sharedSections = hasSharedMarker
     ? selectSharedSections(content, file.relativePath)
     : null;
-  if (
-    sharedSections === null &&
-    REQUIRE_SHARED_SECTIONS.has(file.relativePath)
-  ) {
+  if (sharedSections === null && isCodexConfig) {
     throw new Error(
       `${file.relativePath}: Shared settings markers are required`,
     );
@@ -806,7 +808,7 @@ async function scanFile(file) {
 
   let currentTomlTable = null;
   for (const { text, lineNumber } of lines) {
-    if (file.relativePath === CODEX_CONFIG_PATH) {
+    if (isCodexConfig) {
       const tableMatch = text.match(TOML_TABLE_PATTERN);
       if (tableMatch !== null) {
         currentTomlTable = tableMatch[1].trim();
@@ -823,7 +825,7 @@ async function scanFile(file) {
       }
     }
     if (
-      file.relativePath === CODEX_CONFIG_PATH &&
+      isCodexConfig &&
       CODEX_COMPUTER_USE_NOTIFY_PATTERN.test(text)
     ) {
       findings.push({
@@ -906,22 +908,18 @@ async function assertSourceOutsideMirror(sourcePath, relativePath) {
   }
 }
 
-async function destinationMatches(destinationPath, content) {
+async function destinationAction(destinationPath, content) {
   let metadata;
   try {
     metadata = await lstat(destinationPath);
   } catch (error) {
-    if (error.code === "ENOENT" || error.code === "ENOTDIR") {
-      return false;
-    }
+    if (error.code === "ENOENT" || error.code === "ENOTDIR") return "add";
     throw error;
   }
-
-  if (!metadata.isFile() || metadata.size !== content.byteLength) {
-    return false;
-  }
-
-  return (await readFile(destinationPath)).equals(content);
+  if (metadata.isDirectory()) return "add"; // Planned type change within a synced directory.
+  if (!metadata.isFile()) throw new Error(`Destination is not a regular file: ${path.relative(REPOSITORY_ROOT, destinationPath)}`);
+  if (metadata.size !== content.byteLength) return "update";
+  return (await readFile(destinationPath)).equals(content) ? "current" : "update";
 }
 
 async function assertSelectedFileDestination(destinationPath, relativePath) {
@@ -1096,31 +1094,23 @@ async function replaceDestinationFile(destinationPath, content) {
   }
 }
 
-async function writeFiles(files, directorySyncPlan, exports) {
+async function planFileWrites(files) {
+  const plan = await mapWithConcurrency(files, IO_CONCURRENCY, async ({ relativePath, content }) => {
+    const destinationPath = resolveContained(REPOSITORY_HOME_ROOT, relativePath);
+    await assertNoDestinationSymbolicLinks(destinationPath);
+    return { relativePath, destinationPath, content, action: await destinationAction(destinationPath, content) };
+  });
+  const changedFiles = plan.filter(({ action }) => action !== "current");
+  return { changedFiles, unchangedCount: plan.length - changedFiles.length };
+}
+
+async function writeFiles(changedFiles, directorySyncPlan, exports) {
   // Validate all selected roots before the first side effect, even with zero files.
   for (const { destinationPath, sourcePath, relativePath, directorySyncPlan: plan, files: selectedFiles } of exports) {
     await assertNoDestinationSymbolicLinks(destinationPath);
     await assertSourceOutsideMirror(sourcePath, relativePath);
     if (plan === null && selectedFiles.length) await assertSelectedFileDestination(destinationPath, relativePath);
   }
-  const plannedWrites = await mapWithConcurrency(
-    files,
-    IO_CONCURRENCY,
-    async (file) => {
-      const destinationPath = resolveContained(
-        REPOSITORY_HOME_ROOT,
-        file.relativePath,
-      );
-      await assertNoDestinationSymbolicLinks(destinationPath);
-      return {
-        content: file.content,
-        destinationPath,
-        relativePath: file.relativePath,
-        unchanged: await destinationMatches(destinationPath, file.content),
-      };
-    },
-  );
-  const changedFiles = plannedWrites.filter(({ unchanged }) => !unchanged);
   const {
     directoriesToCreate,
     obsoleteDirectories,
@@ -1141,13 +1131,6 @@ async function writeFiles(files, directorySyncPlan, exports) {
   }) => {
     await replaceDestinationFile(destinationPath, content);
   });
-
-  return {
-    unchangedCount: plannedWrites.length - changedFiles.length,
-    updatedFiles: changedFiles.map(({ relativePath }) => relativePath),
-    removedDirectoryCount: obsoleteDirectories.length,
-    removedFileCount: obsoleteFiles.length,
-  };
 }
 
 async function main() {
@@ -1160,7 +1143,7 @@ async function main() {
   const normalizedPaths = configuredPaths.map(normalizeConfiguredPath);
 
   for (const relativePath of normalizedPaths) {
-    const key = pathComparisonKey(relativePath);
+    const key = relativePath.toLowerCase();
     if (LOCAL_ONLY_EXPORT_PATHS.some(local => key === local || key.startsWith(`${local}/`) || local.startsWith(`${key}/`))) {
       throw new Error(
         `${relativePath} contains machine-specific agent settings or state and must not be exported`,
@@ -1331,24 +1314,28 @@ async function main() {
     );
   }
 
+  const { changedFiles, unchangedCount } = await planFileWrites(files);
+  const { directoriesToCreate } = directorySyncPlan;
   if (!write) {
-    const action = obsoleteFiles.length > 0 || obsoleteDirectories.length > 0
-      ? "copy files and remove the obsolete destination entries"
-      : "copy files";
-    console.log(
-      `\n${styled("Dry run only.", ANSI.cyan)} Run "npm run build" to ${action}.`,
-    );
+    for (const directory of directoriesToCreate) {
+      console.log(`Would create directory: ${path.relative(REPOSITORY_HOME_ROOT, directory).split(path.sep).join("/")}/`);
+    }
+    for (const { relativePath, action } of changedFiles) {
+      console.log(`Would ${action}: ${relativePath}`);
+    }
+    console.log(`${unchangedCount} file(s) unchanged.`);
+    const changed = changedFiles.length || directoriesToCreate.length || obsoleteFiles.length || obsoleteDirectories.length;
+    console.log(`\n${styled("Dry run only.", ANSI.cyan)} ${changed ? 'Run "npm run build" to apply this plan.' : "No changes."}`);
     return;
   }
 
-  const {
-    removedDirectoryCount,
-    removedFileCount,
-    unchangedCount,
-    updatedFiles,
-  } = await writeFiles(files, directorySyncPlan, exports);
+  await writeFiles(changedFiles, directorySyncPlan, exports);
+  const updatedFiles = changedFiles.map(({ relativePath }) => relativePath);
+  const removedFileCount = obsoleteFiles.length;
+  const removedDirectoryCount = obsoleteDirectories.length;
   const updatedCount = updatedFiles.length;
   if (
+    directoriesToCreate.length === 0 &&
     updatedCount === 0 &&
     removedFileCount === 0 &&
     removedDirectoryCount === 0

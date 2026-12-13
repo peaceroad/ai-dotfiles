@@ -128,6 +128,9 @@ test('export rejects private agent data, nested paths, and broad parent selectio
     '.agents', '.agents/ai-dotfiles', '.agents/ai-dotfiles/development.json',
     '.agents/ai-dotfiles/state/marketplaces/team.json', '.agents/development.json', '.agents/skill-links.json',
     '.agents/ai-dotfiles/codex-session-export.json',
+    '.agents/ai-dotfiles/Development.json', '.codex/Sessions/example.jsonl',
+    '.codex/archived_sessions', '.codex/auth.json', '.codex/history.jsonl',
+    '.codex/session_index.jsonl', '.codex/attachments/file.bin',
   ]) {
     writeFileSync(join(f.repository, 'export.yaml'), `paths:\n  - ${path}\n`);
     const result = f.run('--write');
@@ -160,6 +163,101 @@ function directoryLink(t, target, link) {
     throw error;
   }
 }
+
+test('preview compares only filtered bytes and distinguishes additions, updates and unchanged files', t => {
+  const f = fixture(t);
+  const config = '.codex/config.toml', links = '.agents/ai-dotfiles/skill-links.json';
+  select(f, [config, links, '.codex/AGENTS.md']);
+  write(join(f.destination, config), 'model = "synthetic-model"\n');
+  write(join(f.destination, links), 'previous snapshot');
+  const preview = f.run('--dry-run');
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.match(preview.stdout, /Would add: \.codex\/AGENTS\.md/);
+  assert.match(preview.stdout, /Would update: \.agents\/ai-dotfiles\/skill-links\.json/);
+  assert.match(preview.stdout, /1 file\(s\) unchanged/);
+  assert.doesNotMatch(preview.stdout, /unrelated-skill|private_note/);
+  assert.equal(readFileSync(join(f.destination, links), 'utf8'), 'previous snapshot');
+  assert.equal(existsSync(join(f.destination, '.codex/AGENTS.md')), false);
+  const saved = f.run('--write');
+  assert.equal(saved.status, 0, saved.stderr);
+  assert.match(saved.stdout, /Updated 2 file/);
+  write(join(f.home, config), inputs[config] + 'another_private_setting = true\n');
+  const same = f.run('--dry-run');
+  assert.equal(same.status, 0, same.stderr);
+  assert.match(same.stdout, /No changes\./);
+  assert.doesNotMatch(same.stdout, /Would (?:add|update)/);
+});
+
+test('protected names use the same rules in mixed case, including config-specific diagnostics', t => {
+  const f = fixture(t);
+  const config = '.codex/Config.toml', links = '.agents/ai-dotfiles/Skill-Links.json';
+  select(f, [config, links]);
+  write(join(f.home, links), inputs['.agents/ai-dotfiles/skill-links.json']);
+  for (const [text, expected] of [
+    ['private = "not shared"\n', /markers are required/],
+    ['sandbox = "elevated"\n# Shared settings end here.\n', /without its \[windows\] table/],
+  ]) {
+    write(join(f.home, config), text);
+    for (const mode of ['--dry-run', '--write']) {
+      const result = f.run(mode);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, expected);
+      assert.equal(existsSync(f.destination), false);
+    }
+  }
+  write(join(f.home, config), inputs['.codex/config.toml']);
+  const saved = f.run('--write');
+  assert.equal(saved.status, 0, saved.stderr);
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(f.destination, links))).skills), ['fixture-skill']);
+  assert.equal(readFileSync(join(f.destination, config), 'utf8'), 'model = "synthetic-model"\n');
+});
+
+test('ambiguous text aborts the entire export before pruning; valid BOM-marked UTF-16 still filters links', t => {
+  const f = fixture(t);
+  const links = '.agents/ai-dotfiles/skill-links.json', selected = '.agents/empty';
+  select(f, [selected, links]);
+  mkdirSync(join(f.home, selected));
+  const old = join(f.destination, selected, 'obsolete.txt');
+  write(old, 'keep until validated');
+  for (const bytes of [
+    Buffer.from(inputs[links], 'utf16le'), Buffer.from([0xff, 0xfe, 0x41]),
+    Buffer.from([0xfe, 0xff, 0xd8, 0x00]), Buffer.from([0xc3, 0x28]), Buffer.from('a\0b'),
+  ]) {
+    write(join(f.home, links), bytes);
+    for (const mode of ['--dry-run', '--write']) {
+      const result = f.run(mode);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /expected valid text/);
+      assert.equal(readFileSync(old, 'utf8'), 'keep until validated');
+      assert.equal(existsSync(join(f.destination, links)), false);
+    }
+  }
+  const le = Buffer.from('\uFEFF' + inputs[links], 'utf16le');
+  for (const bytes of [le, Buffer.from(le).swap16()]) {
+    write(join(f.home, links), bytes);
+    const result = f.run('--write');
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(f.destination, links))).skills), ['fixture-skill']);
+    assert.equal(existsSync(old), false);
+  }
+});
+
+test('binary assets keep filename checks and are copied byte for byte', t => {
+  const f = fixture(t);
+  const bytes = Buffer.from([0, 12, 34, 255]);
+  const file = '.agents/public/icon.bin';
+  select(f, [file]);
+  write(join(f.home, file), bytes);
+  const result = f.run('--write');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Skipped content scanning for 1 binary/);
+  assert.deepEqual(readFileSync(join(f.destination, file)), bytes);
+  const sensitive = '.agents/public/credentials.bin';
+  select(f, [sensitive]);
+  write(join(f.home, sensitive), bytes);
+  assert.match(f.run('--write').stderr, /sensitive filename/);
+  assert.equal(existsSync(join(f.destination, sensitive)), false);
+});
 
 test('replacement detaches hard links without changing source or unrelated linked content', t => {
   const f = fixture(t);
