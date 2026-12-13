@@ -1,16 +1,24 @@
 # CodexにGit変更操作を任せる場合の設定
 
-通常は`.git`を読み取り専用にし、必要なプロジェクトだけ書き込みを許可します。これにより、`git status`、`git diff`、`git log`などの確認は広く利用しつつ、ブランチ作成、ステージ、コミットなどのGitメタデータ変更を対象リポジトリへ限定できます。
+差分や履歴の確認だけなら、Gitの管理ディレクトリを読み取り専用にしたまま作業できます。ステージやコミットが必要になったら、今のタスクで承認を求める方法と、信頼済みのプロジェクトで継続して書き込みを許可する方法から選びます。
 
 ## 承認方針と書き込み権限
 
 `approval_policy`は、Codexがコマンド実行前に承認を求める条件を制御します。`approval_policy = "never"`は承認プロンプトを表示しない設定であり、Gitへの書き込み権限を追加する設定ではありません。
 
-Git操作の可否は、Permission profileのファイルシステム規則で別に決まります。`never`を維持したままGit変更を任せる場合は、対象プロジェクトの`.codex/config.toml`で、使用中のPermission profileへ`.git`の書き込み許可を追加します。許可された操作は承認なしで実行されるため、対象リポジトリと依頼する操作を明確にします。
+既定の `workspace-write` では、作業ファイルに書き込めても `.git` は保護されます。`on-request` なら、承認が必要な操作は適用中の審査手順で扱えます。継続的な許可が必要な場合は、選択されているPermission profileの範囲を確認してください。[保護対象のパス](https://learn.chatgpt.com/docs/agent-approvals-security#protected-paths-in-writable-roots)
 
 ## プロジェクト単位で`.git`を許可する
 
-次の例は、ユーザー設定で`default_permissions = "workspace-with-agents"`を選択している環境を前提とします。`workspace-with-agents`は利用者が定義したプロファイル名です。
+次の例は、通常のcheckoutで、ユーザー設定の `default_permissions` に自分で定義した `workspace-with-agents` を指定している場合のものです。先に作業場所とGitの管理先を確認します。
+
+```sh
+git rev-parse --show-toplevel
+git rev-parse --absolute-git-dir
+git rev-parse --path-format=absolute --git-common-dir
+```
+
+リンクされたworktreeでは `.git` が別のディレクトリを指すファイルで、共有の管理領域を使うことがあります。作業ツリー内の `.git` に許可を足すだけでは目的の操作が通らない場合があります。共有領域の書き込みはほかのworktreeにも影響し得るため、必要な操作と対象を確認します。[Gitの管理パスの調べ方](https://git-scm.com/docs/git-rev-parse)
 
 対象リポジトリの`.codex/config.toml`へ次を追加します。
 
