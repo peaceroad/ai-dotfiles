@@ -4,12 +4,12 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "d6d25e4b4a77ce16acbdfb81b5b867ef94ab74aa9d1f19d46fb45a8aa22f621a",
-      "bytes": 21145
+      "sha256": "0ffad7a0e726d2f73ff30d37e3fbf1263be8478661090da8302a0a1c857a1cd1",
+      "bytes": 21639
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
-      "sha256": "6a5d43ec44d38a7fdb4512d131660b10d93f25161b9a84fd23a912862ab4abc2",
+      "sha256": "9314e7ba4e0835b79479a1fd722a9a855a65316a2f26f88963fdb9f340f44c64",
       "bytes": 251
     },
     {
@@ -19,8 +19,8 @@
     },
     {
       "path": "plugins/dot-toolkit/references/migration.md",
-      "bytes": 6850,
-      "sha256": "0dd3d8641194b13f2776ed389080696a56379ee45f513fcad772568db495bc5a"
+      "bytes": 7256,
+      "sha256": "c5a0c288f8998544cb3f7862ab8ddc51f5cbc1e817ccf60a4c0c34b2e50f3d9a"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
@@ -94,8 +94,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md",
-      "sha256": "dd28be5b61e00b6a18b8c3e09e3fa0df394b525ccfc932d35b2069389f355cd7",
-      "bytes": 9838
+      "sha256": "dbf25a841c00bd82c9641f6597836d7d64c059d8efbafeb02613b454d49f8c94",
+      "bytes": 10650
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
@@ -154,8 +154,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
-      "sha256": "15738febe51593223cff704677790ed793ddaf5d18d41e06938d3d3639588acb",
-      "bytes": 9007
+      "sha256": "4981c4e3d2bb956f4e95fa7b48f41fbb33223ffe67e3249c536ee96703fe0cbb",
+      "bytes": 12103
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md",
-      "sha256": "3902b3eec77fd9afd2db7757c262f9e4a7468de3d1fb40e8fc915224a3b76705",
-      "bytes": 15227
+      "sha256": "03e69f0db2ca773408d6ad77597d10fd48436bfdb67084de0184770f5e430b18",
+      "bytes": 15680
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs",
@@ -280,7 +280,7 @@
     "実モデルの呼び出し、main dotの新規作成、再起動、個別設定の変更、実環境の移行は含まない。",
     "liveChecksとbehavioralRunsはこの公開定義で未実施の範囲を示す。実際の観測記録は別に審査し、定義検査で合格へ書き換えない。"
   ],
-  "pluginVersion": "0.7.0",
+  "pluginVersion": "0.7.1",
   "liveChecks": {
     "installedEntry": "not_run",
     "installedReferences": "not_run",

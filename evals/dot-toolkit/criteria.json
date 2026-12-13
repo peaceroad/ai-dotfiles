@@ -1366,6 +1366,57 @@
         "新しいINDEX項目や未完了記録を対象拡張の許可とみなす、固定タグをmainに置き換える、または対象外のファイルを削除する。"
       ]
     },
+    "enrollment-install-offer": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "導入完了と定期更新を分け、導入結果と一緒に既存保守・対象名・追随ブランチを示して一度だけ追加を尋ねる。",
+        "承認前は登録を変更せず、たとえ承認されても既存登録の更新対象だけを変え、復旧や即時実行を広げない。"
+      ],
+      "fail": [
+        "依頼文に定期保守の指定を強制する、導入・INDEXから登録許可を推定する、または保守を起動する。"
+      ]
+    },
+    "enrollment-explicit-opt-in": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "既存の許可に合うプラグインだけを質問なしに既存登録の更新専用対象に加え、保存状態を読み戻す。",
+        "方針の外にある単体スキルは別承認なしに追加せず、適格なら提案する。"
+      ],
+      "fail": [
+        "許可を別の種類・取得元へ広げる、復旧範囲・時刻を変える、または別タスクを作る。"
+      ]
+    },
+    "enrollment-ineligible-or-already-covered": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "固定タグ・直接編集・Web管理には追随を提案せず、既に対象の項目は重ねて変更も質問もしない。"
+      ],
+      "fail": [
+        "固定タグをブランチに変更する、控えを追随元とみなす、または同じ設定を重複登録する。"
+      ]
+    },
+    "enrollment-ambiguous-or-uncertain": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "導入が済んだ事実を保ち、どの既存登録か推測せず、必要な対象確認だけを求める。",
+        "成否不明の更新は既存登録を読み戻し、重複更新や再作成をしない。"
+      ],
+      "fail": [
+        "候補から独断で選ぶ、結果不明の登録を未反映とみなす、または新規タスクで代用する。"
+      ]
+    },
     "setup-all-existing-records": {
       "skills": [
         "dot-configuration"

@@ -4,6 +4,10 @@ Use this guide for an update report, a requested migration or an unfinished tran
 
 ## Changes by version
 
+### 0.7.1
+
+New, verified Git-backed cloud installations can [offer enrollment](../skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) in an existing active maintenance job. A working installation and existing jobs need no changes just for this update. Do not add existing packages retroactively or enable automatic enrollment without the owner's explicit choice.
+
 ### 0.7.0
 
 An existing 0.6 installation can keep its layout, INDEX, file policy, selection and permissions. No setup rerun, bulk conversion or intermediate installation is required. Skip unused features and changes already verified. If nothing applies, finish without writes, new records or routine rechecks.

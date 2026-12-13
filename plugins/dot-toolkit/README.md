@@ -116,11 +116,13 @@ Use [operational Pages](skills/dot-configuration/references/operational-pages.md
 
 The [cloud-maintenance template](skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) defines checks and recovery specific to maintenance. Editing a template or a private definition leaves saved tasks unchanged. The toolkit supplies no scheduler, registration script or delivery service.
 
+When you ask to install a new Git-backed package in the cloud, your dot can offer to add it to an eligible existing maintenance task after verifying the installation. Asking to install does not add it automatically. You can explicitly opt in to automatic enrollment for future installations; pinned versions and directly edited skills are not added to branch tracking. See [maintenance enrollment](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance).
+
 ## Upgrade an existing setup
 
 After updating the plugin, ask your main dot to check the [changes by version](references/migration.md#changes-by-version). A working 0.6 setup can keep its file layout, INDEX, Git records and existing permissions.
 
-> Check which changes in 0.7.0 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
+> Check which changes in 0.7.1 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
 
 - **Slack.** Keep single replies as they are. To add discussions, update the configured skill and its thread guide together. Verify access from your dot and preserve existing reception and posting limits.
 - **GitHub.** Keep approved consultations. Before adding people or assigning work, agree on each participant’s scope and how to match requests to results.
@@ -159,10 +161,10 @@ The helpers return JSON without writing, fetching or installing anything. Exit c
 
 ## Package from source
 
-Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.7.0`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
+Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.7.1`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
 
 ```sh
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.7.0.zip HEAD:plugins/dot-toolkit
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.7.1.zip HEAD:plugins/dot-toolkit
 ```
 
 This archives the committed files at `HEAD` with their committed line endings. Uncommitted edits are excluded. Check that `plugin.json`, `README.md`, `references/` and `skills/` are at the ZIP root. Keep the source commit and ZIP SHA-256 with the verification results to distinguish builds with the same version. Keep generated archives and private files outside the repository.

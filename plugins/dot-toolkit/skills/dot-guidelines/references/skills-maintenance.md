@@ -108,6 +108,8 @@ Existing schema-1 records remain readable. Do not rewrite or reinstall everythin
 
 ## Apply and resume
 
+After a **verified new cloud installation** from a tracked Git branch, follow [maintenance enrollment](../../dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) as part of the result. A simple install request is sufficient to check eligibility and offer enrollment; it is not itself approval to change a schedule. Do not offer enrollment on routine use, ordinary updates, repairs or retries of the same installation.
+
 For a Git package, follow these steps.
 
 1. Identify the target, current source record, selected skills, and local changes. Reuse existing evidence that is still applicable. Prepare one complete candidate from the resolved Git revision, including any reconciled local changes.
