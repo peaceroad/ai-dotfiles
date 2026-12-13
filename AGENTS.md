@@ -38,17 +38,17 @@ Keep usernames, machine-specific absolute paths, and credentials out of public f
 
 When exporting real settings, follow the [export guide](docs/export.md).
 
-1. Run `npm run check:export` against the intended home files. Review planned copies and deletions and resolve findings before writing.
-2. In the Windows Codex sandbox, finish the checks and ask the user to run `npm run build` because writes can fail there with `EPERM`. Elsewhere, run `npm run build` to write the public copies.
-3. Inspect the generated diff and any untracked files before publication.
+1. Run `npm run check:export` against the intended home files. Review planned copies and deletions. Check shared sections for private notes that automated scans may miss. Resolve findings before writing.
+2. Run `npm run build` to write the public copies. On Windows, sandboxed writes can fail with `EPERM`. Use an authorized run outside the sandbox when available. If blocked, ask the user to run the command.
+3. Inspect the generated diff and any untracked files before publication. Run `npm run check:export` again and confirm that no changes remain.
 
 ## Validation by change
 
 Use the [package scripts](package.json) from the repository root with Node.js 24 or later.
 
-- **Documentation** — Check affected commands, paths, and section links, including incoming links to renamed headings.
+- **Documentation** — Run `node --test scripts/project-docs.test.mjs` for relative links and heading anchors in the root guides and non-dot guides under `docs/`. Check affected commands and incoming links from outside that scope.
 - **Plugin packages** — `npm run check:plugins` validates manifests, packaged contents, and bundled references.
-- **CLI and shared tools** — `npm run check` covers the CLI, skill links, plugin helpers, package tests, and exports from synthetic inputs. Windows installer tests require PowerShell 7 (`pwsh`).
+- **CLI and shared tools** — `npm run check` covers the CLI, skill links, plugin helpers, package tests, and exports from synthetic inputs. For the narrower [maintenance workflow](.github/workflows/maintenance.yml), run `npm run check:maintenance`. Windows installer tests require PowerShell 7 (`pwsh`).
 - **Export code or selection** — After changing `export.js` or `export.yaml`, run `node --check export.js` and `npm run check`.
 - **Skill behavior** — Compare results on the same inputs before and after the change. Choose relevant [evaluation cases](evals/README.md) and an environment where the behavior is observable.
 - **Evaluation runner or its test cases** — Run `npm run check:eval-tools`.

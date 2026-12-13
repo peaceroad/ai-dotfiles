@@ -14,7 +14,7 @@ AIエージェント向けのスキル、Codexの設定例、管理用の `agent
 - **スキルの変更を評価する** — [agent-eval-tools](plugins/agent-eval-tools/README.md) の [agent-improve](plugins/agent-eval-tools/skills/agent-improve/SKILL.md) を使って、同じ課題で変更前後の結果を比べます。テキストの応答を比較するツールも入っています。
 - **スキルやMCPサーバーをプラグインにまとめる** — [agent-plugin-tools](plugins/agent-plugin-tools/README.md)で、作成・検証・移行、ローカルへの導入、配布用コピーやGitHub参照型カタログの作成ができます。単独で使えます。
 - **CLIの操作をエージェントに頼む** — [ai-dotfiles-cli](plugins/ai-dotfiles-cli/README.md)と[agentコマンド](#agentコマンド)を別々に導入します。開発対象の管理やCodexの診断・書き出しには[ai-dotfiles-cliスキル](plugins/ai-dotfiles-cli/skills/ai-dotfiles-cli/SKILL.md)、今の会話や過去の判断の検索、書き出した履歴の検査には[codex-history](plugins/ai-dotfiles-cli/skills/codex-history/SKILL.md)を使います。
-- **dotで作業を続ける** — [dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) は、会話の合間も作業を進められるChatGPTのアシスタントです。[dot-toolkit](plugins/dot-toolkit/README.md) は、dotの初期設定、クラウドでのスキル管理、WorkやCodexとの作業の引き継ぎ、フロントエンド開発に使える非公式・実験的なプラグインです。[ChatGPT Webからの導入手順](docs/dot-toolkit/setup.md) · [6つのスキルと使い方](docs/dot-toolkit/README.md)
+- **dotで作業を続ける** — [dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) は、会話の合間も作業を進められるChatGPTのアシスタントです。[dot-toolkit](plugins/dot-toolkit/README.md) は、dotの初期設定、クラウドでのスキル管理、[複数のdotでの分担](docs/dot-toolkit/collaboration/README.md)、WorkやCodexへの引き継ぎ、フロントエンド開発に使える非公式・実験的なプラグインです。[ChatGPT Webからの導入手順](docs/dot-toolkit/setup.md) · [6つのスキルと使い方](docs/dot-toolkit/README.md)
 
 ### Codexで使うには
 
@@ -51,7 +51,8 @@ CodexやOpenAIのモデル向けに指示を書くとき、対象モデルが未
 
 [home/](home/) は、ホームディレクトリから書き出した公開用のコピーです。自分の環境に取り入れるときは、ファイルへのアクセス、ネットワーク、環境変数などの設定を確認し、必要な項目を選んでください。
 
-- **モデルや動作を設定する** — [config.tomlの例](home/.codex/config.toml)を見ながら、[ユーザー設定とプロジェクト設定のどちらに書くか](docs/codex/settings/codex-config-toml.md)を決めます。想定外のモデルが選ばれるときは、[新規チャットのモデル選択](docs/codex/troubleshooting/codex-new-chat-model-selection.md)を参照してください。
+- **モデルや動作を設定する** — [GPT-6.3 Astraの設定例と推論レベルの選び方](docs/codex/settings/codex-config-toml.md#モデルと推論レベルを選ぶ)から始めます。想定外のモデルが選ばれるときは、[新規チャットのモデル選択](docs/codex/troubleshooting/codex-new-chat-model-selection.md)を参照してください。
+- **実行権限を確認する** — [公開用の設定ファイル](home/.codex/config.toml)では、プロキシを有効にしていないため、[コマンドの通信先](docs/codex/settings/codex-config-toml.md#コマンドの通信先を確認する)は記載したドメインに限定されません。Windowsではdotとの互換性のためMXCを無効にしています。[MXCを使う場合の条件](docs/codex/settings/codex-config-toml.md#windowsでmxcを優先する)も確認してください。
 - **複数のプロジェクトで指示を共有する** — [ホーム用のAGENTS.md](home/.codex/AGENTS.md)には、回答の詳しさ、待機中の作業、指示ファイルの読み方を記載しています。[日本語訳と設計理由](docs/codex/settings/codex-agents-md-instruction-rationale.md)も読めます。[ルートのAGENTS.md](AGENTS.md)は、このリポジトリの開発用です。
 - **ブラウザーとGitの権限を確認する** — [ブラウザーの設定例](home/.codex/browser/config.toml)、[ブラウザーの権限](docs/codex/settings/codex-browser-config-and-security.md)、[Git操作を任せるときの設定](docs/codex/settings/git-operations.md)を参照してください。WindowsでGitへの書き込みが拒否された場合は、[アクセス権の確認と復旧](docs/codex/troubleshooting/codex-windows-git-write-acl-recovery.md)の手順が参考になります。
 
@@ -63,7 +64,7 @@ CodexやOpenAIのモデル向けに指示を書くとき、対象モデルが未
 
 ### 導入と更新
 
-リポジトリのルートで、OSに応じて次のコマンドを実行します。更新も同じ手順です。インストーラーはCLI本体と必要なツールを配置します。スキルの追加や利用者の設定ファイルの作成は行いません。
+初回も更新も、リポジトリのルートで `node scripts/install-agent.mjs --dry-run` を実行して配置先を確認し、次のコマンドに進みます。インストーラーはCLI本体と必要なツールを配置し、[導入したファイルの記録と必要なバックアップ](docs/agent-development.md#更新前の確認とローカル変更の保全)を残します。スキルや利用者の設定ファイルは変更しません。
 
 - WindowsのPowerShellでは `.\scripts\install-agent.ps1` を実行します。対話形式のインストーラーは、配置先がPATHに未登録なら、ユーザーのPATHへ追加するかどうかを尋ねます。追加する場合は `y` を入力し、インストール後に新しいターミナルを開きます。
 - macOS／Linuxでは `node scripts/install-agent.mjs` を実行し、`~/.local/bin` がPATHに含まれていることを確認します。これらのOSでの導入は実験的です。[OS別の導入手順](docs/agent-development.md#配置とインストール)
@@ -76,7 +77,7 @@ CodexやOpenAIのモデル向けに指示を書くとき、対象モデルが未
 - 配布された単体スキルを使うには、[Marketplaceへの接続を設定](docs/agent-development.md#初回設定と更新)し、`agent marketplace skill list` で一覧を確認します。接続先が複数ある場合は末尾に対象名を付けます。[単体スキルの導入と更新](docs/agent-development.md#別マシンで単体skillを利用する)
 - Codexの保守機能は `agent codex --help` で確認できます。実験的な `session` は[ローカルの会話の検索・参照](docs/agent-codex.md#ローカルの会話を検索する)と整理・書き出し、`history` は[書き出した履歴の検索・検査](docs/agent-codex.md#manage-codex-historymjs)に使います。
 
-**書き出した会話は閲覧用です。** 元のセッションを復元する機能はありません。アーカイブや削除の前に、[対象と履歴の保護条件](docs/codex/codex-session-management.md)を確認してください。
+**書き出した会話は閲覧用です。** 元のセッションを復元する機能はありません。別のドライブにコピーした場合は、コピー元とコピー先のファイル一覧と内容を照合し、[保存した履歴を検査](docs/agent-codex.md#manage-codex-historymjs)してください。アーカイブや削除の前に、[対象と履歴の保護条件](docs/codex/codex-session-management.md)を確認してください。
 
 ## リポジトリの開発・検証
 
@@ -86,7 +87,8 @@ CodexやOpenAIのモデル向けに指示を書くとき、対象モデルが未
 
 Node.js 24以降を使い、リポジトリのルートで実行します。WindowsでインストーラーをテストするにはPowerShell 7（`pwsh`）も必要です。
 
-- `npm run check` は、合成データを使った設定のエクスポート、CLI、スキルリンク、プラグイン用ツールと配布パッケージをまとめて検証します。パッケージの構成や同梱ファイルを重点的に調べるには `npm run check:plugins` を使えます。
+- `npm run check` は、合成データを使った設定のエクスポート、ガイドのリンク、CLI、スキルリンク、プラグイン用ツールと配布パッケージをまとめて検証します。パッケージの構成や同梱ファイルを重点的に調べるには `npm run check:plugins` を使えます。
+- `npm run check:maintenance` は合成データを使ったエクスポート、インストーラー、履歴ファイルの読み取り、ガイドのリンクを検査します。[保守用の自動チェック](.github/workflows/maintenance.yml)と同じ範囲を手元でも試せます。
 - スキルの指示を変更した場合は、[評価ケースと実行記録](evals/README.md)から目的にあう課題を選び、変更前後の結果を比べます。ツールの呼び出しや待機中の動作を評価するには、その動作を観測できる環境を使います。
 - 評価ツール自体やそのテストを変更した場合は `npm run check:eval-tools` を実行します。
 - dotの指示や初期設定、評価ケースを変更した場合は `npm run check:dot-toolkit` を実行します。関連パッケージをまたぐリンクや構成の検査には [`npm run check:dot-sources`](docs/dot-toolkit/source-checks.md) を使います。
@@ -98,6 +100,6 @@ Node.js 24以降を使い、リポジトリのルートで実行します。Wind
 自分の設定を公開するときの手順です。コピーの方向は **利用中のホーム → リポジトリの `home/`** です。設定を変更する場合は、次の書き出しで上書きされないよう、ホーム側の元ファイルを編集します。
 
 1. [export.yaml](export.yaml)で公開対象を選びます。開発対象を記録する `development.json` は非公開です。`skill-links.json` からは、このリポジトリ内を参照する宣言だけを書き出します。
-2. リポジトリのルートで `npm run check:export` を実行し、実際のホームを対象に、コピーと削除の予定、機密情報の候補を確認します。この段階ではファイルは変わりません。**ディレクトリ単位で書き出すと、コピー元からなくなったファイルはコピー先からも削除されます。**
+2. `npm run check:export` で、実際のホームから公開用に選んだ内容を現在のコピーと比較します。追加・更新・削除の予定と検出事項を確認し、公開区間に私的なコメントが残っていないかも調べます。この段階ではファイルは変わりません。**ディレクトリを同期すると、コピー元からなくなったファイルはコピー先からも削除されます。**
 3. 検出事項を解消したら、`npm run build` で公開用コピーを更新します。
 4. 公開前に `git status --short` と `git diff` で変更を確認します。未追跡のファイルは個別に開いて確認してください。[公開範囲の絞り方と検査の限界](docs/export.md)
