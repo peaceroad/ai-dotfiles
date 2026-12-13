@@ -16,6 +16,11 @@ already available through a persistent Path. Use this for unattended installs.
 .PARAMETER SkipPathRegistration
 Does not prompt or change the user Path.
 
+.PARAMETER Force
+After review, back up and replace edited or unmanaged regular files. The
+installer keeps prior bytes and installation hashes in ai-dotfiles/state/.
+Redirected destinations and command path collisions still stop installation.
+
 .EXAMPLE
 .\scripts\install-agent.ps1
 

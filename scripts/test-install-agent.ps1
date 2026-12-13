@@ -127,7 +127,19 @@ try {
   Set-Content -LiteralPath $pluginRuntimeFiles[0].Destination -Value $staleGenericManager -Encoding utf8NoBOM -NoNewline
   $staleLegacyRuntime = "#!/usr/bin/env node`n`n// @ai-dotfiles agent-dev-runtime managed`n`n// stale`n"
   Set-Content -LiteralPath $pluginRuntimeFiles[1].Destination -Value $staleLegacyRuntime -Encoding utf8NoBOM -NoNewline
-  & $installer -AgentsRoot $agentsRoot -SkipPathRegistration
+  $editsRejected = $false
+  try {
+    & $installer -AgentsRoot $agentsRoot -SkipPathRegistration
+  } catch {
+    $editsRejected = $true
+  }
+  Assert-AgentTest $editsRejected 'Installer replaced locally edited files with intact management markers.'
+  Assert-AgentTest ((Get-Content -LiteralPath $pluginRuntimeFiles[0].Destination -Raw) -eq $staleGenericManager) 'Local edit changed before approval.'
+  & $installer -AgentsRoot $agentsRoot -SkipPathRegistration -Force
+  $backups = @(Get-ChildItem -LiteralPath (Join-Path $agentsRoot 'ai-dotfiles/state') -Directory -Filter 'agent-install-backup-*')
+  Assert-AgentTest ($backups.Count -eq 1) 'Expected one local backup for the forced update.'
+  $backupFile = Join-Path $backups[0].FullName 'ai-dotfiles/runtime/plugin-tools/scripts/manage-local-agent-plugin.mjs'
+  Assert-AgentTest ((Get-Content -LiteralPath $backupFile -Raw) -eq $staleGenericManager) 'Backup did not retain the edited file.'
   foreach ($file in $pluginRuntimeFiles[0..1]) {
     Assert-AgentTest (
       (Get-FileHash -LiteralPath $file.Source -Algorithm SHA256).Hash -eq

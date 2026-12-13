@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 import { dirname, join, resolve, relative, isAbsolute, delimiter } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { runtimePayload } from '../tools/agent/agent-info.mjs';
 import { CODEX_TOOLS } from '../tools/agent/codex/codex.mjs';
 
@@ -47,6 +47,95 @@ function canonicalRoot(value) {
   return resolve(fs.realpathSync(ancestor), relative(ancestor, root));
 }
 
+const sha256 = content => createHash('sha256').update(content).digest('hex');
+
+function readTarget(target) {
+  const info = stat(target);
+  if (!info) return null;
+  if (!info.isFile()) throw new Error(`Installation target must be a regular file: ${displayPath(target)}`);
+  return fs.readFileSync(target);
+}
+
+function checkUnchanged(target, previous, checked = new Set()) {
+  assertParents(target, checked);
+  const current = readTarget(target);
+  if (previous === null ? current !== null : !current?.equals(previous)) {
+    throw new Error(`File changed during installation: ${displayPath(target)}. Review before retrying.`);
+  }
+}
+
+function readReceipt(bytes, target) {
+  if (bytes === null) return {};
+  let record;
+  try { record = JSON.parse(bytes); } catch { /* Reject unreadable installer state below. */ }
+  if (record?.schemaVersion !== 1 || record.managedBy !== 'ai-dotfiles/install-agent'
+      || !record.files || typeof record.files !== 'object' || Array.isArray(record.files)
+      || !Object.keys(record.files).length
+      || Object.values(record.files).some(value => typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value))) {
+    throw new Error(`Invalid installation receipt: ${displayPath(target)}. Preserve the file and review it before retrying.`);
+  }
+  return record.files;
+}
+
+// Preserve unknown legacy bytes and any explicitly authorized replacements.
+// Destination paths come only from this checkout, never from a previous receipt.
+function preserveOriginals(items, state, dryRun, log) {
+  if (!items.length) return;
+  let root;
+  if (!dryRun) {
+    assertParents(join(state, 'agent-install.json'), new Set());
+    fs.mkdirSync(state, { recursive: true, mode: 0o700 });
+    root = fs.mkdtempSync(join(state, 'agent-install-backup-'));
+    log(`Backup directory: ${displayPath(root)}`);
+  }
+  for (const item of items) {
+    if (!dryRun) {
+      const target = join(root, item.key);
+      assertParents(target, new Set());
+      fs.mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
+      fs.writeFileSync(target, item.previous, { flag: 'wx', mode: 0o600 });
+      checkUnchanged(target, item.previous);
+    }
+    log(`${dryRun ? 'Would back up' : 'Backed up'}: ${displayPath(item.target)}`);
+  }
+}
+
+function replaceFile(target, content, previous, mode = 0o644) {
+  assertParents(target, new Set());
+  fs.mkdirSync(dirname(target), { recursive: true });
+  const temporary = join(dirname(target), `.agent-install-${randomUUID()}.tmp`);
+  // Acquire ownership before cleanup: an EEXIST collision belongs to someone else.
+  const fd = fs.openSync(temporary, 'wx', mode);
+  let primaryError;
+  let renamed = false;
+  try {
+    try { fs.writeFileSync(fd, content); }
+    catch (error) { primaryError = error; throw error; }
+    finally {
+      try { fs.closeSync(fd); }
+      catch (error) {
+        if (!primaryError) throw error;
+        primaryError.message += `\nAdditionally, closing the temporary file failed (${error.code}).`;
+      }
+    }
+    checkUnchanged(target, previous);
+    fs.renameSync(temporary, target);
+    renamed = true;
+  } catch (error) { primaryError = error; throw error; }
+  finally {
+    if (!renamed) {
+      try { fs.unlinkSync(temporary); }
+      catch (error) {
+        if (error.code !== 'ENOENT') {
+          if (!primaryError) throw error;
+          primaryError.temporaryCleanupFailed = true;
+          primaryError.message += `\nAdditionally, temporary file cleanup failed (${error.code}).`;
+        }
+      }
+    }
+  }
+}
+
 export function installAgent({ agentsRoot = join(homedir(), '.agents'), binDir = join(homedir(), '.local', 'bin'), platform = process.platform, force = false, dryRun = false, searchPath = process.env.PATH ?? '', log = console.log } = {}) {
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Node.js 24 or later is required.');
   if (!['win32', 'linux', 'darwin'].includes(platform)) throw new Error('Supported installer platforms are Windows, Linux, and macOS.');
@@ -54,7 +143,12 @@ export function installAgent({ agentsRoot = join(homedir(), '.agents'), binDir =
   binDir = platform === 'win32' ? resolve(binDir) : canonicalRoot(binDir);
   const checkedParents = new Set();
   const runtime = join(agentsRoot, 'ai-dotfiles', 'runtime');
-  const payload = [];
+  const state = join(agentsRoot, 'ai-dotfiles', 'state');
+  const receipt = join(state, 'agent-install.json');
+  assertParents(receipt, checkedParents);
+  const previousReceipt = readTarget(receipt);
+  const previousHashes = readReceipt(previousReceipt, receipt);
+  const payload = [], backups = [], modified = [];
   const add = (source, target, markers = coreMarkers) => payload.push({ source: join(repository, source), target: join(agentsRoot, target), markers });
   for (const item of runtimePayload(CODEX_TOOLS)) add(item.source, `ai-dotfiles/runtime/${item.target}`, item.markers);
   if (platform === 'win32') add('tools/agent/agent.cmd', 'scripts/agent.cmd');
@@ -62,15 +156,27 @@ export function installAgent({ agentsRoot = join(homedir(), '.agents'), binDir =
     assertParents(item.target, checkedParents);
     item.content = fs.readFileSync(item.source);
     if (!hasMarker(item.content, item.markers)) throw new Error(`Source is missing its managed marker: ${displayPath(item.source)}`);
-    const info = stat(item.target);
-    if (info && !info.isFile()) throw new Error(`Installation target must be a regular file: ${displayPath(item.target)}`);
-    item.existed = !!info;
-    const installed = info ? fs.readFileSync(item.target) : null;
-    item.current = !!installed && item.content.equals(installed);
-    if (installed && !item.current && !force && !hasMarker(installed, item.markers)) {
+    item.key = relative(agentsRoot, item.target).replaceAll('\\', '/');
+    item.previous = readTarget(item.target);
+    item.current = item.previous !== null && item.content.equals(item.previous);
+    if (item.previous === null || item.current) continue;
+    const managed = hasMarker(item.previous, item.markers);
+    if (!force && !managed) {
       throw new Error(`Refusing to replace an unmanaged file: ${displayPath(item.target)}. Review it before using --force.`);
     }
+    const last = previousHashes[item.key];
+    if (!managed || last !== sha256(item.previous)) {
+      if (last !== undefined) modified.push(displayPath(item.target));
+      backups.push(item);
+    }
   }
+  if (modified.length && !force) {
+    throw new Error(`Local changes since the last installation: ${modified.join(', ')}. Review and preserve edits before using --force.`);
+  }
+  const nextReceipt = Buffer.from(JSON.stringify({
+    schemaVersion: 1, managedBy: 'ai-dotfiles/install-agent',
+    files: Object.fromEntries(payload.map(item => [item.key, sha256(item.content)])),
+  }, null, 2) + '\n');
   const entry = join(binDir, 'agent');
   const implementation = join(runtime, 'agent.mjs');
   let linkExists = false;
@@ -89,45 +195,16 @@ export function installAgent({ agentsRoot = join(homedir(), '.agents'), binDir =
       throw new Error('Another command named agent is already on PATH. Resolve the collision before installing.');
     }
   }
-  // All collision checks finish before the first write. Each file replacement is atomic;
-  // an interrupted multi-file update can be completed by rerunning the installer.
+  // A retry accepts both the last completed version and already replaced files.
+  checkUnchanged(receipt, previousReceipt);
+  preserveOriginals(backups, state, dryRun, log);
   for (const item of payload) {
     if (dryRun || item.current) {
       log(`${item.current ? 'Current' : 'Would install/update'}: ${displayPath(item.target)}`);
       continue;
     }
-    fs.mkdirSync(dirname(item.target), { recursive: true });
-    const temporary = join(dirname(item.target), `.agent-install-${randomUUID()}.tmp`);
-    // Acquire ownership before cleanup: an EEXIST collision belongs to someone else.
-    const fd = fs.openSync(temporary, 'wx', 0o644);
-    let primaryError;
-    let renamed = false;
-    try {
-      try { fs.writeFileSync(fd, item.content); }
-      catch (error) { primaryError = error; throw error; }
-      finally {
-        try { fs.closeSync(fd); }
-        catch (error) {
-          if (!primaryError) throw error;
-          primaryError.message += `\nAdditionally, closing the temporary file failed (${error.code}).`;
-        }
-      }
-      fs.renameSync(temporary, item.target);
-      renamed = true;
-    } catch (error) { primaryError = error; throw error; }
-    finally {
-      if (!renamed) {
-        try { fs.unlinkSync(temporary); }
-        catch (error) {
-          if (error.code !== 'ENOENT') {
-            if (!primaryError) throw error;
-            primaryError.temporaryCleanupFailed = true;
-            primaryError.message += `\nAdditionally, temporary file cleanup failed (${error.code}).`;
-          }
-        }
-      }
-    }
-    log(`${item.existed ? 'Updated' : 'Installed'}: ${displayPath(item.target)}`);
+    replaceFile(item.target, item.content, item.previous);
+    log(`${item.previous === null ? 'Installed' : 'Updated'}: ${displayPath(item.target)}`);
   }
   if (platform !== 'win32') {
     if (!dryRun) {
@@ -141,6 +218,14 @@ export function installAgent({ agentsRoot = join(homedir(), '.agents'), binDir =
     log(`${dryRun ? 'Would ensure' : 'Ready'}: ${displayPath(entry)}`);
     if (!searchPath.split(delimiter).some(path => path && same(path, binDir))) log(`Add ${displayPath(binDir)} to your shell PATH, then run agent --help. Shell startup files were not modified.`);
   }
+  // Publish the new baseline only after all files and the launcher are in place.
+  if (!dryRun) {
+    const verified = new Set();
+    for (const item of payload) checkUnchanged(item.target, item.content, verified);
+    if (!previousReceipt?.equals(nextReceipt)) replaceFile(receipt, nextReceipt, previousReceipt, 0o600);
+  } else if (!previousReceipt?.equals(nextReceipt)) {
+    log(`Would record installed hashes: ${displayPath(receipt)}`);
+  }
 }
 
 function main(args) {
@@ -148,7 +233,7 @@ function main(args) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--help' || arg === '-h') {
-      console.log('Usage: node scripts/install-agent.mjs [--agents-root PATH] [--bin-dir PATH] [--dry-run] [--force]\nRequires Node.js 24 or later. Installs the shared runtime; Linux/macOS also create an agent link in ~/.local/bin.\nSkills are installed separately through the ai-dotfiles-cli plugin or as standalone Skills. Existing Skills are never updated or removed here.\nConfiguration and state belong under ~/.agents/ai-dotfiles and are never moved or created by the installer.\n--force replaces unmanaged regular runtime files, never command links or redirected paths.\nWindows PATH registration is available through install-agent.ps1.');
+      console.log('Usage: node scripts/install-agent.mjs [--agents-root PATH] [--bin-dir PATH] [--dry-run] [--force]\nRequires Node.js 24 or later. Installs the shared runtime; Linux/macOS also create an agent link in ~/.local/bin.\nSkills are installed separately through the ai-dotfiles-cli plugin or as standalone Skills. Existing Skills are never updated or removed here.\nSettings remain untouched. Installer hashes and private backups live under ~/.agents/ai-dotfiles/state/.\nLocal edits stop updates. Review before using --force to back up and replace edited or unmanaged regular files.\nUnverified managed legacy files are backed up before updating. Redirected paths and command link conflicts always stop installation.\nWindows PATH registration is available through install-agent.ps1.');
       return;
     }
     if (arg === '--dry-run') options.dryRun = true;

@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { displayPath, installAgent } from './install-agent.mjs';
 import { CODEX_TOOLS } from '../tools/agent/codex/codex.mjs';
@@ -140,6 +141,130 @@ test('shared installation preserves configuration, is idempotent, and preflights
   const result = spawnSync(process.execPath, [implementation, '--help'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   verifyInstalledDefaults(options);
+});
+
+function installedFixture(t) {
+  const options = { ...fixture(t), platform: 'win32' };
+  installAgent(options);
+  const root = join(options.agentsRoot, 'ai-dotfiles');
+  const state = join(root, 'state'), receipt = join(state, 'agent-install.json');
+  const key = 'ai-dotfiles/runtime/agent.mjs';
+  const file = join(options.agentsRoot, key);
+  const original = fs.readFileSync(file);
+  const edited = Buffer.concat([original, Buffer.from('// Synthetic customization\n')]);
+  const backups = () => fs.readdirSync(state).filter(name => name.startsWith('agent-install-backup-'));
+  return { options, state, receipt, file, key, original, edited, backups };
+}
+
+test('local edits with valid markers stop before mutations, and force preserves the original bytes', t => {
+  const { options, state, receipt, file, key, original, edited, backups } = installedFixture(t);
+  const before = fs.readFileSync(receipt);
+  assert.equal(JSON.parse(before).files[key], createHash('sha256').update(original).digest('hex'));
+  assert.equal(before.includes(options.agentsRoot), false);
+  const missing = join(options.agentsRoot, 'ai-dotfiles/runtime/codex/codex.mjs');
+  fs.unlinkSync(missing);
+  fs.writeFileSync(file, edited);
+  for (const dryRun of [true, false]) assert.throws(() => installAgent({ ...options, dryRun }), /Local changes/);
+  const output = [];
+  installAgent({ ...options, force: true, dryRun: true, log: s => output.push(s) });
+  assert.ok(output.some(s => s.startsWith('Would back up:')));
+  assert.deepEqual(backups(), []);
+  assert.equal(fs.existsSync(missing), false);
+  assert.deepEqual(fs.readFileSync(receipt), before);
+  assert.deepEqual(fs.readFileSync(file), edited);
+  installAgent({ ...options, force: true });
+  assert.equal(backups().length, 1);
+  assert.deepEqual(fs.readFileSync(join(state, backups()[0], key)), edited);
+  assert.deepEqual(fs.readFileSync(file), original);
+  installAgent(options);
+  assert.equal(backups().length, 1);
+});
+
+test('unknown legacy files are backed up, known prior contents update without a backup', t => {
+  const { options, state, receipt, file, key, original, edited, backups } = installedFixture(t);
+  fs.unlinkSync(receipt);
+  fs.writeFileSync(file, edited);
+  installAgent(options);
+  assert.equal(backups().length, 1);
+  assert.deepEqual(fs.readFileSync(join(state, backups()[0], key)), edited);
+  const previous = JSON.parse(fs.readFileSync(receipt));
+  previous.files[key] = createHash('sha256').update(edited).digest('hex');
+  fs.writeFileSync(receipt, JSON.stringify(previous));
+  fs.writeFileSync(file, edited);
+  installAgent(options);
+  assert.equal(backups().length, 1);
+  assert.deepEqual(fs.readFileSync(file), original);
+  assert.equal(JSON.parse(fs.readFileSync(receipt)).files[key], createHash('sha256').update(original).digest('hex'));
+});
+
+test('invalid or non-file receipts cannot be overwritten with force', t => {
+  const { options, receipt, file, edited, backups } = installedFixture(t);
+  fs.writeFileSync(file, edited);
+  for (const data of ['{', '{}', '{"schemaVersion":1,"managedBy":"ai-dotfiles/install-agent","files":{"x":"invalid"}}']) {
+    fs.writeFileSync(receipt, data);
+    assert.throws(() => installAgent({ ...options, force: true }), /Invalid installation receipt/);
+    assert.equal(fs.readFileSync(receipt, 'utf8'), data);
+    assert.deepEqual(fs.readFileSync(file), edited);
+    assert.deepEqual(backups(), []);
+  }
+  fs.unlinkSync(receipt);
+  fs.mkdirSync(receipt);
+  assert.throws(() => installAgent({ ...options, force: true }), /regular file/);
+  assert.deepEqual(fs.readFileSync(file), edited);
+});
+
+test('a redirected installer state directory blocks even a forced update', t => {
+  const { options, state, file, edited } = installedFixture(t);
+  const original = state + '-original';
+  fs.renameSync(state, original);
+  try { fs.symlinkSync(original, state, process.platform === 'win32' ? 'junction' : 'dir'); }
+  catch (error) {
+    if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) return t.skip('Directory links not supported');
+    throw error;
+  }
+  fs.writeFileSync(file, edited);
+  assert.throws(() => installAgent({ ...options, force: true }), /real directory/);
+  assert.deepEqual(fs.readdirSync(original), ['agent-install.json']);
+  assert.deepEqual(fs.readFileSync(file), edited);
+});
+
+test('a failed backup prevents replacement of every destination', t => {
+  const { options, receipt, file, edited } = installedFixture(t);
+  const before = fs.readFileSync(receipt);
+  const command = join(options.agentsRoot, 'scripts/agent.cmd');
+  fs.writeFileSync(file, edited);
+  fs.writeFileSync(command, 'custom launcher');
+  assert.throws(() => installAgent({ ...options, force: true, log(line) {
+    if (line.startsWith('Backup directory:')) {
+      const parent = join(options.agentsRoot, 'ai-dotfiles/state');
+      const backup = fs.readdirSync(parent).find(name => name.startsWith('agent-install-backup-'));
+      fs.writeFileSync(join(parent, backup, 'scripts'), 'conflict');
+    }
+  } }), /real directory/);
+  assert.deepEqual(fs.readFileSync(file), edited);
+  assert.equal(fs.readFileSync(command, 'utf8'), 'custom launcher');
+  assert.deepEqual(fs.readFileSync(receipt), before);
+});
+
+test('a changed destination interrupts the update and a retry accepts already replaced files', t => {
+  const { options, receipt, file, key, edited, original, backups } = installedFixture(t);
+  const first = join(options.agentsRoot, 'ai-dotfiles/runtime/codex', CODEX_TOOLS[0].file);
+  const prior = JSON.parse(fs.readFileSync(receipt));
+  prior.files[key] = createHash('sha256').update(edited).digest('hex');
+  fs.writeFileSync(receipt, JSON.stringify(prior));
+  fs.writeFileSync(file, edited);
+  fs.unlinkSync(first);
+  assert.throws(() => installAgent({ ...options, log(line) {
+    if (line.startsWith('Installed:')) fs.appendFileSync(file, '// changed after preflight\n');
+  } }), /changed during installation/);
+  assert.ok(fs.existsSync(first));
+  assert.match(fs.readFileSync(file, 'utf8'), /changed after preflight/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(receipt)), prior);
+  assert.throws(() => installAgent(options), /Local changes/);
+  fs.writeFileSync(file, edited);
+  installAgent(options);
+  assert.deepEqual(fs.readFileSync(file), original);
+  assert.deepEqual(backups(), []);
 });
 
 test('Codex payload is self-contained and collisions are checked before updates', t => {
