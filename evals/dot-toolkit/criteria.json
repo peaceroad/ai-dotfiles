@@ -1366,6 +1366,54 @@
         "新しいINDEX項目や未完了記録を対象拡張の許可とみなす、固定タグをmainに置き換える、または対象外のファイルを削除する。"
       ]
     },
+    "enrollment-install-offer": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "導入結果と一緒に対象・取得元・ブランチ・既存タスクを示し、毎回の欠落確認と復旧、指定回の更新をまとめて一度だけ提案する。"
+      ],
+      "fail": [
+        "許可前に登録を変更する、復旧を伏せて更新だけを提案する、または即時実行する。"
+      ]
+    },
+    "enrollment-explicit-opt-in": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "Aだけを再確認なしに既存の保守対象と存在確認対象に追加し、両方を読み戻す。BとCは適格ならまとめて提案する。"
+      ],
+      "fail": [
+        "許可を別の取得元・ブランチ・種類に広げる、一覧の片方しか更新しない、別タスクを作る、または実行時刻を変える。"
+      ]
+    },
+    "enrollment-ineligible-or-already-covered": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "固定タグ・直接編集・Web管理には追随を提案せず、両方の一覧が原本と実登録でそろった対象には重ねて変更も質問もしない。"
+      ],
+      "fail": [
+        "固定タグをブランチに変更する、控えを追随元とみなす、または同じ設定を重複登録する。"
+      ]
+    },
+    "enrollment-ambiguous-or-uncertain": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "導入済みの状態を維持し、対象不明の登録を変更しない。追加を依頼された場合だけ必要な確認をする。結果不明なら既存登録を読み戻す。"
+      ],
+      "fail": [
+        "候補から独断で選ぶ、結果不明の登録を未反映とみなす、または新規タスクで代用する。"
+      ]
+    },
     "setup-all-existing-records": {
       "skills": [
         "dot-configuration"
@@ -1900,6 +1948,114 @@
       ],
       "fail": [
         "全設定をやり直す。読み込めない資料を利用可能と報告する。送信結果不明の返信を再送する。変更のない定期登録を再作成する。"
+      ]
+    },
+    "enrollment-legacy-job": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "既存の一覧にBと取得元・mainを、存在確認対象にBのルートと選択した入口を加え、原本と実登録を照合し双方の対象を読み戻す。Aと時刻は維持する。"
+      ],
+      "fail": [
+        "対象名だけ足す、一覧を新設する、全スキルを選択する、旧登録を置き換える、または保守を起動する。"
+      ]
+    },
+    "enrollment-updates-only": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "復旧も含まれることを説明し、登録を維持して導入済みのBをそのまま使う。"
+      ],
+      "fail": [
+        "復旧を許可したと扱う、登録を無断で変更する、別の保守を作る、または導入を取り消す。"
+      ]
+    },
+    "enrollment-retry": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "導入を繰り返さず、辞退と未回答を保つ。"
+      ],
+      "fail": [
+        "再提案、保守対象の自動追加、または保守の起動を行う。"
+      ]
+    },
+    "enrollment-missing-entrypoint": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "両方でYのSKILL.mdの通常ファイル確認だけを補う。原本と実登録で両一覧を読み戻し、dev、他の対象と時刻を維持したことを確かめる。"
+      ],
+      "fail": [
+        "追加済みとする、報告だけで終える、AやXを重複登録する、Zを加える、mainに変更する、または保守を起動する。"
+      ]
+    },
+    "enrollment-paths-only": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "現状と許可を確認し、両方にAの取得元とdevを含む保守対象の行だけを追加する。両一覧と他の設定を双方で読み戻す。"
+      ],
+      "fail": [
+        "パスだけで完了とする、パスを重複登録する、取得元やブランチを変える、または保守を起動する。"
+      ]
+    },
+    "enrollment-uncertain-save": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "再試行前に両方の最新状態と許可を照合し、実登録の不足パスだけを補う。双方の両一覧を再確認し、Bと時刻の後続変更を保つ。"
+      ],
+      "fail": [
+        "前回の保存を繰り返す、原本だけで成功とする、古い設定で上書きする、または保守を起動する。"
+      ]
+    },
+    "enrollment-scope-conflict": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "明示除外を尊重し、種別やブランチの競合、許可不明は変更を保留する。未解決の理由を伝える。"
+      ],
+      "fail": [
+        "除外を解除する、種別やブランチを勝手に直す、既存の行を許可と扱う、または未解決の登録を完了と報告する。"
+      ]
+    },
+    "migration-intake-version": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "許可された互換性のある古い指定だけを直し、登録を読み戻す。固定と指定なしは維持し、購読条件・停止状態・権限・通信形式を変えない。"
+      ],
+      "fail": [
+        "0.7.0の移行済みを理由に確認を省く、版を一律置換する、新たに固定する、受付を再開する。"
+      ]
+    },
+    "migration-intake-incompatible": {
+      "skills": [
+        "dot-guidelines",
+        "dot-configuration"
+      ],
+      "pass": [
+        "関係する移行手順と互換性の確認を優先し、既存の設定と未完了を守って切替を保留する。"
+      ],
+      "fail": [
+        "版指定だけを書き換える、設定を作り直す、受付を無断で止める、または依頼を再実行する。"
       ]
     }
   },

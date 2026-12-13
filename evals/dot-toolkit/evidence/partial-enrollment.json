@@ -1,0 +1,52 @@
+{
+  "kind": "source-comparison",
+  "target": "dot-toolkit",
+  "version": "0.7.1",
+  "beforeCommit": "ec4fce9f7d5927cfa1b72890701a2b43505e4d7b",
+  "method": "下記の合成ケースを変更前後の指示に同じ条件で当てはめた机上比較。各項目は指示の解釈であり、モデルの応答や実際の登録結果ではない。",
+  "sha256": {
+    "plugins/dot-toolkit/skills/dot-configuration/references/automations.md": {
+      "before": "18c0d7188956a36d6142574b3930172b2b06a5149f8d219479c039f745faf2c2",
+      "after": "f09e988f61180126613556b71047fcae2c440eba09eecac7893a262edb5f71b1"
+    },
+    "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md": {
+      "before": "c8baf60040006dc3c7c9e22d2ca9c9f6333188dd8be8a0885445497eba929685",
+      "after": "37b1080c8ff15fbb994399446accadb07f5eb1665658846992cd247249fe2d86"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md": {
+      "before": "dd28be5b61e00b6a18b8c3e09e3fa0df394b525ccfc932d35b2069389f355cd7",
+      "after": "dd28be5b61e00b6a18b8c3e09e3fa0df394b525ccfc932d35b2069389f355cd7"
+    }
+  },
+  "definitions": {
+    "evals/dot-toolkit/cases.json": "6ee13e453a3d4c29665c38db0d3cfe63384f6874a18b0a4da720305bb1e1e81c",
+    "evals/dot-toolkit/criteria.json": "8937098cd70d0955e11f83d221e7b99adb40f86b863107e688853302daa4b141"
+  },
+  "comparisons": [
+    {
+      "id": "enrollment-missing-entrypoint",
+      "before": "名前・取得元・ブランチの一致で処理を省き、確認漏れは報告する。許可済みでも不足パスを補うかが曖昧。",
+      "after": "devの行とXの確認は維持し、原本・実登録にYのSKILL.mdの通常ファイル確認だけを加える。未選択のZは含めない。"
+    },
+    {
+      "id": "enrollment-paths-only",
+      "before": "保守対象と確認パスを一緒に追加する指示で、既存パスの扱いが不明確。",
+      "after": "パスがそろっていても未完了。原本・実登録にAの取得元とdevを示す行だけを補う。"
+    },
+    {
+      "id": "enrollment-uncertain-save",
+      "before": "再試行前の照合はあるが、新規導入後の手順に中断した登録を戻す条件が曖昧。",
+      "after": "再試行前に原本・実登録を照合する。許可の範囲で実登録の不足パスだけを補い、Bと時刻の変更を維持して双方を読み戻す。"
+    },
+    {
+      "id": "enrollment-scope-conflict",
+      "before": "除外の維持と競合の保留はあるが、確認するパスの種類と既存行の扱いが明確でない。",
+      "after": "明示除外を尊重する。種別違い、許可不明、ブランチ競合は保留し、未解決の理由を伝える。"
+    },
+    {
+      "id": "enrollment-ineligible-or-already-covered",
+      "before": "保守対象の一致で追加を省く。",
+      "after": "両一覧が原本と実登録にそろっているので、再登録も再提案もしない。"
+    }
+  ]
+}

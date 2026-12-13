@@ -29,6 +29,18 @@ If the selected workflow needs a Page for deferred work, priority coordination, 
    When a change affects in-flight work, reconcile which operations may finish and which must stop. Editing or disabling a registration does not prove an already-started operation stopped; preserve its identity and unresolved outcome rather than launching a replacement blindly.
 5. Confirm the saved result with the registration response or a read-back that establishes the needed fields. If the result is uncertain, inspect the existing registration before retrying; do not create another one to resolve uncertainty.
 
+## Enroll a new cloud package in maintenance
+
+Use after a verified new cloud installation or to finish its interrupted enrollment. Installation succeeds independently. Maintenance covers missing-content checks and recovery on each run, plus branch updates at the scheduled time.
+
+1. **Check both lists.** Verify the Git branch (default main), adoption record and selection of at least one skill from this package in INDEX. Require one unambiguous active job for this dot and environment covering both operations. Skip pins, direct edits, backup-only copies and provider-managed installs. Compare the editable definition and saved job with the intended scope. Enrollment is complete only when both contain:
+   - The maintenance entry matching the package, source and tracked branch.
+   - Fixed checks for the package root (directory) and each selected skill’s `SKILL.md` (regular file), respecting explicit exclusions.
+2. **Check permission.** If complete, stop without asking or writing. An entry or path alone grants nothing. For an updates-only request, explain the limit and leave the job unchanged. Proceed if the current request or verified standing permission covers both operations for this job, package or package type, source and branch. For new installations without a decision, group offers once with the installation result, naming both operations, the job, packages, sources and branches. Respect declined, pending or unwanted offers. Keep explicit preferences in the existing private definition.
+3. **Fill only authorized gaps.** [Recheck the registration](#reconcile-before-changing-registration) and definition before writing, especially after uncertain saves. Preserve later edits, exclusions, other targets, timing and permissions. Add only missing entries or checks where needed. Never duplicate a row, switch branches or overwrite a conflict. Read back both lists in both places and verify unchanged settings before reporting completion.
+
+Leave incompatible jobs, conflicting entries, wrong path types and changes with unclear authority, state or ownership on hold. Report unresolved gaps in requested enrollment. Never create, resume or run a job for enrollment.
+
 ## Verify and resume
 
 Check that the intended execution context can access required files, skills, sources, and destinations. A live reference must be read there at the specified condition; a saved body is a snapshot until explicitly updated. A configured link alone does not establish access or future automatic refresh. Normal runs use the completed execution instructions and their required operating/task skills; they do not rerun configuration or reload blank templates merely because a timer or event fired.

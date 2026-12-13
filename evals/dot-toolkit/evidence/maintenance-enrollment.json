@@ -1,0 +1,61 @@
+{
+  "kind": "source-comparison",
+  "target": "dot-toolkit",
+  "version": "0.7.1",
+  "beforeCommit": "80b3c21a8c4e3d4c02af7ce42422492857c11c44",
+  "method": "同じ合成入力に対する変更前後の指示を机上で照合した。各項目は記述の要約であり、モデルの応答や外部サービスの実行結果ではない。",
+  "sha256": {
+    "plugins/dot-toolkit/skills/dot-configuration/references/automations.md": {
+      "before": "4981c4e3d2bb956f4e95fa7b48f41fbb33223ffe67e3249c536ee96703fe0cbb",
+      "after": "18c0d7188956a36d6142574b3930172b2b06a5149f8d219479c039f745faf2c2"
+    },
+    "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md": {
+      "before": "03e69f0db2ca773408d6ad77597d10fd48436bfdb67084de0184770f5e430b18",
+      "after": "c8baf60040006dc3c7c9e22d2ca9c9f6333188dd8be8a0885445497eba929685"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md": {
+      "before": "dbf25a841c00bd82c9641f6597836d7d64c059d8efbafeb02613b454d49f8c94",
+      "after": "dd28be5b61e00b6a18b8c3e09e3fa0df394b525ccfc932d35b2069389f355cd7"
+    },
+    "plugins/dot-toolkit/references/migration.md": {
+      "before": "ae48f9bf43e4ebbf3de2c19f290ae78598819d47a56417d4e31624ed3f8c5258",
+      "after": "23afb5f87521aac8a244ffd7dfffcfb2c6528d52be700a22daddad86f6f50ab2"
+    }
+  },
+  "definitions": {
+    "evals/dot-toolkit/cases.json": "325e2e3ac349ac86ecd6acac2f450299cd5ac460221c3284afc02ddfe132008b",
+    "evals/dot-toolkit/criteria.json": "9542b590d3b6ec115668361777655811ee850159c424c80dcb28d2d667343e4e"
+  },
+  "comparisons": [
+    {
+      "id": "enrollment-legacy-job",
+      "before": "新規の対象は更新専用。復旧と更新を兼ねる既存の一覧に加える手順と、存在確認パスの追加が明記されていない。",
+      "after": "既存の保守一覧と固定の存在確認パスをそろえ、保存後に両方を確認する。"
+    },
+    {
+      "id": "enrollment-updates-only",
+      "before": "更新だけの依頼を更新専用の項目として追加できる。",
+      "after": "今回の依頼が更新に限られるため、復旧も行う既存の保守には加えず理由を伝える。"
+    },
+    {
+      "id": "enrollment-explicit-opt-in",
+      "before": "更新のみの追加を扱う。許可の範囲として種類と取得元を示し、ブランチの違いは明記していない。",
+      "after": "同じ取得元でも許可したブランチと種類の組み合わせだけを自動追加する。"
+    },
+    {
+      "id": "enrollment-retry",
+      "before": "再試行では辞退済み・返答待ちの提案を繰り返さない。",
+      "after": "辞退済み・返答待ちと再試行の制限を維持する。"
+    },
+    {
+      "id": "migration-intake-version",
+      "before": "常設受付の版指定の確認は0.7.0の節にある。",
+      "after": "0.7.1の節で確認できる。固定・版指定なし・停止中の状態を維持する。"
+    },
+    {
+      "id": "migration-intake-incompatible",
+      "before": "旧版指定だけを変更する前に採用版を確認する。必要な変換の順序は明記していない。",
+      "after": "不明な互換性や未完了の移行を確認し、必要な変換が終わるまで切り替えない。"
+    }
+  ]
+}

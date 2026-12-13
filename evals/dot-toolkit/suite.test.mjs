@@ -337,7 +337,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.7.0');
+  assert.equal(manifest.pluginVersion, '0.7.1');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -686,7 +686,7 @@ test('main tracking boundaries stay explicit synthetic cases', () => {
 });
 
 test('migration cases cover configured integrations, live maintenance scope and partial upgrades', () => {
-  for (const id of ['migration-configured-discussion', 'migration-direct-and-scheduled', 'migration-resume-discussion']) {
+  for (const id of ['migration-configured-discussion', 'migration-direct-and-scheduled', 'migration-resume-discussion', 'migration-intake-version', 'migration-intake-incompatible']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
@@ -755,5 +755,19 @@ test('bundled collaboration preserves provider routes and independent skill scop
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length);
+  }
+});
+
+// These cases preserve the decision contract; no schedule is touched.
+test('installation and maintenance enrollment have independent boundaries', () => {
+  for (const id of [
+    'enrollment-install-offer', 'enrollment-explicit-opt-in',
+    'enrollment-ineligible-or-already-covered', 'enrollment-ambiguous-or-uncertain',
+    'enrollment-legacy-job', 'enrollment-updates-only', 'enrollment-retry',
+    'enrollment-missing-entrypoint', 'enrollment-paths-only',
+    'enrollment-uncertain-save', 'enrollment-scope-conflict',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
 });
