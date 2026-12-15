@@ -74,6 +74,13 @@ Compare the original comment's URL, post ID, content and existing replies to avo
 
 This exception never replaces a formal result due through an authorized internal route. Do not create another request just for formatting or answer results and informational posts repeatedly without a new request. Never invent the target version or requester.
 
+Examples for a consultation on an approved route (not additional authorization):
+
+- **Reply without a header.** A plain-language follow-up points to a previously matched request. Its question and intended respondent match, and the scope and audience have not changed. If it asks a new question within that consultation, answer once without rechecking the participant or asking for a header.
+- **Clarify just what matters.** A standalone comment uses a shared login and names a participant, but the request and surrounding exchange do not sufficiently connect it to the approved requester. Even if nothing contradicts the claim, verify only the missing attribution before posting. Keep any independently authorized preparation moving.
+- **Recheck a material change.** Even on a matched thread, a change of respondent, audience or action needs its own scope check. A request to take action is not covered merely because a technical reply was allowed.
+- **Do not reply twice.** If the comment duplicates a previously answered question, or only supplies a result without asking another question, reconcile it with the existing exchange; do not post another answer.
+
 ## Correlate reception and results
 
 Map participants to [responsibilities and return destinations](handoff-and-state.md#match-participants-and-responsibilities). Perform [reception preparation](continuation-and-events.md#participation-and-reception-readiness) only when using automatic reception. Do not collapse participants or discard a post as your own merely because they share a GitHub login. When source attribution is necessary, compare the actual post with evidence such as a verified task's posting result. Reposting a URL through the same shared account is not verification. Even with uncertain attribution, independently authorized technical analysis may continue.
