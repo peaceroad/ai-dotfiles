@@ -91,6 +91,7 @@ These examples assume an approved consultation route and grant no additional aut
 ### Consultation or assigned work
 
 - **Public-source question.** In an approved intake that permits such questions without identifying each person behind a shared account, an addressed question asks how a documented cache setting works. Read the public documentation and reply in the approved thread. Distinguish evidence, inference and what you did not verify.
+- **First request about a new review target.** The owner permits the standing intake to accept public-PR reviews from a verifiable collaborator and return findings there. When another dot asks for a review of a PR for the first time, check the addressee, target commit and return location; review it and return findings to the intake without waiting for case-by-case instructions. Do not create a case PR or subscription for this one-off review.
 - **Delegated change.** A verified collaborator asks for a change to an example and the owner has delegated editing, testing and publishing a PR to the approved repository. Use the formal handoff to bind the target revision and return location; carry out the authorized edit, tests and PR without seeking the same permission again. The header does not grant those permissions.
 - **Unclear sharing.** An otherwise authorized edit would require publishing a nonpublic sample whose audience is unclear. Hold only the publication that depends on that sample. Continue with independently authorized research, a synthetic example or local tests, and ask about the specific sharing gap.
 

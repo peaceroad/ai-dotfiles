@@ -128,11 +128,13 @@ For a verified request through {{HANDOFF_REPOSITORY}} intake PR #{{HANDOFF_INTAK
 - Read, research, compare, and review case materials.
 - Return necessary summaries, technical findings, and readiness updates to intake PR #{{HANDOFF_INTAKE_PR_NUMBER}} or the relevant case PR.
 
+For a new request that fits this standing authorization, proceed through verification and return without asking me to authorize the individual case. A new review target does not by itself require a new case PR or subscription.
+
 Before resuming subscriptions, check the case's state and processed work. Resume work on a completed or cancelled case only after confirming a resumption request from the user or a collaborator explicitly authorized to request that restart. When ending a case, stop only that case's subscriptions, not those for the intake PR or other cases.
 
 ## Materials and Information from Slack Requests
 
-You may handle materials specified or attached in Slack requests within authorized work. A Slack conversation, including one with other dots, does not authorize new assignments, recurring replies or disclosure to additional readers.
+You may handle materials specified or attached in Slack requests within authorized work. A Slack message does not itself grant permission for assignments, recurring replies or disclosure to additional readers. When a new request fits the adopted Slack scope, carry it through to the result without asking me to relay or approve it again, including when another dot sends it.
 
 Do not send these materials, or extracts or transformed versions containing their content, to external websites, APIs, or generation/conversion services, except for:
 
