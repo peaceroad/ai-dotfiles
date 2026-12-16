@@ -113,6 +113,8 @@ node --test scripts/plugin-packages.test.mjs
 
 Slackでは、単発の回答、意見の募集、指名された進行役と参加者、発言数を決めない議論と回数指定のある応答を分けます。引用や否定、途中参加、意見の対立、非公開の相談、受信範囲、再配信や取消、送信結果不明も扱います。Slack用の入口から同じスキル内の議論用参照を利用できる構成で、必要な場合だけ読みます。GitHubでは、既存のPRだけで行う技術相談と、複数の担当者への作業依頼を分けて試します。共有ログイン、別の所有者、未割当の閲覧者、返信経路の不足、取消後の遅着を含めます。
 
+`github-consultation-followup` と `slack-direct-followup` では、回答済みの話題について説明を求める新しい依頼と、同じ依頼の再配信を区別します。`github-consultation-limit` と `slack-single-reply` では、利用者が指定した回答回数を守るかを確認します。`github-consultation-attribution` は共有ログインでの依頼元の照合、`slack-discussion-decisions` は新たな判断の確認と結論の更新を扱います。
+
 参考リンクがあるだけのSlack内の相談（`slack-pr-context-only`）と、サービスをまたぐ相談を区別します。後者では、公開PRだけから質問できる場合（`slack-github-question`）、添付内容の持ち出し禁止（`slack-github-restricted`）、Slackで得た指摘を公開資料で検証する場合（`github-slack-return`）、送信結果が不明なままの再配信（`slack-github-replay`）を扱います。Slack内の単発返信と比較し、質問の許可、回答の共有範囲、手渡しと自動受信を区別します。
 
 自然な依頼からの選択や並行送信・中断後の復旧は、それを観測できる実行環境で別に確認します。

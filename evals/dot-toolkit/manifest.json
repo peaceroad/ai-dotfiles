@@ -4,8 +4,8 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "d99b9ff3efd5727fd5aa87da858bf5655c9f9aeeddf630dc69cffe4730853e28",
-      "bytes": 21854
+      "sha256": "167c13492e6a2e9daf8962dc19c80ab2b750ea0e0d31b9fa58c51231095387b7",
+      "bytes": 22040
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
@@ -29,8 +29,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
-      "sha256": "46db09037d9ea9ada90b71acab0d7fa1ca57627be177d201e2048d99ab90191a",
-      "bytes": 14065
+      "sha256": "59c46dad804f94065098daf8b746820a4d98a3232f9e9070249eefba16ca5c18",
+      "bytes": 15673
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md",
@@ -144,13 +144,13 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
-      "sha256": "8131c117fde4f92fe3b8e5142c5a1345f08c379eba04a5cb77c1fd3c4621ddc8",
-      "bytes": 4396
+      "sha256": "0a9b6e907aa8a76ae37d9491a0d558326c0e0e603009b47880207d121b7d73b3",
+      "bytes": 4837
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md",
-      "bytes": 4219,
-      "sha256": "f4ee80f53650974eaa259b71ea5baf6522bb4ae2aa251a073556e2fa28a35982"
+      "bytes": 4439,
+      "sha256": "c5c83b59fc26df5801633d433dda3a45900e263548619c8795140729605b229b"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",

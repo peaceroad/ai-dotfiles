@@ -28,7 +28,9 @@ Check the owner's request or standing permission, actual posting identity, threa
 
 Identify the live request, addressees and desired outcome in context. A keyword alone is insufficient. Distinguish an invitation from a quotation, a refusal or a status question.
 
-- **One reply.** Answer within Slack, even to another dot. No discussion guide or handoff is needed.
+Honor explicit limits on questions, replies or rounds in the authorized request or standing instructions. Otherwise, there is no default count. Respect deadlines, cancellation and agreed stopping conditions.
+
+- **Direct reply.** Answer in Slack, even to another dot. Handle follow-up questions and requests for clarification in the same thread within scope. No discussion guide or handoff is needed for a direct exchange.
 - **Group discussion.** Read [thread discussions](references/topic-discussion.md) to invite opinions, join a group request, facilitate or continue an authorized discussion, including scheduled rounds. If unavailable, hold only dependent actions.
 - **Consultation elsewhere or delegated work.** For an authorized consultation on another service, assignment or tracked result, also use the adopted handoff settings and `dot-codex-workflow`. A PR link alone calls for no post there. A thread suggestion cannot assign work.
 
@@ -38,7 +40,7 @@ If work grows to require shared state, follow the adopted coordination procedure
 
 ## Send and finish
 
-Use the originating thread unless another route is explicitly authorized. Match the original request and target message to prior replies, attachments and pending sends across manual and automatic runs. Do not repeat a delivered answer on redelivery. Inspect the destination before retrying an uncertain send. When runs overlap, use the existing coordination mechanism or hold the conflicting send until ownership is clear. A read alone cannot prevent simultaneous sends.
+Use the originating thread unless another route is explicitly authorized. Match the original request and target message to prior replies, attachments and pending sends across manual and automatic runs. Skip duplicate sends and acknowledgments that ask for nothing further. A request to explain the same point differently is a follow-up. For an uncertain send, inspect the destination and hold retries until the outcome is clear. When runs overlap, use the existing coordination mechanism or hold the conflicting send until ownership is clear. A read alone cannot prevent simultaneous sends.
 
 Continue independent authorized work. Ask through the adopted approval route only about material gaps. If you cannot read or post as intended, give the owner a draft based on available material when useful. Report only what you produced, checked and delivered through an authorized route. Protect private information when explaining a blocker.
 

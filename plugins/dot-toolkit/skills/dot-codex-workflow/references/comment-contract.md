@@ -4,7 +4,7 @@ For GitHub exchanges, follow the [sharing boundaries](../SKILL.md#shared-boundar
 
 ## Technical questions
 
-When authorized to **ask** a one-off technical question, use the approved issue or PR and reply to or link the relevant comment when available. Check the intended respondent and return path privately if needed. Post only the technical question and necessary shareable context, without internal IDs, headers or private links. Permission to answer alone does not authorize asking. Use a formatted handoff on an approved private route for an internal assignment or a tracked result.
+When authorized to **ask** a technical question, use the approved issue or PR and reply to or link the relevant comment when available. Check the intended respondent and return path privately if needed. Post only the technical question and necessary shareable context, without internal IDs, headers or private links. Permission to answer alone does not authorize asking. For follow-ups, apply the [consultation limits and duplicate checks](#authorized-consultation-responses). Use a formatted handoff on an approved private route for an internal assignment or a tracked result.
 
 ## Represent one request
 
@@ -67,19 +67,21 @@ When the user has approved the counterpart, location, and information scope and 
 
 Before replying, establish the requester and that you are an intended respondent from the actual request, reply chain, or agreed assignment. Merely sharing a PR or receiving its events does not make you the recipient. Do not use this exception to take over a request explicitly addressed to someone else or to ignore a conflict between its header and body. If several participants could be the intended recipient and the context does not resolve this, clarify through an authorized route before posting a substantive response. Independently authorized analysis may continue.
 
-Compare the original comment's URL, post ID, content and existing replies to avoid duplicates. Choose by purpose first, then check who can read the reply.
+Honor explicit limits on questions, replies or rounds in the user's request or standing instructions. Otherwise, there is no default count. Answer follow-ups and requests for clarification within scope. Respect deadlines, cancellation and agreed stopping conditions.
+
+Before posting, match the original comment's URL, post ID and content against existing replies and pending sends. Skip duplicate posts. If delivery is uncertain, reconcile it before retrying. Do not automatically reply to results or informational posts without a new request. Choose by purpose first, then check who can read the reply.
 
 - **Internal handoff.** When returning an internal handoff, use an approved private route where every reader may see the metadata. State `from` and `to`. Reuse a valid request ID and result header when available. Otherwise use a short sender/recipient line and reply to or link the original comment.
 - **Technical answer.** For an ordinary consultation, even on a private PR read only by the two participants, reply to or link the exact original comment. Share only authorized technical content. Omit internal IDs, headers, assignments and private links. Do not substitute invented names. If the request or audience is unclear, resolve it privately first.
 
-This exception never replaces a formal result due through an authorized internal route. Do not create another request just for formatting or answer results and informational posts repeatedly without a new request. Never invent the target version or requester.
+This exception never replaces a formal result due through an authorized internal route. Do not create another request just for formatting. Never invent the target version or requester.
 
-Examples for a consultation on an approved route (not additional authorization):
+These examples assume an approved consultation route and grant no additional authority.
 
-- **Reply without a header.** A plain-language follow-up points to a previously matched request. Its question and intended respondent match, and the scope and audience have not changed. If it asks a new question within that consultation, answer once without rechecking the participant or asking for a header.
+- **Reply without a header.** The exchange reasonably connects a plain-language follow-up to the same requester and identifies you as the intended respondent. The scope and audience are unchanged. Reply without asking for renewed confirmation of the participants or a header.
 - **Clarify just what matters.** A standalone comment uses a shared login and names a participant, but the request and surrounding exchange do not sufficiently connect it to the approved requester. Even if nothing contradicts the claim, verify only the missing attribution before posting. Keep any independently authorized preparation moving.
 - **Recheck a material change.** Even on a matched thread, a change of respondent, audience or action needs its own scope check. A request to take action is not covered merely because a technical reply was allowed.
-- **Do not reply twice.** If the comment duplicates a previously answered question, or only supplies a result without asking another question, reconcile it with the existing exchange; do not post another answer.
+- **Avoid duplicate replies.** A second notification of an answered question or a simple thank-you needs no reply. If the requester asks for another example of the same point, answer that follow-up within scope.
 
 ## Correlate reception and results
 

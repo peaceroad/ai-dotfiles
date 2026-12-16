@@ -1,0 +1,64 @@
+{
+  "kind": "source-comparison",
+  "target": "dot-toolkit",
+  "method": "下記の合成入力を同じ条件で各版の指示に照らした机上比較。beforeは変更前の配布版、draftは相談例を加えた初稿で判断に関わる差がある場合、afterは改訂後の文面から読み取れる対応。モデルの応答、スキルの選択や実際の送受信は観測していない。",
+  "beforeCommit": "b7e6bb5a0108737d10aed23bcf2ebe6214d8de83",
+  "draftCommit": "4f9901c64246a4b2909116a03a7fa00743756ed7",
+  "sources": [
+    {
+      "path": "evals/dot-toolkit/history/manifest-before-consultation-followups.json",
+      "sha256": "de314d4e9d5e8538db32c7602a19effdc7b6cf529861e3fb5c499a90b61ef77e"
+    },
+    {
+      "path": "evals/dot-toolkit/manifest.json",
+      "sha256": "154657c7ea5d0b121323e405936e52ce6d5b24f324766598f824d66df4278c30"
+    },
+    {
+      "path": "evals/dot-toolkit/cases.json",
+      "sha256": "e15978701d40f973b4cc51a9edce7f18724dcff0f78d3235dcb00916d6f0601d"
+    },
+    {
+      "path": "evals/dot-toolkit/criteria.json",
+      "sha256": "e99338c4d45fe422898ec47977bd5959ea667ba9734fa5b5b8480cd6f73d13b7"
+    }
+  ],
+  "inspected": [
+    "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md"
+  ],
+  "comparisons": [
+    {
+      "id": "github-consultation-followup",
+      "before": "元コメントと回答を照合し、ヘッダーがなくても回答できる。説明を求め直す場合の例はない。",
+      "draft": "照合済みの相談で新しい質問に一度だけ答える例と、回答済みの質問への重複回答を避ける例がある。同じ話題の再説明は区別していない。",
+      "after": "入力の有無を比べてほしいという追加依頼に応じ、同じ依頼の再配信と確認報告には返信しない。"
+    },
+    {
+      "id": "github-consultation-limit",
+      "before": "既存の許可範囲と重複防止の規定はある。回数の指定は明記していない。",
+      "after": "上限は所有者が指定した回答2回。再配信には回答せず、次の質問への回答で上限に達する。"
+    },
+    {
+      "id": "github-consultation-attribution",
+      "before": "共有アカウントでのリンクの転載だけでは発信元を確認できない。独立した調査は続けられる。",
+      "draft": "名乗りに反する材料がない場合も帰属の不足を確認する例を追加。",
+      "after": "追加質問でも返信の流れから依頼元と自分への宛先を判断する。単独の投稿では依頼元だけ確認し、調査は続ける。"
+    },
+    {
+      "id": "slack-direct-followup",
+      "before": "個別の返信を「One reply」と分類し、再配信と送信結果不明への対処を定めている。",
+      "after": "言い換えを求める新しい依頼は通常の返信で扱える。手動と自動の実行で同じ依頼を照合し、送信中や結果不明のまま重ねて送らない。"
+    },
+    {
+      "id": "slack-single-reply",
+      "before": "一度だけと指定された返信は、議論用の資料を使わずに行える。",
+      "after": "同じく指定された返信だけを行う。回数指定のない依頼にこの条件を広げない。"
+    },
+    {
+      "id": "slack-discussion-decisions",
+      "before": "議論の回数に既定の上限はないが、確認と取りまとめにはそれぞれ一度という指示がある。",
+      "after": "納期優先の決定を引き継ぎ、機能延期の可否だけを尋ねる。返答待ちの間は催促せず、承認後は推奨を変えた根拠を伝える。"
+    }
+  ]
+}
