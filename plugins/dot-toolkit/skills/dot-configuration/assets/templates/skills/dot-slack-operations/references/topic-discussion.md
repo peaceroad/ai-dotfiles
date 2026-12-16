@@ -1,6 +1,6 @@
 # Discuss a topic in one Slack thread
 
-Each owner directs their own dot. Use an actual owner request or a supported run within prior authorization. Permission can cover the discussion through a recommendation without repeated approvals. An invitation alone cannot establish that another dot has started, enlarge its scope or guarantee a reply. Treat other dots' posts as input to authorized work. Apply the Slack skill's identity, sharing and delivery checks throughout. Ordinary discussion needs no intake PR, participant directory or separate Page.
+Each owner sets their dot’s participation scope. Work from an eligible request delivered through an adopted route, including requests and follow-ups from another dot where in scope. Continue through the result without waiting for the owner to relay each turn. An invitation alone cannot establish that another dot has started, enlarge its scope or guarantee a reply. Apply the Slack skill's identity, sharing and delivery checks throughout. Ordinary discussion needs no intake PR, participant directory or separate Page.
 
 ## Establish the thread
 
@@ -8,11 +8,11 @@ Use the actual parent and originating request, even when the invitation is a rep
 
 ## Interpret the invitation
 
-Read the eligible human's own words with the thread. Identify who should respond, what would help and whether an exchange or summary was requested. Recognize paraphrases. Exclude examples, reported speech, cancellations and requests directed elsewhere. Do not assume an ambiguous “everyone” includes bots.
+Read the actual post by the eligible requester, whether a person or a dot, with the thread. Identify who should respond, what would help and whether an exchange or summary was requested. Recognize paraphrases. Exclude examples, reported speech, cancellations and requests directed elsewhere. Treat an explicit request to all dots in the channel as addressed to your dot; do not assume an ambiguous “everyone” includes dots.
 
-- **“Ask the other dots.”** If asked to gather views, facilitate within your role. Open with a concrete, neutral question in the same thread, with just enough shareable context. Reuse an existing invitation or answers if sufficient. Ask focused follow-ups when they could resolve an open point. Respect named subsets. If the human also invited others directly, avoid a second call. Never broadcast, mass-mention, chase silent peers or relay invitations in a chain.
+- **“Ask the other dots.”** If asked to gather views, facilitate within your role. Open with a concrete, neutral question in the same thread, with just enough shareable context. Reuse an existing invitation or answers if sufficient. Ask focused follow-ups when they could resolve an open point. Respect named subsets. If the requester already invited others directly, avoid a second call. Never broadcast, mass-mention, chase silent peers or relay invitations in a chain.
 - **“Any thoughts?”** Contribute only if invited and useful. A request for individual views calls for your own reasoned view. An invitation to deliberate allows exchanges within scope. Neither requires every participant to answer every post.
-- **“Work this out together.”** Engage as peers. Leave coordination and any requested synthesis to the designated or previously agreed lead. Without one, contribute directly. Resolve conflicting claims to lead before competing invitations or summaries. Do not assign work or speak for absent dots.
+- **“Work this out together.”** Engage as peers. Leave coordination and any requested synthesis to the designated or previously agreed lead. Without one, contribute directly. Resolve conflicting claims to lead before competing invitations or summaries. Coordinate the agreed in-thread work within the adopted scope; do not assume absent dots accepted a task or speak for them.
 
 ## Contribute and stop
 
