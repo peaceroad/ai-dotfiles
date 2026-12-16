@@ -122,9 +122,9 @@ After a verified new installation from a Git branch, your dot can [offer to add 
 
 After updating the plugin, ask your main dot to check the [changes by version](references/migration.md#changes-by-version). A working 0.6 setup can keep its file layout, INDEX, Git records and existing permissions.
 
-> Check which changes in 0.7.1 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
+> Check which changes in 0.7.2 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
 
-- **Slack.** Keep existing direct reply settings. To add discussions, update the configured skill and its thread guide together. Verify access from your dot and preserve existing reception and posting limits.
+- **Slack.** To adopt [follow-up handling in 0.7.2](references/migration.md#072), compare the configured skill with the new template. For discussions, check its thread guide too. Verify access from your dot and preserve existing reception and posting limits.
 - **GitHub.** For standing intake, [check saved version references](references/migration.md#071). Keep approved consultations. Before adding people or assigning work, agree on each participant’s scope and how to match requests to results.
 - **Cloud skills and scheduled tasks.** Keep directly edited skills out of Git updates. If maintenance is scheduled, verify the saved task’s package names and source refs. Reuse a current check. An updated draft leaves the live schedule in effect.
 
@@ -161,10 +161,10 @@ The helpers return JSON without writing, fetching or installing anything. Exit c
 
 ## Package from source
 
-Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.7.1`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
+Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.7.2`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
 
 ```sh
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.7.1.zip HEAD:plugins/dot-toolkit
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.7.2.zip HEAD:plugins/dot-toolkit
 ```
 
 This archives the committed files at `HEAD` with their committed line endings. Uncommitted edits are excluded. Check that `plugin.json`, `README.md`, `references/` and `skills/` are at the ZIP root. Keep the source commit and ZIP SHA-256 with the verification results to distinguish builds with the same version. Keep generated archives and private files outside the repository.

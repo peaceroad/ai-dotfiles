@@ -8,7 +8,9 @@
 
 ## GitHubとSlackでの追加質問と再配信
 
-[変更前の配布対象](../../evals/dot-toolkit/history/manifest-before-consultation-followups.json)と、GitHubの相談例を加えた初稿、改訂後の指示を[同じ合成入力で比較](../../evals/dot-toolkit/evidence/consultation-followups.json)しました。初稿の「一度だけ回答する」では、追加の説明を求められたときも回答を控える余地がありました。Slackの議論にはもともと一律の回数制限がありませんでしたが、個別の返信や利用者への確認にも同じ考え方を明記しました。
+[変更前の配布対象](../../evals/dot-toolkit/history/manifest-before-consultation-followups.json)と、GitHubの相談例を加えた初稿、[改訂後の指示](../../evals/dot-toolkit/history/manifest-0.7.1-before-0.7.2.json)を[同じ合成入力で比較](../../evals/dot-toolkit/evidence/consultation-followups.json)しました。初稿の「一度だけ回答する」では、追加の説明を求められたときも回答を控える余地がありました。Slackの議論にはもともと一律の回数制限がありませんでしたが、個別の返信や利用者への確認にも同じ考え方を明記しました。
+
+比較時点の改訂版は0.7.1の作業中の候補です。0.7.2では相談手順を保ち、プラグインの版、README、[移行案内](migration.md#072)を更新しました。
 
 回数の指定があるときはその範囲で応じます。重複の判断には元の依頼と送信状況を使い、同じ話題でも新しい質問には応じます。これは指示の読み合わせで、実際の投稿や受信は確認していません。
 

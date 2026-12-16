@@ -4,12 +4,12 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "167c13492e6a2e9daf8962dc19c80ab2b750ea0e0d31b9fa58c51231095387b7",
-      "bytes": 22040
+      "sha256": "c33cf71d802dcba2a4172980137db9aa4ddd42b56fea3c81e4b53f1d5f56ebe0",
+      "bytes": 22090
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
-      "sha256": "9314e7ba4e0835b79479a1fd722a9a855a65316a2f26f88963fdb9f340f44c64",
+      "sha256": "94ba8d5f0f0f0bd4a2f72c774f06a7b4e213b9f207bf6756d32bb4603eae1fa0",
       "bytes": 251
     },
     {
@@ -19,8 +19,8 @@
     },
     {
       "path": "plugins/dot-toolkit/references/migration.md",
-      "bytes": 8055,
-      "sha256": "23afb5f87521aac8a244ffd7dfffcfb2c6528d52be700a22daddad86f6f50ab2"
+      "bytes": 8945,
+      "sha256": "d23ae23a1a52af46ab5e0b18606aaf6b6746fe9448ca8e0ecedea229c087fe6d"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
@@ -280,7 +280,7 @@
     "実モデルの呼び出し、main dotの新規作成、再起動、個別設定の変更、実環境の移行は含まない。",
     "liveChecksとbehavioralRunsはこの公開定義で未実施の範囲を示す。実際の観測記録は別に審査し、定義検査で合格へ書き換えない。"
   ],
-  "pluginVersion": "0.7.1",
+  "pluginVersion": "0.7.2",
   "liveChecks": {
     "installedEntry": "not_run",
     "installedReferences": "not_run",

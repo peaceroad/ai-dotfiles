@@ -17,7 +17,7 @@ const references = value => referenceList(value) && value.length > 0;
 const verdicts = ['pass', 'fail', 'not_run', 'unobservable'];
 const modes = ['file-inspection', 'main-dot', 'simulation', 'delegated', 'codex'];
 const requiredLiveChecks = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-const pluginVersion = '0.7.1';
+const pluginVersion = '0.7.2';
 // The public package contents are fixed independently of the editable manifest.
 const requiredSources = [
   'plugins/dot-toolkit/README.md',
