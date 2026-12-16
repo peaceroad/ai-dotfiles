@@ -1,10 +1,19 @@
 # Upgrade dot-toolkit
 
-Use this guide for an update report, a requested migration or an unfinished transition. Start with the installed version and the settings actually in use. An update alone authorizes no changes to private files, permissions or registrations. For a review, report only relevant differences, their impact and any decisions needed. Reuse confirmed choices. Ask about missing conditions together.
+Use this guide for an update report, a requested migration or an unfinished transition. When the user identifies the version installed in ChatGPT, use that version’s bundled templates and this guide as the migration baseline. Identify the settings actually in use separately. An update alone authorizes no changes to private files, permissions or registrations. For a review, report only relevant differences, their impact and any decisions needed. Reuse confirmed choices. Ask about missing conditions together.
 
 Check only the changes that apply to the saved setup, including skipped or unfinished transitions. Follow any required conversion before switching versions. If compatibility is unclear, keep the working setup and hold only the affected change.
 
 ## Changes by version
+
+### 0.7.3
+
+- **New requests.** Compare the adopted [custom instructions](../skills/dot-configuration/assets/templates/custom-instructions.md) and operating skills with the sections below. Keep local limits, return routes and sharing rules. A new target within an approved class of work needs no case-by-case approval.
+- **Slack.** Align the [Slack skill](../skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md) and its [thread guide](../skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md) for eligible channel requests and one shared delivery. Reuse working routes, including other members’ mentions where authorized. Preserve narrower filters. Do not add subscriptions or polling to adopt these instructions.
+- **GitHub.** Align the [handoff skill](../skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md) with approved consultations and delegated work. Preserve named restrictions. Only adopt [public-source answers without individual identification](../skills/dot-configuration/references/private-guidance.md#prepare-source-and-templates) on explicit request.
+- **Registered GitHub intake.** Compare the editable definition, saved task and intake PR description. Apply shared procedure changes only to authorized targets. Without permission to edit the PR, report the remaining difference privately. Preserve local edits, subscription filters, destinations, enabled state, permissions, active cases and processed requests. Keep intentional pins and unversioned references. Resolve unclear pins before changing them.
+  - Check that the task can read the required guidance in its execution context. Hold only dependent changes if it cannot. [Update the existing registration in place](../skills/dot-configuration/references/automations.md#reconcile-before-changing-registration) without changing the handoff format.
+  - Read back each affected target. Describe only verified, shareable settings in the PR. Report any partial update and reconcile it before resuming only unfinished steps. Distinguish saved settings, access at execution and processing a real event.
 
 ### 0.7.2
 
@@ -33,7 +42,7 @@ Follow [shared Slack discussions](../skills/dot-configuration/references/private
 
 Keep existing single-partner permissions. To add collaborators or work, align the [custom instructions](../skills/dot-configuration/assets/templates/custom-instructions.md) and [configured handoff skill](../skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). Confirm each participant’s ID, owner, account, routes and sharing scope. Distinguish consultation, assignment, reception changes and restart authority. A shared login grants no additional rights.
 
-For standing intake, see [the version check in 0.7.1](#071).
+For standing intake, see [the current migration procedure](#073) and the [version check](#071).
 
 An approved consultation can stay on the existing issue or PR without standing intake. For [separate assignments](../skills/dot-codex-workflow/references/comment-contract.md#participants-and-request-ids), use one recipient and a distinct `request_id` per assignment, even on one PR. Preserve IDs for ongoing work and track each required result. Share only information approved for every reader, even on private PRs. Use an approved alternative if required details cannot be shared there.
 

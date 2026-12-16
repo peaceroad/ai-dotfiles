@@ -168,7 +168,7 @@ for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli
       }
     } else if (name === 'dot-toolkit') {
       const metadata = JSON.parse(readFileSync(join(plugin, 'plugin.json'), 'utf8'));
-      assert.equal(metadata.version, '0.7.2');
+      assert.equal(metadata.version, '0.7.3');
       const upgrade = join(plugin, 'references', 'migration.md');
       const legacy = join(plugin, 'references', 'migration-0.6.md');
       for (const caller of [
