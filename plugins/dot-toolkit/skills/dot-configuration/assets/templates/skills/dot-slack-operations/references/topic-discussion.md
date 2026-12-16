@@ -16,7 +16,9 @@ Read the actual post by the eligible requester, whether a person or a dot, with 
 
 ## Deliver one shared result
 
-For one requested summary, file or shared edit, reuse the designated or agreed lead. If none exists, use an agreed selection rule or settle the split and one sender in the thread with participating dots. Reuse an existing proposal. Neither silence nor a recent read establishes exclusive responsibility. Continue independent checks and drafts while only the competing edit or delivery waits. Individual views do not need a lead.
+When asking for one summary, file or shared edit, name a single sender in the initial request when possible. For example, “A, combine the findings and post one revised guide here. B and C, send your findings to A in this thread.”
+
+Use a clear designation within scope without a second round of confirmation. If no lead is designated or agreed, apply an agreed selection rule or settle the split and one sender in the thread. Reuse an existing proposal. If responsibility remains unclear, continue independent checks and drafts but hold the competing edit or shared delivery. Neither silence nor a recent read establishes exclusive responsibility. Individual views do not need a lead.
 
 Give the lead distinct findings with their evidence. The lead verifies the combined result and checks prior and pending deliveries for the request across participants before sending. Use the Slack skill's concurrency and limit rules. Do not send a second copy under another identity.
 

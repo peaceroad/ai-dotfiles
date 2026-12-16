@@ -4,8 +4,8 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "a796490b42eaa30869fcc0ebcd7fd51da3a0b58701b44d8386417b02806f738f",
-      "bytes": 22123
+      "sha256": "153977c76f75579cfdb021d78218695eda7b96924b5628540e6ba292c08e5954",
+      "bytes": 22279
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
@@ -29,8 +29,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
-      "sha256": "fd05f9e0927b9c2d990ffa39570b68d26685f259cd0e3c8bb5d0a8b2aa91dc64",
-      "bytes": 18591
+      "sha256": "37bc1d47da4053d41ba34c548a02c3516351d2a62f7758263a1c84e804314f13",
+      "bytes": 18990
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md",
@@ -109,8 +109,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md",
-      "sha256": "23b2311f6a159fb8f7b089606e2f1dc740ee307552828874c8e7c274b2ee5f56",
-      "bytes": 16868
+      "sha256": "64d8c91cb9da143783ceebb96cd7d3bf6eeed7fc3c574a5137338b48eb86eeee",
+      "bytes": 16931
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/deferred-work.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md",
-      "sha256": "2b7413a7a4071d9e208a7b6151122d56c5197d89905aee16060adf1d73d82fcb",
-      "bytes": 3959
+      "sha256": "1b18b6e98d8127b620ecc1edaf426293a3c6a494df8b865a73832dbe0a2b89ee",
+      "bytes": 4031
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md",
@@ -149,8 +149,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md",
-      "bytes": 5451,
-      "sha256": "4348356f94e3520bc4bacee304a89ebda171971b2157157dad8d4a6f7d38c813"
+      "bytes": 5710,
+      "sha256": "c7e7d23850622b59b2ae8b431fad7013ef42b89e7d3be0d2066b5fad4fb49c53"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",

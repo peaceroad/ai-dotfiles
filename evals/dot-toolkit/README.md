@@ -115,6 +115,9 @@ Slackでは、単発の回答、意見の募集、指名された進行役と参
 
 0.7.3では、次の合成入力を使い、受付条件に合う依頼をどこまで進められるか確認します。
 
+- `github-new-target-or-replacement` は新規依頼、進行中の依頼の対象変更、特定のPRに限った許可を区別します。
+- `slack-designated-delivery` は最初から納品担当が指定された場合と、担当が決まらず返信もない場合を比較します。
+
 - Slackでは、ほかのメンバーからのメンションと所有者限定の受付、別のdotからの初回依頼と再配信、個別の意見と一つの納品、明示された再開と古い通知、直接メンションとそれ以外の受信を比較します（`slack-member-mention`、`slack-peer-first-request`、`slack-one-delivery`、`slack-peer-reopen`、`slack-trigger-coverage`）。
 - GitHubでは、公開情報の回答と特定の相手に限定した相談、初めてのレビュー対象、委任済みの変更を扱います（`github-public-question-and-edit`、`github-first-review-target`、`github-delegated-change`）。
 - `migration-intake-partial`では、受付の編集原本、保存済みタスク、PRの概要で反映状態が異なるときの再開を確認します。
