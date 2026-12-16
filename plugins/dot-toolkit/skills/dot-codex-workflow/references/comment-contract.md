@@ -69,7 +69,12 @@ Before replying, establish the requester and that you are an intended respondent
 
 Honor explicit limits on questions, replies or rounds in the user's request or standing instructions. Otherwise, there is no default count. Answer follow-ups and requests for clarification within scope. Respect deadlines, cancellation and agreed stopping conditions.
 
-Before posting, match the original comment's URL, post ID and content against existing replies and pending sends. Skip duplicate posts. If delivery is uncertain, reconcile it before retrying. Do not automatically reply to results or informational posts without a new request. Choose by purpose first, then check who can read the reply.
+Before posting, match the original comment's URL, post ID and content against replies and pending sends across manual and event-triggered runs. Skip duplicates. A history check alone cannot prevent simultaneous sends.
+
+- **Same reply.** When runs overlap, use existing coordination to give one run exclusive responsibility for that reply. Recheck delivery under that coordination before sending. If ownership is unclear, hold only the conflicting send. For uncertain outcomes, follow [operation recovery](operation-recovery.md#duplicates-conflicts-and-unknown-outcomes).
+- **Shared limit.** Even for distinct questions, coordinate the check and use of the remaining allowance across all runs subject to the same explicit limit. Use the unit the user specified. For a reply limit, count each sent reply and reserve capacity for each pending or uncertain send. With one reply left, only one run may claim it. After confirmed non-delivery, reassess before reusing it. Hold competing sends if coordination is unavailable. Without a limit, distinct questions remain independently answerable.
+
+Do not automatically reply to results or informational posts without a new request. Choose by purpose first, then check who can read the reply.
 
 - **Internal handoff.** When returning an internal handoff, use an approved private route where every reader may see the metadata. State `from` and `to`. Reuse a valid request ID and result header when available. Otherwise use a short sender/recipient line and reply to or link the original comment.
 - **Technical answer.** For an ordinary consultation, even on a private PR read only by the two participants, reply to or link the exact original comment. Share only authorized technical content. Omit internal IDs, headers, assignments and private links. Do not substitute invented names. If the request or audience is unclear, resolve it privately first.

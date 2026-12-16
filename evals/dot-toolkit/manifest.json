@@ -29,8 +29,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
-      "sha256": "59c46dad804f94065098daf8b746820a4d98a3232f9e9070249eefba16ca5c18",
-      "bytes": 15673
+      "sha256": "c4af894dc25922f73f046ffc567164ee0a49dc963e6f8f03934fbdf20b6215dd",
+      "bytes": 16569
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md",
@@ -144,8 +144,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
-      "sha256": "0a9b6e907aa8a76ae37d9491a0d558326c0e0e603009b47880207d121b7d73b3",
-      "bytes": 4837
+      "sha256": "5bddbcba6aa979e18cc72aea4b4bdf249623182ca776a9f89b615e3251458176",
+      "bytes": 5316
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md",

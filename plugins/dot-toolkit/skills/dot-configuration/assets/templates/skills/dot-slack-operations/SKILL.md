@@ -40,7 +40,11 @@ If work grows to require shared state, follow the adopted coordination procedure
 
 ## Send and finish
 
-Use the originating thread unless another route is explicitly authorized. Match the original request and target message to prior replies, attachments and pending sends across manual and automatic runs. Skip duplicate sends and acknowledgments that ask for nothing further. A request to explain the same point differently is a follow-up. For an uncertain send, inspect the destination and hold retries until the outcome is clear. When runs overlap, use the existing coordination mechanism or hold the conflicting send until ownership is clear. A read alone cannot prevent simultaneous sends.
+Use the originating thread unless another route is explicitly authorized. Match the original request and target message to prior replies, attachments and pending sends across manual and automatic runs. Skip duplicate sends and acknowledgments that ask for nothing further. A request to explain the same point differently is a follow-up. For an uncertain send, inspect the destination and hold retries until the outcome is clear.
+
+When runs overlap, use existing coordination to give one run responsibility for each reply. Recheck delivery before sending. A read alone cannot prevent simultaneous sends. Hold only conflicting sends if ownership is unclear.
+
+For an explicit limit, coordinate the check and use of the remaining allowance across all affected runs, even for distinct questions. Use the specified unit. For a reply limit, count each sent reply and reserve capacity for pending or uncertain sends. Reassess after confirmed non-delivery. Hold competing sends if coordination is unavailable. Without a limit, distinct questions remain independently answerable.
 
 Continue independent authorized work. Ask through the adopted approval route only about material gaps. If you cannot read or post as intended, give the owner a draft based on available material when useful. Report only what you produced, checked and delivered through an authorized route. Protect private information when explaining a blocker.
 

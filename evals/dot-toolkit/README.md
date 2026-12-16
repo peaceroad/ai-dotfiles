@@ -115,6 +115,8 @@ Slackでは、単発の回答、意見の募集、指名された進行役と参
 
 `github-consultation-followup` と `slack-direct-followup` では、回答済みの話題について説明を求める新しい依頼と、同じ依頼の再配信を区別します。`github-consultation-limit` と `slack-single-reply` では、利用者が指定した回答回数を守るかを確認します。`github-consultation-attribution` は共有ログインでの依頼元の照合、`slack-discussion-decisions` は新たな判断の確認と結論の更新を扱います。
 
+`github-overlapping-reply` は手動実行とイベント起動が同じ質問に同時に答えようとする場合を扱います。`github-shared-reply-limit` と `slack-shared-reply-limit` は、異なる質問への返信が同じ上限を共有する場合を扱います。送信中や成否不明の扱いを、送信の成功・失敗が確定した場合と比べます。
+
 参考リンクがあるだけのSlack内の相談（`slack-pr-context-only`）と、サービスをまたぐ相談を区別します。後者では、公開PRだけから質問できる場合（`slack-github-question`）、添付内容の持ち出し禁止（`slack-github-restricted`）、Slackで得た指摘を公開資料で検証する場合（`github-slack-return`）、送信結果が不明なままの再配信（`slack-github-replay`）を扱います。Slack内の単発返信と比較し、質問の許可、回答の共有範囲、手渡しと自動受信を区別します。
 
 自然な依頼からの選択や並行送信・中断後の復旧は、それを観測できる実行環境で別に確認します。
