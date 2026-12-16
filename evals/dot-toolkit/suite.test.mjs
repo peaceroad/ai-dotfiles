@@ -337,7 +337,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.7.1');
+  assert.equal(manifest.pluginVersion, '0.7.2');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -732,6 +732,11 @@ test('bundled collaboration preserves provider routes and independent skill scop
     'bundled-skills-independent-use',
     'setup-existing-consultation',
     'public-private-consultation',
+    'github-consultation-followup',
+    'github-consultation-limit',
+    'github-overlapping-reply',
+    'github-shared-reply-limit',
+    'github-consultation-attribution',
     'collaboration-by-owner',
     'several-assignees',
     'replaced-and-late-results',
@@ -740,6 +745,9 @@ test('bundled collaboration preserves provider routes and independent skill scop
     'slack-github-restricted',
     'github-slack-return',
     'slack-github-replay',
+    'slack-shared-reply-limit',
+    'slack-direct-followup',
+    'slack-discussion-decisions',
     'slack-single-reply',
     'slack-reply-to-reply',
     'slack-topic-rounds',

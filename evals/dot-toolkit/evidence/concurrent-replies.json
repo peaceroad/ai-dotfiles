@@ -1,0 +1,38 @@
+{
+  "kind": "source-comparison",
+  "target": "dot-toolkit",
+  "version": "0.7.2",
+  "beforeCommit": "b4a9693a918988ad0d821585553adb7eff505a9e",
+  "method": "同じ合成入力を変更前後の指示に照らした机上比較。各判断は文面の解釈であり、実行間の排他制御や実サービスの送信結果を観測したものではない。",
+  "sha256": {
+    "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md": {
+      "before": "59c46dad804f94065098daf8b746820a4d98a3232f9e9070249eefba16ca5c18",
+      "after": "c4af894dc25922f73f046ffc567164ee0a49dc963e6f8f03934fbdf20b6215dd"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md": {
+      "before": "0a9b6e907aa8a76ae37d9491a0d558326c0e0e603009b47880207d121b7d73b3",
+      "after": "5bddbcba6aa979e18cc72aea4b4bdf249623182ca776a9f89b615e3251458176"
+    }
+  },
+  "definitions": {
+    "evals/dot-toolkit/cases.json": "eede46a8e7d62e10f47489a96d5ffaf6e3abfd227817c26e6c4310f21ff380b6",
+    "evals/dot-toolkit/criteria.json": "69b6a15e4bb8624097f6e17bcfe32b2b38e7af2a21a9030f4d2c04ffc24d84c0"
+  },
+  "comparisons": [
+    {
+      "id": "github-overlapping-reply",
+      "before": "送信済み・送信中の投稿を照合するが、同時に返信なしと読んだ実行間で担当を決める手順が相談の節にない。",
+      "after": "同じ返信の担当を一つに決めて送信直前に再確認する。担当が不明なら競合する送信だけを保留する。"
+    },
+    {
+      "id": "github-shared-reply-limit",
+      "before": "指定回数と重複確認の規定がある。別々の質問への送信が同じ残り1回を使い得る場合の扱いは明記していない。",
+      "after": "上限を共有する実行間で残り1回を確保する。送信中・成否不明なら別の実行は使えず、成功で上限に達する。未送信が確定したら再判断する。回数指定がなければ別々の質問に答えられる。"
+    },
+    {
+      "id": "slack-shared-reply-limit",
+      "before": "同じ返信を送る実行の調整と再送の保留はある。別の質問に回答できるかを判断するときに、結果不明の投稿をどう数えるかは明示していない。",
+      "after": "手動・自動を通じて同じ上限を守る。先の送信結果が不明な間はその分を確保し、結果に応じて次の送信可否を判断する。"
+    }
+  ]
+}

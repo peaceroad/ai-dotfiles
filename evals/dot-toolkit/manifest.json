@@ -4,12 +4,12 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "d99b9ff3efd5727fd5aa87da858bf5655c9f9aeeddf630dc69cffe4730853e28",
-      "bytes": 21854
+      "sha256": "c33cf71d802dcba2a4172980137db9aa4ddd42b56fea3c81e4b53f1d5f56ebe0",
+      "bytes": 22090
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
-      "sha256": "9314e7ba4e0835b79479a1fd722a9a855a65316a2f26f88963fdb9f340f44c64",
+      "sha256": "94ba8d5f0f0f0bd4a2f72c774f06a7b4e213b9f207bf6756d32bb4603eae1fa0",
       "bytes": 251
     },
     {
@@ -19,8 +19,8 @@
     },
     {
       "path": "plugins/dot-toolkit/references/migration.md",
-      "bytes": 8055,
-      "sha256": "23afb5f87521aac8a244ffd7dfffcfb2c6528d52be700a22daddad86f6f50ab2"
+      "bytes": 8945,
+      "sha256": "d23ae23a1a52af46ab5e0b18606aaf6b6746fe9448ca8e0ecedea229c087fe6d"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
@@ -29,8 +29,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
-      "sha256": "46db09037d9ea9ada90b71acab0d7fa1ca57627be177d201e2048d99ab90191a",
-      "bytes": 14065
+      "sha256": "c4af894dc25922f73f046ffc567164ee0a49dc963e6f8f03934fbdf20b6215dd",
+      "bytes": 16569
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md",
@@ -144,13 +144,13 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md",
-      "sha256": "8131c117fde4f92fe3b8e5142c5a1345f08c379eba04a5cb77c1fd3c4621ddc8",
-      "bytes": 4396
+      "sha256": "5bddbcba6aa979e18cc72aea4b4bdf249623182ca776a9f89b615e3251458176",
+      "bytes": 5316
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md",
-      "bytes": 4219,
-      "sha256": "f4ee80f53650974eaa259b71ea5baf6522bb4ae2aa251a073556e2fa28a35982"
+      "bytes": 4439,
+      "sha256": "c5c83b59fc26df5801633d433dda3a45900e263548619c8795140729605b229b"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
@@ -280,7 +280,7 @@
     "実モデルの呼び出し、main dotの新規作成、再起動、個別設定の変更、実環境の移行は含まない。",
     "liveChecksとbehavioralRunsはこの公開定義で未実施の範囲を示す。実際の観測記録は別に審査し、定義検査で合格へ書き換えない。"
   ],
-  "pluginVersion": "0.7.1",
+  "pluginVersion": "0.7.2",
   "liveChecks": {
     "installedEntry": "not_run",
     "installedReferences": "not_run",

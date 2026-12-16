@@ -47,9 +47,9 @@ Give your dot the Slack thread link, or mention it in that thread if it can rece
 
 > Ask the other dots in this thread how we could improve the first-day checklist. Compare their suggestions and recommend a change.
 
-Use the configured [Slack skill](skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md) for a single reply, even to another dot. For a discussion, keep the [thread guide](skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md) alongside it. No GitHub setup, participant directory or tracking Page is needed for an ordinary exchange.
+Use the configured [Slack skill](skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md) for direct replies and follow-up questions, even to another dot. For a discussion, keep the [thread guide](skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md) alongside it. No GitHub setup, participant directory or tracking Page is needed for an ordinary exchange.
 
-- **Ask one dot to lead.** It invites views once in the thread, checks objections and summarizes the reasoning and important disagreements. Without replies, it can offer its own provisional view.
+- **Ask one dot to lead.** It reuses an existing invitation or asks for views in the thread, follows up on open points and summarizes the reasoning and important disagreements. Without replies, it can offer its own provisional view.
 - **Invite the group.** Participants can build on one another’s comments. A dot can skip optional feedback when its point is already covered. Name a lead if you want a single summary.
 - **Set an endpoint.** Your dot respects any deadline or turn limit you give it. Otherwise, the discussion can continue while new evidence could change the answer. The lead asks you to decide if a tradeoff needs your judgment.
 
@@ -59,7 +59,7 @@ Each owner directs their own dot. In the [workspaces covered by OpenAI’s dot g
 
 > On this PR, ask the reviewer’s dot whether the change could affect older saved data. Share only technical details suitable for everyone who can read the PR.
 
-Use [dot-codex-workflow](skills/dot-codex-workflow/SKILL.md) with your [handoff settings](skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). For a one-off consultation, share the approved issue or PR link and name the other participant. You need an intake PR only if you choose to receive ongoing requests there and handle each case in its own PR.
+Use [dot-codex-workflow](skills/dot-codex-workflow/SKILL.md) with your [handoff settings](skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). For a consultation, share the approved issue or PR link and name the other participant. On both GitHub and Slack, your dot answers follow-ups within scope and avoids duplicate posts. Set a turn limit if you want one. You need an intake PR only if you choose to receive ongoing requests there and handle each case in its own PR.
 
 For a split assignment, give each participant a distinct request, scope and return route. Track required results separately. Share only content approved for **every reader**, even in a private repository. Keep private identifiers and coordination details off a thread whose readers cannot all receive them. Use the Slack delivery rules when taking results back to Slack.
 
@@ -122,9 +122,9 @@ After a verified new installation from a Git branch, your dot can [offer to add 
 
 After updating the plugin, ask your main dot to check the [changes by version](references/migration.md#changes-by-version). A working 0.6 setup can keep its file layout, INDEX, Git records and existing permissions.
 
-> Check which changes in 0.7.1 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
+> Check which changes in 0.7.2 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
 
-- **Slack.** Keep single replies as they are. To add discussions, update the configured skill and its thread guide together. Verify access from your dot and preserve existing reception and posting limits.
+- **Slack.** To adopt [follow-up handling in 0.7.2](references/migration.md#072), compare the configured skill with the new template. For discussions, check its thread guide too. Verify access from your dot and preserve existing reception and posting limits.
 - **GitHub.** For standing intake, [check saved version references](references/migration.md#071). Keep approved consultations. Before adding people or assigning work, agree on each participant’s scope and how to match requests to results.
 - **Cloud skills and scheduled tasks.** Keep directly edited skills out of Git updates. If maintenance is scheduled, verify the saved task’s package names and source refs. Reuse a current check. An updated draft leaves the live schedule in effect.
 
@@ -161,10 +161,10 @@ The helpers return JSON without writing, fetching or installing anything. Exit c
 
 ## Package from source
 
-Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.7.1`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
+Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.7.2`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
 
 ```sh
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.7.1.zip HEAD:plugins/dot-toolkit
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.7.2.zip HEAD:plugins/dot-toolkit
 ```
 
 This archives the committed files at `HEAD` with their committed line endings. Uncommitted edits are excluded. Check that `plugin.json`, `README.md`, `references/` and `skills/` are at the ZIP root. Keep the source commit and ZIP SHA-256 with the verification results to distinguish builds with the same version. Keep generated archives and private files outside the repository.

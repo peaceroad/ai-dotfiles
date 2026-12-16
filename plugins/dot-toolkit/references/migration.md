@@ -6,6 +6,12 @@ Check only the changes that apply to the saved setup, including skipped or unfin
 
 ## Changes by version
 
+### 0.7.2
+
+- **GitHub and Slack follow-ups.** Keep explicit turn limits, deadlines and permissions. Otherwise, handle follow-ups within scope without a default turn limit. Match requests to sent and pending replies to avoid duplicate posts.
+- **GitHub.** Use the bundled [consultation rules](../skills/dot-codex-workflow/references/comment-contract.md#authorized-consultation-responses). No changes to handoff headers or reception settings are needed.
+- **Slack.** Updating the plugin leaves configured skills unchanged. To adopt these changes, compare the configured skill with the [Slack template](../skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md) and, for discussions, its [thread guide](../skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md). Merge only authorized changes and preserve local settings.
+
 ### 0.7.1
 
 - **New cloud installations.** [Offer existing maintenance](../skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) for eligible Git packages. No conversion or retroactive enrollment is needed. Keep existing limits, including any permission for updates alone.
