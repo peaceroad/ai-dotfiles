@@ -337,7 +337,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.7.2');
+  assert.equal(manifest.pluginVersion, '0.7.3');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -686,7 +686,7 @@ test('main tracking boundaries stay explicit synthetic cases', () => {
 });
 
 test('migration cases cover configured integrations, live maintenance scope and partial upgrades', () => {
-  for (const id of ['migration-configured-discussion', 'migration-direct-and-scheduled', 'migration-resume-discussion', 'migration-intake-version', 'migration-intake-incompatible']) {
+  for (const id of ['migration-configured-discussion', 'migration-direct-and-scheduled', 'migration-resume-discussion', 'migration-intake-version', 'migration-intake-incompatible', 'migration-intake-partial']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
@@ -737,6 +737,9 @@ test('bundled collaboration preserves provider routes and independent skill scop
     'github-overlapping-reply',
     'github-shared-reply-limit',
     'github-consultation-attribution',
+    'github-public-question-and-edit',
+    'github-first-review-target',
+    'github-delegated-change',
     'collaboration-by-owner',
     'several-assignees',
     'replaced-and-late-results',
@@ -760,6 +763,11 @@ test('bundled collaboration preserves provider routes and independent skill scop
     'slack-participant-no-relay',
     'slack-conflict-and-cancellation',
     'slack-narrow-route',
+    'slack-member-mention',
+    'slack-peer-first-request',
+    'slack-one-delivery',
+    'slack-peer-reopen',
+    'slack-trigger-coverage',
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length);

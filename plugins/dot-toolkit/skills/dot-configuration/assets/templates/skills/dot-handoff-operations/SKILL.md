@@ -6,7 +6,7 @@ description: "Use with dot-codex-workflow for configured handoffs, tracked assig
 # Collaboration configuration
 
 - This participant (stable, distinct ID): {{PARTICIPANT}}
-- Approved collaborators (distinct IDs, owner and account relationships, permitted work and routes per collaborator): {{COLLABORATORS_AND_SCOPE}}
+- Approved collaborators and consultation routes (IDs, owner/account relationships and scope for named partners, plus any expressly approved public-source questions by route): {{COLLABORATORS_AND_SCOPE}}
 - GitHub destination, if used (repository and approved issues or PRs): {{DESTINATION_REPOSITORY}}
 - Intake and case-routing convention, if adopted: {{INTAKE_AND_CASE_ROUTES_OR_REMOVE}}
 - Case reception scope and events, if adopted: {{CASE_RECEPTION_SCOPE_OR_REMOVE}}
@@ -25,4 +25,4 @@ Match each request and result to the actual source message and existing work. Fo
 
 Only when the standing-intake and case-PR pattern is adopted, use that same skill's `references/intake-and-cases.md` for preparation, notifications, closure, restart, and recovery, together with the local settings above. Keep common procedures in the collaboration plugin rather than copying them into this skill. The closure policy must fit current authority; selecting collaboration alone does not adopt automatic case closure.
 
-Unknown settings or an unavailable required reference pause only dependent operations. An unrelated case-reception gap does not block a consultation whose participants, reply responsibility, and sharing permission are already clear.
+Unknown settings or an unavailable required reference pause only dependent operations. An unrelated case-reception gap does not block a consultation whose requester scope, reply responsibility and sharing permission are already clear.

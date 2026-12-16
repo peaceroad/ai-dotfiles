@@ -24,7 +24,7 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 >
 > 1. **基本設定だけで始める**　外部サービスへの接続は不要です。クラウド内のバックアップや定期保守を使うかは、後で選べます。
 > 2. **GitHubに非公開で保存する**　カスタム指示と設定済みスキルを保存します。GitHubへの接続と、保存先の非公開リポジトリ（URLまたは `owner/repo`）への書き込み権限が必要です。リポジトリがなければ準備から案内します。
-> 3. **Slackで応答・議論する**　Slackに接続し、指定したワークスペースでボットが参加しているチャンネルを対象にします。本人からのメンションなど受け取れる依頼、資料の扱い、返信先を決めます。ほかのdotと意見を交わす場合もこちらです。自動受信は後で選べます。
+> 3. **Slackで応答・議論する**　Slackに接続し、指定したワークスペースでボットが参加しているチャンネルを対象にします。ほかのメンバーやdotからの依頼も含め、誰から何を受け付け、どこまで作業し、どこへ返すかを決めます。資料の扱いも確認します。自動受信は後で選べます。
 > 4. **GitHubでほかのdotと連携する**　GitHubに接続し、相手ごとに許可する作業と共有範囲を決めます。既存のIssueやプルリクエスト（PR）で相談する場合は、そのURLを使います。案件を継続して受け付ける方式を選んだ場合は、受付PRの確認や準備も案内します。
 > 5. **連携も含めてまとめて設定する**　GitHub・Slack・別dotとの連携に加え、補助プラグイン3つをdotのクラウドに追加します。該当するバックアップ、クラウドの定期点検とパッケージ更新、Slackや別dotからの依頼の継続受信も設定します。選んだ機能は聞き直さず、保存先や権限、実行時刻など、未定の条件だけをまとめて確認します。
 > 6. **セットアップせずに終了する**
@@ -49,7 +49,7 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 >
 > 1. **Start with the basics.** No external connection is needed. You can decide later whether to add cloud backups or scheduled maintenance.
 > 2. **Save privately to GitHub.** Back up your custom instructions and configured skills. You’ll need a GitHub connection and write access to a private repository (URL or `owner/repo`). I can help you prepare one.
-> 3. **Reply and discuss in Slack.** Connect Slack for channels your bot has joined in the chosen workspace. We’ll check which requests, such as your own mentions, can reach your dot, how to handle materials and where it may reply. Choose this for discussions with other dots too. Automatic receipt is a later choice.
+> 3. **Reply and discuss in Slack.** Connect Slack for channels your bot has joined in the chosen workspace. Decide whose requests to accept, including those from other members or dots, what work to do, how to handle materials and where to return results. Automatic receipt is a later choice.
 > 4. **Work with other dots on GitHub.** Connect GitHub and specify what each partner may do and see. For a consultation on an existing issue or pull request (PR), use its URL. If you choose standing intake for new cases, I can help you find or prepare the intake PR.
 > 5. **Set up everything together.** Set up GitHub, Slack and collaboration with other dots, and add three helper plugins to your dot’s cloud. This also sets up applicable backups, scheduled cloud checks and package updates, and ongoing receipt of applicable requests from Slack and GitHub. I’ll only ask for details we still need, such as where to save files, who has access, and when tasks should run.
 > 6. **Exit without setup.**

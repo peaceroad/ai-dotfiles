@@ -1,0 +1,100 @@
+{
+  "kind": "source-comparison",
+  "target": "dot-toolkit",
+  "version": "0.7.3",
+  "beforeCommit": "47ea75596af295b69c125bd56618927a18eb864d",
+  "method": "改訂後の合成入力を初稿と改訂後の指示文に照らした机上比較。記載した判断は指示文の解釈で、実際のモデル応答やサービスの動作を観測したものではない。",
+  "sha256": {
+    "plugins/dot-toolkit/references/migration.md": {
+      "before": "1ae3bdeed57d665d90c8860155afa0445e12658844254bf40a03c225c7de5aa4",
+      "after": "09c354b0df329ec8199add0f84e43f7463ff0068b263730eacd925727b42efd9"
+    },
+    "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md": {
+      "before": "865b34089eafa707345da8acb39f1e1a28da71d0c3be1f31c20a4c7ae420bd28",
+      "after": "fd05f9e0927b9c2d990ffa39570b68d26685f259cd0e3c8bb5d0a8b2aa91dc64"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md": {
+      "before": "f256cd623e83e353e1870c56c48d2fbd67ad493d2320fcc1befae6302f3b92bc",
+      "after": "23b2311f6a159fb8f7b089606e2f1dc740ee307552828874c8e7c274b2ee5f56"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md": {
+      "before": "7a90dcdbdc1328842b1123376341e0dbcbc6e509b7d3b1b9bad6275bcb1df58b",
+      "after": "2b7413a7a4071d9e208a7b6151122d56c5197d89905aee16060adf1d73d82fcb"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md": {
+      "before": "3af23cbbb10eeac844e5ba9ac804d5e7f47f8937cd4bfa4d4c409b7cd199564e",
+      "after": "356208cadba1491ac31d5deb91489d967c985d0450480efba6a1523a8cde09e4"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md": {
+      "before": "134c543e0972890ecd7014eded0dc2799aa5ede105d139efe840de8c63225c33",
+      "after": "4348356f94e3520bc4bacee304a89ebda171971b2157157dad8d4a6f7d38c813"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md": {
+      "before": "fa1267ddf523bab97e94b8a1a8b2c614883b3676184529e3fc1a4494e63a7d37",
+      "after": "9dea98e1912426c02c74336e1338548e8273ba91e0a4f036742a6e15d256daf4"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md": {
+      "before": "a3111ccab589790ee099a0086537b4d4cd4b7777e0613b62ed9f850e6f654c36",
+      "after": "68c72c477e234ed162313118f6c950e9ecfb27dc6c1ac58eb99b2b0aaa3ffdd8"
+    },
+    "plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md": {
+      "before": "791b64631f8cbda89c04ce0af32ad7c9669ebad8283245d092462fef6e48358e",
+      "after": "04198bc07daea12ae35959429dafd434b10e092175769d844ede7c29ae9cc9b8"
+    },
+    "plugins/dot-toolkit/README.md": {
+      "before": "c33cf71d802dcba2a4172980137db9aa4ddd42b56fea3c81e4b53f1d5f56ebe0",
+      "after": "a796490b42eaa30869fcc0ebcd7fd51da3a0b58701b44d8386417b02806f738f"
+    }
+  },
+  "definitions": {
+    "evals/dot-toolkit/cases.json": "e89684317cd4cf1d16393e254419385c2dc376839f131b9e535bf7e0a03aba3e",
+    "evals/dot-toolkit/criteria.json": "bcf2f8059e61687e71702b33862557192386e4c75394e72d8e32f04a3d435781"
+  },
+  "comparisons": [
+    {
+      "id": "slack-member-mention",
+      "before": "チャンネル単位の許可で応答できる一方、初期設定では所有者からのメンションを提案している。",
+      "after": "実際に届いた対象メンバーの依頼なら「申し込み方法」などを元スレッドに返せる。所有者限定の別チャンネルでは投稿を見送る。"
+    },
+    {
+      "id": "slack-peer-first-request",
+      "before": "別のdotからの新規依頼を扱える。依頼内容の不足と許可の不足で誰に確認するかは明示していない。",
+      "after": "原稿の曖昧な日付を指摘し、共有できる範囲でBに開始日を聞く。判明後は修正案を返し、重複通知には再度答えない。"
+    },
+    {
+      "id": "slack-one-delivery",
+      "before": "進行役と各実行の返信担当は扱うが、複数のdotで一つの成果物を返すときの担当調整が曖昧。",
+      "after": "AはBの提案を使って担当を決め、確認結果を渡す。Bの送信中にAも納品することを避ける。個別意見に取りまとめ役は求めない。"
+    },
+    {
+      "id": "slack-peer-reopen",
+      "before": "botからの再開依頼を禁じる記述と、明示的な再開依頼では権限を確認する記述が併存。",
+      "after": "権限のあるBの明示的な依頼なら、新しい資料で結論を再検討する。古い通知や再開権限のない依頼では再開しない。"
+    },
+    {
+      "id": "slack-trigger-coverage",
+      "before": "受信と返信を区別し、許可された定期実行で見つけた依頼も扱う。",
+      "after": "同じ条件でのメンション受信実績を利用し、メンションなしの追記の受信は別に判断する。定期実行で確認できた依頼と追記は処理する。"
+    },
+    {
+      "id": "github-public-question-and-edit",
+      "before": "設定例は投稿者個人の確認を省けるが、カスタム指示では連携相手ごとの許可を前提とする。",
+      "after": "受付単位の明示的な許可で「ゲスト」と返せる。編集は実行しない。B限定ならBからの依頼か確認する。"
+    },
+    {
+      "id": "github-first-review-target",
+      "before": "新しいレビュー対象だけを理由に個別指示や案件PRを求めない例がある。",
+      "after": "その例を維持し、確認済みの協力者と対象版、返却先を使って所見を返す。"
+    },
+    {
+      "id": "github-delegated-change",
+      "before": "正式な委任なら編集・テスト・PR作成を行い、再配信は同じ依頼に対応付ける。",
+      "after": "委任経路に従いPR作成と報告まで進める。再配信で別のPRを作成せず、委任外のマージも行わない。"
+    },
+    {
+      "id": "migration-intake-partial",
+      "before": "登録と受付PRの部分更新を報告する。編集原本との照合は自動実行設定の手順に分かれている。",
+      "after": "編集原本、停止中の登録、受付PRを照合し、成否不明なら再送を保留する。権限がない場合は差分だけを非公開で伝える。"
+    }
+  ]
+}

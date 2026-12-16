@@ -6,6 +6,15 @@ Check only the changes that apply to the saved setup, including skipped or unfin
 
 ## Changes by version
 
+### 0.7.3
+
+- **New requests.** Compare the adopted [custom instructions](../skills/dot-configuration/assets/templates/custom-instructions.md) and operating skills with the sections below. Keep local limits, return routes and sharing rules. A new target within an approved class of work needs no case-by-case approval.
+- **Slack.** Align the [Slack skill](../skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md) and its [thread guide](../skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md) for eligible channel requests and one shared delivery. Reuse working routes, including other members’ mentions where authorized. Preserve narrower filters. Do not add subscriptions or polling to adopt these instructions.
+- **GitHub.** Align the [handoff skill](../skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md) with approved consultations and delegated work. Preserve named restrictions. Only adopt [public-source answers without individual identification](../skills/dot-configuration/references/private-guidance.md#prepare-source-and-templates) on explicit request.
+- **Registered GitHub intake.** Compare the editable definition, saved task and intake PR description. Apply shared procedure changes only to authorized targets. Without permission to edit the PR, report the remaining difference privately. Preserve local edits, subscription filters, destinations, enabled state, permissions, active cases and processed requests. Keep intentional pins and unversioned references. Resolve unclear pins before changing them.
+  - Check that the task can read the required guidance in its execution context. Hold only dependent changes if it cannot. [Update the existing registration in place](../skills/dot-configuration/references/automations.md#reconcile-before-changing-registration) without changing the handoff format.
+  - Read back each affected target. Describe only verified, shareable settings in the PR. Report any partial update and reconcile it before resuming only unfinished steps. Distinguish saved settings, access at execution and processing a real event.
+
 ### 0.7.2
 
 - **GitHub and Slack follow-ups.** Keep explicit turn limits, deadlines and permissions. Otherwise, handle follow-ups within scope without a default turn limit. Match requests to sent and pending replies to avoid duplicate posts.
@@ -15,9 +24,7 @@ Check only the changes that apply to the saved setup, including skipped or unfin
 ### 0.7.1
 
 - **New cloud installations.** [Offer existing maintenance](../skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) for eligible Git packages. No conversion or retroactive enrollment is needed. Keep existing limits, including any permission for updates alone.
-- **Registered GitHub intake.** For an authorized migration, bring the saved task instructions and the intake PR description into line with the installed version’s guidance. Apply the changes to the shared procedure, not a wholesale template replacement. Preserve subscription filters, destinations, enabled state, permissions, active cases and processed-request records. Preserve intentional pins; if their intent is unclear, ask before changing them. For an inspection-only request, report differences without writing.
-  - Confirm separately that the task can read the necessary guidance in its execution context. If it cannot, hold only changes that depend on that access. [Update the existing registration in place](../skills/dot-configuration/references/automations.md#reconcile-before-changing-registration) without changing the handoff format.
-  - Read back both the registration and the PR description. Describe the setup that was actually saved; if only one side was updated, report the partial result. Distinguish saved settings, access to guidance during execution, and processing an actual incoming event.
+- **Registered GitHub intake.** Check the saved instructions for a dot-toolkit version. Leave intentional pins and unversioned instructions alone. For a stale reference, confirm compatibility with the adopted version in the intake environment. If the reason for a pin is unclear, leave it unchanged and ask. Only when authorized, [update the reference in place](../skills/dot-configuration/references/automations.md#reconcile-before-changing-registration) and read it back. Preserve filters, destinations, enabled state, permissions and pending work. Do not change the handoff format.
 
 ### 0.7.0
 
@@ -35,7 +42,7 @@ Follow [shared Slack discussions](../skills/dot-configuration/references/private
 
 Keep existing single-partner permissions. To add collaborators or work, align the [custom instructions](../skills/dot-configuration/assets/templates/custom-instructions.md) and [configured handoff skill](../skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). Confirm each participant’s ID, owner, account, routes and sharing scope. Distinguish consultation, assignment, reception changes and restart authority. A shared login grants no additional rights.
 
-For standing intake, see [the intake migration procedure in 0.7.1](#071).
+For standing intake, see [the current migration procedure](#073) and the [version check](#071).
 
 An approved consultation can stay on the existing issue or PR without standing intake. For [separate assignments](../skills/dot-codex-workflow/references/comment-contract.md#participants-and-request-ids), use one recipient and a distinct `request_id` per assignment, even on one PR. Preserve IDs for ongoing work and track each required result. Share only information approved for every reader, even on private PRs. Use an approved alternative if required details cannot be shared there.
 

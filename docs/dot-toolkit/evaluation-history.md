@@ -6,6 +6,12 @@
 
 以下は変更時点の説明であり、現行の手順ではありません。文面の修正、ケース定義の追加、合成試験、手動レビューを実環境での成功と区別します。これらの変更記録では`behavioralRuns`・`liveChecks`は未実施で、履歴の整理によって検証結果を追加したり、過去の結果を現行候補へ転用したりしません。
 
+## 0.7.3での新規依頼と共同作業
+
+[0.7.2の配布対象](../../evals/dot-toolkit/history/manifest-0.7.2-before-0.7.3.json)を保存し、[受付手順を見直した初稿と改訂後の指示を比較](../../evals/dot-toolkit/evidence/standing-requests.json)しました。9件の合成入力を同じ条件で読み比べた記録です。モデルの判断、実際のメッセージの受信や共同納品、登録の移行は観測していません。
+
+Slackでは、許可済みのチャンネルで初めて依頼する人やdotが、所有者の取り次ぎなしで結果を受け取れるようにしました。個々の意見は各自が返し、成果物が一つなら担当を決めます。GitHubでは、公開資料だけで回答できる受付と、特定の協力者に限った委任を区別します。[移行時](migration.md#073)には、設定済みの受付条件を保ち、編集原本と登録内容、受付PRの概要に残った違いを確認します。
+
 ## GitHubとSlackでの追加質問と再配信
 
 [変更前の配布対象](../../evals/dot-toolkit/history/manifest-before-consultation-followups.json)と、GitHubの相談例を加えた初稿、[改訂後の指示](../../evals/dot-toolkit/history/manifest-0.7.1-before-0.7.2.json)を[同じ合成入力で比較](../../evals/dot-toolkit/evidence/consultation-followups.json)しました。初稿の「一度だけ回答する」では、追加の説明を求められたときも回答を控える余地がありました。Slackの議論にはもともと一律の回数制限がありませんでしたが、個別の返信や利用者への確認にも同じ考え方を明記しました。
