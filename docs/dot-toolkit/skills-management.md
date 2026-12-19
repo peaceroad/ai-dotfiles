@@ -123,20 +123,20 @@ Webから提供されるプラグインは、提供側の対応する更新方�
 
 検査するファイルとスクリプトの両方を読める環境で、dot-toolkitのルートから `skills/dot-guidelines/scripts/` に移動します。リポジトリのルートからなら `plugins/dot-toolkit/skills/dot-guidelines/scripts/` です。
 
-`<id>`を実際の割り当てに、`example-plugin`をプラグイン名に、`/absolute/prepared/plugin`を比較元のパッケージ一式の絶対パスに置き換えます。`--managed-root`には`ai-dotfiles`まで含めます。
+`<id>`を実際の割り当てに、`example-plugin`をプラグイン名に、`/absolute/prepared/plugin`を比較元のパッケージ一式の絶対パスに置き換えます。`WORKSPACE_BASE`はカスタム指示と同じ値で、末尾の`/`を含めません。`--managed-root`にはここから導いたパスを渡します。
 
 ```sh
-managed_root='/workspace/scratch/<id>/ai-dotfiles'
-node inspect-computer.mjs --managed-root "$managed_root"
-node check-skill-index.mjs --managed-root "$managed_root"
-node check-skill-index.mjs --managed-root "$managed_root" --records
-node verify-skill-files.mjs --managed-root "$managed_root" --plugin example-plugin --against /absolute/prepared/plugin
+WORKSPACE_BASE='/workspace/scratch/<id>'
+node inspect-computer.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles"
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles"
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --records
+node verify-skill-files.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --plugin example-plugin --against /absolute/prepared/plugin
 ```
 
 `--records` を単独で付けると、選択したすべての項目にGitの採用記録を要求します。クラウドで直接編集する単体スキルが混在する場合は、`--records`に加えて、直接編集と確認できたスキルごとに`--direct <名前>`を一つずつ指定します。
 
 ```sh
-node check-skill-index.mjs --managed-root "$managed_root" --records --direct dot-file-operations
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --records --direct dot-file-operations
 ```
 
 この例では `dot-file-operations` について入口やリンクを検査し、既存の採用記録があると `direct_skill_record_conflict` を返します。ほかの項目に必要な記録は引き続き検査します。対象外の名前、プラグイン内のスキル、重複指定は使えません。検査だけで編集方法の変更や記録の削除は行いません。
@@ -145,7 +145,7 @@ node check-skill-index.mjs --managed-root "$managed_root" --records --direct dot
 
 比較は相対パスとファイル種別、内容の一致を調べ、追加・欠落・空ディレクトリ・バイナリー・文字コード・BOM・改行の違いも検出します。必要な比較元の欠落や読取不能は未検証です。リンクや未対応の種類を無視して合格にはしません。実行権限・所有者・意味・動作互換性は別の確認です。
 
-3本とも管理ルートの絶対パスが必須です。省略、相対パス、旧引数の`--root`や`--migration-source`はエラーになります。現在のディレクトリ、旧配置、別の作業場所への自動切り替えはありません。比較元には許可された別の完全な一式を指定します。自分自身や包含関係にあるフォルダとの比較は拒否します。
+3本とも管理ルートの絶対パスが必須です。省略、相対パス、旧引数の`--root`や`--migration-source`はエラーになります。現在のディレクトリ、旧配置、別の作業場所への自動切り替えはありません。コマンドはアプリの設定を読みません。別の場所に正常なINDEXがあれば検査が通るため、設定・移行・変更時には引数が意図した管理ルートと一致することも確認します。比較元には許可された別の完全な一式を指定します。自分自身や包含関係にあるフォルダとの比較は拒否します。
 
 終了コードは`0`が検査完了・一致、`1`が不一致、`2`が未検証・読取エラーなどです。存在確認の完了は設定完了ではなく、ファイル一致は実際のdotでの自動選択や実行の成功を証明しません。詳細は[検査手順](../../plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md)を参照してください。
 

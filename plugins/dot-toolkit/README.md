@@ -33,7 +33,7 @@ When you first introduce the plugin to your main dot, it should offer [guided se
 
 Options 1–5 include common custom instructions. You can combine 2–4. Your dot explains the defaults or changes before applying them. If you ask for everything before seeing the scope, it confirms the newly described work and gathers missing details together. Choosing backup or collaboration grants no general permission to act on GitHub.
 
-Identify the single assigned work area `/workspace/scratch/<id>` for your dot. Setup verifies access, creates or retains the selected catalog in its `ai-dotfiles/` child and saves the actual work area in custom instructions. A new catalog may contain only `# Skills`. With the optional standard layout, new `projects/`, `docs/` and `outputs/` are siblings of `ai-dotfiles/`. Keep existing locations and project rules.
+Identify the single assigned work area `/workspace/scratch/<id>` for your dot. Setup verifies access, creates or retains the selected catalog in its `ai-dotfiles/` child and saves the actual work area in custom instructions. Use this exact path without a trailing slash for the single location placeholder `{{WORKSPACE_BASE}}`. The templates derive the managed directory from it. A new catalog may contain only `# Skills`. With the optional standard layout, new `projects/`, `docs/` and `outputs/` are siblings of `ai-dotfiles/`. Keep existing locations and project rules.
 
 The optional helpers are separate cloud packages. `agent-design-tools` provides `prompt-design` and `agent-workflow-design`, `agent-eval-tools` provides `agent-improve`, and `agent-plugin-tools` provides `plugin-creator-agent-plugins`. You can supply your own private instructions and extra skills independently, now or later. See the [Japanese setup walkthrough](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/setup.md).
 
@@ -114,7 +114,7 @@ A Git record tracks the repository, path, ref and adopted commit. It neither cha
 
 Keep private instructions and procedures private even after removing identifiers. If you choose repository backup, save them to an approved private repository. A directory named `ai-dotfiles` does not make its contents public.
 
-Use just the configured root. An unavailable or reverted tree blocks dependent work. Do not search for another copy or initialize over missing state. Successful access does not establish future retention. Keep authorized external backups separate.
+Use just the configured root. An unavailable or reverted tree blocks dependent work. Do not search for another copy or initialize over missing state. Successful access does not establish future retention. Keep authorized external backups separate. At setup or a location change, [verify the derived paths](skills/dot-configuration/SKILL.md#verify-the-workspace-base) in adopted instructions, skill copies, task definitions and saved registrations. Existing tasks retain the paths rendered when they were saved.
 
 Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
 
@@ -157,7 +157,7 @@ The toolkit includes no MCP server or hooks. The optional [skill-diff example](h
 
 ## Inspection and verification
 
-The [read-only helpers and example commands](skills/dot-guidelines/references/computer-checks.md) use Node.js 24 or later and built-in modules. Pass the absolute managed directory itself with `--managed-root <base>/ai-dotfiles` to each command.
+The [read-only helpers and example commands](skills/dot-guidelines/references/computer-checks.md) use Node.js 24 or later and built-in modules. Pass the absolute managed directory itself with `--managed-root "$WORKSPACE_BASE/ai-dotfiles"` to each command.
 
 - `inspect-computer.mjs` checks fixed managed locations and the runtime without reading private instruction contents.
 - `check-skill-index.mjs` checks catalog structure and links. Use `--records` to check selected Git records, including duplicate JSON keys, without accessing upstream sources. Add `--direct <name>` for each selected standalone skill known to be edited in place. A missing record alone cannot establish that.

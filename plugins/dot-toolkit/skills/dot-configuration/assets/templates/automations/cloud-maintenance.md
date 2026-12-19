@@ -9,7 +9,7 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 - Schedule and active period: {{SCHEDULE_AND_PERIOD}}
 - Timezone: {{TIMEZONE}}
 - Scheduled occurrence time for checking updates to packages that are present: {{UPDATE_SLOT}}
-- Absolute managed root (the assigned work area's `ai-dotfiles/` directory): {{MANAGEMENT_ROOT}}
+- Managed files for this task: `{{WORKSPACE_BASE}}/ai-dotfiles/`
 - Fixed existence-check targets: {{EXISTENCE_TARGETS}}
 - Packages authorized for recovery and updates (names and source refs, or none): {{MAINTENANCE_PACKAGES}}
 - Instruction recovery map: destination, existing recovery source, source path, adopted ref, and current authoritative source: {{INSTRUCTION_RECOVERY_MAP}}
@@ -25,7 +25,7 @@ If a work prerequisite is unresolved, pause and report only the dependent work; 
 
 ## 1. Ordinary and update runs
 
-Use only the configured management root. The INDEX, skill list, existence checks, adoption records, helper arguments (`--managed-root`) and managed write targets must refer to this same tree. Do not infer the root from the working directory or search other copies. Check the existence and type of fixed targets and their parents without following links. Do not scan recursively. An empty file alone is not a fault. Access denial, an unavailable environment, links, unsupported types, and tool failures do not establish disappearance.
+Use only the managed directory above. If a known path conflict affects a check, update or recovery, hold that operation and report the conflict. A successful check on a different tree cannot resolve it. The INDEX, skill list, existence checks, adoption records, helper arguments (`--managed-root`) and managed write targets must refer to this same tree. Do not infer the root from the working directory or search other copies. Check the existence and type of fixed targets and their parents without following links. Do not scan recursively. An empty file alone is not a fault. Access denial, an unavailable environment, links, unsupported types, and tool failures do not establish disappearance.
 
 If the management root is unavailable, do not classify its individual files as missing or create an empty management tree or alternate layout. After known disappearance or read failure, reconcile reappeared contents, references, and adopted revisions with existing verified state. Reappeared paths or old records alone do not establish recovery; preserve unexplained differences and local edits.
 

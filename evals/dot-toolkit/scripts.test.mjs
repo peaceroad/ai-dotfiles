@@ -598,6 +598,35 @@ test('one explicit managed root wins across working directories, unrelated works
   assert.deepEqual(codes(run('check-skill-index', chosen, [], { cwd: other })), ['index_title_invalid']);
 });
 
+test('a passing INDEX check on a stale task path cannot verify the assigned workspace', t => {
+  const workspace = temporary(t);
+  const base = path.join(workspace, 'scratch', 'assigned');
+  const expected = path.join(base, 'ai-dotfiles');
+  const template = fs.readFileSync(path.resolve(scripts,
+    '../../dot-configuration/assets/templates/automations/cloud-maintenance.md'), 'utf8');
+  const rendered = template.replaceAll('{{WORKSPACE_BASE}}', () => base);
+  const root = rendered.match(/`([^`\n]+\/ai-dotfiles\/)`/u)?.[1];
+  assert.ok(root);
+  assert.equal(path.resolve(root), expected);
+
+  for (const [location, name] of [
+    [expected, 'current'],
+    [path.join(workspace, 'shared', 'ai-dotfiles'), 'previous'],
+    [path.join(workspace, 'scratch', 'other', 'ai-dotfiles'), 'other'],
+  ]) {
+    putSkill(location, name);
+    index(location, [entry(name)]);
+    const before = snapshot(location);
+    const check = run('check-skill-index', location);
+    assert.equal(check.code, 0);
+    assert.deepEqual(check.output.data.entries.map(item => item.name), [name]);
+    // The configuration comparison uses the assignment, independently of the
+    // validity of each tree. The CLI deliberately checks only its argument.
+    assert.equal(path.resolve(root) === location, name === 'current');
+    assert.deepEqual(snapshot(location), before);
+  }
+});
+
 test('a copied 0.7 tree preserves selection, records and local edits, including non-entry resources', t => {
   const workspace = temporary(t);
   const prior = path.join(workspace, 'shared', 'ai-dotfiles');

@@ -31,7 +31,7 @@ Keep only the assignment and return or resumption information needed to continue
 
 ## Cloud Operating Guide
 
-In dot's own cloud the assigned work area is `{{WORKSPACE_BASE}}`. Its `ai-dotfiles/` child is the only managed root. At the start of work, read `dot-guidelines` in the installed `dot-toolkit` plugin and select applicable operating and task skills using `agents/skills-state/INDEX.md` under that root and the skills provided by the client. For requested configuration, inspection, or recovery of custom instructions, private operating guidance, or automations, use `dot-configuration`.
+In dot's own cloud the one assigned work area is `{{WORKSPACE_BASE}}`. Its `ai-dotfiles/` child is the only managed root, including for tasks using managed files. At the start of work, read `dot-guidelines` in the installed `dot-toolkit` plugin and select applicable operating and task skills using `agents/skills-state/INDEX.md` under that root and the skills provided by the client. For requested configuration, inspection, or recovery of custom instructions, private operating guidance, or automations, use `dot-configuration`.
 
 Reuse complete content already read in the current context unless changes, read problems, or the task require rechecking. Missing previously used guidance is not fresh setup and does not cancel known conditions.
 

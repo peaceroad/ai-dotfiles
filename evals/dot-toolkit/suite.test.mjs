@@ -668,6 +668,45 @@ test('input command returns only a natural request and refuses simulation cases'
   }
 });
 
+// Render the shipped location fields with two independent assignments. These
+// checks exercise template expansion, not a saved registration or scheduler.
+test('one workspace base supplies the app, operating skills and all managed tasks', () => {
+  const templates = join(repository, 'plugins/dot-toolkit/skills/dot-configuration/assets/templates');
+  const render = (file, base) => {
+    const source = readFileSync(join(templates, file), 'utf8');
+    assert.doesNotMatch(source, /MANAGEMENT_ROOT|\/workspace\//u, file);
+    const text = source.replaceAll('{{WORKSPACE_BASE}}', base);
+    return Array.from(text.matchAll(/`(\/workspace\/[^`\n]*)`/gu), match => match[1]);
+  };
+  for (const base of ['/workspace/scratch/alpha', '/workspace/scratch/beta']) {
+    assert.deepEqual(render('custom-instructions.md', base), [base]);
+    assert.deepEqual(render('skills/dot-private-configuration/SKILL.md', base), [base]);
+    const files = render('skills/dot-file-operations/SKILL.md', base);
+    assert.ok(files.includes(base));
+    for (const role of ['projects', 'docs', 'outputs']) {
+      assert.ok(files.some(file => file.startsWith(base + '/' + role + '/')), role);
+    }
+    assert.ok(files.every(file => file === base ||
+      (file.startsWith(base + '/') && !file.includes('/ai-dotfiles/'))));
+    for (const task of ['scheduled', 'event-triggered', 'cloud-maintenance']) {
+      assert.deepEqual(render('automations/' + task + '.md', base), [base + '/ai-dotfiles/'], task);
+    }
+  }
+});
+
+test('all documented helper commands derive the argument from WORKSPACE_BASE', () => {
+  const reference = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md'), 'utf8');
+  const commands = reference.split('\n').filter(line => line.startsWith('node '));
+  const seen = new Set();
+  for (const command of commands) {
+    const match = /^node ([\w-]+)\.mjs --managed-root "\$WORKSPACE_BASE\/ai-dotfiles"(?: |$)/u.exec(command);
+    assert.ok(match, command);
+    seen.add(match[1]);
+  }
+  assert.deepEqual([...seen].sort(), ['check-skill-index', 'inspect-computer', 'verify-skill-files']);
+});
+
 // Independent coverage contract; these are decision definitions, not observed trials.
 test('0.8.0 setup, selection and migration decisions have paired simulation criteria', () => {
   for (const id of [
@@ -685,6 +724,10 @@ test('0.8.0 setup, selection and migration decisions have paired simulation crit
     'migration-partial-revert',
     'migration-staggered-revert',
     'migration-interrupted-app',
+    'assigned-workspace-mixed-tasks',
+    'migration-valid-wrong-root',
+    'migration-mixed-managed-paths',
+    'assigned-workspace-reassignment',
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);

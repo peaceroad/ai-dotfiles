@@ -9,7 +9,7 @@ Use in dot's own cloud, as established by the current environment and available 
 
 ## Normal work
 
-At the start of work use client-provided descriptions and the single `agents/skills-state/INDEX.md` below the managed root. The saved custom instructions identify one assigned `/workspace/scratch/<id>` as the base. Its `ai-dotfiles/` child is the managed root. Never derive it from the working directory, search other work areas, or switch to a backup. Reassess selection for a new target or operation. INDEX selects public/private, standalone/packaged skills. These paths are toolkit conventions and grant no access.
+At the start of work use client-provided descriptions and the single `agents/skills-state/INDEX.md` below the managed root. The saved custom instructions identify one assigned `/workspace/scratch/<id>` as the base. Use only its `ai-dotfiles/` child as the managed root. If a known task or skill path conflicts with it, hold the dependent work and report the conflict. Never derive it from the working directory, search other work areas, or switch to a backup. Reassess selection for a new target or operation. INDEX selects public/private, standalone/packaged skills. These paths are toolkit conventions and grant no access.
 
 Reuse complete guidance, INDEX, and installed-resource checks from the current context. Recheck affected resources after changes or migration, an environment change, a read failure, or when the task needs new evidence. Do not repeat discovery, unchanged selection checks, setup, or helper runs merely to reconfirm readiness.
 

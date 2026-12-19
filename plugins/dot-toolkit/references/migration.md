@@ -10,6 +10,8 @@ Check only the changes that apply to the saved setup, including skipped or unfin
 
 For every 0.7.x setup, follow [Migrate the managed workspace](migration-0.8.md) before switching to this version. The move includes custom instructions, adopted operating skills and affected task registrations. Open that procedure from the package even without a readable INDEX. If the ZIP changed first, finish the missing steps. A review alone changes nothing.
 
+For a later move within 0.8.0, use the previously verified base as the source and the new assignment as the destination. Apply the same preservation, protection, [caller checks](migration-0.8.md#switch-the-plugin-and-its-callers) and resumption rules. Keep the installed version and use the prior 0.8.0 configuration for rollback.
+
 Entries below describe earlier transitions. Apply outstanding requirements without reintroducing obsolete paths or helper options. The 0.8.0 procedure governs the destination, safe writes, resumption and rollback. New installations use [initial setup](../skills/dot-configuration/references/initial-setup.md) directly.
 
 ### 0.7.3

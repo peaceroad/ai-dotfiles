@@ -9,7 +9,7 @@ description: "Use for requested setup, inspection, changes, backup, or recovery 
 
 - Target dot: {{DOT_IDENTITY}}
 - Private editable source, backup destination, and authorized content: {{SOURCE_AND_BACKUP}}
-- Assigned work area: `{{WORKSPACE_BASE}}`. Its `ai-dotfiles/` child is the only managed root.
+- Assigned work area: `{{WORKSPACE_BASE}}`. Derive the managed root from its `ai-dotfiles/` child. When changing the assignment, reconcile affected skills, task sources and saved registrations through `dot-configuration`.
 - Cloud package or standalone skill destinations: {{DEPLOYMENT_PATHS}}
 - Custom-instruction source and adoption evidence: {{CUSTOM_INSTRUCTIONS_AND_ADOPTION}}
 - Existing authorized external backup and recovery definition, if adopted: {{RECOVERY_REFERENCE_OR_REMOVE}}

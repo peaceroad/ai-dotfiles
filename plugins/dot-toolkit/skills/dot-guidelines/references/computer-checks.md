@@ -37,19 +37,19 @@ Reuse a complete verified execution copy while its identified package version re
 Run only the check needed for the current decision, using a verified path to the installed script:
 
 ```sh
-# Set managed_root to the verified absolute path, replacing the example ID.
-managed_root='/workspace/scratch/<id>/ai-dotfiles'
-node inspect-computer.mjs --managed-root "$managed_root"
-node check-skill-index.mjs --managed-root "$managed_root"
+# Set WORKSPACE_BASE once from the verified assignment, with no trailing slash.
+WORKSPACE_BASE='/workspace/scratch/<id>'
+node inspect-computer.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles"
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles"
 # Also validate selected adoption records during maintenance:
-node check-skill-index.mjs --managed-root "$managed_root" --records
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --records
 # In a mixed selection, name each known directly maintained standalone skill:
-node check-skill-index.mjs --managed-root "$managed_root" --records --direct dot-file-operations
-node verify-skill-files.mjs --managed-root "$managed_root" --skill example-skill --against /absolute/prior-source/skill
-node verify-skill-files.mjs --managed-root "$managed_root" --plugin example-plugin --against /absolute/prepared/plugin
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --records --direct dot-file-operations
+node verify-skill-files.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --skill example-skill --against /absolute/prior-source/skill
+node verify-skill-files.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --plugin example-plugin --against /absolute/prepared/plugin
 ```
 
-`--managed-root` takes the managed directory itself, not its parent. Use the same absolute path for all three commands. No command appends a layout, switches roots or repairs files. Omitted, relative, duplicate or obsolete arguments are usage errors.
+Use the same derived path for all three commands. `--managed-root` receives the directory itself. The helpers do not read app settings or check the assignment. Even a successful check can describe the wrong tree if given a stale path. Compare the argument with the verified base plus `/ai-dotfiles` during setup, migration and relevant changes. Omitted, relative, duplicate or obsolete arguments are usage errors.
 
 - `inspect-computer.mjs` reports fixed locations under the supplied root and the Node runtime, without reading private bodies, scanning the workspace, testing writes, or deciding that setup is complete.
 - `check-skill-index.mjs` checks INDEX grammar, unique names, exact links, real entrypoint paths, and plugin identity. It does not require adoption records during normal selection. With `--records`, every selected target requires a Git record (schema 1 or 3) unless explicitly identified with `--direct <name>`. Repeat that flag only for standalone skills known to be edited in place. Never infer that from a missing record. A direct name must be selected and have no adoption record. Resolve any conflict without deleting evidence. The check rejects duplicate JSON keys and never follows recorded paths or rewrites records. This does not compare package contents, establish source trust, parse YAML, or compare description values with frontmatter.

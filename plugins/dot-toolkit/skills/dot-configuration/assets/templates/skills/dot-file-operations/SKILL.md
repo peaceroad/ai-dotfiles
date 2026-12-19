@@ -15,7 +15,7 @@ Continue from the current editable originals and follow the project's storage ru
 
 ## Choose a new location by purpose
 
-Use the exact assigned work area `{{WORKSPACE_BASE}}` from the custom instructions. Keep work folders beside `ai-dotfiles/`. If no suitable home exists, choose by role:
+Use the exact assigned work area `{{WORKSPACE_BASE}}` from the custom instructions. If this copy names a different work area, hold work that depends on that location and report the discrepancy. Keep work folders beside `ai-dotfiles/`. If no suitable home exists, choose by role:
 
 - `{{WORKSPACE_BASE}}/projects/<project>/`: ongoing projects, including sources, documents, tests, and deliverables.
 - `{{WORKSPACE_BASE}}/docs/`: standalone documents kept for reading and revision, including plans.
