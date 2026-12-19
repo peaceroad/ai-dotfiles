@@ -376,6 +376,59 @@ test('confirmed read-denied is distinct from missing, including mixed mismatch p
 });
 
 
+test('non-root scratch checks reject inaccessible inputs and recover after permissions are restored', t => {
+  if (process.platform === 'win32' || process.getuid() === 0) return t.skip('Requires a non-root POSIX user');
+  // In the Debian job TMPDIR is /workspace/scratch. Never use a live WORKSPACE_BASE.
+  const base = temporary(t);
+  const root = path.join(base, 'ai-dotfiles');
+  const check = (command, directory = root) => run(command, directory,
+    command === 'verify-skill-files' ? ['--skill', 'sample', '--against', path.join(root, 'comparison/skill/sample')] : []);
+  function unverified(result, reason) {
+    assert.equal(result.code, 2, result.text);
+    assert.equal(result.output.status, 'unverified');
+    assert.ok(codes(result).includes(reason), result.text);
+  }
+  function ready() {
+    for (const command of commands) {
+      const result = check(command);
+      assert.equal(result.code, 0, result.text);
+    }
+  }
+  putSkill(root, 'sample', { 'SKILL.md': 'Synthetic skill', 'references/guide.md': 'Synthetic guide' });
+  index(root);
+  ready();
+
+  const alias = path.join(base, 'alias');
+  fs.symlinkSync(root, alias, 'dir');
+  for (const command of commands) {
+    unverified(check(command, path.join(base, 'absent')), 'management_root_missing');
+    unverified(check(command, alias), 'unsupported_symlink');
+  }
+
+  const references = path.join(root, 'agents/skills/sample/references');
+  const guide = path.join(references, 'guide.md');
+  const link = path.join(references, 'alias.md');
+  fs.symlinkSync(guide, link);
+  unverified(check('verify-skill-files'), 'unsupported_symlink');
+  fs.unlinkSync(link);
+
+  for (const [target, mode, command] of [
+    [path.join(root, state, 'INDEX.md'), 0, 'check-skill-index'],
+    [guide, 0, 'verify-skill-files'],
+    [references, 0o600, 'verify-skill-files'],
+  ]) {
+    const previous = fs.statSync(target).mode & 0o777;
+    fs.chmodSync(target, mode);
+    try {
+      unverified(check(command), 'read_denied');
+    } finally {
+      fs.chmodSync(target, previous);
+    }
+    assert.equal(check(command).code, 0);
+  }
+  ready();
+});
+
 test('OS permission denial is not silently treated as missing when enforceable', t => {
   if (process.platform === 'win32') { t.skip('POSIX permission fixture.'); return; }
   const root = temporary(t);

@@ -1,0 +1,72 @@
+name: dot-toolkit checks
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/dot-toolkit.yml'
+      - '.gitattributes'
+      - 'package.json'
+      - 'plugins/dot-toolkit/**'
+      - 'plugins/agent-design-tools/**'
+      - 'plugins/agent-eval-tools/**'
+      - 'plugins/agent-plugin-tools/**'
+      - 'plugins/ai-dotfiles-cli/**'
+      - 'docs/dot-toolkit/**'
+      - 'docs/dot-frontend-development/**'
+      - 'docs/dot-cloud-maintenance.md'
+      - 'dots/tasks/**'
+      - 'evals/dot-toolkit/**'
+      - 'scripts/check-dot-sources*.mjs'
+      - 'scripts/plugin-packages.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    name: Sources and acceptance definitions (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm run check:dot-sources
+      - run: npm run check:plugins
+      - run: node evals/dot-toolkit/suite.mjs check
+      - run: npm run check:dot-toolkit
+      - name: Test directory and priority helpers on Linux
+        run: python3 -B -m unittest discover -s evals/dot-toolkit/helpers -p 'test_*.py'
+
+  runtime:
+    name: Non-root helpers (Debian 13, Node.js 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise scratch storage without shared storage
+        shell: bash
+        run: bash evals/dot-toolkit/check-debian.sh
+
+  distribution:
+    name: Distribution and paths (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node evals/dot-toolkit/suite.mjs check
+      - run: python -B evals/dot-toolkit/test_distribution_zip.py
+      - run: node --test evals/dot-toolkit/scripts.test.mjs
