@@ -24,6 +24,19 @@ node --test scripts/plugin-packages.test.mjs
 
 配布物・日本語ガイド・関連する個別設定を横断して調べる場合は、[現行ソースの横断検査](../../docs/dot-toolkit/source-checks.md)も使います。これらの検査を、通常のdot作業へ追加する必要はありません。
 
+### Debian 13での点検ヘルパーの受け入れ条件
+
+点検ヘルパーはNode.js 24以上で、一般ユーザー権限で実行します。`sudo` と `/workspace/shared/` の存在を前提にしません。`WORKSPACE_BASE` には割り当てられた書き込み可能な作業場所を指定し、その直下の `ai-dotfiles/` を管理先とします。
+
+[Debianのジョブ](../../docs/dot-toolkit/source-checks.md#github-actionsでの検査)では、BashからDebian 13・x86-64・Node.js 24系・非rootを確認します。`sudo` と `/workspace/shared/` がない状態で、空の `/workspace/scratch/` の直下に試験ごとの一時ディレクトリを作ります。[合成試験](scripts.test.mjs)はそこを作業場所として管理先を導出します。実際の割り当てや設定は読みません。
+
+- 合成のINDEX、スキル、比較元を用意し、`inspect-computer`、`check-skill-index`、`verify-skill-files` の3本すべてが終了コード0を返すこと。
+- 管理先の欠落、管理先へのシンボリックリンクは3本すべてで、スキル内のリンクはファイル照合で、終了コード2と `unverified` を返すこと。欠落とリンクの理由も区別すること。
+- INDEXまたは参照ファイルを読めなくする、あるいは参照先ディレクトリに入れなくすると、対象の検査は終了コード2、`unverified`、`read_denied` を返すこと。権限を戻すたびに再検査が成功し、最後に3本すべてが成功すること。
+- このジョブでは `scripts.test.mjs` のスキップも失敗とすること。ローカルやWindowsでのOS固有のスキップとは区別する。
+
+この合格から、ホストが実際に作業場所を割り当てること、再接続・再起動後の保持、通常会話での資料の読み込み、旧配置からの移行や登録済みタスクの診断・再開は判定できません。[実際のメインdotでの確認](#実際のメインdotで確かめる)と[移行試験](migration-0.8.md)で別々に記録します。
+
 ### 検査に使うファイル
 
 - [cases.json](cases.json)：通常依頼と、条件付き参照・選択・保全・プラグイン管理・移行などの模擬入力

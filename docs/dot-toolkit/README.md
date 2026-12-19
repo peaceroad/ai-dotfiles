@@ -106,4 +106,5 @@ Gitのブランチから新しく入れたスキルやプラグインは、[既�
 
 - [英語のプラグインREADME](../../plugins/dot-toolkit/README.md)　配布用ZIPに同梱する使い方とソースからの作成手順
 - [現行ソースの検査](source-checks.md)と[評価ケース・受け入れ条件](../../evals/dot-toolkit/README.md)　開発・検証担当者向け
+- [GitHub Actionsの検査と再現手順](source-checks.md#github-actionsでの検査)　公開ソース、Debian 13の権限、Windowsの配布ZIPを確認する方法
 - OpenAIの[dotの始め方](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)と[プライバシーと安全性のFAQ](https://help.openai.com/en/articles/20001529-dots-privacy-security-and-safety-faqs)

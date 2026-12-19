@@ -12,6 +12,28 @@ npm run check:dot-sources
 
 検査処理自身の合成テストを実行してから、現行ソースを確認します。対象は協業・開発スキルを含むdot-toolkit、標準導入候補のagent-design-tools・agent-eval-tools・agent-plugin-toolsと、dot関連の日本語ガイド、共通の定期実行本文です。
 
+## GitHub Actionsでの検査
+
+[dot-toolkit checks](../../.github/workflows/dot-toolkit.yml)は、dot-toolkitとその関連プラグイン、ガイド、共通タスク、評価ケース、検査コードなどを変更するPRで実行します。対象パスはワークフローの `paths` にあります。手動でやり直す場合はGitHubのActionsで「dot-toolkit checks」を選び、対象ブランチを指定して実行します。定期実行や配布は行いません。
+
+| ジョブ | 確認すること | 失敗したときに見る箇所 |
+|---|---|---|
+| Ubuntu | 公開ソース、パッケージ構成、合成ケースと配布対象の照合、Node.js・Pythonの補助コード | 失敗したコマンドの出力、リンク先、manifestと実ファイルの差分 |
+| Debian 13 | 非rootでの点検、読取り拒否、リンク、権限を戻した後の再検証 | [実行条件と期待結果](../../evals/dot-toolkit/README.md#debian-13での点検ヘルパーの受け入れ条件) |
+| Windows | 作成したZIPのパスとファイル内容、改行、ネイティブパスでのヘルパー実行 | Gitの属性、ZIPの相対パス、改行の変換、パス区切り |
+
+Debianの試験だけを再現するには、Linuxのamd64コンテナを実行できるDocker環境で、リポジトリのルートから次を実行します。
+
+```sh
+bash evals/dot-toolkit/check-debian.sh
+```
+
+[実行スクリプト](../../evals/dot-toolkit/check-debian.sh)は、[Node.js公式イメージ](https://hub.docker.com/_/node)の `24-trixie-slim` をダイジェストで固定します。更新時にはLinux用amd64のダイジェストを確認し、同じ試験を再実行します。イメージ取得後のコンテナでは通信を無効化し、プラグインと評価用ディレクトリを読み取り専用で渡します。Dockerは検証担当者が使うもので、dotでの実行には不要です。
+
+Ubuntuでの協業ヘルパーの再検証には[Pythonの試験手順](../../evals/dot-toolkit/helpers/README.md)を使います。Windowsで配布物だけを再検証する場合はGitとPython 3を用意し、`python -B evals/dot-toolkit/test_distribution_zip.py` を実行します。テスト用のZIPは一時領域で作成し、公開しません。
+
+すべてのジョブで公開ソースと合成データだけを使います。個別設定の `--related-root`、サービスへの接続、登録済みタスク、実際のdotでの会話や移行は対象外です。
+
 ## 関連する非公開ソースも確認する
 
 設定済みの指示や関連プラグインを持つリポジトリがある場合は、そのローカルパスを明示します。利用・読取りが許可された対象だけを指定してください。

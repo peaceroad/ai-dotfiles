@@ -92,6 +92,7 @@ Node.js 24以降を使い、リポジトリのルートで実行します。Wind
 - スキルの指示を変更した場合は、[評価ケースと実行記録](evals/README.md)から目的にあう課題を選び、変更前後の結果を比べます。ツールの呼び出しや待機中の動作を評価するには、その動作を観測できる環境を使います。
 - 評価ツール自体やそのテストを変更した場合は `npm run check:eval-tools` を実行します。
 - dotの指示や初期設定、評価ケースを変更した場合は `npm run check:dot-toolkit` を実行します。関連パッケージをまたぐリンクや構成の検査には [`npm run check:dot-sources`](docs/dot-toolkit/source-checks.md) を使います。
+- [dot-toolkit専用の自動チェック](.github/workflows/dot-toolkit.yml)は、関連するPRで公開ソース、Debian 13での一般ユーザー権限、Windowsでの配布ZIPを検査します。[検査範囲と再現手順](docs/dot-toolkit/source-checks.md#github-actionsでの検査)も参照してください。
 
 セッションの書き出しテストには、Gitリポジトリの外にある書き込み可能な一時ディレクトリを使います。場所を変えるには、Windowsでは `TEMP` と `TMP`、macOS／Linuxでは `TMPDIR` を指定します。OSやNode.jsのバージョンなどによってスキップされたテストは未検証です。[テストの実行条件と検証範囲](docs/agent-development.md#検証範囲と実環境での確認)
 
