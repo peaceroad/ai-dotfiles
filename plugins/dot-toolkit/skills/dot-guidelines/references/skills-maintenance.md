@@ -12,7 +12,7 @@ Use for authorized additions, updates, selection changes, comparisons, reproduct
 
 ## Package scope
 
-Keep standalone skills at `/workspace/shared/ai-dotfiles/agents/skills/<name>/` and complete plugins at `/workspace/shared/ai-dotfiles/agents/plugins/<plugin-name>/`. For Git-sourced packages, keep their adoption records at `agents/skills-state/manifests/<name>.json` and `agents/plugins-state/manifests/<plugin-name>.json`, respectively, under the same root. Do not add management files inside upstream packages.
+Under the configured `<base>/ai-dotfiles/` root, keep standalone skills at `agents/skills/<name>/` and complete plugins at `agents/plugins/<plugin-name>/`. For Git-sourced packages, keep their adoption records at `agents/skills-state/manifests/<name>.json` and `agents/plugins-state/manifests/<plugin-name>.json`, respectively. Do not add management files inside upstream packages.
 
 Preserve references, scripts, templates, assets, `plugin.json`, MCP configuration, client-extension files, and relative layout. Do not flatten packages or rename their source skills. Different source roots or paths claiming the same installed name require reconciliation, not an overwrite or invented alias. Keep editable source checkouts separate and exclude their `.git` metadata from adopted packages.
 
@@ -50,7 +50,7 @@ Upstream content that remains retrievable need not be copied into another full b
 
 ## INDEX contract
 
-`/workspace/shared/ai-dotfiles/agents/skills-state/INDEX.md` owns intentional per-skill selection for normal work, for both standalone skills and plugin skills. It includes deliberately selected operating and task skills from public or private sources; it is not a generated inventory of all manifests. Configure templates before selection and never point INDEX into another skill's assets/templates tree. Preserve its membership during description refreshes or format migration. Change membership only within the requested selection scope. Never reconstruct a missing or damaged established INDEX from all manifests. Inspect current files and known selection evidence; ask only for the selection that cannot be established. New-environment absence and a valid empty selection are different from loss or corruption.
+`<base>/ai-dotfiles/agents/skills-state/INDEX.md` owns intentional per-skill selection for normal work, for both standalone skills and plugin skills. It includes deliberately selected operating and task skills from public or private sources; it is not a generated inventory of all manifests. Configure templates before selection and never point INDEX into another skill's assets/templates tree. Preserve its membership during description refreshes or format migration. Change membership only within the requested selection scope. Never reconstruct a missing or damaged established INDEX from all manifests. Inspect current files and known selection evidence; ask only for the selection that cannot be established. New-environment absence and a valid empty selection are different from loss or corruption.
 
 The entire format is a `# Skills` title followed by zero or more entries:
 
@@ -117,7 +117,7 @@ For a Git package, follow these steps.
 5. After the result and required references agree, write and read back the adopted source record. Then refresh only affected INDEX descriptions or authorized membership and verify the resulting INDEX and entrypoints. Report what changed and any unresolved target; ordinary unchanged checks need no new history entry.
 6. After a verified **new** branch-tracked cloud installation or when finishing its interrupted enrollment, follow [maintenance enrollment](../../dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance). Installation alone authorizes no registration change. Skip offers on updates, repairs and retries.
 
-For manual placement using directory renames, prepare the complete candidate on the destination mount; scratch and shared may differ. A rename cannot normally replace a nonempty directory atomically. Coordinate active use, keep the old target recoverable, and verify each switch step. A cross-mount or other move failure is not a reason to overwrite the live package file by file. Prefer an existing supported update mechanism; no new switching framework is required.
+For manual placement using directory renames, prepare the complete candidate on the destination mount. A rename cannot normally replace a nonempty directory atomically. Coordinate active use, keep the old target recoverable, and verify each switch step. A cross-mount or other move failure is not a reason to overwrite the live package file by file. Prefer an existing supported update mechanism; no new switching framework is required.
 
 On interruption, inspect current files and the unfinished operation before retrying. For an incomplete Git branch-tracking update, refresh the tracked branch (main by default): if it advanced, prepare the whole affected candidate again, preserving local changes and any later edits. Do not fill the rest of an old attempt with new-version files. If placement and verification already succeeded, finish the remaining record/report instead of starting another update. Explicit pins and reproduction requests keep their specified revision.
 

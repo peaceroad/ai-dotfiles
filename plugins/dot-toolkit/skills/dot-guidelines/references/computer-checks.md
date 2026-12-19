@@ -4,13 +4,13 @@ Use for environment inspection, repository source acquisition, Git access diagno
 
 ## Access the correct resources
 
-Check the current environment and actual tool access. These `/workspace` conventions are for dot's own cloud, not the user's computer. Inspect the assigned working directory, relevant roots, available runtime, and allowed scope. Read access is not proof of write permission; verify writes separately during an authorized change. A missing runtime is a reported prerequisite, not permission to install one.
+Use the exact absolute managed root from the configured work area in dot's own cloud. It ends in `ai-dotfiles/` and contains `codex/` and `agents/` directly. Check actual tool access, runtime and allowed scope. Verify writes separately during an authorized change. Do not infer the root from the working directory, scan scratch or install a missing runtime.
 
 Do not treat a startup failure or read-only filesystem error alone as proof that all supported editing routes are unavailable. Follow current tool contracts, access restrictions, and approval procedures, and never switch routes to evade an explicit access or policy denial.
 
 ## Unavailable or reappearing storage
 
-Distinguish an inaccessible shared root from a missing individual file. Check the known root and required paths read-only; a working shell does not prove storage availability. Do not initialize a replacement tree, reinstall packages, or expand into a recursive workspace search merely because the root cannot be read. Report observations separately from suspected causes.
+Distinguish an inaccessible managed root from a missing individual file. Check the known root and required paths read-only; a working shell does not prove storage availability. Do not initialize a replacement tree, reinstall packages, or expand into a recursive workspace search merely because the root cannot be read. Report observations separately from suspected causes.
 
 After a known disappearance or read failure, use the current context or existing unresolved-operation record to recheck affected contents and references, not just path presence or a version label. A returned tree and its source record can both be old. Reconcile with the last verified state and any retained local edits; if evidence is insufficient, leave dependent work unverified. Authorized package recovery follows [maintenance](skills-maintenance.md); ordinary work does not initiate an update. Do not let an unreconciled returned tree overwrite a known newer backup. This conditional check adds no routine full scan or new state ledger.
 
@@ -37,21 +37,21 @@ Reuse a complete verified execution copy while its identified package version re
 Run only the check needed for the current decision, using a verified path to the installed script:
 
 ```sh
-node inspect-computer.mjs --root /workspace
-# Explicit legacy presence inspection only:
-node inspect-computer.mjs --root /workspace --migration-source
-node check-skill-index.mjs --root /workspace
+# Set managed_root to the verified absolute path, replacing the example ID.
+managed_root='/workspace/scratch/<id>/ai-dotfiles'
+node inspect-computer.mjs --managed-root "$managed_root"
+node check-skill-index.mjs --managed-root "$managed_root"
 # Also validate selected adoption records during maintenance:
-node check-skill-index.mjs --root /workspace --records
+node check-skill-index.mjs --managed-root "$managed_root" --records
 # In a mixed selection, name each known directly maintained standalone skill:
-node check-skill-index.mjs --root /workspace --records --direct dot-file-operations
-node verify-skill-files.mjs --root /workspace --skill example-skill --against /absolute/prior-source/skill
-node verify-skill-files.mjs --root /workspace --plugin example-plugin --against /absolute/prepared/plugin
+node check-skill-index.mjs --managed-root "$managed_root" --records --direct dot-file-operations
+node verify-skill-files.mjs --managed-root "$managed_root" --skill example-skill --against /absolute/prior-source/skill
+node verify-skill-files.mjs --managed-root "$managed_root" --plugin example-plugin --against /absolute/prepared/plugin
 ```
 
-`--root` identifies the cloud root; installed targets remain under `shared/ai-dotfiles/{codex,agents}`. Helpers never select another active layout or restore files. An authorized scratch instruction fallback does not redirect installed-target checks; inspect needed backup resources directly rather than rearranging files to simulate a layout.
+`--managed-root` takes the managed directory itself, not its parent. Use the same absolute path for all three commands. No command appends a layout, switches roots or repairs files. Omitted, relative, duplicate or obsolete arguments are usage errors.
 
-- `inspect-computer.mjs` reports fixed locations and the Node runtime, without reading private bodies, scanning the workspace, testing writes, or deciding that setup is complete. Normal mode checks current managed paths only. `--migration-source` checks the fixed legacy paths, including retired `AGENTS-private.md` routers under both `shared/ai-dotfiles/codex/` and `.codex/`; it does not reactivate or recreate them.
+- `inspect-computer.mjs` reports fixed locations under the supplied root and the Node runtime, without reading private bodies, scanning the workspace, testing writes, or deciding that setup is complete.
 - `check-skill-index.mjs` checks INDEX grammar, unique names, exact links, real entrypoint paths, and plugin identity. It does not require adoption records during normal selection. With `--records`, every selected target requires a Git record (schema 1 or 3) unless explicitly identified with `--direct <name>`. Repeat that flag only for standalone skills known to be edited in place. Never infer that from a missing record. A direct name must be selected and have no adoption record. Resolve any conflict without deleting evidence. The check rejects duplicate JSON keys and never follows recorded paths or rewrites records. This does not compare package contents, establish source trust, parse YAML, or compare description values with frontmatter.
 - `verify-skill-files.mjs` compares **one installed target** with an explicitly supplied complete package tree. It checks exact relative paths, types, and file bytes, including additions, removals, empty directories, binary data, BOMs, and line endings. It reads no adoption records and computes no persistent hash list. It requires `--skill <name>` or `--plugin <name>`, plus an absolute `--against` directory. The old `--all`, `--all-plugins`, multiple-target, and manifest-only forms are unsupported; choose each affected target and its actual reference tree.
 

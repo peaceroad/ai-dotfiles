@@ -21,6 +21,7 @@ description: "dot-toolkitの初回導入時、またはdotのカスタム指示�
 
 #### 手順を選ぶ
 
+- 0.7系からの更新は[0.8.0への移行](migration.md#080)から始めます。旧設定を確認できない場合も初回設定で上書きしません。
 - 初回の案内、またはdot全体を設定する依頼：[初期設定フロー](../../plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md)。一つの変更だけを依頼された場合は、以下の該当手順だけを使います。
 - カスタム指示、個別運用スキル、テンプレートの個別設定、指示の移行、指示の復旧：[個別指示](../../plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md)。
 - 時刻・イベントで起動するタスクの定義・登録・点検・復旧：[自動実行](../../plugins/dot-toolkit/skills/dot-configuration/references/automations.md)。
@@ -39,7 +40,7 @@ description: "dot-toolkitの初回導入時、またはdotのカスタム指示�
 
 - **普段のルールを変える**　[カスタム指示](custom-instructions.md)に共通のルールと利用するサービスの許可条件を残します。すでに設定していれば、必要な変更だけを加えます。
 - **保存先や返信先を決める**　ファイル操作、Slack、dot間の引き継ぎ、非公開の設定管理のうち、使うものだけを[運用スキルとして設定](#使い方と役割分担)します。
-- **決まった時刻にバックアップする**　[時刻指定のテンプレート](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md)に、対象、コピー元と保存先、除外条件、前のコピーを保護する方法を記入します。非公開のGitHubリポジトリへの保存と、同じクラウド内の予備コピーは別々に選べます。後者だけではクラウド全体を失ったときに復旧できません。
+- **決まった時刻にバックアップする**　[時刻指定のテンプレート](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md)に、対象、コピー元と保存先、除外条件、前のコピーを保護する方法を記入します。保存先には、利用者が許可した非公開リポジトリなど、作業場所を失ったときにも利用できる場所を選びます。
 - **指示の欠落を点検し、パッケージを更新する**　[クラウド保守専用のテンプレート](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md)で、復旧元や対象パッケージ、更新する版を指定します。
 - **依頼の到着をきっかけに動く**　利用するサービスと実行環境が対象のイベントに対応している場合に、[イベント用テンプレート](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md)で送り手や対象、処理、返信先を決めます。既存の登録があれば、必要な差分を確認します。
 
@@ -92,7 +93,7 @@ INDEXには設定済みのスキルだけを登録します。設定する前の
 
 カスタム指示は未使用の節や空欄を外して一つの文書にまとめ、非公開の編集原本の保存とアプリへの反映を別々に確認します。下書きは作業ブランチや指定の下書き先に置きます。最新のコミットが実際に使っている版とは限らないため、復旧用の控えは反映済みの版と照合します。
 
-`/workspace/shared/ai-dotfiles/` はクラウドの管理用ディレクトリです。同名の公開リポジトリに個別設定を保存することはありません。リポジトリへバックアップする場合は、指定された非公開の保存先に許可された内容だけを保存します。非公開のテンプレートや手順は、固有の値を取り除いても公開用に転用しません。
+対象のdotに割り当てられた`/workspace/scratch/<id>`を`<base>`とすると、管理用ディレクトリは`<base>/ai-dotfiles/`です。管理ファイルを使うタスクの`{{MANAGEMENT_ROOT}}`にはこの絶対パスを記入し、使わないタスクでは該当項目を省きます。同名の公開リポジトリに個別設定を保存することはありません。リポジトリへバックアップする場合は、指定された非公開の保存先に許可された内容だけを保存します。非公開のテンプレートや手順は、固有の値を取り除いても公開用に転用しません。
 
 ### GitHubで相談や作業を引き継ぐ
 

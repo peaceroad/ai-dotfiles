@@ -6,6 +6,12 @@ Check only the changes that apply to the saved setup, including skipped or unfin
 
 ## Changes by version
 
+### 0.8.0
+
+For every 0.7.x setup, follow [Migrate the managed workspace](migration-0.8.md) before switching to this version. The move includes custom instructions, adopted operating skills and affected task registrations. Open that procedure from the package even without a readable INDEX. If the ZIP changed first, finish the missing steps. A review alone changes nothing.
+
+Entries below describe earlier transitions. Apply outstanding requirements without reintroducing obsolete paths or helper options. The 0.8.0 procedure governs the destination, safe writes, resumption and rollback. New installations use [initial setup](../skills/dot-configuration/references/initial-setup.md) directly.
+
 ### 0.7.3
 
 - **New requests.** Compare the adopted [custom instructions](../skills/dot-configuration/assets/templates/custom-instructions.md) and operating skills with the sections below. Keep local limits, return routes and sharing rules. A new target within an approved class of work needs no case-by-case approval.
@@ -28,7 +34,7 @@ Check only the changes that apply to the saved setup, including skipped or unfin
 
 ### 0.7.0
 
-An existing 0.6 installation can keep its layout, INDEX, file policy, selection and permissions. No setup rerun, bulk conversion or intermediate installation is required. Skip unused features and changes already verified. If nothing applies, finish without writes, new records or routine rechecks.
+For the move to 0.7 only, an existing 0.6 installation can keep its layout, INDEX, file policy, selection and permissions. No setup rerun, bulk conversion or intermediate installation is required. Skip unused features and changes already verified. If nothing applies, finish without writes, new records or routine rechecks.
 
 #### Slack replies and discussions
 
@@ -42,7 +48,7 @@ Follow [shared Slack discussions](../skills/dot-configuration/references/private
 
 Keep existing single-partner permissions. To add collaborators or work, align the [custom instructions](../skills/dot-configuration/assets/templates/custom-instructions.md) and [configured handoff skill](../skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). Confirm each participant’s ID, owner, account, routes and sharing scope. Distinguish consultation, assignment, reception changes and restart authority. A shared login grants no additional rights.
 
-For standing intake, see [the current migration procedure](#073) and the [version check](#071).
+For standing intake, see [the 0.7.3 intake procedure](#073) and the [version check](#071).
 
 An approved consultation can stay on the existing issue or PR without standing intake. For [separate assignments](../skills/dot-codex-workflow/references/comment-contract.md#participants-and-request-ids), use one recipient and a distinct `request_id` per assignment, even on one PR. Preserve IDs for ongoing work and track each required result. Share only information approved for every reader, even on private PRs. Use an approved alternative if required details cannot be shared there.
 

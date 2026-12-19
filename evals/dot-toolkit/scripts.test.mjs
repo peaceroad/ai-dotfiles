@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 const scripts = path.resolve(import.meta.dirname, '../../plugins/dot-toolkit/skills/dot-guidelines/scripts');
 const commands = ['inspect-computer', 'check-skill-index', 'verify-skill-files'];
 const digest = value => createHash('sha256').update(value).digest('hex');
-const state = 'shared/ai-dotfiles/agents/skills-state';
+const state = 'agents/skills-state';
 function temporary(t) {
   // Canonicalize the test framework's temp parent, not the helper's requested root.
   const root = fs.mkdtempSync(path.join(fs.realpathSync(tmpdir()), 'dot-synthetic-'));
@@ -29,7 +29,7 @@ function record(name = 'sample', files = { 'SKILL.md': '---\nname: sample\ndescr
     ref: 'synthetic-ref', commit: 'a'.repeat(40) }, files: Object.entries(files).map(([name, content]) => ({ path: name, sha256: digest(content) })) };
 }
 function putSkill(root, name = 'sample', files = { 'SKILL.md': 'Synthetic skill; YAML semantics intentionally unchecked.\n' }, manifest = lightRecord(name)) {
-  for (const [relative, content] of Object.entries(files)) write(root, `shared/ai-dotfiles/agents/skills/${name}/${relative}`, content);
+  for (const [relative, content] of Object.entries(files)) write(root, `agents/skills/${name}/${relative}`, content);
   for (const [relative, content] of Object.entries(files)) write(root, `comparison/skill/${name}/${relative}`, content);
   write(root, `${state}/manifests/${name}.json`, JSON.stringify(manifest));
   return manifest;
@@ -57,7 +57,7 @@ function comparisonArgs(command, root, extra) {
   const name = extra[extra.indexOf(flag) + 1];
   return name ? [...extra, '--against', path.join(root, 'comparison', flag.slice(2), name)] : extra;
 }
-function run(command, root, extra = [], options) { return execute(command, ['--root', root, ...comparisonArgs(command, root, extra)], options); }
+function run(command, root, extra = [], options) { return execute(command, ['--managed-root', root, ...comparisonArgs(command, root, extra)], options); }
 function lightRecord(name = 'sample') {
   const { files, ...value } = record(name);
   return { ...value, schemaVersion: 3 };
@@ -81,7 +81,7 @@ function boot(command, root, code, extra = []) {
     import fs from 'node:fs';
     import path from 'node:path';
     ${code}
-    process.argv = [process.execPath, ${JSON.stringify(path.join(scripts, `${command}.mjs`))}, '--root', ${JSON.stringify(root)}, ...${JSON.stringify(extra)}];
+    process.argv = [process.execPath, ${JSON.stringify(path.join(scripts, `${command}.mjs`))}, '--managed-root', ${JSON.stringify(root)}, ...${JSON.stringify(extra)}];
     await import(${JSON.stringify(pathToFileURL(path.join(scripts, `${command}.mjs`)).href)});
   `], { encoding: 'utf8' });
   assert.equal(child.stderr, '');
@@ -97,11 +97,11 @@ function putPlugin(root, name = 'sample.plugin', extra = {}) {
     'com.example.client/data.json': '{}\n',
     ...extra,
   };
-  for (const [file, bytes] of Object.entries(files)) write(root, `shared/ai-dotfiles/agents/plugins/${name}/${file}`, bytes);
+  for (const [file, bytes] of Object.entries(files)) write(root, `agents/plugins/${name}/${file}`, bytes);
   for (const [file, bytes] of Object.entries(files)) write(root, `comparison/plugin/${name}/${file}`, bytes);
   const manifest = { ...lightRecord(name), kind: 'plugin' };
   manifest.source.path = `plugins/${name}`;
-  write(root, `shared/ai-dotfiles/agents/plugins-state/manifests/${name}.json`, JSON.stringify(manifest));
+  write(root, `agents/plugins-state/manifests/${name}.json`, JSON.stringify(manifest));
   return manifest;
 }
 function pluginEntry(name = 'sample.plugin', skill = 'sample') {
@@ -115,7 +115,9 @@ test('every helper has stable JSON help, requires explicit absolute root, and re
     assert.equal(help.output.status, 'help');
     assert.equal(help.output.data.nodeRequirement, '>=24');
     assert.equal(help.output.data.readOnly, true);
-    for (const args of [[], ['--root', 'relative'], ['--root', '/synthetic', '--write'], ['--help', '--write'], ['--root', '/synthetic', '--root', '/another']]) {
+    assert.match(help.output.data.usage, /--managed-root /u);
+    assert.doesNotMatch(help.output.data.usage, /--root|--migration-source/u);
+    for (const args of [[], ['--managed-root', 'relative'], ['--managed-root', '/synthetic', '--write'], ['--help', '--write'], ['--managed-root', '/synthetic', '--managed-root', '/another']]) {
       assert.equal(execute(command, args).code, 2);
     }
   }
@@ -133,12 +135,12 @@ test('root arguments reject dot components before normalization using every nati
     for (const prefix of prefixes) {
       for (const separator of separators) {
         const root = `${prefix}${separator}cloud`;
-        assert.equal(parseArgs(command, ['--root', root, ...scope]).root, path.normalize(root));
+        assert.equal(parseArgs(command, ['--managed-root', root, ...scope]).root, path.normalize(root));
         for (const dot of ['.', '..']) {
           const invalid = `${prefix}${separator}${dot}`;
-          assert.throws(() => parseArgs(command, ['--root', invalid, ...scope]), { message: 'invalid_root' });
+          assert.throws(() => parseArgs(command, ['--managed-root', invalid, ...scope]), { message: 'invalid_root' });
           for (const nextSeparator of separators) {
-            assert.throws(() => parseArgs(command, ['--root', `${invalid}${nextSeparator}cloud`, ...scope]), { message: 'invalid_root' });
+            assert.throws(() => parseArgs(command, ['--managed-root', `${invalid}${nextSeparator}cloud`, ...scope]), { message: 'invalid_root' });
           }
         }
       }
@@ -166,9 +168,6 @@ test('fresh root inspection only reports fixed locations and never reads private
   assert.equal(fresh.code, 0);
   assert.equal(fresh.output.status, 'complete');
   assert.ok(fresh.output.data.locations.every(item => item.state === 'missing'));
-  const freshMigration = run('inspect-computer', root, ['--migration-source']);
-  assert.equal(freshMigration.code, 0);
-  assert.ok(freshMigration.output.data.locations.every(item => item.state === 'missing'));
   const secret = 'SYNTHETIC_PRIVATE_CONTENT_MUST_NOT_APPEAR';
   write(root, `${CODEX}/AGENTS-private.md`, secret);
   const before = snapshot(root);
@@ -191,7 +190,7 @@ test('fresh root inspection only reports fixed locations and never reads private
   assert.equal(result.output.data.privateContents, 'not_read');
   assert.equal(result.output.data.writable, 'not_tested');
   assert.equal(result.output.scope.mode, 'normal_layout_presence');
-  assert.ok(result.output.data.locations.every(item => item.path.startsWith('shared/ai-dotfiles/')));
+  assert.ok(result.output.data.locations.every(item => /^(agents|codex)(\/|$)/u.test(item.path)));
   assert.ok(result.output.data.locations.every(item => !item.path.endsWith('/AGENTS-private.md')));
   assert.ok(!JSON.stringify(result.output).includes(secret));
   assert.deepEqual(snapshot(root), before);
@@ -204,7 +203,7 @@ test('missing root and missing INDEX are unverified, never empty selection', t =
   const result = run('check-skill-index', root);
   assert.equal(result.code, 2);
   assert.deepEqual(codes(result), ['index_missing']);
-  assert.equal(fs.existsSync(path.join(root, 'shared/ai-dotfiles/agents')), false);
+  assert.equal(fs.existsSync(path.join(root, 'agents')), false);
 });
 
 
@@ -260,10 +259,10 @@ test('malformed INDEX grammar, duplicate/escape names, wrong links and unquoted 
 test('verifier detects extra, missing and raw-byte modified files and undeclared empty directories', t => {
   const root = temporary(t);
   putSkill(root, 'sample', { 'SKILL.md': 'original', 'reference/keep.md': 'keep', 'reference/missing.md': 'missing' });
-  write(root, 'shared/ai-dotfiles/agents/skills/sample/SKILL.md', 'modified');
-  fs.unlinkSync(path.join(root, 'shared/ai-dotfiles/agents/skills/sample/reference/missing.md'));
-  write(root, 'shared/ai-dotfiles/agents/skills/sample/extra.txt', 'extra');
-  fs.mkdirSync(path.join(root, 'shared/ai-dotfiles/agents/skills/sample/empty'));
+  write(root, 'agents/skills/sample/SKILL.md', 'modified');
+  fs.unlinkSync(path.join(root, 'agents/skills/sample/reference/missing.md'));
+  write(root, 'agents/skills/sample/extra.txt', 'extra');
+  fs.mkdirSync(path.join(root, 'agents/skills/sample/empty'));
   const before = snapshot(root);
   const result = run('verify-skill-files', root, ['--skill', 'sample']);
   assert.equal(result.code, 1);
@@ -282,7 +281,7 @@ test('symlinked skills, files, state ancestors, root, and ancestors above root a
   putSkill(root);
   index(root);
   write(outside, 'SKILL.md', 'external bytes');
-  const target = path.join(root, 'shared/ai-dotfiles/agents/skills/sample/SKILL.md');
+  const target = path.join(root, 'agents/skills/sample/SKILL.md');
   fs.unlinkSync(target);
   fs.symlinkSync(path.join(outside, 'SKILL.md'), target);
   for (const command of ['check-skill-index', 'verify-skill-files']) {
@@ -314,7 +313,7 @@ test('hardlinked skill files, manifests and INDEX are unsupported', t => {
   const root = temporary(t);
   putSkill(root);
   index(root);
-  for (const [relative, command, args] of [['shared/ai-dotfiles/agents/skills/sample/SKILL.md', 'verify-skill-files', ['--skill', 'sample']],
+  for (const [relative, command, args] of [['agents/skills/sample/SKILL.md', 'verify-skill-files', ['--skill', 'sample']],
     [`${state}/manifests/sample.json`, 'check-skill-index', ['--records']], [`${state}/INDEX.md`, 'check-skill-index', []]]) {
     const link = path.join(root, 'extra-link');
     fs.linkSync(path.join(root, relative), link);
@@ -330,7 +329,7 @@ test('special filesystem entries are rejected without opening or blocking', t =>
   if (process.platform === 'win32') { t.skip('POSIX FIFO fixture.'); return; }
   const root = temporary(t);
   putSkill(root);
-  const fifo = path.join(root, 'shared/ai-dotfiles/agents/skills/sample/pipe');
+  const fifo = path.join(root, 'agents/skills/sample/pipe');
   const mkfifo = spawnSync('mkfifo', [fifo], { encoding: 'utf8' });
   if (mkfifo.error?.code === 'ENOENT') { t.skip('mkfifo is unavailable for fixture construction.'); return; }
   assert.equal(mkfifo.status, 0, mkfifo.stderr);
@@ -363,7 +362,7 @@ test('confirmed read-denied is distinct from missing, including mixed mismatch p
   `);
   assert.equal(failed.code, 2);
   assert.deepEqual(codes(failed), ['read_failed']);
-  write(root, 'shared/ai-dotfiles/agents/skills/sample/extra', 'extra');
+  write(root, 'agents/skills/sample/extra', 'extra');
   const mixed = boot('verify-skill-files', root, `
     const original = fs.openSync;
     fs.openSync = function (target, ...args) {
@@ -387,7 +386,7 @@ test('OS permission denial is not silently treated as missing when enforceable',
   fs.chmodSync(target, 0);
   t.after(() => { if (fs.existsSync(target)) fs.chmodSync(target, 0o600); });
   const options = process.getuid?.() === 0 ? { uid: 65534, gid: 65534 } : {};
-  const child = spawnSync(process.execPath, [path.join(scripts, 'check-skill-index.mjs'), '--root', root], { encoding: 'utf8', ...options });
+  const child = spawnSync(process.execPath, [path.join(scripts, 'check-skill-index.mjs'), '--managed-root', root], { encoding: 'utf8', ...options });
   if (!child.stdout || child.error || child.stderr) { t.skip('Cannot execute a lower-privilege test child here; deterministic denial test still covers classification.'); return; }
   const result = { code: child.status, output: JSON.parse(child.stdout) };
   assert.equal(result.code, 2);
@@ -398,8 +397,8 @@ test('OS permission denial is not silently treated as missing when enforceable',
 test('executable and read-only regular files are supported, not mistaken for metadata equivalence', t => {
   const root = temporary(t);
   putSkill(root, 'sample', { 'SKILL.md': 'sample', 'scripts/task.mjs': 'process.stdout.write("sample");' });
-  fs.chmodSync(path.join(root, 'shared/ai-dotfiles/agents/skills/sample/SKILL.md'), 0o444);
-  fs.chmodSync(path.join(root, 'shared/ai-dotfiles/agents/skills/sample/scripts/task.mjs'), 0o755);
+  fs.chmodSync(path.join(root, 'agents/skills/sample/SKILL.md'), 0o444);
+  fs.chmodSync(path.join(root, 'agents/skills/sample/scripts/task.mjs'), 0o755);
   const before = snapshot(root);
   const result = run('verify-skill-files', root, ['--skill', 'sample']);
   assert.equal(result.code, 0);
@@ -446,7 +445,7 @@ test('non-UTF-8 directory names cannot alias a valid replacement-character filen
   const root = temporary(t);
   const files = { 'SKILL.md': 'sample', '\ufffd': 'declared unicode name' };
   putSkill(root, 'sample', files);
-  const badPath = Buffer.concat([Buffer.from(path.join(root, 'shared/ai-dotfiles/agents/skills/sample') + '/'), Buffer.from([0xff])]);
+  const badPath = Buffer.concat([Buffer.from(path.join(root, 'agents/skills/sample') + '/'), Buffer.from([0xff])]);
   fs.writeFileSync(badPath, 'undeclared invalid-UTF-8 name');
   const result = run('verify-skill-files', root, ['--skill', 'sample']);
   assert.equal(result.code, 2);
@@ -458,7 +457,7 @@ test('ill-formed Unicode is rejected in roots, relative paths and provenance met
   const root = temporary(t);
   for (const value of ['\ud800', '\udfff', 'before\ud800after', '\udfff\ud800']) {
     assert.equal(validRelative(value), false);
-    assert.throws(() => parseArgs('inspect-computer', ['--root', path.join(root, value)]), /invalid_root/u);
+    assert.throws(() => parseArgs('inspect-computer', ['--managed-root', path.join(root, value)]), /invalid_root/u);
     for (const field of ['repository', 'path', 'ref']) {
       const manifest = record();
       manifest.source[field] = value;
@@ -520,17 +519,17 @@ test('qualified selection rejects duplicate keys, traversal, malformed qualifica
 
 test('plugin missing and extra files are discrepancies, not adoption', t => {
   const root = temporary(t); putPlugin(root);
-  const target = path.join(root, 'shared/ai-dotfiles/agents/plugins/sample.plugin/shared.txt');
+  const target = path.join(root, 'agents/plugins/sample.plugin/shared.txt');
   fs.unlinkSync(target);
   assert.ok(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])).includes('missing_file'));
-  write(root, 'shared/ai-dotfiles/agents/plugins/sample.plugin/unrecorded.txt', 'Do not adopt me.');
+  write(root, 'agents/plugins/sample.plugin/unrecorded.txt', 'Do not adopt me.');
   assert.ok(codes(run('verify-skill-files', root, ['--plugin', 'sample.plugin'])).includes('extra_file'));
 });
 
 
 test('plugin symlinks are discrepancies, not adoption', t => {
   const root = temporary(t); putPlugin(root);
-  const target = path.join(root, 'shared/ai-dotfiles/agents/plugins/sample.plugin/shared.txt');
+  const target = path.join(root, 'agents/plugins/sample.plugin/shared.txt');
   fs.unlinkSync(target);
   const outside = path.join(root, 'outside'); fs.writeFileSync(outside, 'Not followed.');
   try {
@@ -546,7 +545,7 @@ test('plugin symlinks are discrepancies, not adoption', t => {
 
 test('plugin hardlinks are discrepancies, not adoption', t => {
   const root = temporary(t); putPlugin(root);
-  const target = path.join(root, 'shared/ai-dotfiles/agents/plugins/sample.plugin/shared.txt');
+  const target = path.join(root, 'agents/plugins/sample.plugin/shared.txt');
   fs.unlinkSync(target);
   const outside = path.join(root, 'outside'); fs.writeFileSync(outside, 'Not followed.');
   fs.linkSync(outside, target);
@@ -554,41 +553,88 @@ test('plugin hardlinks are discrepancies, not adoption', t => {
 });
 
 
-test('migration-source inspection is explicit, bounded and does not read contents or choose a layout', t => {
+test('retired location options are rejected even with valid input and a valid scope', t => {
   const root = temporary(t);
-  const content = 'SYNTHETIC_LEGACY_CONTENT_MUST_NOT_APPEAR';
-  for (const file of [`${CODEX}/AGENTS-private.md`, '.codex/AGENTS-private.md', '.agents/skills-state/INDEX.md', 'AGENTS.md', '.codex/dot-setup.md', '.agents/skills/INDEX.md', '.agents/skills/skills-manifest.json']) write(root, file, content);
-  for (const dir of ['.agents/skills-state/manifests', '.agents/plugins-state/manifests']) fs.mkdirSync(path.join(root, dir), { recursive: true });
-  const before = snapshot(root);
-  const result = boot('inspect-computer', root, `
-    const original = fs.readFileSync;
-    fs.readFileSync = function (target, ...args) {
-      if (typeof target === 'number' || String(target).includes(${JSON.stringify(root)})) throw new Error('Contents must not be read');
-      return original.call(this, target, ...args);
-    };
-    fs.readdirSync = () => { throw new Error('No scan permitted'); };
-  `, ['--migration-source']);
-  assert.equal(result.code, 0);
-  assert.equal(result.output.scope.mode, 'migration_source_presence');
-  assert.equal(result.output.data.locations.length, 11);
-  assert.equal(result.output.data.locations.find(item => item.path === `${CODEX}/AGENTS-private.md`).role, 'legacy');
-  assert.ok(result.output.data.locations.every(item => item.state === 'present'));
-  assert.ok(!JSON.stringify(result.output).includes(content));
-  assert.equal(result.output.data.writable, 'not_tested');
-  assert.deepEqual(snapshot(root), before);
-  const normal = run('inspect-computer', root);
-  assert.equal(normal.code, 0);
-  assert.ok(normal.output.data.locations.every(item => item.state === (item.path === CODEX ? 'present' : 'missing')));
-  assert.ok(normal.output.data.locations.every(item => !item.path.endsWith('/AGENTS-private.md')));
-  assert.equal(run('inspect-computer', root, ['--migration-source', '--migration-source']).code, 2);
-  for (const command of ['check-skill-index', 'verify-skill-files']) {
-    assert.equal(run(command, root, ['--migration-source']).code, 2);
+  putSkill(root); index(root);
+  for (const command of commands) {
+    const tail = command === 'verify-skill-files' ? ['--skill', 'sample', '--against', path.join(root, 'comparison/skill/sample')] : [];
+    for (const args of [
+      ['--root', root], ['--root', root, '--managed-root', root],
+      ['--managed-root', root, '--root', root], ['--managed-root', root, '--migration-source'],
+      ['--managed-root', root, '--layout', 'legacy'],
+    ]) {
+      const result = execute(command, [...args, ...tail]);
+      assert.equal(result.code, 2);
+      assert.deepEqual(codes(result), ['invalid_arguments']);
+      assert.ok(!result.text.includes(root));
+    }
   }
-  for (const command of commands) assert.equal(run(command, root, ['--layout', 'legacy']).code, 2);
 });
 
+test('one explicit managed root wins across working directories, unrelated workspaces and old backups', t => {
+  const workspace = temporary(t);
+  const chosen = path.join(workspace, 'scratch', 'chosen', 'ai-dotfiles');
+  const other = path.join(workspace, 'scratch', 'other', 'ai-dotfiles');
+  const old = path.join(workspace, 'shared', 'ai-dotfiles');
+  for (const dir of [other, old, path.join(chosen, 'shared', 'ai-dotfiles')]) {
+    putSkill(dir, 'wrong'); index(dir, [entry('wrong')]);
+  }
+  putSkill(chosen); index(chosen);
+  const before = snapshot(workspace);
+  for (const cwd of [old, other]) {
+    const checked = run('check-skill-index', chosen, ['--records'], { cwd });
+    assert.equal(checked.code, 0);
+    assert.deepEqual(checked.output.data.entries.map(e => e.name), ['sample']);
+    const inspection = run('inspect-computer', chosen, [], { cwd });
+    assert.equal(inspection.output.data.locations.find(e => e.path === state + '/INDEX.md').state, 'present');
+    const compared = run('verify-skill-files', chosen, ['--skill', 'sample'], { cwd });
+    assert.equal(compared.code, 0);
+    for (const result of [checked, inspection, compared]) assert.ok(!result.text.includes('chosen'));
+  }
+  assert.deepEqual(snapshot(workspace), before);
+  fs.unlinkSync(path.join(chosen, state, 'INDEX.md'));
+  assert.deepEqual(codes(run('check-skill-index', chosen, [], { cwd: old })), ['index_missing']);
+  write(chosen, state + '/INDEX.md', 'broken');
+  assert.deepEqual(codes(run('check-skill-index', chosen, [], { cwd: other })), ['index_title_invalid']);
+});
 
-test('fixed deeper layout retains package-relative plugin entrypoint and unchanged INDEX grammar', () => {
+test('a copied 0.7 tree preserves selection, records and local edits, including non-entry resources', t => {
+  const workspace = temporary(t);
+  const prior = path.join(workspace, 'shared', 'ai-dotfiles');
+  const next = path.join(workspace, 'scratch', 'assigned', 'ai-dotfiles');
+  const files = { 'SKILL.md': 'Adopted contents.\n', 'notes.md': 'Local change.\n' };
+  putSkill(prior, 'sample', files, record('sample', files));
+  putSkill(prior, 'unselected');
+  putPlugin(prior, 'sample.plugin', { 'resources/local.txt': 'Private synthetic edit.\n' });
+  write(prior, 'codex/docs/example.md', 'Local notes.\n');
+  index(prior, [entry('sample'), pluginEntry()]);
+  const backup = path.join(workspace, 'preserved');
+  write(next, 'codex/docs/example.md', 'Earlier backup.\n');
+  fs.renameSync(next, backup);
+  for (const part of ['agents', 'codex']) {
+    fs.cpSync(path.join(prior, part), path.join(next, part), { recursive: true });
+  }
+  const compare = () => run('verify-skill-files', next,
+    ['--plugin', 'sample.plugin', '--against', path.join(prior, 'comparison/plugin/sample.plugin')], { cwd: prior });
+  const saved = snapshot(workspace);
+  const selected = run('check-skill-index', next, ['--records'], { cwd: prior });
+  assert.equal(selected.code, 0);
+  assert.deepEqual(selected.output.data.entries.map(entry => entry.name), ['sample', 'sample.plugin:sample']);
+  assert.equal(run('verify-skill-files', next,
+    ['--skill', 'sample', '--against', path.join(prior, 'comparison/skill/sample')]).code, 0);
+  assert.equal(compare().code, 0);
+  assert.deepEqual(snapshot(workspace), saved);
+
+  // A partial copy can pass both existence and selection checks.
+  fs.unlinkSync(path.join(next, 'agents/plugins/sample.plugin/resources/local.txt'));
+  const partial = snapshot(workspace);
+  assert.equal(run('inspect-computer', next).code, 0);
+  assert.equal(run('check-skill-index', next, ['--records']).code, 0);
+  assert.deepEqual(codes(compare()), ['missing_file']);
+  assert.deepEqual(snapshot(workspace), partial);
+});
+
+test('managed layout retains package-relative plugin entrypoint and unchanged INDEX grammar', () => {
   assert.equal(selectionTarget('sample').packageRelative, 'SKILL.md');
   const selected = selectionTarget('sample.plugin:sample');
   assert.equal(selected.packageRelative, 'skills/sample/SKILL.md');
@@ -752,7 +798,7 @@ test('comparison requires one explicit target and a separate absolute reference 
   for (const args of [[], ['--all'], ['--all-plugins'], ['--skill', 'sample'],
     ['--skill', 'sample', '--against', 'relative'], ['--skill', '../escape'],
     ['--skill', 'sample', '--plugin', 'sample.plugin'], ['--skill', 'sample', '--skill', 'sample']]) {
-    assert.equal(execute('verify-skill-files', ['--root', root, ...args]).code, 2);
+    assert.equal(execute('verify-skill-files', ['--managed-root', root, ...args]).code, 2);
   }
   const actual = path.join(root, AGENTS, 'skills/sample');
   for (const against of [actual, path.dirname(actual), path.join(actual, 'subtree')]) {
@@ -763,7 +809,7 @@ test('comparison requires one explicit target and a separate absolute reference 
   fs.mkdirSync(missing);
   assert.equal(run('verify-skill-files', root, ['--skill', 'sample', '--against', missing]).code, 2);
   for (const against of [path.join(root, '.') + path.sep + '..', path.join(root, 'bad\ud800')]) {
-    assert.throws(() => parseArgs('verify-skill-files', ['--root', root, '--skill', 'sample', '--against', against]));
+    assert.throws(() => parseArgs('verify-skill-files', ['--managed-root', root, '--skill', 'sample', '--against', against]));
   }
 });
 
@@ -877,17 +923,18 @@ test('missing current layout never falls back to an intact legacy layout or repl
 });
 
 test('unavailable management root is unverified while a missing package is a mismatch', t => {
-  const root = temporary(t); putSkill(root);
-  const managed = path.join(root, 'shared/ai-dotfiles');
-  const held = path.join(root, 'held-management');
-  fs.renameSync(managed, held);
-  const before = snapshot(root);
+  const parent = temporary(t);
+  const root = path.join(parent, 'ai-dotfiles');
+  putSkill(root);
+  const held = path.join(parent, 'held-management');
+  fs.renameSync(root, held);
+  const before = snapshot(parent);
   const unavailable = run('verify-skill-files', root, ['--skill', 'sample']);
   assert.equal(unavailable.code, 2);
   assert.deepEqual(codes(unavailable), ['management_root_missing']);
-  assert.equal(unavailable.output.data.checkedFiles, 0);
-  assert.deepEqual(snapshot(root), before);
-  fs.renameSync(held, managed);
+  assert.deepEqual(unavailable.output.data, {});
+  assert.deepEqual(snapshot(parent), before);
+  fs.renameSync(held, root);
   const target = path.join(root, AGENTS, 'skills/sample');
   fs.renameSync(target, path.join(root, 'held-package'));
   const missing = run('verify-skill-files', root, ['--skill', 'sample']);
@@ -896,13 +943,13 @@ test('unavailable management root is unverified while a missing package is a mis
 });
 
 test('a returned old tree and valid old record cannot satisfy a newer supplied baseline', t => {
-  const root = temporary(t);
+  const parent = temporary(t);
+  const root = path.join(parent, 'ai-dotfiles');
   putSkill(root, 'sample', { 'SKILL.md': 'old content\n' }); index(root);
-  const managed = path.join(root, 'shared/ai-dotfiles');
-  const held = path.join(root, 'temporarily-unavailable');
-  fs.renameSync(managed, held);
+  const held = path.join(parent, 'temporarily-unavailable');
+  fs.renameSync(root, held);
   assert.equal(run('verify-skill-files', root, ['--skill', 'sample']).code, 2);
-  fs.renameSync(held, managed);
+  fs.renameSync(held, root);
   write(root, 'comparison/skill/sample/SKILL.md', 'new adopted content\n');
   const before = snapshot(root);
   assert.equal(run('check-skill-index', root, ['--records']).code, 0);

@@ -6,6 +6,8 @@ Use dot-toolkit to set up your dot, manage skills in its cloud workspace, discus
 
 ## Install and start
 
+Already using an earlier version? Read [Upgrade an existing setup](#upgrade-an-existing-setup) before replacing it.
+
 ### 1. Install in ChatGPT Web
 
 Use the account and workspace where you work with your dot. Open **Plugins** and select the shared plugin, or use **Add ZIP file** if you received a personal copy and the option is available. Managed workspaces may require an administrator to upload the package. Select **Install plugin** if prompted and check that dot-toolkit is installed. Attaching a ZIP to a chat or unpacking it in the cloud does not install it. See [OpenAI’s plugin guide](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) for permissions and update options.
@@ -22,7 +24,7 @@ Look for confirmation that your dot could read the skill itself and any referenc
 
 When you first introduce the plugin to your main dot, it should offer [guided setup](skills/dot-configuration/references/initial-setup.md). You can also ask “Set up dot-toolkit” at any time. Choose a number from the [opening menu](skills/dot-configuration/references/setup-messages.md) or describe what you want.
 
-1. **Basic setup.** Start without an external service. Choose whether to add helpers, backups and cloud maintenance later in setup.
+1. **Basic setup.** Start without an external service. Choose whether to add helpers and cloud maintenance later in setup.
 2. **Private GitHub backup.** Specify a private repository where your dot can save instructions and configured skills.
 3. **Slack replies and discussions.** Choose the workspace, who can ask, what can be shared and where your dot can reply.
 4. **GitHub collaboration.** Name the participants and an approved issue or pull request (PR), or set up ongoing intake if you need it.
@@ -30,6 +32,8 @@ When you first introduce the plugin to your main dot, it should offer [guided se
 6. **Exit.** Keep existing settings and registrations.
 
 Options 1–5 include common custom instructions. You can combine 2–4. Your dot explains the defaults or changes before applying them. If you ask for everything before seeing the scope, it confirms the newly described work and gathers missing details together. Choosing backup or collaboration grants no general permission to act on GitHub.
+
+Identify the single assigned work area `/workspace/scratch/<id>` for your dot. Setup verifies access, creates or retains the selected catalog in its `ai-dotfiles/` child and saves the actual work area in custom instructions. A new catalog may contain only `# Skills`. With the optional standard layout, new `projects/`, `docs/` and `outputs/` are siblings of `ai-dotfiles/`. Keep existing locations and project rules.
 
 The optional helpers are separate cloud packages. `agent-design-tools` provides `prompt-design` and `agent-workflow-design`, `agent-eval-tools` provides `agent-improve`, and `agent-plugin-tools` provides `plugin-creator-agent-plugins`. You can supply your own private instructions and extra skills independently, now or later. See the [Japanese setup walkthrough](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/setup.md).
 
@@ -94,11 +98,11 @@ Use the [file-operations template](skills/dot-configuration/assets/templates/ski
 
 ### How your dot finds a skill
 
-Your main dot starts with the installed [dot-guidelines](skills/dot-guidelines/SKILL.md). For [ordinary work](skills/dot-guidelines/SKILL.md#normal-work) it checks the skills available in the client and a single catalog, `INDEX.md`, of public and private skills selected for cloud use. The installed `dot-guidelines` can be used before you have a catalog. Setup and maintenance procedures load only as needed.
+Your main dot starts with the installed [dot-guidelines](skills/dot-guidelines/SKILL.md). For [ordinary work](skills/dot-guidelines/SKILL.md#normal-work) it checks the skills available in the client and a single catalog, `INDEX.md`, of public and private skills selected for cloud use. On a fresh installation you can open `dot-guidelines` before creating the catalog. An intentional empty selection has just the `# Skills` heading. Setup and maintenance procedures load only as needed.
 
 For a cloud plugin, check the source, exact revision, requirements and proposed changes. Keep the whole package, including references, scripts, assets and extension files. Select individual skills for INDEX. A new bundled skill stays unselected until you choose it.
 
-These paths are relative to `/workspace/shared/ai-dotfiles/agents/` in your dot’s cloud.
+These paths are relative to `<base>/ai-dotfiles/agents/`, where `<base>` is the exact work area in custom instructions.
 
 - `plugins/<plugin-name>/` holds a complete plugin. Its Git record goes in `plugins-state/manifests/<plugin-name>.json`.
 - `skills/<skill-name>/` holds a standalone skill. A Git import has a record in `skills-state/manifests/<skill-name>.json`.
@@ -110,7 +114,7 @@ A Git record tracks the repository, path, ref and adopted commit. It neither cha
 
 Keep private instructions and procedures private even after removing identifiers. If you choose repository backup, save them to an approved private repository. A directory named `ai-dotfiles` does not make its contents public.
 
-If custom instructions allow a backup under `/workspace/scratch/*/ai-dotfiles/`, use the designated copy for guidance, INDEX and selected resources together. Preserve external references and write destinations. Reading that copy authorizes no sync or restore. It cannot protect against losing the whole cloud environment.
+Use just the configured root. An unavailable or reverted tree blocks dependent work. Do not search for another copy or initialize over missing state. Successful access does not establish future retention. Keep authorized external backups separate.
 
 Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
 
@@ -120,21 +124,23 @@ After a verified new installation from a Git branch, your dot can [offer to add 
 
 ## Upgrade an existing setup
 
-After updating the plugin, ask your main dot to check the [changes by version](references/migration.md#changes-by-version). A working 0.6 setup can keep its file layout, INDEX, Git records and existing permissions.
+Adopting 0.8.0 from 0.7.x includes the [workspace migration](references/migration-0.8.md). Open it from the new package before updating. The [changes by version](references/migration.md#changes-by-version) also cover skipped changes. A ZIP update alone leaves migration unfinished. Stay on 0.7.x while retaining the previous layout.
 
-> Check which changes in 0.7.3 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
+> Migrate this dot from 0.7.x to 0.8.0. Preserve my skill selection and local edits, update my custom instructions and affected registrations, and report anything you could not verify.
+
+Keep independent tasks running. Prevent conflicting writes and use of partial settings, preserve any existing copy at the destination, and check saved instructions and affected registrations in their actual execution contexts before resuming. If safe changes or read-only checks are unavailable, keep the affected operation pending.
 
 - **Slack.** Compare the configured skill and its thread guide with [0.7.3](references/migration.md#073). Preserve existing reception and posting limits and verify access from your dot.
 - **GitHub.** For [standing intake](references/migration.md#073), compare the editable definition, saved task and PR description. Keep approved consultations and existing delegation limits.
 - **Cloud skills and scheduled tasks.** Keep directly edited skills out of Git updates. If maintenance is scheduled, verify the saved task’s package names and source refs. Reuse a current check. An updated draft leaves the live schedule in effect.
 
-If you skipped earlier changes or still use dot-handoff, `AGENTS-private.md` or the old `/workspace/.codex/` and `/workspace/.agents/` locations, follow the relevant [0.6 transition steps](references/migration-0.6.md). You can go directly to the current version. Preserve existing edits and recovery material. Switch callers only when their replacements are readable.
+If you skipped earlier changes or still use dot-handoff, `AGENTS-private.md` or the old `/workspace/.codex/` and `/workspace/.agents/` locations, follow the relevant [0.6 transition steps](references/migration-0.6.md). Use the 0.8.0 destination and switch conditions for the final move. Preserve existing edits and recovery material. Switch callers only when their replacements are readable.
 
 ## Updates and maintenance
 
 Choose the update path by what you want to change.
 
-- **The Web plugin.** A personal ZIP import is a copy and receives no ongoing updates from its creator. Use **Upload new version** for a manual upload when available, or the provider’s update process for a managed source. Verify the installed version. Cloud files, app settings and saved tasks have separate update paths.
+- **The Web plugin.** A personal ZIP import is a copy and receives no ongoing updates from its creator. Use **Upload new version** for a manual upload when available, or the provider’s update process for a managed source. Follow the applicable migration guide and verify the installed version. Cloud files, app settings and saved tasks have separate update paths.
 - **A skill you wrote in place.** [Edit the standalone skill directly](skills/dot-guidelines/references/skills-maintenance.md#directly-maintained-standalone-skills) and check its references and INDEX entry. No Git record or second copy is required. A backup in Git does not make it a Git update target.
 - **A Git import.** Follow the [maintenance procedure](skills/dot-guidelines/references/skills-maintenance.md). Authorized updates track `main` unless you chose another ref. Git records use schema 3. Legacy schema 1 remains readable without bulk conversion. Compare against the last adopted source, preserve local edits and existing backups, and verify the complete replacement. Check how to handle any selected skill renamed or removed upstream. Changing selection alone leaves installed versions intact.
 - **Scheduled updates.** Only Git packages named in the authorized task and still selected in INDEX qualify. For a fresh setup with just the three helpers, those are the only targets. Keep existing schedules and narrower retry rules until you change them.
@@ -151,9 +157,9 @@ The toolkit includes no MCP server or hooks. The optional [skill-diff example](h
 
 ## Inspection and verification
 
-The [read-only helpers and example commands](skills/dot-guidelines/references/computer-checks.md) use Node.js 24 or later and built-in modules. They inspect the shared layout by default.
+The [read-only helpers and example commands](skills/dot-guidelines/references/computer-checks.md) use Node.js 24 or later and built-in modules. Pass the absolute managed directory itself with `--managed-root <base>/ai-dotfiles` to each command.
 
-- `inspect-computer.mjs` checks managed paths and runtimes. Use `--migration-source` for legacy paths. Neither mode reads private instruction contents.
+- `inspect-computer.mjs` checks fixed managed locations and the runtime without reading private instruction contents.
 - `check-skill-index.mjs` checks catalog structure and links. Use `--records` to check selected Git records, including duplicate JSON keys, without accessing upstream sources. Add `--direct <name>` for each selected standalone skill known to be edited in place. A missing record alone cannot establish that.
 - `verify-skill-files.mjs` compares one complete tree to a reference. Use `--skill <name>` or `--plugin <name>` with `--against <absolute-package-tree>`. It needs no hash inventory. Bulk and manifest-only forms are unsupported.
 
@@ -161,10 +167,10 @@ The helpers return JSON without writing, fetching or installing anything. Exit c
 
 ## Package from source
 
-Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.7.3`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
+Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.8.0`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
 
 ```sh
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.7.3.zip HEAD:plugins/dot-toolkit
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.8.0.zip HEAD:plugins/dot-toolkit
 ```
 
 This archives the committed files at `HEAD` with their committed line endings. Uncommitted edits are excluded. Check that `plugin.json`, `README.md`, `references/` and `skills/` are at the ZIP root. Keep the source commit and ZIP SHA-256 with the verification results to distinguish builds with the same version. Keep generated archives and private files outside the repository.

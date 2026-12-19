@@ -13,26 +13,11 @@ const locations = [
   [MANIFESTS, 'directory', 'state'],
   [INDEX, 'file', 'selection'],
 ];
-// Explicit migration inspection only. These are source-presence checks, not
-// alternate active roots, content verification, or an instruction lookup.
-const migrationLocations = [
-  [`${CODEX}/AGENTS-private.md`, 'file', 'legacy'],
-  ['.codex', 'directory', 'migration_source'],
-  ['.agents', 'directory', 'migration_source'],
-  ['.codex/AGENTS-private.md', 'file', 'migration_source'],
-  ['.agents/skills-state/INDEX.md', 'file', 'migration_source'],
-  ['.agents/skills-state/manifests', 'directory', 'migration_source'],
-  ['.agents/plugins-state/manifests', 'directory', 'migration_source'],
-  ['AGENTS.md', 'file', 'legacy'],
-  ['.codex/dot-setup.md', 'file', 'legacy'],
-  ['.agents/skills/INDEX.md', 'file', 'legacy'],
-  ['.agents/skills/skills-manifest.json', 'file', 'legacy'],
-];
-run('inspect-computer', process.argv.slice(2), (options, result, access) => {
-  result.scope.mode = options.migrationSource ? 'migration_source_presence' : 'normal_layout_presence';
+run('inspect-computer', process.argv.slice(2), (_options, result, access) => {
+  result.scope.mode = 'normal_layout_presence';
   result.data = { runtime: { name: 'node', version: process.versions.node, supported: true }, locations: [],
     privateContents: 'not_read', writable: 'not_tested', legacyContents: 'not_read' };
-  for (const [target, expectedType, role] of options.migrationSource ? migrationLocations : locations) {
+  for (const [target, expectedType, role] of locations) {
     let state = 'present';
     try { access.stat(target, expectedType); }
     catch (error) {

@@ -2,11 +2,11 @@
 
 dot-toolkit 0.8.0では、クラウドで管理する指示とスキルの参照先を、scratch内の1か所に統一します。**0.7系からの更新には、管理ファイルの移行と、カスタム指示・運用スキル・登録済みタスクの切り替えを含めます。** 移行後の使い方は新規導入時と同じです。
 
-この文書は実装前の設計案です。現行の0.7.3については、[導入手順](../dot-toolkit/setup.md)と[更新ガイド](../dot-toolkit/migration.md)を参照してください。
+この文書には0.8.0の設計と受け入れ条件を残しています。利用時は[導入手順](../dot-toolkit/setup.md)と[更新ガイド](../dot-toolkit/migration.md)を参照してください。
 
 ## なぜ配置を変えるか
 
-0.7.3では、[クラウド作業ガイド](../dot-toolkit/cloud-workspace.md)と[点検ヘルパー](../../plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs)が、管理ファイルを`/workspace/shared/ai-dotfiles/`に置くことを前提としています。新規のdotで`/workspace/shared/`自体がない場合も、そのdotに割り当てられたscratchを指定して導入できるようにします。ディレクトリがないだけでは、作成できないとも、以前のファイルが消えたとも判断できません。
+0.7.3では、クラウド作業ガイドと点検ヘルパーが、管理ファイルを`/workspace/shared/ai-dotfiles/`に置くことを前提としています。新規のdotで`/workspace/shared/`自体がない場合も、そのdotに割り当てられたscratchを指定して導入できるようにします。ディレクトリがないだけでは、作成できないとも、以前のファイルが消えたとも判断できません。
 
 既存環境での消失や巻き戻りについては、[openai/codex#50621](https://github.com/openai/codex/issues/50621)と[#49682の追記](https://github.com/openai/codex/issues/49682#issuecomment-5946815706)に報告があります。scratchの挙動は報告によって異なります。書き込みと読み戻しに成功しても、その後の保持は保証できません。
 
@@ -31,7 +31,7 @@ dot-toolkit 0.8.0では、クラウドで管理する指示とスキルの参照
 - `dot-guidelines`では通常の読み込み、スキルの導入・更新、点検の参照先を統一します。`dot-configuration`では初期設定と日英の案内を改訂します。[カスタム指示](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md)、個別設定、`dot-file-operations`、定期・イベントタスク、[クラウド保守](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md)のテンプレートも更新します。
 - `dot-directory-management`、`dot-work-priority`、`dot-codex-workflow`を含む全スキルと参照資料を調べ、旧配置に依存する箇所を直します。連携先、依頼の受付条件、権限は広げません。README、利用ガイド、配布物、テスト、評価ケースも同じ前提にそろえます。
 - 3つの点検ヘルパー（`inspect-computer.mjs`、`check-skill-index.mjs`、`verify-skill-files.mjs`）には、`--managed-root <base>/ai-dotfiles`で管理ルートの絶対パスを渡します。共通の`lib.mjs`から`shared/ai-dotfiles`の自動付加を外し、管理ルートの省略、相対パス、旧引数`--root`の指定（新引数との併用を含む）を拒否します。点検は引き続き読み取り専用とし、シンボリックリンクや複数のハードリンクを持つファイルを拒否します。出力に非公開の絶対パスは含めません。
-- 同梱の[移行ガイド](../../plugins/dot-toolkit/references/migration.md)から、同じディレクトリに新設する`migration-0.8.md`へ案内します。0.7系からの移行と中断時の対応をここにまとめ、旧INDEXが読めなくても手順を開けるようにします。旧配置を点検する`--migration-source`は通常のヘルパーから外し、以前の版から引き継いだ未完了の作業は、該当する版の移行手順で扱います。
+- 同梱の[移行ガイド](../../plugins/dot-toolkit/references/migration.md)から、同じディレクトリにある[移行手順](../../plugins/dot-toolkit/references/migration-0.8.md)へ案内します。0.7系からの移行と中断時の対応をここにまとめ、旧INDEXが読めなくても手順を開けるようにします。旧配置を点検する`--migration-source`は通常のヘルパーから外し、以前の版から引き継いだ未完了の作業は、該当する版の移行手順で扱います。
 
 ## 0.7系から0.8.0へ移行する手順
 
@@ -117,7 +117,7 @@ Web版のdot-toolkitを0.8.0に更新します。すでに更新した場合は�
 
 ## 0.8.0の受け入れ条件
 
-実装時は、[評価ケース](../../evals/dot-toolkit/README.md)に次の条件を加えます。`npm run check:dot-toolkit`、`npm run check:plugins`、`npm run check:dot-sources`と、変更したケースの実行結果を分けて記録します。
+[評価ケース](../../evals/dot-toolkit/README.md)で次の条件を確認します。`npm run check:dot-toolkit`、`npm run check:plugins`、`npm run check:dot-sources`と、変更したケースの実行結果を分けて記録します。
 
 - **通常運用**　`shared`のない新規環境と移行済み環境で、作業ディレクトリを変えても同じ管理ルートを使う。指定先の欠落・破損・権限不足や、確認済みの更新が失われた形跡があっても、旧コピーを読まない。選択が0件の有効なINDEXと、必要なファイルがない空のディレクトリを区別する。
 - **点検**　3つのヘルパーが同じ管理ルートを調べ、旧引数や不正なパスを拒否する。点検の正常終了だけでは移行完了と判定しない。

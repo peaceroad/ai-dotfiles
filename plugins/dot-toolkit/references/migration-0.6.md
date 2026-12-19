@@ -1,5 +1,7 @@
 # Adopt dot-toolkit 0.6
 
+For 0.8.0, use [the assigned workspace procedure](migration-0.8.md) for the destination, protected writes and resumption. The 0.6 paths below describe an earlier transition. Do not stage files in an intermediate layout.
+
 Use the [current upgrade guide](migration.md) for a plugin update. Use this reference for unresolved 0.6 changes or a transition from older guidance, layout or dot-handoff. Apply these checks directly to the installed version without installing 0.6 first. Choose by actual files and adopted settings. Preserve existing permissions and choices. An update alone authorizes no settings changes. Do not restart setup or ask again about unchanged integrations.
 
 ## Changes by version

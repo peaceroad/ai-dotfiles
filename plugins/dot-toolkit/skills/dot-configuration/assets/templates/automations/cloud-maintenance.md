@@ -9,7 +9,7 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 - Schedule and active period: {{SCHEDULE_AND_PERIOD}}
 - Timezone: {{TIMEZONE}}
 - Scheduled occurrence time for checking updates to packages that are present: {{UPDATE_SLOT}}
-- Management root: {{MANAGEMENT_ROOT}}
+- Absolute managed root (the assigned work area's `ai-dotfiles/` directory): {{MANAGEMENT_ROOT}}
 - Fixed existence-check targets: {{EXISTENCE_TARGETS}}
 - Packages authorized for recovery and updates (names and source refs, or none): {{MAINTENANCE_PACKAGES}}
 - Instruction recovery map: destination, existing recovery source, source path, adopted ref, and current authoritative source: {{INSTRUCTION_RECOVERY_MAP}}
@@ -25,7 +25,7 @@ If a work prerequisite is unresolved, pause and report only the dependent work; 
 
 ## 1. Ordinary and update runs
 
-Check the existence and type of fixed targets and their parents without following links. Do not search beyond those targets or scan recursively. An empty file alone is not a fault. Access denial, an unavailable environment, links, unsupported types, and tool failures do not establish disappearance.
+Use only the configured management root. The INDEX, skill list, existence checks, adoption records, helper arguments (`--managed-root`) and managed write targets must refer to this same tree. Do not infer the root from the working directory or search other copies. Check the existence and type of fixed targets and their parents without following links. Do not scan recursively. An empty file alone is not a fault. Access denial, an unavailable environment, links, unsupported types, and tool failures do not establish disappearance.
 
 If the management root is unavailable, do not classify its individual files as missing or create an empty management tree or alternate layout. After known disappearance or read failure, reconcile reappeared contents, references, and adopted revisions with existing verified state. Reappeared paths or old records alone do not establish recovery; preserve unexplained differences and local edits.
 
@@ -33,7 +33,7 @@ Also check concrete unfinished work and in-flight operations in the existing rec
 
 Use this run's scheduled occurrence in the configured timezone. Only a run matching the designated update time extends update checks to packages with no missing content or unresolved reappearance. Do not substitute the actual start time, current clock, or next scheduled occurrence. If the scheduled occurrence cannot be established, report that limitation and continue eligible existence checks, missing-content recovery, known reappearance handling, and unfinished work.
 
-If fixed targets are healthy, no unfinished work or unresolved reappearance remains, and this is not an update run, end this maintenance operation without reading bodies, hashes, or descendant inventories, or adding notifications or records. This does not establish content integrity or latest-version status. The no-body/inventory-check rule applies to this maintenance check; it does not skip or forbid the necessary comparison in a separately authorized and configured backup step.
+If fixed targets are healthy, no unfinished work or unresolved reappearance remains, and this is not an update run, end this maintenance operation without reading bodies, hashes, or descendant inventories, or adding notifications or records. This does not establish content integrity or latest-version status. The no-body/inventory-check rule applies to this maintenance check; it does not skip or forbid the necessary comparison in a separately authorized and configured external backup step.
 
 ## 2. Recover missing instruction files
 
@@ -70,7 +70,7 @@ Resumption on ordinary runs is limited to recorded targets. Duplicate deliveries
 
 Briefly report only actual updates, the start and final result of missing-content recovery, unfinished work, unverified matters, and needed decisions to the configured destination. Unchanged existence or update checks need no notification. Do not repeat an unchanged problem; report resolution, changed impact, or a newly needed decision.
 
-Preserve any separately authorized and configured shared-to-scratch backup step and its definition. This body does not create synchronization. Do not overwrite a usable fallback copy with unavailable, incomplete, or unreconciled reappeared source content.
+Keep separately authorized external backups within their existing scope. Do not synchronize a second cloud copy or overwrite a usable backup with unavailable, incomplete or unreconciled content.
 
 Retain only minimal maintenance state in records, excluding instruction bodies, credentials, conversations, attachments, and other work. Do not recreate an existing record as empty or include deletion of backups or preserved edits in an update.
 

@@ -15,23 +15,23 @@ Continue from the current editable originals and follow the project's storage ru
 
 ## Choose a new location by purpose
 
-When no suitable home exists, choose by role:
+Use the exact assigned work area `{{WORKSPACE_BASE}}` from the custom instructions. Keep work folders beside `ai-dotfiles/`. If no suitable home exists, choose by role:
 
-- `/workspace/shared/projects/<project>/`: ongoing projects, including sources, documents, tests, and deliverables.
-- `/workspace/shared/docs/`: standalone documents kept for reading and revision, including plans.
-- `/workspace/shared/outputs/<topic>/`: standalone deliverable bundles, including needed editable originals and assets.
-- `/workspace/shared/downloads/`: retained acquisitions and pinned snapshots.
-- `/workspace/shared/tools/`: user-managed tools and runtimes.
+- `{{WORKSPACE_BASE}}/projects/<project>/`: ongoing projects, including sources, documents, tests, and deliverables.
+- `{{WORKSPACE_BASE}}/docs/`: standalone documents kept for reading and revision, including plans.
+- `{{WORKSPACE_BASE}}/outputs/<topic>/`: standalone deliverable bundles, including needed editable originals and assets.
+- `{{WORKSPACE_BASE}}/downloads/`: retained acquisitions and pinned snapshots.
+- `{{WORKSPACE_BASE}}/tools/`: user-managed tools and runtimes.
 
-Choose by purpose, not format or completion state alone. Keep related files together. Keep images with their document or project; independently browsed or reused collections may use `/workspace/shared/images/<collection>/`. Do not duplicate a document into outputs solely to classify it as delivered when it can be delivered from its existing home.
+Choose by purpose, not format or completion state alone. Keep related files together. Keep images with their document or project; independently browsed or reused collections may use `{{WORKSPACE_BASE}}/images/<collection>/`. Do not duplicate a document into outputs solely to classify it as delivered when it can be delivered from its existing home.
 
-Create only needed locations, not ad hoc task directories directly under `/workspace/shared/`. These conventions do not require reorganizing usable existing homes. Move or reorganize existing work only within a request that covers it.
+Create each location only when needed. Keep usable existing locations. Move or reorganize existing work only within a request that covers it.
 
 ## Temporary work and resumption
 
-Reuse a suitable directory for the same task within the assigned workspace. For new scratch work outside an existing project, use a short date-free task name, keeping meaningful run or snapshot dates beneath it. Respect project naming rules and environment-assigned directories. Do not recreate or copy the whole task by default on each run.
+Reuse a suitable directory for the same task within the assigned workspace. For temporary work outside an existing project, create a separate task directory within `{{WORKSPACE_BASE}}/` when needed. Use a short date-free task name and keep meaningful run or snapshot dates beneath it. Respect project naming rules and environment-assigned directories. Do not recreate or copy the whole task by default on each run.
 
-On resumption, verify the current editable original instead of assuming a scratch copy is current. Preserve unexplained edits. Coordinate or isolate concurrent writes so work and needed results are not overwritten. Use `/tmp` only for disposable material; retain needed results before cleanup. Do not bulk-delete scratch periodically or infer disposability from its name or age alone.
+On resumption, verify the current editable original before reusing any temporary copy. Preserve unexplained edits. Coordinate or isolate concurrent writes so work and needed results are not overwritten. Use `/tmp` only for disposable material. Retain needed results before cleanup. Exclude the managed tree, retained originals and deliverables from cleanup. Do not bulk-delete scratch periodically or infer disposability from its name or age alone.
 
 ## Retain and deliver
 

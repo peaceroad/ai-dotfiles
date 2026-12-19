@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
-import { ROOT, SKILLS, PLUGINS, ReadOnlyRoot, addAccessFailure, finding, run, validRelative, checkPluginIdentity } from './lib.mjs';
+import { SKILLS, PLUGINS, ReadOnlyRoot, addAccessFailure, finding, run, validRelative, checkPluginIdentity } from './lib.mjs';
 
 function problem(result, side, action) {
   const before = result.findings.length;
@@ -68,12 +68,6 @@ run('verify-skill-files', process.argv.slice(2), (options, result, access) => {
       if (error instanceof SyntaxError || error.message === 'reference identity') finding(result, 'unverified', 'reference_identity_invalid', required);
       else addAccessFailure(result, error, required);
     });
-    return;
-  }
-  // Storage absence is not evidence that every file in a package was deleted.
-  try { access.stat(ROOT, 'directory'); }
-  catch (error) {
-    problem(result, 'installed', () => addAccessFailure(result, error, ROOT, 'unverified', 'management_root_missing'));
     return;
   }
   if (plugin) checkPluginIdentity(access, result, options.name);

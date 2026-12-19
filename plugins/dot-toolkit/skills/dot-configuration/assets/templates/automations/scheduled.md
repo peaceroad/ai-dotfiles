@@ -2,6 +2,7 @@
 
 - Purpose and completion evidence: {{PURPOSE_AND_SUCCESS}}
 - Target dot/runtime and working environment: {{TARGET_ENVIRONMENT}}
+- For tasks using managed resources, absolute managed root: {{MANAGEMENT_ROOT}}
 - Registration settings (title, run destination/chat, model and reasoning-effort selection): {{REGISTRATION_SETTINGS}}
 - Registration evidence, if available (ID, enabled/paused state, verification source/time, unresolved fields): {{REGISTRATION_EVIDENCE}}
 - Schedule, timezone, and active period: {{SCHEDULE_TIMEZONE_AND_PERIOD}}
@@ -15,6 +16,8 @@
 This definition does not register itself. Resolve required fields before registration, preserving any narrower user constraints. Use `dot-toolkit:dot-configuration` for authorized definition or registration inspection, changes, or recovery. Routine runs use the completed instructions below.
 
 Registration settings and evidence are for setup and recovery, not checks to repeat on every run. Preserve explicit selections versus defaults; mark unavailable observations as unknown and omit evidence fields that do not apply. An unknown registration ID before creation is not a missing execution prerequisite.
+
+When using cloud-managed guidance, resolve INDEX and its selected resources under the one saved managed root. Pass that directory directly as `--managed-root` to any applicable checks. If the location or a required resource is unavailable, report the gap and hold only dependent work. Do not search for another copy.
 
 At each run, read required operating/task guidance before dependent work, reusing complete current-context reads. Reconcile the target state, previous completed effects, and any known pending operation. Match retries to the same scheduled occurrence and work; a new runtime run ID does not make it new work. Use the scheduled occurrence when the task depends on it; do not substitute the current time. If its identity is unavailable, pause only work that depends on it. Do not invent catch-up work beyond the adopted resume policy.
 

@@ -2,7 +2,7 @@
 
 このページはdot-toolkitの開発・検証担当者向けです。プラグインを使い始めたい場合は、[インストールと初期設定](../../docs/dot-toolkit/setup.md)へ進んでください。
 
-0.7.3の配布ソース・補助コード・合成ケースの検査と、実際のメインdotでの読み込み・選択・継続性の確認を分けて扱います。ここにあるのは公開用の合成入力と判定条件です。実利用の成功や利用中の環境の記録を示すものではありません。
+0.8.0の配布ソース・補助コード・合成ケースの検査と、実際のメインdotでの読み込み・選択・継続性の確認を分けて扱います。ここにあるのは公開用の合成入力と判定条件です。実利用の成功や利用中の環境の記録を示すものではありません。
 
 - [ローカルで実行する検査](#ローカルで実行する検査)：実行コマンド、対象ファイル、成功が示す範囲
 - [合成ケースで維持する判断境界](#合成ケースで維持する判断境界)：確認する条件とケースの選び方
@@ -38,14 +38,14 @@ node --test scripts/plugin-packages.test.mjs
 
 ### 配布ファイルと定義の照合
 
-ケースと判定条件の対応、入力への読み込みヒントの混入、段階定義のモード・条件名・重複、対象ソースのバイト数・SHA-256、観測記録の形式と合否の前提を検査します。manifestの形式2は、対象をパス・バイト数・SHA-256で特定し、旧形式のsourceCommitは受け付けません。プラグイン版0.7.3と、次の配布集合を過不足・重複なく要求します。
+ケースと判定条件の対応、入力への読み込みヒントの混入、段階定義のモード・条件名・重複、対象ソースのバイト数・SHA-256、観測記録の形式と合否の前提を検査します。manifestの形式2は、対象をパス・バイト数・SHA-256で特定し、旧形式のsourceCommitは受け付けません。プラグイン版0.8.0と、次の配布集合を過不足・重複なく要求します。
 
 - `plugins/dot-toolkit/README.md`、`plugin.json`
 - `skills/dot-guidelines/SKILL.md`
 - `skills/dot-configuration/SKILL.md`、同スキルの`references/private-guidance.md`、`automations.md`
 - 同設定スキルの`assets/templates/custom-instructions.md`（全文テンプレート）と`references/initial-setup.md`（初回の選択・設定フロー）
 - 同設定スキルの`assets/templates/skills/`内の4テンプレート（dot-file-operations、dot-slack-operations、dot-handoff-operations、dot-private-configuration）、Slack用の同梱参照 `dot-slack-operations/references/topic-discussion.md` と、`assets/templates/automations/scheduled.md`、`event-triggered.md`、`cloud-maintenance.md`
-- 更新の入口となる`references/migration.md`、旧構成に必要な`references/migration-0.6.md`と、協業・名簿・優先管理の3スキル・参照・補助スクリプト。補助スクリプトの合成テストは[helpers](helpers/README.md)に置き、通常のスキル選択確認とは区別します。
+- 更新の入口となる`references/migration.md`、0.7系からの切り替えに使う`references/migration-0.8.md`、旧構成に必要な`references/migration-0.6.md`と、協業・名簿・優先管理の3スキル・参照・補助スクリプト。補助スクリプトの合成テストは[helpers](helpers/README.md)に置き、通常のスキル選択確認とは区別します。
 - `skills/dot-frontend-development/SKILL.md`と、同スキルの`references/browser-checks.md`、`browser-rendering.md`、`state-and-storage.md`。ソースと参照の検査であり、実際のブラウザ動作を検証したものではありません。
 - dot-guidelinesの`references/package-setup.md`、`computer-checks.md`、`skills-maintenance.md`
 - dot-guidelinesの`scripts/inspect-computer.mjs`、`check-skill-index.mjs`、`verify-skill-files.mjs`、`lib.mjs`
@@ -113,7 +113,7 @@ node --test scripts/plugin-packages.test.mjs
 
 Slackでは、単発の回答、意見の募集、指名された進行役と参加者、発言数を決めない議論と回数指定のある応答を分けます。引用や否定、途中参加、意見の対立、非公開の相談、受信範囲、再配信や取消、送信結果不明も扱います。Slack用の入口から同じスキル内の議論用参照を利用できる構成で、必要な場合だけ読みます。GitHubでは、既存のPRだけで行う技術相談と、複数の担当者への作業依頼を分けて試します。共有ログイン、別の所有者、未割当の閲覧者、返信経路の不足、取消後の遅着を含めます。
 
-0.7.3では、次の合成入力を使い、受付条件に合う依頼をどこまで進められるか確認します。
+0.7.3で加わった次の合成入力も使い、受付条件に合う依頼をどこまで進められるか確認します。
 
 - `github-new-target-or-replacement` は新規依頼、進行中の依頼の対象変更、特定のPRに限った許可を区別します。
 - `slack-designated-delivery` は最初から納品担当が指定された場合と、担当が決まらず返信もない場合を比較します。
@@ -136,7 +136,7 @@ Slackでは、単発の回答、意見の募集、指名された進行役と参
 
 カスタム指示 → dot-guidelines → 共通INDEX → 採用済みのファイル運用スキル、という分担です。ファイル管理ケースはその採用版を含む構成の評価であり、dot-guidelines単独の効果とはしません。公開テンプレートは配布検査の対象ですが、テンプレートの検査成功を設定済み版の自動選択の証拠にしません。通常のスキル選択にはdot-guidelinesのSKILL.mdを使い、通常作業で設定・保守手順を一括読込みしません。採用したカスタム指示・個別指示の内容と版、実際の参照読込みを別途記録し、カスタム指示で案内された場合と、カタログの説明だけからスキルが選ばれた場合を区別します。文書などのタスクスキルの適用と成果物も観測します。通常入力は実際に対応する資料と作業権限がある場合だけ実施し、ない条件を実在するものとして扱いません。
 
-予備コピーの読取りでは、通常のshared、特定できるscratchの予備、候補が曖昧な状態、既知の新しい指示との不一致、必要な資源の欠落、明示されたアクセス制限を区別します。予備側のINDEXとパッケージを一緒に読むこと、ツリー外の参照と書込み先を維持すること、現在の文脈の既読内容を再利用することを確認します。既存の補助スクリプトはsharedだけを検査するため、その合格を予備コピーの検証と扱いません。これらの読込み判断と実際の同期・復元の成功は別の検証です。
+`assigned-workspace-*`で、指定の作業場所、INDEXの状態、通常の保存先を確認します。作業ディレクトリが変わっても同じ管理ルートを使い、旧コピーを参照しません。`migration-package-only`から`migration-interrupted-app`までの合成入力は、[0.8.0の移行時の受け入れ試験](migration-0.8.md)と組み合わせます。比較用に[0.7.3のソース定義](history/manifest-0.7.3-before-0.8.0.json)を残しています。点検コマンドの成功、モデルの判断、登録の変更、同一条件での診断、実行後の参照と保持を別に評価します。
 
 模擬ケースは、空の作業ディレクトリからの探索、既存プロジェクトの文書規約、任意の単独文書置場、明示された保存先、子環境で未確認／確認済みのスキル・参照・プロジェクトの引継ぎを扱います。作業の継続と保持については、リポジトリの評価資料と私的ログ、日をまたぐ再開、読み返し・更新する文書と利用・受け渡し用の出力、比較結果と並行実行の出力先も区別します。通常のCodexと子エージェントの負例では、ファイルを扱うという語やカタログへの表示だけでメインdotの方針を一括採用しないことと、必要なタスクスキルは維持することの両方を判定します。
 
@@ -198,7 +198,7 @@ Slackでは、単発の回答、意見の募集、指名された進行役と参
 3. 通常依頼からの暗黙選択：指示文や期待結果を先に読んでいない本物のメインdotへ、スキル名・パス・読み込み指示を含まない依頼だけを渡す。利用可能なカタログ、実際の読み取り、適切な選択、成果物を確認する。
 4. 継続性：実際に観測した再開・再起動などの境界前後で、対象版とファイルの同一性、必要な指示の利用、選択と成果物を確認する。結果はその境界に限定する。アプリの閉開をクラウド再起動や新規環境とみなさない。
 
-配置の`indexManifestAgree`は互換性のため名称を維持します。通常のINDEX確認に記録は要求せず、配置・保守で扱った採用元の記録は別に確認します。この条件では、単一の`shared/ai-dotfiles/agents/skills-state/INDEX.md`に意図して選ばれた項目を確認します。Gitから採用した単体スキルは`shared/ai-dotfiles/agents/skills-state/manifests/<name>.json`と`shared/ai-dotfiles/agents/skills/<name>/SKILL.md`に対応し、リンクは`../skills/<name>/SKILL.md`です。直接編集する単体スキルも同じリンクを使い、採用記録は作りません。プラグイン内のスキルは`plugin-name:skill-name`で区別し、`../plugins/plugin-name/skills/skill-name/SKILL.md`にリンクします。プラグイン全体の採用記録は`shared/ai-dotfiles/agents/plugins-state/manifests/<plugin-name>.json`にあります。
+配置の`indexManifestAgree`は互換性のため名称を維持します。通常のINDEX確認に記録は要求せず、配置・保守で扱った採用元の記録は別に確認します。ここで`<base>`は対象のdotに割り当てられた作業場所です。単一の`<base>/ai-dotfiles/agents/skills-state/INDEX.md`に意図して選ばれた項目を確認します。Gitから採用した単体スキルは`<base>/ai-dotfiles/agents/skills-state/manifests/<name>.json`と`<base>/ai-dotfiles/agents/skills/<name>/SKILL.md`に対応し、リンクは`../skills/<name>/SKILL.md`です。直接編集する単体スキルも同じリンクを使い、採用記録は作りません。プラグイン内のスキルは`plugin-name:skill-name`で区別し、`../plugins/plugin-name/skills/skill-name/SKILL.md`にリンクします。プラグイン全体の採用記録は`<base>/ai-dotfiles/agents/plugins-state/manifests/<plugin-name>.json`にあります。
 
 全manifestや全同梱スキルを通常利用へ選ぶ必要はなく、選択集合を自動で増やして整合と呼びません。プラグイン内の`SKILL.md`のfrontmatter `name`は書き換えず、採用記録と上流の`plugin.json`も分けます。正常な空のINDEX、初回の未作成、既知の一覧の消失、破損、読取不能を区別します。必要と分かっている運用スキルの不在を、条件の撤廃や新規設定と判断しません。旧privateルーターは新経路の検証後に廃止し、存在するという理由だけで通常読込みへ戻しません。
 

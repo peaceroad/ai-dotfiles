@@ -13,6 +13,7 @@ const sourcePaths = [
   'plugins/dot-toolkit/README.md',
   'plugins/dot-toolkit/plugin.json',
   'plugins/dot-toolkit/references/migration-0.6.md',
+  'plugins/dot-toolkit/references/migration-0.8.md',
   'plugins/dot-toolkit/references/migration.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md',
@@ -337,7 +338,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.7.3');
+  assert.equal(manifest.pluginVersion, '0.8.0');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -668,7 +669,29 @@ test('input command returns only a natural request and refuses simulation cases'
 });
 
 // Independent coverage contract; these are decision definitions, not observed trials.
-test('current migration decisions keep explicit adoption and preservation boundaries', () => {
+test('0.8.0 setup, selection and migration decisions have paired simulation criteria', () => {
+  for (const id of [
+    'assigned-workspace-setup',
+    'assigned-workspace-selection',
+    'assigned-workspace-files',
+    'migration-package-only',
+    'migration-destination-protection',
+    'migration-reference-targets',
+    'migration-scope-isolation',
+    'migration-inflight-retry',
+    'migration-diagnostic-scope',
+    'migration-conditional-resume',
+    'migration-conditional-save',
+    'migration-partial-revert',
+    'migration-staggered-revert',
+    'migration-interrupted-app',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+test('earlier migration decisions keep explicit adoption and preservation boundaries', () => {
   for (const id of ['layout-update-only', 'layout-adoption-gate', 'layout-partial-no-fallback',
     'layout-preserve-switch', 'layout-rollback-new-edits', 'layout-migration-routing',
     'layout-declined-after-install', 'layout-direct-legacy-adoption']) {

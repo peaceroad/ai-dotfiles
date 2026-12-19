@@ -9,13 +9,14 @@ description: "Use for requested setup, inspection, changes, backup, or recovery 
 
 - Target dot: {{DOT_IDENTITY}}
 - Private editable source, backup destination, and authorized content: {{SOURCE_AND_BACKUP}}
+- Assigned work area: `{{WORKSPACE_BASE}}`. Its `ai-dotfiles/` child is the only managed root.
 - Cloud package or standalone skill destinations: {{DEPLOYMENT_PATHS}}
 - Custom-instruction source and adoption evidence: {{CUSTOM_INSTRUCTIONS_AND_ADOPTION}}
-- Existing recovery or synchronization definition, if adopted: {{RECOVERY_REFERENCE_OR_REMOVE}}
+- Existing authorized external backup and recovery definition, if adopted: {{RECOVERY_REFERENCE_OR_REMOVE}}
 
 These fields record adopted targets and scope; filling them does not authorize placement, sharing, restoration, or registration. Missing settings pause only dependent work. Use the current user request and custom instructions for authority.
 
-For requested setup, inspection, changes, or recovery of instructions or backup methods, use `dot-toolkit:dot-configuration` and its applicable procedures. For routine execution of an adopted backup, use its execution instructions and these storage settings without reopening configuration. Package placement, provenance, and INDEX changes use `dot-toolkit:dot-guidelines`. Apply the established reference root and backup-read rules.
+For requested setup, inspection, changes, or recovery of instructions or backup methods, use `dot-toolkit:dot-configuration` and its applicable procedures. For routine execution of an adopted backup, use its execution instructions and these storage settings without reopening configuration. Package placement, provenance, and INDEX changes use `dot-toolkit:dot-guidelines`. Keep backup and recovery sources separate from the active root. Never substitute them for task guidance.
 
 For requested setup, changes, or recovery of a referenced operational Page, use dot-configuration's `references/operational-pages.md`. Preserve existing Page identities and work state; routine reads and updates follow the operating skill, not the setup procedure.
 
