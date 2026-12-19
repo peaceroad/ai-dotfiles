@@ -36,7 +36,8 @@ function canonicalRoot(value) {
   const root = resolve(value);
   const info = stat(root);
   if (info && !info.isDirectory()) throw new Error(`Installation root must be a real directory: ${displayPath(root)}`);
-  if (info) return fs.realpathSync(root);
+  // Use the filesystem's spelling even when a case-insensitive lookup succeeds.
+  if (info) return fs.realpathSync.native(root);
   // Resolve existing ancestors, including macOS /tmp -> /private/tmp, once.
   let ancestor = dirname(root);
   while (!stat(ancestor)) {
@@ -44,7 +45,7 @@ function canonicalRoot(value) {
     if (parent === ancestor) throw new Error('Installation filesystem root is unavailable.');
     ancestor = parent;
   }
-  return resolve(fs.realpathSync(ancestor), relative(ancestor, root));
+  return resolve(fs.realpathSync.native(ancestor), relative(ancestor, root));
 }
 
 const sha256 = content => createHash('sha256').update(content).digest('hex');
@@ -189,7 +190,7 @@ export function installAgent({ agentsRoot = join(homedir(), '.agents'), binDir =
       const candidate = resolve(directory, 'agent');
       if (same(candidate, entry) || !stat(candidate)) continue;
       // PATH can retain an alias such as macOS /tmp after the install root is canonicalized.
-      if (same(join(fs.realpathSync(dirname(candidate)), 'agent'), entry)) continue;
+      if (same(join(fs.realpathSync.native(dirname(candidate)), 'agent'), entry)) continue;
       try { if (!fs.statSync(candidate).isFile()) continue; } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
       try { fs.accessSync(candidate, fs.constants.X_OK); } catch { continue; }
       throw new Error('Another command named agent is already on PATH. Resolve the collision before installing.');

@@ -18,7 +18,8 @@ const inputs = {
 };
 
 function fixture(t) {
-  const root = mkdtempSync(join(realpathSync(tmpdir()), 'agent-export-policy-'));
+  // Match the exporter's native realpath, including Windows temp directory aliases.
+  const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'agent-export-policy-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = join(root, 'synthetic-home');
   const repository = join(home, 'repository');
@@ -574,6 +575,7 @@ test('deletion rechecks a destination ancestor changed after obsolete-entry vali
     };
     syncBuiltinESMExports();
   `, '--write');
+  assert.ok(existsSync(original), 'The test must swap the destination before deletion');
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Destination contains a symbolic link/);
   assert.equal(readFileSync(join(outside, 'sentinel.txt'), 'utf8'), 'preserve outside output\n');

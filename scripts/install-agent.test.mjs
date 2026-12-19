@@ -430,15 +430,23 @@ test('empty PATH entry still detects a command in the current directory', t => {
   } finally { process.chdir(previousDirectory); }
 });
 
-test('existing installation roots use filesystem canonical spelling', { skip: process.platform === 'win32' }, t => {
+test('Unix reinstalls accept case aliases but reject distinct installation roots', { skip: process.platform === 'win32' }, t => {
   const options = fixture(t);
   const root = join(options.binDir, 'MixedCase');
   fs.mkdirSync(root, { recursive: true });
   const otherSpelling = join(options.binDir, 'mixedcase');
-  if (!fs.existsSync(otherSpelling)) return t.skip('Case-sensitive filesystem');
   installAgent({ ...options, agentsRoot: root });
-  installAgent({ ...options, agentsRoot: otherSpelling });
-  assert.equal(fs.realpathSync(join(options.binDir, 'agent')), join(fs.realpathSync(root), 'ai-dotfiles', 'runtime', 'agent.mjs'));
+  const entry = join(options.binDir, 'agent');
+  const link = fs.readlinkSync(entry);
+  if (fs.existsSync(otherSpelling)) {
+    installAgent({ ...options, agentsRoot: otherSpelling });
+  } else {
+    fs.mkdirSync(otherSpelling);
+    assert.throws(() => installAgent({ ...options, agentsRoot: otherSpelling, force: true }), /collision/);
+    assert.deepEqual(fs.readdirSync(otherSpelling), []);
+  }
+  assert.equal(fs.readlinkSync(entry), link);
+  assert.equal(fs.realpathSync(entry), join(fs.realpathSync(root), 'ai-dotfiles', 'runtime', 'agent.mjs'));
 });
 
 
