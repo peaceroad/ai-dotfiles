@@ -14,7 +14,7 @@ AIエージェント向けのスキル、Codexの設定例、管理用の `agent
 - **スキルの変更を評価する** — [agent-eval-tools](plugins/agent-eval-tools/README.md) の [agent-improve](plugins/agent-eval-tools/skills/agent-improve/SKILL.md) を使って、同じ課題で変更前後の結果を比べます。テキストの応答を比較するツールも入っています。
 - **スキルやMCPサーバーをプラグインにまとめる** — [agent-plugin-tools](plugins/agent-plugin-tools/README.md)で、作成・検証・移行、ローカルへの導入、配布用コピーやGitHub参照型カタログの作成ができます。単独で使えます。
 - **CLIの操作をエージェントに頼む** — [ai-dotfiles-cli](plugins/ai-dotfiles-cli/README.md)と[agentコマンド](#agentコマンド)を別々に導入します。開発対象の管理やCodexの診断・書き出しには[ai-dotfiles-cliスキル](plugins/ai-dotfiles-cli/skills/ai-dotfiles-cli/SKILL.md)、今の会話や過去の判断の検索、書き出した履歴の検査には[codex-history](plugins/ai-dotfiles-cli/skills/codex-history/SKILL.md)を使います。
-- **dotで作業を続ける** — [dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) は、会話の合間も作業を進められるChatGPTのアシスタントです。[dot-toolkit](plugins/dot-toolkit/README.md) は、dotの初期設定、クラウドでのスキル管理、[複数のdotでの分担](docs/dot-toolkit/collaboration/README.md)、WorkやCodexへの引き継ぎ、フロントエンド開発に使える非公式・実験的なプラグインです。[ChatGPT Webからの導入手順](docs/dot-toolkit/setup.md) · [6つのスキルと使い方](docs/dot-toolkit/README.md)
+- **dotで作業を続ける** — [dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) は、会話の合間も作業を進められるChatGPTのアシスタントです。[dot-toolkit](plugins/dot-toolkit/README.md) は、dotの初期設定、クラウドでのスキル管理、[複数のdotでの分担](docs/dot-toolkit/collaboration/README.md)、WorkやCodexへの引き継ぎ、フロントエンド開発に使える非公式・実験的なプラグインです。[0.8の初期設定](docs/dot-toolkit/setup.md) · [0.7系からの移行](docs/dot-toolkit/migration.md#080) · [6つのスキルと使い方](docs/dot-toolkit/README.md)
 
 ### Codexで使うには
 

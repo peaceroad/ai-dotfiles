@@ -206,6 +206,7 @@ runpy.run_path(validator, run_name="__main__")
         locations = [self.directory / relative for relative in (
             "workspace/.agents/dots",
             "workspace/shared/ai-dotfiles/agents/dots",
+            "workspace/scratch/assigned/ai-dotfiles/agents/dots",
             "explicit roster",
         )]
         cache = self.directory / "client-cache/plugin/skills/dot-directory-management"

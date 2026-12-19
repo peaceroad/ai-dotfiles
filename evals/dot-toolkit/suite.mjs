@@ -17,12 +17,13 @@ const references = value => referenceList(value) && value.length > 0;
 const verdicts = ['pass', 'fail', 'not_run', 'unobservable'];
 const modes = ['file-inspection', 'main-dot', 'simulation', 'delegated', 'codex'];
 const requiredLiveChecks = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-const pluginVersion = '0.7.3';
+const pluginVersion = '0.8.0';
 // The public package contents are fixed independently of the editable manifest.
 const requiredSources = [
   'plugins/dot-toolkit/README.md',
   'plugins/dot-toolkit/plugin.json',
   'plugins/dot-toolkit/references/migration-0.6.md',
+  'plugins/dot-toolkit/references/migration-0.8.md',
   'plugins/dot-toolkit/references/migration.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md',

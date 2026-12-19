@@ -31,11 +31,11 @@ Keep only the assignment and return or resumption information needed to continue
 
 ## Cloud Operating Guide
 
-In dot's own cloud, use `/workspace/shared/ai-dotfiles/` as the normal reference root. At the start of work, read the `dot-guidelines` skill in the `dot-toolkit` plugin and use its common INDEX to select applicable operating and task skills, public or private, before dependent work. For requested configuration, inspection, or recovery of custom instructions, private operating guidance, or automations, use its `dot-configuration` skill.
+In dot's own cloud the one assigned work area is `{{WORKSPACE_BASE}}`. Its `ai-dotfiles/` child is the only managed root, including for tasks using managed files. At the start of work, read `dot-guidelines` in the installed `dot-toolkit` plugin and select applicable operating and task skills using `agents/skills-state/INDEX.md` under that root and the skills provided by the client. For requested configuration, inspection, or recovery of custom instructions, private operating guidance, or automations, use `dot-configuration`.
 
 Reuse complete content already read in the current context unless changes, read problems, or the task require rechecking. Missing previously used guidance is not fresh setup and does not cancel known conditions.
 
-If required guidance or selected skill resources are unavailable, use a designated backup for this environment under `/workspace/scratch/*/ai-dotfiles/` when available. Resolve references within the backed-up tree, including absolute references to the normal root, against the same copy; keep external references and write destinations unchanged. Do not choose an arbitrary checkout, mix package versions, override known newer instructions, or bypass an explicit access restriction. This permits reading instructions, INDEX, and selected skill resources, not restoration, synchronization, or changing managed write destinations. If the backup is ambiguous or required guidance remains unavailable, report the gap and pause only dependent work.
+Do not infer the work area from the current directory, search other scratch directories, or switch to another copy. If the configured location, INDEX or required guidance is missing, unreadable, invalid or appears to have reverted, report what you observed and pause only dependent work. Do not repair or migrate automatically. Keep independent work available.
 
 ## Authorization and Confirmation
 

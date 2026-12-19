@@ -6,55 +6,53 @@ Use with [guided initial setup](initial-setup.md) when presenting choices, compl
 
 Use the six-option opening below and the progression rules in [guided initial setup](initial-setup.md). Keep common custom instructions in options 1–5, basic setup first, individual integrations at 2–4, whole setup at 5, and exit at 6. Name the three helper plugins and describe their purposes briefly after the numbered choices. Give the exact skills to select during setup, before placement. Show integration prerequisites without requiring them all before starting.
 
-Accept numbers, multiple individual choices from 2–4, item names, or natural language such as "everything, but Slack later." After the scope has been explained, opening-menu "5" or "everything/all" selects that scope, subject to stated exclusions. For an earlier blanket request, use the single scope-and-conditions exchange in guided initial setup. Carry selected features across procedures without asking about them again. Only in helper-plugin and automation menus with undecided features, put **All listed items / 全部（以下の項目）** first and renumber after omitting inapplicable items; that "all" covers only the displayed menu. Do not infer a selection from silence or merely a request to start setup.
+Accept numbers, names or natural language. Interpret a number or “all” only within the currently displayed question. If multiple plausible meanings remain, clarify just the ambiguous choice. Carry answers, exclusions and deferrals forward. Do not infer a selection from silence or a request to start. After the opening scope has been explained, “5” or “everything” selects that scope subject to exclusions. For an earlier blanket request use the single scope-and-conditions exchange in guided initial setup.
+
+Show at most one numbered question per turn. Bundle related missing details in plain language. For optional helpers and automations omit decided and inapplicable items. With several choices, put **All listed items / 全部（以下の項目）** first, renumber the displayed options and offer to skip. With one candidate, ask whether to include just that item. With none, skip the question. Do not repeat a menu after a clear choice.
 
 For a whole-setup choice, combine missing targets, sharing conditions, and execution conditions in one concrete proposal after reusing known information and checking dependencies. Ask later only about newly discovered dependencies. Distinguish required connection or settings-save actions from approval already given; combine their response with a needed exchange when practical. Give detailed backup/automation explanations once with the proposed conditions before registration. On exit, acknowledge that setup ended without changes and give only the brief reopening guidance.
 
 ### Opening offer: Japanese
 
-> dot-toolkitの初期設定を始めます。基本設定だけで始めるか、GitHubやSlack、別のdotとの連携も設定するかを選べます。連携は後から追加できます。
+> dot-toolkit 0.8.0で何を設定しますか？　1〜5では、回答・作業の進め方、ファイルの扱い、外部共有のルールをカスタム指示にまとめ、反映前に変更点と全文をお見せします。
 >
-> どの設定でも、今後のdotの回答や作業の進め方、ファイルの扱い、情報を外部に送る前の確認ルールを「カスタム指示」にまとめます。すでに設定がある場合は、反映前に変わる点をお伝えします。
+> 1. **基本設定**　外部接続は不要です。補助プラグインや定期保守は後で選べます。
+> 2. **GitHubに非公開で保存**　指示とスキルを保存します。GitHubへの接続、非公開リポジトリのURLと書き込み権限が必要です。
+> 3. **Slackで応答・議論**　Slackに接続し、ボットが参加しているチャンネルでの依頼者・作業範囲・資料の扱い・返信先を決めます。自動受信は後で選べます。
+> 4. **GitHubで別のdotと連携**　GitHubに接続し、相談先のIssueやPR、相手ごとの作業・共有範囲を決めます。
+> 5. **まとめて設定**　GitHubへの非公開保存、Slack、別のdotとの連携に加え、補助プラグイン3つ、該当する定期バックアップ・点検・更新・依頼の継続受信を設定します。
+> 6. **変更せず終了**
 >
-> クラウドで作るファイルは、今の保存方法を続けることも、自分のルールを指定することもできます。標準の保存方法では、利用者やプロジェクトが指定した場所、その作業で使っている保存先の順に優先します。どちらもなければ、dotのクラウドの `/workspace/shared/` 以下で、案件の資料や成果物は `projects/` にまとめ、案件に属さない単独の文書には `docs/`、独立した成果物一式には `outputs/` を使います。どの方法でも、今あるファイルは移動しません。
+> 補助プラグインは、依頼文や手順を作る `agent-design-tools`、スキルを評価する `agent-eval-tools`、配布用にまとめる `agent-plugin-tools` です。保留案件や担当、保守の記録には既存の記録先を使い、必要な場合だけ管理用Pageを作ります。
 >
-> ローカルPCでは、指定先がなければ一時ファイルが必要になったときだけプロジェクト直下に `.tmp/` を作って使います。別の場所を使いたい場合や、このルールが不要な場合は、番号と一緒にお知らせください。
+> 設定とスキルは、このdotの作業場所にある `ai-dotfiles/` で管理します。仕事のファイルは今のまま、標準、独自ルールから選べます。標準では指定先や既存の場所を優先し、必要に応じて案件に `projects/`、単独の文書に `docs/`、独立した成果物に `outputs/` を使います。今あるファイルは移動しません。
 >
-> 保留中の仕事や優先順位、保守結果を記録する必要があれば、既存のPageやIssueを使い、適切な記録先がない場合だけ管理用Pageを作ります。
+> ローカルPCの一時ファイルは、指定がなければ必要なときだけプロジェクト直下の `.tmp/` に置きます。変更や省略もできます。
 >
-> 1. **基本設定だけで始める**　外部サービスへの接続は不要です。クラウド内のバックアップや定期保守を使うかは、後で選べます。
-> 2. **GitHubに非公開で保存する**　カスタム指示と設定済みスキルを保存します。GitHubへの接続と、保存先の非公開リポジトリ（URLまたは `owner/repo`）への書き込み権限が必要です。リポジトリがなければ準備から案内します。
-> 3. **Slackで応答・議論する**　Slackに接続し、指定したワークスペースでボットが参加しているチャンネルを対象にします。ほかのメンバーやdotからの依頼も含め、誰から何を受け付け、どこまで作業し、どこへ返すかを決めます。資料の扱いも確認します。自動受信は後で選べます。
-> 4. **GitHubでほかのdotと連携する**　GitHubに接続し、相手ごとに許可する作業と共有範囲を決めます。既存のIssueやプルリクエスト（PR）で相談する場合は、そのURLを使います。案件を継続して受け付ける方式を選んだ場合は、受付PRの確認や準備も案内します。
-> 5. **連携も含めてまとめて設定する**　GitHub・Slack・別dotとの連携に加え、補助プラグイン3つをdotのクラウドに追加します。該当するバックアップ、クラウドの定期点検とパッケージ更新、Slackや別dotからの依頼の継続受信も設定します。選んだ機能は聞き直さず、保存先や権限、実行時刻など、未定の条件だけをまとめて確認します。
-> 6. **セットアップせずに終了する**
->
-> 補助プラグインは、依頼文や作業手順を作る `agent-design-tools`、スキルの動作を試す `agent-eval-tools`、スキルを配布用にまとめる `agent-plugin-tools` の3つです。1を選んだ場合は、途中で追加するか選べます。
->
-> 希望する番号を教えてください。2〜4は複数選べます。「5。ただしSlackは後で」のように、後回しにする連携も指定できます。ファイルの保存方法に希望があれば、番号と一緒に教えてください。
+> 番号か言葉でお答えください。2〜4は複数選べます。「5、ただしSlackは後で」「1、ファイルは今のまま」のように希望も添えられます。
 
 The prerequisites above apply to dependent operations. Reuse known targets and permissions and follow the service-access checks in [guided initial setup](initial-setup.md#1-choose-storage-and-integrations). [Connected-app capabilities and access](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt) depend on the provider and granted access.
 
 ### Opening offer: English
 
-> Let’s set up dot-toolkit. You can start with the basics or connect GitHub, Slack, or another dot. You can add integrations later.
+> What would you like to set up in dot-toolkit 0.8.0? You can change your choices later.
 >
-> Whether you choose the basics or add integrations, we’ll set custom instructions for how your dot answers, carries out tasks, handles files, and checks what it may share. If you already have instructions, I’ll explain what will change before applying them.
+> Options 1–5 include custom instructions for answers, work, file handling and what your dot can share. I’ll show you the changes and full text before applying them.
 >
-> For new cloud files, you can keep your current approach, use the standard layout, or describe your own rule. With the standard layout, your dot uses the location you or your project specified, or keeps using the existing location. If neither is available, it uses folders under `/workspace/shared/` in its cloud: `projects/` for project files and their deliverables, `docs/` for standalone documents, and `outputs/` for deliverable bundles outside a project. Your existing files stay where they are.
->
-> For temporary files on your computer, I’ll use the folder you or your project specifies. Otherwise I’ll create `.tmp/` inside the project only when needed. You can name another folder or skip this rule when you reply.
->
-> If we need to track deferred work, priorities, or maintenance results, I’ll use an existing Page or issue and create a management Page only if there’s no suitable record.
->
-> 1. **Start with the basics.** No external connection is needed. You can decide later whether to add cloud backups or scheduled maintenance.
+> 1. **Basic setup.** No external connection is required. You can choose helpers and scheduled maintenance later.
 > 2. **Save privately to GitHub.** Back up your custom instructions and configured skills. You’ll need a GitHub connection and write access to a private repository (URL or `owner/repo`). I can help you prepare one.
 > 3. **Reply and discuss in Slack.** Connect Slack for channels your bot has joined in the chosen workspace. Decide whose requests to accept, including those from other members or dots, what work to do, how to handle materials and where to return results. Automatic receipt is a later choice.
 > 4. **Work with other dots on GitHub.** Connect GitHub and specify what each partner may do and see. For a consultation on an existing issue or pull request (PR), use its URL. If you choose standing intake for new cases, I can help you find or prepare the intake PR.
-> 5. **Set up everything together.** Set up GitHub, Slack and collaboration with other dots, and add three helper plugins to your dot’s cloud. This also sets up applicable backups, scheduled cloud checks and package updates, and ongoing receipt of applicable requests from Slack and GitHub. I’ll only ask for details we still need, such as where to save files, who has access, and when tasks should run.
+> 5. **Set up everything together.** Include private GitHub storage, Slack, collaboration with other dots, all three cloud helpers and applicable scheduled backups, checks, updates and ongoing receipt of requests.
 > 6. **Exit without setup.**
 >
-> The helpers are `agent-design-tools` for drafting prompts and workflows, `agent-eval-tools` for testing skills, and `agent-plugin-tools` for packaging skills for distribution. With option 1, you can decide during setup whether to add them.
+> The helpers are `agent-design-tools` for drafting prompts and workflows, `agent-eval-tools` for testing skills, and `agent-plugin-tools` for packaging skills for distribution.
+>
+> If we need to track deferred work, priorities, or maintenance results, I’ll use an existing Page or issue and create a management Page only if there’s no suitable record.
+>
+> I’ll keep settings and skills in `ai-dotfiles/` under this dot’s assigned work area. For work files, keep your current approach, choose the standard layout or specify your own rule. The standard layout uses your chosen or existing locations first. When you need new ones, it uses `projects/` for projects, `docs/` for standalone documents and `outputs/` for independent deliverables. Existing files stay in place.
+>
+> For temporary files on your computer, I’ll use the folder you or your project specifies. Otherwise I’ll create `.tmp/` inside the project only when needed. You can name another folder or skip this rule when you reply.
 >
 > Which option would you like? You can combine options 2–4 or defer an integration, for example, “5, but Slack later.” If you already have a preference for storing files, you can include it in your reply.
 
@@ -66,6 +64,14 @@ Continue from their answer in the same language. Use these transitions where app
 - Whole setup: name the work that will proceed and any requested exclusions. Give the proposed settings once, ending with the details the user still needs to supply or decide. If only the time is missing, for example: “定期バックアップは毎日午前9時（日本時間）でよいですか。” / “Would 9 a.m. Japan time each day work for the backup?” Use the actual task and timezone. When all conditions are settled, proceed.
 - Exit: acknowledge the choice and give the reopening phrase. Omit the remaining stages.
 
+### Respond to the current step
+
+Use the relevant transition only. These are examples, not additional confirmation steps.
+
+- **Basic setup with explicit deferrals.** “1、ファイルは今のまま。追加や自動実行は後で” → “仕事の保存方法は変えません。設定とスキルの管理場所を確認し、基本のカスタム指示をお見せします。補助プラグインと自動実行は今回は見送ります。” / “I’ll keep your file layout, verify the assigned location and show the basic instructions. I’ll leave helpers and recurring work for later.”
+- **Existing setup.** “0.7からZIPだけ更新した” → “設定を引き継ぐため、どこまで移行できているか確認します。以前のファイルや登録はそのまま残し、変更が必要な箇所をお伝えします。” / “I’ll check which parts of the move remain and report the changes needed, leaving the existing files and registrations in place.”
+- **Unknown location.** Explain what could not be verified and what can continue. Never show an invented path in ready-to-save instructions. If assignment is already clear, do not ask for a directory, ID or a second management location.
+
 ### Cloud file storage when the preference is unknown
 
 Use this question only under the [cloud file storage decision](initial-setup.md#cloud-file-storage). If the opening reply settles it, apply that choice directly. When other conditions are missing, include this question in the same exchange. Accept a number in the context of this question, a label, or a description. Choosing to keep the current approach settles this step, even on first setup.
@@ -73,13 +79,13 @@ Use this question only under the [cloud file storage decision](initial-setup.md#
 > これからdotのクラウドで作るファイルは、どのように保存しますか？　今あるファイルは移動しません。
 >
 > 1. **今のまま**　保存方法はそのままです。新しいルールを追加せず、次の設定に進みます。
-> 2. **標準**　指定先や既存の保存先を優先します。どちらもない場合は、`/workspace/shared/` 以下の `projects/`（案件の資料と成果物）、`docs/`（単独の文書）、`outputs/`（案件に属さない成果物一式）を使います。
+> 2. **標準**　指定先や既存の保存先を優先します。どちらもない場合は、このdotに割り当てられた作業場所の直下の `projects/`（案件の資料と成果物）、`docs/`（単独の文書）、`outputs/`（案件に属さない成果物一式）を使います。
 > 3. **自分のルール**　「案件ごとのフォルダーに資料も成果物もまとめたい」のように、希望をそのまま伝えてください。
 
 > How would you like your dot to organize new files in its cloud? Your existing files will stay where they are.
 >
 > 1. **Keep things as they are.** We’ll keep your current approach and move on to the next setup step without adding a storage rule.
-> 2. **Use the standard layout.** Your specified or existing locations take priority. When neither applies, use `projects/` for project files and their deliverables, `docs/` for standalone documents, and `outputs/` for deliverable bundles outside a project. These folders are under `/workspace/shared/`.
+> 2. **Use the standard layout.** Your specified or existing locations take priority. When neither applies, use `projects/` for project files and their deliverables, `docs/` for standalone documents, and `outputs/` for deliverable bundles outside a project. These folders are beside `ai-dotfiles/` in the assigned work area.
 > 3. **Use my own rule.** Describe what you’d like in your own words, for example, “Keep the source files and deliverables together in one folder per project.”
 
 ### Local temporary files
@@ -119,7 +125,6 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 ### Japanese
 
 - **GitHubへの定期バックアップ**　カスタム指示、設定済みスキル、復旧に必要な管理情報を、指定の非公開リポジトリに保存します。クラウドのファイルを失ったときに使う控えです。会話・添付資料・認証情報は含めません。
-- **クラウド内の予備コピー**　`/workspace/shared/ai-dotfiles/` の対象ファイルを、この環境で指定した `/workspace/scratch/*/ai-dotfiles/` に片方向でコピーします。元のファイルを読めないときに使えます。同じクラウド内に置くため、クラウド全体を失った場合の復旧には使えません。
 - **クラウドの点検とパッケージ更新**　必要な指示やスキル、参照先がそろっているか点検し、欠落があれば許可された範囲で指定の復旧元から戻します。更新するパッケージは事前に名前を示します。Gitから取り込んだパッケージは通常 `main` に追随し、版の指定や独自の変更を保ちます。直接編集するスキルは更新対象に含めません。差分の理由が分からない場合や変更が競合する場合は、その対象だけ保留してお知らせします。
 - **Slackの依頼を継続して受け取る**　指定したワークスペースで、依頼者やメンションなどの条件に合う依頼を受け、決めた返信先に回答や成果物を返します。既存の受信設定を確認し、ボットが新しいチャンネルに参加したときに追加設定が必要かも確かめます。
 - **GitHubでほかのdotからの依頼を継続して受け取る**　許可した相手と対象の受信条件を設定します。常設受付を使う場合は、受付PRで新しい依頼を受け、案件PRで相談や結果をやり取りします。終了・取消時に止めるのはその案件の受信だけです。別のdotやWork／Codexタスクは作成しません。
@@ -127,16 +132,15 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 ### English
 
 - **Scheduled private GitHub backup:** Save custom instructions, configured operating skills, and management information needed for recovery in the designated private repository. This provides a recovery source if cloud files are lost; it is not a wholesale backup of conversations, attachments, or credentials.
-- **Shared-to-scratch fallback copy:** Copy the selected contents of `/workspace/shared/ai-dotfiles/` one way to this environment's designated `/workspace/scratch/*/ai-dotfiles/`. This provides fallback reads and recovery material when shared files disappear or become unreadable. It remains in the same cloud and serves a different purpose from GitHub backup for loss of the whole cloud.
 - **Cloud checks and main-tracking updates:** Check required instructions, skills, and references for missing content and update only the Git packages named in the proposal, following main unless a different version was specified. Preserve local edits; recover missing content only from designated sources within the authorized scope. Pause and report only affected targets when differences or update conflicts cannot be resolved.
 - **Slack event receipt:** Receive requests through supported routes under the adopted workspace, bot-membership, requester, and mention or other event conditions. Reuse existing settings and check whether receipt covers newly joined channels or needs an additional configuration change. Bot membership alone does not complete receipt setup; return replies and deliverables through the configured route.
 - **Ongoing GitHub requests from other dots.** Configure receipt for authorized participants and targets. With standing intake, receive new cases at the intake PR and exchange findings and results on case PRs. When a case ends or is cancelled, stop only its receipt. This does not create another dot or Work/Codex task.
 
-After a whole-setup choice, use these scopes to prepare one consolidated proposal for missing conditions, not another selection menu. Identify the exact scratch destination through existing evidence where possible; do not make the user choose a random directory. Explain backup exclusions and protection of usable copies as needed. Propose one schedule for compatible maintenance/backup steps, keeping event subscriptions separate. Do not repeat descriptions already given unless the proposed scope changes.
+After a whole-setup choice, use these scopes to prepare one consolidated proposal for missing conditions, not another selection menu. Use the verified work area. Do not offer same-cloud replication. Explain backup exclusions and protection of usable copies as needed. Propose one schedule for compatible maintenance/backup steps, keeping event subscriptions separate. Do not repeat descriptions already given unless the proposed scope changes.
 
 ## Present the completed custom instructions
 
-Before applying, briefly explain the new defaults or the changes from existing settings and their practical effects, including permissions, information protection and omitted integrations. Then show the full settings text. Keep menu text and setup notes outside it. Describe saving according to the supported route; do not claim prepared text was applied or ask for approval already given. Resolve genuinely new permissions before adoption.
+Before applying, briefly explain the new defaults or the changes from existing settings and their practical effects, including permissions, information protection and omitted integrations. Then show the full settings text. Keep menu text and setup notes outside it. Describe saving according to the supported route; do not claim prepared text was applied or ask for approval already given. Resolve genuinely new permissions before adoption. Show the verified work area and what will stay in place. If it cannot be verified, keep dependent text in draft. Never invite the user to save unresolved placeholders.
 
 ### Japanese
 
@@ -157,6 +161,8 @@ If the user must save it:
 ## Finish and explain how to return
 
 If a temporary-folder rule was configured, use its actual path in the closing example. If the user skipped that rule, omit the temporary-folder note. No further choice is needed.
+
+For setup that uses cloud files, state whether the assigned location, INDEX and selected resources were verified. Report only observed results. If manual saving is needed, give the next action once. On return, check adoption and continue with the remaining work.
 
 Report configured items, prepared-but-pending items with their next action, and deferred items relevant to the selection. For workflows using Pages, identify the reused or created record and distinguish draft preparation, Page saving, and configuration of its callers. If selected items remain pending, name the dependency rather than calling all selected setup complete. Report a saved registration whose first run has not occurred as "registered; first execution not yet observed," not as an unfinished registration. Do not add a test message or task merely to close that gap. Put any action the user needs to take next immediately after the results. If none is needed, finish without another question. Keep the following reopening and cloud-install guidance brief. These are example requests, not executable commands; reopening reuses current configuration without resetting files, permissions, or registrations.
 

@@ -4,7 +4,7 @@ This contract describes each dot's directory in its own cloud, not a shared data
 
 ## Location
 
-Use `dots/` under the cloud management root already selected by the target dot's active instructions (the agents directory used for skills and similar resources). If existing instructions or the current request explicitly specify the directory itself, use that location. Reuse the adopted location; no move or additional settings file is required.
+Use `agents/dots/` under the target dot’s configured `<base>/ai-dotfiles/` root, alongside `agents/skills/`. If existing instructions or the current request explicitly specify the directory itself, use that location. Reuse the adopted location. Do not move it or add a settings file merely to consult it.
 
 Keep both JSON files in the same established directory. Do not infer the management root from the plugin installation/cache or working directory, or choose an adopted location from file presence or recency. If the selected location is absent/unreadable, do not search elsewhere. A placement change does not automatically authorize copying, moving, or deleting files.
 

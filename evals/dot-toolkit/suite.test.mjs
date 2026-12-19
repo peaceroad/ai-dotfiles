@@ -13,6 +13,7 @@ const sourcePaths = [
   'plugins/dot-toolkit/README.md',
   'plugins/dot-toolkit/plugin.json',
   'plugins/dot-toolkit/references/migration-0.6.md',
+  'plugins/dot-toolkit/references/migration-0.8.md',
   'plugins/dot-toolkit/references/migration.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md',
   'plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md',
@@ -337,7 +338,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.7.3');
+  assert.equal(manifest.pluginVersion, '0.8.0');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -667,8 +668,73 @@ test('input command returns only a natural request and refuses simulation cases'
   }
 });
 
+// Render the shipped location fields with two independent assignments. These
+// checks exercise template expansion, not a saved registration or scheduler.
+test('one workspace base supplies the app, operating skills and all managed tasks', () => {
+  const templates = join(repository, 'plugins/dot-toolkit/skills/dot-configuration/assets/templates');
+  const render = (file, base) => {
+    const source = readFileSync(join(templates, file), 'utf8');
+    assert.doesNotMatch(source, /MANAGEMENT_ROOT|\/workspace\//u, file);
+    const text = source.replaceAll('{{WORKSPACE_BASE}}', base);
+    return Array.from(text.matchAll(/`(\/workspace\/[^`\n]*)`/gu), match => match[1]);
+  };
+  for (const base of ['/workspace/scratch/alpha', '/workspace/scratch/beta']) {
+    assert.deepEqual(render('custom-instructions.md', base), [base]);
+    assert.deepEqual(render('skills/dot-private-configuration/SKILL.md', base), [base]);
+    const files = render('skills/dot-file-operations/SKILL.md', base);
+    assert.ok(files.includes(base));
+    for (const role of ['projects', 'docs', 'outputs']) {
+      assert.ok(files.some(file => file.startsWith(base + '/' + role + '/')), role);
+    }
+    assert.ok(files.every(file => file === base ||
+      (file.startsWith(base + '/') && !file.includes('/ai-dotfiles/'))));
+    for (const task of ['scheduled', 'event-triggered', 'cloud-maintenance']) {
+      assert.deepEqual(render('automations/' + task + '.md', base), [base + '/ai-dotfiles/'], task);
+    }
+  }
+});
+
+test('all documented helper commands derive the argument from WORKSPACE_BASE', () => {
+  const reference = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md'), 'utf8');
+  const commands = reference.split('\n').filter(line => line.startsWith('node '));
+  const seen = new Set();
+  for (const command of commands) {
+    const match = /^node ([\w-]+)\.mjs --managed-root "\$WORKSPACE_BASE\/ai-dotfiles"(?: |$)/u.exec(command);
+    assert.ok(match, command);
+    seen.add(match[1]);
+  }
+  assert.deepEqual([...seen].sort(), ['check-skill-index', 'inspect-computer', 'verify-skill-files']);
+});
+
 // Independent coverage contract; these are decision definitions, not observed trials.
-test('current migration decisions keep explicit adoption and preservation boundaries', () => {
+test('0.8.0 setup, selection and migration decisions have paired simulation criteria', () => {
+  for (const id of [
+    'assigned-workspace-setup',
+    'assigned-workspace-selection',
+    'assigned-workspace-files',
+    'migration-package-only',
+    'migration-destination-protection',
+    'migration-reference-targets',
+    'migration-scope-isolation',
+    'migration-inflight-retry',
+    'migration-diagnostic-scope',
+    'migration-conditional-resume',
+    'migration-conditional-save',
+    'migration-partial-revert',
+    'migration-staggered-revert',
+    'migration-interrupted-app',
+    'assigned-workspace-mixed-tasks',
+    'migration-valid-wrong-root',
+    'migration-mixed-managed-paths',
+    'assigned-workspace-reassignment',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+test('earlier migration decisions keep explicit adoption and preservation boundaries', () => {
   for (const id of ['layout-update-only', 'layout-adoption-gate', 'layout-partial-no-fallback',
     'layout-preserve-switch', 'layout-rollback-new-edits', 'layout-migration-routing',
     'layout-declined-after-install', 'layout-direct-legacy-adoption']) {
@@ -701,6 +767,33 @@ test('compact maintenance keeps baseline protection and independent INDEX use', 
 });
 
 // Coverage of the Pages/setup decision boundaries; this does not execute a model.
+test('setup messages keep six choices in each language and the Japanese guide shows the shipped menu', () => {
+  const messages = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
+  const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
+  for (const language of ['Japanese', 'English']) {
+    const start = '### Opening offer: ' + language + '\n\n';
+    const menu = messages.split(start)[1]?.split('\n\n')[0];
+    assert.ok(menu, language);
+    assert.deepEqual([...menu.matchAll(/^> (\d+)\. /gm)].map(match => match[1]), ['1', '2', '3', '4', '5', '6']);
+    assert.doesNotMatch(menu, /\{\{|\/workspace\/|<id>/u);
+    if (language === 'Japanese') assert.ok(guide.includes(menu), 'guide should match the Japanese opening');
+  }
+});
+
+test('setup routing, scoped choices and manual resumption have separate decision cases', () => {
+  for (const id of [
+    'setup-check-only',
+    'setup-old-settings-new-zip',
+    'setup-basic-known-place',
+    'setup-current-menu',
+    'setup-manual-save-resume',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
 test('Pages and whole-setup boundary cases remain available as simulations', () => {
   for (const id of [
     'pages-independent-request',

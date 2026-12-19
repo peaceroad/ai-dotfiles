@@ -11,8 +11,10 @@
 
 ## 管理するファイルと役割
 
+`<id>`は対象のdotに割り当てられた作業場所の識別子です。カスタム指示に作業場所の実際の絶対パスを設定し、その直下の`ai-dotfiles/`を管理ルートとして使います。
+
 ```text
-/workspace/shared/ai-dotfiles/agents/
+/workspace/scratch/<id>/ai-dotfiles/agents/
 ├── plugins/
 │   └── <plugin-name>/          採用したプラグイン一式
 ├── plugins-state/
@@ -115,24 +117,26 @@ Webから提供されるプラグインは、提供側の対応する更新方�
 
 [同梱の検査スクリプト](../../plugins/dot-toolkit/skills/dot-guidelines/scripts/)は、Node.js 24以降の標準モジュールだけで動きます。ファイルの書き換え、ネットワークからの取得、登録は行いません。目的にあう検査だけを選べます。
 
-- `inspect-computer.mjs`：現行の管理パスと実行ランタイムを確認します。旧配置と廃止した`AGENTS-private.md`の存在確認は、`--migration-source`を指定したときだけ行い、本文は読みません。
+- `inspect-computer.mjs`は、指定した管理ルートの固定箇所と実行ランタイムを確認します。旧配置や移行元は探しません。
 - `check-skill-index.mjs`：INDEXの形式、名前、リンク、入口ファイル、プラグイン名を確認します。通常は採用記録を読みません。保守で記録形式も確認する場合だけ`--records`を付けます。重複したキーがあれば`manifest_duplicate_key`を返します。記録されたパスにはアクセスしないため、比較元の実在や内容、descriptionの値は別途確認します。
 - `verify-skill-files.mjs`：`--skill <name>`または`--plugin <name>`で一つの対象を選び、`--against <比較元の絶対パス>`で指定した一式と直接比較します。採用記録やファイルハッシュ一覧には依存しません。
 
 検査するファイルとスクリプトの両方を読める環境で、dot-toolkitのルートから `skills/dot-guidelines/scripts/` に移動します。リポジトリのルートからなら `plugins/dot-toolkit/skills/dot-guidelines/scripts/` です。
 
-以下の例で `/workspace` はdotのクラウドで使うルートです。3行目の `example-plugin` は実際のプラグイン名、`/absolute/prepared/plugin` は比較するパッケージ一式の絶対パスに置き換えます。
+`<id>`を実際の割り当てに、`example-plugin`をプラグイン名に、`/absolute/prepared/plugin`を比較元のパッケージ一式の絶対パスに置き換えます。`WORKSPACE_BASE`はカスタム指示と同じ値で、末尾の`/`を含めません。`--managed-root`にはここから導いたパスを渡します。
 
 ```sh
-node check-skill-index.mjs --root /workspace
-node check-skill-index.mjs --root /workspace --records
-node verify-skill-files.mjs --root /workspace --plugin example-plugin --against /absolute/prepared/plugin
+WORKSPACE_BASE='/workspace/scratch/<id>'
+node inspect-computer.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles"
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles"
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --records
+node verify-skill-files.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --plugin example-plugin --against /absolute/prepared/plugin
 ```
 
-`--records` を単独で付けると、選択したすべての項目にGitの採用記録を要求します。クラウドで直接編集する単体スキルが混在する場合は、2行目の代わりに次のように実行します。直接編集と確認できたスキルごとに `--direct <名前>` を一つずつ指定してください。
+`--records` を単独で付けると、選択したすべての項目にGitの採用記録を要求します。クラウドで直接編集する単体スキルが混在する場合は、`--records`に加えて、直接編集と確認できたスキルごとに`--direct <名前>`を一つずつ指定します。
 
 ```sh
-node check-skill-index.mjs --root /workspace --records --direct dot-file-operations
+node check-skill-index.mjs --managed-root "$WORKSPACE_BASE/ai-dotfiles" --records --direct dot-file-operations
 ```
 
 この例では `dot-file-operations` について入口やリンクを検査し、既存の採用記録があると `direct_skill_record_conflict` を返します。ほかの項目に必要な記録は引き続き検査します。対象外の名前、プラグイン内のスキル、重複指定は使えません。検査だけで編集方法の変更や記録の削除は行いません。
@@ -141,7 +145,7 @@ node check-skill-index.mjs --root /workspace --records --direct dot-file-operati
 
 比較は相対パスとファイル種別、内容の一致を調べ、追加・欠落・空ディレクトリ・バイナリー・文字コード・BOM・改行の違いも検出します。必要な比較元の欠落や読取不能は未検証です。リンクや未対応の種類を無視して合格にはしません。実行権限・所有者・意味・動作互換性は別の確認です。
 
-配置先は`--root /workspace`配下の標準配置を使い、旧配置やscratchへ自動で切り替えません。比較元には許可された別の完全な一式を指定します。自分自身や包含関係にあるフォルダとの比較は拒否します。
+3本とも管理ルートの絶対パスが必須です。省略、相対パス、旧引数の`--root`や`--migration-source`はエラーになります。現在のディレクトリ、旧配置、別の作業場所への自動切り替えはありません。コマンドはアプリの設定を読みません。別の場所に正常なINDEXがあれば検査が通るため、設定・移行・変更時には引数が意図した管理ルートと一致することも確認します。比較元には許可された別の完全な一式を指定します。自分自身や包含関係にあるフォルダとの比較は拒否します。
 
 終了コードは`0`が検査完了・一致、`1`が不一致、`2`が未検証・読取エラーなどです。存在確認の完了は設定完了ではなく、ファイル一致は実際のdotでの自動選択や実行の成功を証明しません。詳細は[検査手順](../../plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md)を参照してください。
 
@@ -158,15 +162,15 @@ node check-skill-index.mjs --root /workspace --records --direct dot-file-operati
 
 [スキル差分比較サンプル](../../examples/skill-diff-plugin/README.md)は、この区別を試すための独立した例です。dotが取得元とコミットを確認して用意したローカルのスナップショットを受け取り、一つのスキルを比較します。共通の比較処理をCLIとstdio MCPから呼び、任意の基準版を加えるとローカル編集と上流変更の切り分けを補助できます。取得・認証・自動更新・監視は行いません。
 
-## 共有領域が消失・再出現した場合
+## 管理ルートが消失・再出現した場合
 
-共有領域が利用不能な状態は、個別ファイルの欠落と区別し、空の管理ツリーを作って埋めません。既知の消失や読取失敗から戻った対象は、内容・参照と以前の確認済み状態を照合します。採用記録も古い版へ戻る可能性があるため、パスや版番号だけで復旧済みとしません。判明した旧版への巻戻りと独自変更を区別し、不明な差分や後から入った編集は保全します。通常の選択だけでは更新を始めず、許可された復旧・更新の範囲で扱います。未照合の戻り先で、新しい予備コピーを上書きしません。毎回の全件検査や別台帳は不要です。
+管理ルートが利用不能な状態は、個別ファイルの欠落と区別し、空の管理ツリーを作って埋めません。既知の消失や読取失敗から戻った対象は、内容・参照と以前の確認済み状態を照合します。採用記録も古い版へ戻る可能性があるため、パスや版番号だけで復旧済みとしません。判明した旧版への巻戻りと独自変更を区別し、不明な差分や後から入った編集は保全します。通常の選択だけでは更新を始めず、許可された復旧・更新の範囲で扱います。未照合の戻り先で、新しい外部バックアップを上書きしません。毎回の全件検査や別台帳は不要です。
 
-手動のディレクトリ切替では、候補を配置先と同じマウント上に準備します。scratchとsharedが同じとは限りません。使用中の作業を調整し、旧配置を戻せるようにして各切替結果を確認します。空でないディレクトリを通常のrenameだけで一度に置き換えられるとは扱わず、移動失敗を理由に稼働中の一式をファイル単位で上書きしません。詳細は[保守の適用・再開](../../plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md#apply-and-resume)にあります。
+手動のディレクトリ切替では、候補を配置先と同じマウント上に準備します。使用中の作業を調整し、旧配置を戻せるようにして各切替結果を確認します。空でないディレクトリを通常のrenameだけで一度に置き換えられるとは扱わず、移動失敗を理由に稼働中の一式をファイル単位で上書きしません。詳細は[保守の適用・再開](../../plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md#apply-and-resume)にあります。
 
 ## 旧構成との互換性と移行
 
-単体スキルとINDEXの相対リンク形式は維持し、旧schema 1の記録も読めます。配置移行だけを理由に記録形式まで一括変更しません。[現行版に更新](migration.md)しても、旧配置が自動で普段の読み込み先に切り替わることはありません。0.4からの新配置採用は、[明示的な配置移行](migration-0.6.md)として扱い、元の内容・採用版・選択範囲を保ちます。移行のためにパッケージを最新版へ更新したり、全manifestからINDEXを再生成したりしません。
+単体スキルとINDEXの相対リンク形式は維持し、旧schema 1の記録も読めます。配置移行だけを理由に記録形式まで一括変更しません。0.7系からは[0.8.0への移行](migration.md#080)で管理ルートと参照先を切り替えます。0.4からの新配置採用は、[明示的な配置移行](migration-0.6.md)として扱い、元の内容・採用版・選択範囲を保ちます。移行のためにパッケージを最新版へ更新したり、全manifestからINDEXを再生成したりしません。
 
 ### 0.1から0.2で変わったこと
 

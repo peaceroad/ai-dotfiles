@@ -2,9 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const ROOT = 'shared/ai-dotfiles';
-export const CODEX = `${ROOT}/codex`;
-export const AGENTS = `${ROOT}/agents`;
+export const CODEX = 'codex';
+export const AGENTS = 'agents';
 export const INDEX = `${AGENTS}/skills-state/INDEX.md`;
 export const MANIFESTS = `${AGENTS}/skills-state/manifests`;
 export const SKILLS = `${AGENTS}/skills`;
@@ -47,10 +46,10 @@ export function finish(result, successfulStatus = 'verified') {
   return exitCode;
 }
 function usage(command) {
-  return `node ${command}.mjs --root <absolute-cloud-root>${command === 'verify-skill-files' ? ' (--skill <name> | --plugin <name>) --against <absolute-package-tree>' : command === 'inspect-computer' ? ' [--migration-source]' : ' [--records [--direct <standalone-skill>]...]'}`;
+  return `node ${command}.mjs --managed-root <absolute-managed-root>${command === 'verify-skill-files' ? ' (--skill <name> | --plugin <name>) --against <absolute-package-tree>' : command === 'inspect-computer' ? '' : ' [--records [--direct <standalone-skill>]...]'}`;
 }
 function absoluteArgument(value, label) {
-  if (!value || !path.isAbsolute(value)) throw new Error(`absolute_${label}_required`);
+  if (!value || !path.isAbsolute(value) || (process.platform === 'win32' && path.parse(value).root.length === 1)) throw new Error(`absolute_${label}_required`);
   const components = value.slice(path.parse(value).root.length).split(path.sep === '\\' ? /[\\/]/u : '/');
   if (!value.isWellFormed() || components.some(part => part === '.' || part === '..') || CONTROL.test(value)) throw new Error(`invalid_${label}`);
   return path.normalize(value);
@@ -60,10 +59,8 @@ export function parseArgs(command, argv) {
   const options = {};
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
-    if (arg === '--root' && options.root === undefined && argv[index + 1] && !argv[index + 1].startsWith('--')) {
+    if (arg === '--managed-root' && options.root === undefined && argv[index + 1] && !argv[index + 1].startsWith('--')) {
       options.root = argv[++index];
-    } else if (command === 'inspect-computer' && arg === '--migration-source' && !options.migrationSource) {
-      options.migrationSource = true;
     } else if (command === 'check-skill-index' && arg === '--records' && !options.records) {
       options.records = true;
     } else if (command === 'check-skill-index' && arg === '--direct' && validName(argv[index + 1])) {
@@ -106,7 +103,9 @@ export function run(command, argv, action, successfulStatus = 'verified') {
         const access = new ReadOnlyRoot(options.root);
         access.stat('', 'directory');
         action(options, result, access);
-      } catch (error) { addAccessFailure(result, error, ''); }
+      } catch (error) {
+        addAccessFailure(result, error, '', 'unverified', error.target === '' ? 'management_root_missing' : 'missing');
+      }
     }
   }
   const exitCode = finish(result, successfulStatus);
@@ -151,7 +150,7 @@ export class ReadOnlyRoot {
     const components = absolute.slice(parsed.root.length).split(path.sep).filter(Boolean);
     let cursor = parsed.root;
     let stat;
-    // lstat every ancestor, including ancestors of --root; never follow a known link.
+    // lstat every ancestor, including ancestors of --managed-root; never follow a known link.
     for (let index = -1; index < components.length; index++) {
       if (index >= 0) cursor = path.join(cursor, components[index]);
       try { stat = fs.lstatSync(cursor, { bigint: true }); }

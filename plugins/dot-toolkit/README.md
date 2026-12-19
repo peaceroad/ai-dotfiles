@@ -1,59 +1,121 @@
-# dot-toolkit
+# dot-toolkit 0.8.0
 
-Use dot-toolkit to set up your dot, manage skills in its cloud workspace, discuss a topic in Slack, or coordinate work across dots and Work/Codex. It also includes a skill for building and checking browser interfaces. This is an unofficial, experimental plugin.
+Set up your everyday ChatGPT dot, choose skills for its cloud workspace and decide which requests it may handle in Slack or GitHub. This unofficial, experimental plugin bundles six skills. You can start with just the basics, without connecting either service.
 
-[日本語ガイド](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/README.md) · [Update an existing setup](#upgrade-an-existing-setup) · [Use Slack or GitHub](#collaboration-and-optional-helpers) · [Check cloud files](#inspection-and-verification) · [Build the ZIP](#package-from-source)
+[日本語ガイド](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/README.md) · [First setup](#install-and-start) · [Move from 0.7](#upgrade-an-existing-setup) · [Check a setup](#inspection-and-verification) · [Build the ZIP](#package-from-source)
+
+**Already using 0.7.x?** Start with the [migration guide in this package](references/migration-0.8.md) before replacing the plugin. If you already uploaded the ZIP, continue the move from the last verified step. Keep the old files.
 
 ## Install and start
 
 ### 1. Install in ChatGPT Web
 
-Use the account and workspace where you work with your dot. Open **Plugins** and select the shared plugin, or use **Add ZIP file** if you received a personal copy and the option is available. Managed workspaces may require an administrator to upload the package. Select **Install plugin** if prompted and check that dot-toolkit is installed. Attaching a ZIP to a chat or unpacking it in the cloud does not install it. See [OpenAI’s plugin guide](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) for permissions and update options.
+In the account and workspace you use with your dot, open **Plugins**. Choose the shared plugin or, for a personal ZIP, **Add ZIP file** if available. Select **Install plugin** when prompted. Managed workspaces may require an administrator. See [OpenAI’s plugin guide](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) for permissions and updates.
 
-Ask your main dot to check the installed copy.
+In the conversation where you normally work with your dot, ask for a read-only check.
 
-> Can you read dot-guidelines from the installed dot-toolkit? Tell me which version you can verify. Leave my settings unchanged.
+> Check whether you can read dot-guidelines and its required references from the installed dot-toolkit. Tell me which version you can verify. Leave my settings unchanged.
 
-Look for confirmation that your dot could read the skill itself and any references it needs. A repository checkout or local Codex copy cannot establish this. If access fails, check the account, workspace, installation and version before retrying. Reuse a successful check until the environment or package changes or a read fails.
+A local checkout cannot confirm access in that conversation. If the check fails, confirm the account, workspace and installed version before trying another upload.
 
 ### 2. Choose what to set up
 
-> Set up dot-toolkit for me. Start with basic settings and keep my current file layout. Leave GitHub, Slack and recurring tasks for later.
+Ask **“Set up dot-toolkit”** to see the choices. If you already know what you want, say it in one message.
 
-When you first introduce the plugin to your main dot, it should offer [guided setup](skills/dot-configuration/references/initial-setup.md). You can also ask “Set up dot-toolkit” at any time. Choose a number from the [opening menu](skills/dot-configuration/references/setup-messages.md) or describe what you want.
+> Start with the basics. Keep my current file layout. Leave integrations, extra plugins and recurring tasks for later.
 
-1. **Basic setup.** Start without an external service. Choose whether to add helpers, backups and cloud maintenance later in setup.
-2. **Private GitHub backup.** Specify a private repository where your dot can save instructions and configured skills.
-3. **Slack replies and discussions.** Choose the workspace, who can ask, what can be shared and where your dot can reply.
-4. **GitHub collaboration.** Name the participants and an approved issue or pull request (PR), or set up ongoing intake if you need it.
-5. **Full setup.** Include all three integrations, the three helper plugins and applicable backups, maintenance and ongoing receipt of requests. You can defer an integration.
-6. **Exit.** Keep existing settings and registrations.
+Your dot should reuse that answer, check its assigned work area and show the proposed custom instructions. It should skip the integration, storage and automation menus you have already answered. If you need to save the text yourself, it will explain where to do that.
 
-Options 1–5 include common custom instructions. You can combine 2–4. Your dot explains the defaults or changes before applying them. If you ask for everything before seeing the scope, it confirms the newly described work and gathers missing details together. Choosing backup or collaboration grants no general permission to act on GitHub.
+The [guided setup](skills/dot-configuration/references/initial-setup.md) offers these [choices in Japanese or English](skills/dot-configuration/references/setup-messages.md).
 
-The optional helpers are separate cloud packages. `agent-design-tools` provides `prompt-design` and `agent-workflow-design`, `agent-eval-tools` provides `agent-improve`, and `agent-plugin-tools` provides `plugin-creator-agent-plugins`. You can supply your own private instructions and extra skills independently, now or later. See the [Japanese setup walkthrough](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/setup.md).
+1. **Basics** — Set common instructions for answers, work, files and sharing.
+2. **Private GitHub storage** — Save editable instructions and skills in an approved private repository.
+3. **Slack** — Choose whose requests to handle, what to share and where to reply.
+4. **GitHub collaboration** — Agree on participants, scope and a place to return results.
+5. **Full setup** — Include the integrations, three helpers and applicable backups, maintenance and ongoing receipt of requests. You can say “5, but Slack later.”
+6. **Exit** — Leave existing files, settings and registrations in place.
+
+Options 1–5 include the basics. Combine 2–4 as needed. Your dot asks about unresolved choices together. “All” in a later menu refers only to the items shown there. You can revisit one choice later without starting over.
+
+The three optional helpers run in the cloud. `agent-design-tools` provides `prompt-design` and `agent-workflow-design`, `agent-eval-tools` provides `agent-improve`, and `agent-plugin-tools` provides `plugin-creator-agent-plugins`. [Japanese setup walkthrough](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/setup.md)
 
 ### 3. Check the result and try a task
 
-Look for what your dot applied, what it only drafted, and what still needs sign-in, access or a manual save. For recurring work, check the saved registration separately from the first successful run. Installation alone leaves your custom instructions, private files and tasks unchanged.
+Look for the settings actually saved, whether your dot can read the selected skills, and any step still waiting for access or a manual save. A task can be registered before its first run. Registration alone gives no evidence of delivery.
 
-Try “Turn these notes into a short list of next steps.” If you selected `prompt-design`, try “Make this request clearer and less ambiguous.” Routine work uses the relevant skills without restarting setup. A new conversation, missing history or a newly available connection does not reopen the menu.
+> Turn these notes into a short list of decisions and next steps.
+
+Try that with your own notes. You can ask for ordinary work without naming a skill or repeating a path.
+
+## Upgrade an existing setup
+
+**0.8.0 uses one assigned work area.** Moving from 0.7.x includes the files, custom instructions, operating skills and affected task registrations. You can open the [offline procedure](references/migration-0.8.md) even when the old skill catalog is unavailable.
+
+> Check what remains to move this dot from 0.7.x to 0.8.0. Show me which settings and tasks would change, what can keep running and how to roll back. Make no changes yet.
+
+When ready, request the move within the reviewed scope.
+
+1. Verify both locations. Protect local edits, pinned versions and selected skills. Preserve any earlier backup at the destination before writing there.
+2. Keep independent work running. Prevent competing updates, recovery, obsolete synchronization and use of partial settings. Account for queued runs and retries.
+3. Switch the Web plugin, instructions and affected callers together. Check editable sources **and saved registrations**. A ZIP update leaves those settings untouched.
+4. Before resuming restricted work, check access under the registered execution conditions. Hold affected work if the platform cannot protect concurrent edits, perform a read-only diagnostic or resume only the tested revision. Keep the rollback material.
+
+Follow the [version notes](references/migration.md#changes-by-version) for skipped changes, including [Slack or GitHub intake](references/migration.md#073) and [earlier layouts or dot-handoff](references/migration-0.6.md). If your assigned location changes later, follow the same safeguards using the current version on both sides.
+
+## Managed cloud files
+
+### Where your instructions live
+
+[dot-configuration](skills/dot-configuration/SKILL.md) fills the [custom instructions](skills/dot-configuration/assets/templates/custom-instructions.md) with the verified work area. It resolves the single location field `{{WORKSPACE_BASE}}` from this dot’s assignment. You normally have no path to enter. Keep permissions, confidentiality and service restrictions in the adopted instructions. Keep editable sources and backups private. [日本語の設定例](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/custom-instructions.md)
+
+```text
+/workspace/scratch/<id>/
+├── ai-dotfiles/
+│   ├── codex/
+│   └── agents/
+│       ├── skills-state/INDEX.md
+│       ├── skills/
+│       └── plugins/
+├── projects/
+├── docs/
+└── outputs/
+```
+
+Only `ai-dotfiles/` holds the managed tree. The other folders illustrate the optional [standard file layout](skills/dot-configuration/assets/templates/skills/dot-file-operations/SKILL.md). Create them only as needed. Keep project work together and respect explicit or existing destinations first. Choosing “keep things as they are” leaves the way you save work files unchanged.
+
+### How your dot finds a skill
+
+[dot-guidelines](skills/dot-guidelines/SKILL.md) selects applicable skills from the client and the common INDEX for [ordinary work](skills/dot-guidelines/SKILL.md#normal-work). A new INDEX with just `# Skills` is a deliberate empty selection. If a previously used catalog disappears, appears outdated or cannot be read, pause dependent work. Never substitute another scratch area, the former shared tree or a backup.
+
+For a cloud plugin, check the source, exact revision, requirements and proposed changes. Keep the whole package, including references, scripts, assets and extension files. Select individual skills for INDEX. A new bundled skill stays unselected until you choose it.
+
+These paths are relative to `<base>/ai-dotfiles/agents/`, where `<base>` is the exact work area in custom instructions.
+
+- `plugins/<plugin-name>/` holds a complete plugin. Its Git record goes in `plugins-state/manifests/<plugin-name>.json`.
+- `skills/<skill-name>/` holds a standalone skill. A Git import has a record in `skills-state/manifests/<skill-name>.json`.
+- `skills-state/INDEX.md` lists selected skills with their full descriptions. Plugin entries use `plugin-name:skill-name` and link to `../plugins/plugin-name/skills/skill-name/SKILL.md`. Standalone entries link to `../skills/skill-name/SKILL.md`. Keep the original frontmatter name.
+
+A Git record tracks the repository, path, ref and adopted commit. It neither changes `plugin.json` nor selects skills. Do not rebuild INDEX from the installed files or records. An explicitly requested source takes precedence. Otherwise, a selected cloud skill takes precedence over a same-name client copy. Resolve remaining ambiguity before combining sources.
+
+### Backups, Pages and scheduled work
+
+[Scheduled tasks and event subscriptions](skills/dot-configuration/references/automations.md) that need managed files receive a concrete path under the same assignment. Changing the app setting leaves existing registrations unchanged. At setup, migration or a location change, [check the saved paths](skills/dot-configuration/SKILL.md#verify-the-workspace-base) against the verified assignment. Tasks that use no managed files need no location field.
+
+A successful read today cannot establish future retention. Keep an authorized external backup if recovery matters. The [maintenance template](skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) describes checks and recovery. It supplies no scheduler or backup service. Retire old shared-to-scratch synchronization during the move.
+
+Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
+
+You can [add a new Git package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) after installation. This requires permission for both missing-content checks and recovery on each run and updates at the scheduled time. Confirm the package and fixed paths in both the source and saved task.
 
 ## Collaboration and optional helpers
 
 ### Ask for opinions in Slack
 
-Decide which requests your dot can take through delivery. For example, allow people and other dots in one channel to ask for a review by mentioning your dot or explicitly addressing all dots there. Your dot can handle a new draft and follow-up questions without you relaying each message.
+> Ask the other dots in this thread how to improve the first-day checklist. Compare their suggestions and recommend one change.
 
-> Ask the other dots in this thread how we could improve the first-day checklist. Compare their suggestions and recommend a change.
+Configure the [Slack skill](skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md) for the workspace, bot membership, requesters, mention conditions, materials and reply destination. Each owner sets their own dot’s permissions. Verify event receipt separately. An invitation alone cannot ensure a response.
 
-Use the configured [Slack skill](skills/dot-configuration/assets/templates/skills/dot-slack-operations/SKILL.md) for direct replies and follow-up questions, even to another dot. For a discussion, keep the [thread guide](skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md) alongside it. No GitHub setup, participant directory or tracking Page is needed for an ordinary exchange.
-
-- **Ask one dot to lead.** It reuses an existing invitation or asks for views in the thread, follows up on open points and summarizes the reasoning and important disagreements. Without replies, it can offer its own provisional view.
-- **Invite the group.** Participants can build on one another’s comments. A dot can skip optional feedback when its point is already covered. For one shared deliverable, you can specify the roles up front. For example, “A, combine the findings and post one revised guide here. B and C, send your findings to A in this thread.” Otherwise the dots can coordinate one sender in the thread.
-- **Set an endpoint.** Your dot respects any deadline or turn limit you give it. Otherwise, the discussion can continue while new evidence could change the answer. The lead asks you to decide if a tradeoff needs your judgment.
-
-Reuse a working route, including mentions from other channel members where authorized. Check delivery of thread replies and other dots’ posts separately. Each owner sets their dot’s participation scope. When automatic receipt is unavailable, an authorized manual or scheduled run can pick up the thread. A post alone does not prove a peer received it.
+Use the [thread guide](skills/dot-configuration/assets/templates/skills/dot-slack-operations/references/topic-discussion.md) to invite a lead or a group. Keep follow-ups in context, let participants skip redundant input, and choose one owner for a shared deliverable. Respect deadlines or turn limits. Summarize important disagreements and close when further discussion is unlikely to change the result.
 
 ### Ask for advice or assign work on GitHub
 
@@ -82,64 +144,14 @@ These two skills and `dot-codex-workflow` carry the former dot-handoff functiona
 
 Ask “Fix this page’s narrow-screen layout and check the other entry points.” [dot-frontend-development](skills/dot-frontend-development/SKILL.md) covers implementation, debugging, browser verification, HTML and PDF rendering, and compatibility with existing saves. It works with the project’s framework and available tools. It grants no permission to publish or transmit project material. [Japanese frontend guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-frontend-development/README.md)
 
-## Managed cloud files
-
-### Where your instructions live
-
-[dot-configuration](skills/dot-configuration/SKILL.md) prepares and recovers private instructions, schedules, event rules and operational Pages. The [custom-instruction template](skills/dot-configuration/assets/templates/custom-instructions.md) and the four skill templates under `assets/templates/skills/` are starting points. Only the six skills directly under `skills/` are plugin entry points. Configure a private copy of any template you need. Keep blank templates out of the skill catalog.
-
-Keep common rules, approved service permissions, confidentiality and guidance locations in your dot’s custom instructions. Remove unused integration sections and fill only the selected ones. Preserve existing conditions. Keep an editable copy in your designated private location and check what was applied in the app. See the [Japanese template guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/custom-instructions.md).
-
-Use the [file-operations template](skills/dot-configuration/assets/templates/skills/dot-file-operations/SKILL.md) only if you want storage rules for task files. Keep project documents and deliverables with the project. Reading guidance alone does not trigger file organization.
-
-### How your dot finds a skill
-
-Your main dot starts with the installed [dot-guidelines](skills/dot-guidelines/SKILL.md). For [ordinary work](skills/dot-guidelines/SKILL.md#normal-work) it checks the skills available in the client and a single catalog, `INDEX.md`, of public and private skills selected for cloud use. The installed `dot-guidelines` can be used before you have a catalog. Setup and maintenance procedures load only as needed.
-
-For a cloud plugin, check the source, exact revision, requirements and proposed changes. Keep the whole package, including references, scripts, assets and extension files. Select individual skills for INDEX. A new bundled skill stays unselected until you choose it.
-
-These paths are relative to `/workspace/shared/ai-dotfiles/agents/` in your dot’s cloud.
-
-- `plugins/<plugin-name>/` holds a complete plugin. Its Git record goes in `plugins-state/manifests/<plugin-name>.json`.
-- `skills/<skill-name>/` holds a standalone skill. A Git import has a record in `skills-state/manifests/<skill-name>.json`.
-- `skills-state/INDEX.md` lists selected skills with their full descriptions. Plugin entries use `plugin-name:skill-name` and link to `../plugins/plugin-name/skills/skill-name/SKILL.md`. Standalone entries link to `../skills/skill-name/SKILL.md`. Keep the original frontmatter name.
-
-A Git record tracks the repository, path, ref and adopted commit. It neither changes `plugin.json` nor selects skills. Do not rebuild INDEX from the installed files or records. An explicitly requested source takes precedence. Otherwise, a selected cloud skill takes precedence over a same-name client copy. Resolve remaining ambiguity before combining sources.
-
-### Backups, Pages and scheduled work
-
-Keep private instructions and procedures private even after removing identifiers. If you choose repository backup, save them to an approved private repository. A directory named `ai-dotfiles` does not make its contents public.
-
-If custom instructions allow a backup under `/workspace/scratch/*/ai-dotfiles/`, use the designated copy for guidance, INDEX and selected resources together. Preserve external references and write destinations. Reading that copy authorizes no sync or restore. It cannot protect against losing the whole cloud environment.
-
-Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
-
-The [cloud-maintenance template](skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) defines checks and recovery specific to maintenance. Editing a template or a private definition leaves saved tasks unchanged. The toolkit supplies no scheduler, registration script or delivery service.
-
-After a verified new installation from a Git branch, your dot can [offer to add the package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance). This covers missing-content checks and recovery on each run, plus updates from the tracked branch (normally main) at the scheduled time. Both require approval. After an interruption, your dot checks the package entry and the required paths in both the editable definition and the saved task, then fills only authorized gaps. You can decline offers or preauthorize both for specific packages and sources.
-
-## Upgrade an existing setup
-
-After updating the plugin, ask your main dot to check the [changes by version](references/migration.md#changes-by-version). A working 0.6 setup can keep its file layout, INDEX, Git records and existing permissions.
-
-> Check which changes in 0.7.3 apply to my current setup. Tell me what I can leave alone and what still needs attention. Make no changes yet.
-
-- **Slack.** Compare the configured skill and its thread guide with [0.7.3](references/migration.md#073). Preserve existing reception and posting limits and verify access from your dot.
-- **GitHub.** For [standing intake](references/migration.md#073), compare the editable definition, saved task and PR description. Keep approved consultations and existing delegation limits.
-- **Cloud skills and scheduled tasks.** Keep directly edited skills out of Git updates. If maintenance is scheduled, verify the saved task’s package names and source refs. Reuse a current check. An updated draft leaves the live schedule in effect.
-
-If you skipped earlier changes or still use dot-handoff, `AGENTS-private.md` or the old `/workspace/.codex/` and `/workspace/.agents/` locations, follow the relevant [0.6 transition steps](references/migration-0.6.md). You can go directly to the current version. Preserve existing edits and recovery material. Switch callers only when their replacements are readable.
-
 ## Updates and maintenance
 
-Choose the update path by what you want to change.
-
-- **The Web plugin.** A personal ZIP import is a copy and receives no ongoing updates from its creator. Use **Upload new version** for a manual upload when available, or the provider’s update process for a managed source. Verify the installed version. Cloud files, app settings and saved tasks have separate update paths.
-- **A skill you wrote in place.** [Edit the standalone skill directly](skills/dot-guidelines/references/skills-maintenance.md#directly-maintained-standalone-skills) and check its references and INDEX entry. No Git record or second copy is required. A backup in Git does not make it a Git update target.
-- **A Git import.** Follow the [maintenance procedure](skills/dot-guidelines/references/skills-maintenance.md). Authorized updates track `main` unless you chose another ref. Git records use schema 3. Legacy schema 1 remains readable without bulk conversion. Compare against the last adopted source, preserve local edits and existing backups, and verify the complete replacement. Check how to handle any selected skill renamed or removed upstream. Changing selection alone leaves installed versions intact.
+- **Web plugin.** For a personal ZIP, use **Upload new version** when available. For a managed source, follow the provider’s process. Verify the installed version and complete the [migration](#upgrade-an-existing-setup).
+- **Locally authored skill.** [Edit it in place](skills/dot-guidelines/references/skills-maintenance.md#directly-maintained-standalone-skills). Recheck its references and INDEX entry. Storing a backup in Git leaves it under direct maintenance.
+- **Git import.** [Update from one verified commit](skills/dot-guidelines/references/skills-maintenance.md) on `main` or your chosen ref. Compare with the last adopted source, preserve edits and pins, and reconcile renamed or removed skills. Schema 1 records remain readable alongside schema 3.
 - **Scheduled updates.** Only Git packages named in the authorized task and still selected in INDEX qualify. For a fresh setup with just the three helpers, those are the only targets. Keep existing schedules and narrower retry rules until you change them.
 
-For each Git update, use one verified commit. After interruption, reconcile the files and pending changes. If a tracked branch advanced, prepare the complete candidate again from one new commit. For repairs or reproduction, use the intended historical version. Preserve anything that upstream cannot reproduce. Unexplained edits block replacement of the affected target. See the [source and update policy](skills/dot-guidelines/references/skills-maintenance.md#source-and-update-policy).
+After an interruption, [reconcile the installed files](skills/dot-guidelines/references/skills-maintenance.md#source-and-update-policy). If the tracked branch has moved, prepare one complete candidate again. Use the specified historical version for repairs. Hold replacement if local edits remain unexplained.
 
 For [repository work](skills/dot-guidelines/references/computer-checks.md#repository-source-acquisition-and-git-access), reuse the intended checkout or authorized Git access. A connector may provide only a snapshot without history or metadata. Check shell access separately. A checkout may retain `.git`. Exclude it from the adopted package.
 
@@ -151,20 +163,20 @@ The toolkit includes no MCP server or hooks. The optional [skill-diff example](h
 
 ## Inspection and verification
 
-The [read-only helpers and example commands](skills/dot-guidelines/references/computer-checks.md) use Node.js 24 or later and built-in modules. They inspect the shared layout by default.
+The [read-only helpers and example commands](skills/dot-guidelines/references/computer-checks.md) use Node.js 24 or later and built-in modules. Pass the absolute managed directory itself with `--managed-root "$WORKSPACE_BASE/ai-dotfiles"` to each command.
 
-- `inspect-computer.mjs` checks managed paths and runtimes. Use `--migration-source` for legacy paths. Neither mode reads private instruction contents.
+- `inspect-computer.mjs` checks fixed managed locations and the runtime without reading private instruction contents.
 - `check-skill-index.mjs` checks catalog structure and links. Use `--records` to check selected Git records, including duplicate JSON keys, without accessing upstream sources. Add `--direct <name>` for each selected standalone skill known to be edited in place. A missing record alone cannot establish that.
 - `verify-skill-files.mjs` compares one complete tree to a reference. Use `--skill <name>` or `--plugin <name>` with `--against <absolute-package-tree>`. It needs no hash inventory. Bulk and manifest-only forms are unsupported.
 
-The helpers return JSON without writing, fetching or installing anything. Exit code `0` means the requested checks succeeded, `1` indicates a mismatch, and `2` indicates missing evidence or an error. A completed inspection can report missing optional paths. These checks cannot verify description meaning, write permissions, automatic skill selection, continuity or tool availability. The [acceptance guide](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/dot-toolkit/README.md) separates source checks and simulations from observations in the main dot.
+The helpers return JSON. Exit codes are `0` for a completed check, `1` for a mismatch and `2` for an error or insufficient evidence. Read the individual findings. A valid INDEX in the wrong directory can pass. Check the path against the assignment separately. The [acceptance guide](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/dot-toolkit/README.md) covers selection and continuity in the actual dot.
 
 ## Package from source
 
-Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.7.3`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
+Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.8.0`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
 
 ```sh
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.7.3.zip HEAD:plugins/dot-toolkit
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.8.0.zip HEAD:plugins/dot-toolkit
 ```
 
 This archives the committed files at `HEAD` with their committed line endings. Uncommitted edits are excluded. Check that `plugin.json`, `README.md`, `references/` and `skills/` are at the ZIP root. Keep the source commit and ZIP SHA-256 with the verification results to distinguish builds with the same version. Keep generated archives and private files outside the repository.

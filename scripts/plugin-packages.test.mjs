@@ -11,6 +11,7 @@ const dotToolkitFiles = [
   'README.md',
   'plugin.json',
   'references/migration-0.6.md',
+  'references/migration-0.8.md',
   'references/migration.md',
   'skills/dot-codex-workflow/SKILL.md',
   'skills/dot-codex-workflow/references/comment-contract.md',
@@ -168,7 +169,7 @@ for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli
       }
     } else if (name === 'dot-toolkit') {
       const metadata = JSON.parse(readFileSync(join(plugin, 'plugin.json'), 'utf8'));
-      assert.equal(metadata.version, '0.7.3');
+      assert.equal(metadata.version, '0.8.0');
       const upgrade = join(plugin, 'references', 'migration.md');
       const legacy = join(plugin, 'references', 'migration-0.6.md');
       for (const caller of [
@@ -181,6 +182,7 @@ for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli
         assert.ok(links.get(join(plugin, caller)).has(upgrade), `${caller} must link to the current migration guide`);
       }
       assert.ok(links.get(upgrade).has(legacy), 'The current guide must retain access to the earlier transition steps');
+      assert.ok(links.get(upgrade).has(join(plugin, 'references', 'migration-0.8.md')), '0.7 upgrades need an offline transition guide');
       const guide = readFileSync(upgrade, 'utf8');
       assert.ok(guide.split(/\r?\n/).includes(`### ${metadata.version}`), 'The migration guide needs an entry for this release');
       const scriptRoot = join(plugin, 'skills', 'dot-guidelines', 'scripts');
