@@ -13,7 +13,7 @@ At the start of work use client-provided descriptions and the single `agents/ski
 
 Reuse complete guidance, INDEX, and installed-resource checks from the current context. Recheck affected resources after changes or migration, an environment change, a read failure, or when the task needs new evidence. Do not repeat discovery, unchanged selection checks, setup, or helper runs merely to reconfirm readiness.
 
-When dot-toolkit is first introduced to the main dot, offer [dot-configuration](../dot-configuration/SKILL.md) initial setup once, reusing known choices. Missing setup history, a new conversation, or service availability alone does not establish first use or trigger a setup check; later configuration changes follow the user's request.
+When this is a confirmed first setup, offer [dot-configuration](../dot-configuration/SKILL.md) once. Honor a check-only request without starting setup. If the dot already has 0.7 settings or an unfinished move, use the [migration guide](../../references/migration.md) for that transition even if the new package has just appeared. Missing history, a new conversation or service availability alone never triggers onboarding. Resume a deferred setup only on request.
 
 ## Choose applicable skills
 

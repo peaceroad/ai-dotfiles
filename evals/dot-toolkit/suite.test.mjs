@@ -767,6 +767,33 @@ test('compact maintenance keeps baseline protection and independent INDEX use', 
 });
 
 // Coverage of the Pages/setup decision boundaries; this does not execute a model.
+test('setup messages keep six choices in each language and the Japanese guide shows the shipped menu', () => {
+  const messages = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
+  const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
+  for (const language of ['Japanese', 'English']) {
+    const start = '### Opening offer: ' + language + '\n\n';
+    const menu = messages.split(start)[1]?.split('\n\n')[0];
+    assert.ok(menu, language);
+    assert.deepEqual([...menu.matchAll(/^> (\d+)\. /gm)].map(match => match[1]), ['1', '2', '3', '4', '5', '6']);
+    assert.doesNotMatch(menu, /\{\{|\/workspace\/|<id>/u);
+    if (language === 'Japanese') assert.ok(guide.includes(menu), 'guide should match the Japanese opening');
+  }
+});
+
+test('setup routing, scoped choices and manual resumption have separate decision cases', () => {
+  for (const id of [
+    'setup-check-only',
+    'setup-old-settings-new-zip',
+    'setup-basic-known-place',
+    'setup-current-menu',
+    'setup-manual-save-resume',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
 test('Pages and whole-setup boundary cases remain available as simulations', () => {
   for (const id of [
     'pages-independent-request',

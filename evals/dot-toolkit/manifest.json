@@ -4,8 +4,8 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "ec89c8e09643705456d2d1fe2fd91b6e64187b3aee54dbce706b26e0fd8f3050",
-      "bytes": 23852
+      "sha256": "fbec5fbad5969d4a2610d57478e9a86a43dcd8600730262066f6d071418c938a",
+      "bytes": 19887
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
@@ -94,8 +94,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/SKILL.md",
-      "sha256": "a6b8f9c9d547713dca27b6f6342aaf50d009671ea2ec5db7aea25bd2de037031",
-      "bytes": 3908
+      "sha256": "7b1a3449c0fae806ebfca8027a6041aa5c60cb54dfbbb7d875c64dd0142230ef",
+      "bytes": 3925
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
-      "sha256": "7ecef00917b6ab6b7d25d79c7248fb614cfb71cf13a4ed675341edc17ce64537",
-      "bytes": 21058
+      "sha256": "2a3bf60cf31f1187c6328f946d0ecfc24640ddf16d924f4184cb65c7d5577205",
+      "bytes": 22239
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md",
-      "sha256": "6e09549a06aac3ebaf23f207327ff7f60e8b67093b41dd7126febc0fabcb2985",
-      "bytes": 24936
+      "sha256": "98e22feb1b8d8831615d0c049511865388f5c808d091a5142f23308a69317a85",
+      "bytes": 24841
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-directory-management/SKILL.md",
@@ -219,8 +219,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/SKILL.md",
-      "sha256": "e506db78a2e08bdc76111a1c1977690aa7957712b0b30025d316ed3ba4fda199",
-      "bytes": 5871
+      "sha256": "42b6cd303898f69080d6d5e6ef322964d59885b7d2578cb2e277003e22ce01a6",
+      "bytes": 5999
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md",

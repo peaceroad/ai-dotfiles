@@ -9,7 +9,8 @@ Offer initial setup or prepare and apply requested changes for the identified do
 
 ## Choose the procedure
 
-- First-use onboarding or a request to set up dot as a whole: [guided initial setup](references/initial-setup.md). For a single requested change, use only its matching procedure below. For an upgrade or known incomplete transition, open the bundled [migration guide](../../references/migration.md) before changing affected settings.
+- For an upgrade, a known 0.7 setup or an incomplete move, start with the bundled [migration guide](../../references/migration.md). A new ZIP alone does not mean a new dot.
+- For a first setup or a request to revisit the whole setup, use [guided initial setup](references/initial-setup.md). For one requested change, use only its matching procedure.
 - Custom instructions, private operating skills, template customization, instruction migration, or instruction recovery: [private guidance](references/private-guidance.md).
 - Scheduled/event-triggered task definitions, registrations, inspection, or recovery: [automations](references/automations.md).
 - Operational Page setup, changes, or recovery: [operational Pages](references/operational-pages.md). Routine Page use stays with the adopted workflow.
