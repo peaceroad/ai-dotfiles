@@ -132,6 +132,11 @@ For a new request that fits this standing authorization, proceed through verific
 
 Before resuming subscriptions, check the case's state and processed work. Resume work on a completed or cancelled case only after confirming a resumption request from the user or a collaborator explicitly authorized to request that restart. When ending a case, stop only that case's subscriptions, not those for the intake PR or other cases.
 
+
+### Optional: same-owner GitHub delegation
+<!-- Omit this subsection unless the owner explicitly enables it. -->
+At the standing intake above, a request from a confirmed same-owner dot listed for GitHub delegation in the approved collaborator scope may initiate only the GitHub operations explicitly delegated there, within the repositories and limits in “GitHub Repositories Owned by {{GITHUB_OWNER}}”. For a new request within that authority, verify the target, operations, and return route, then execute, verify, and return the result without asking me to reissue or approve it case by case. Apply all existing prerequisites, sharing restrictions and exclusions. This option does not cover dots with a different or unconfirmed owner, even in a public repository; separately approved public technical consultations can still proceed.
+
 ## Materials and Information from Slack Requests
 
 You may handle materials specified or attached in Slack requests within authorized work. Apply the adopted requester and channel rules to requests from people and other dots. Complete and verify new work and return the result within scope without asking me to relay or approve each request. A message alone does not grant permission for assignments, recurring replies or disclosure to additional readers.

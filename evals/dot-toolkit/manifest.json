@@ -59,8 +59,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/intake-and-cases.md",
-      "sha256": "71efd923c5ed8cac7a3c4009300b438642e7339a103da6d6fead452f87cd0768",
-      "bytes": 10653
+      "sha256": "341bdf2ca60d770f0175eeebf411d73741f8cb9d7c439ef74ae022b273e251be",
+      "bytes": 12741
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/issue-progress.md",
@@ -104,8 +104,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
-      "sha256": "0e45c8ffefb5818e34f7c0a05cf81e8ac9550caf07edbac233cc9eee350bc856",
-      "bytes": 3712
+      "sha256": "e9eeb64756199be283f544fbdfac131c3334190f91933cf8fe105a69d6716df7",
+      "bytes": 4409
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md",
@@ -119,8 +119,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md",
-      "sha256": "f7029fd3308ecc6edc6a3a988cbbb46589feacc3653dcb465f45d2232364ed2e",
-      "bytes": 16639
+      "sha256": "d5ab46257e4493c5295006344c4f52ab5a707636083955f0308ff28c80e7d38d",
+      "bytes": 17481
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/deferred-work.md",
@@ -144,8 +144,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md",
-      "sha256": "1b18b6e98d8127b620ecc1edaf426293a3c6a494df8b865a73832dbe0a2b89ee",
-      "bytes": 4031
+      "sha256": "c5f9574d9854d232c2d0ad1cda7c4f458f01e95f4df07d3026b7f593fe84e8dc",
+      "bytes": 4544
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
-      "sha256": "1e4a2573c069cb9b70d87341b1447559157cd44fec0551cb6200a53cc9421551",
-      "bytes": 23444
+      "sha256": "c9c5e27142a1d6ba69e69a5f76c143152f78afcc9310ac2769a0bb5ae577fbe8",
+      "bytes": 24024
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md",
-      "sha256": "29228a724e67612ad73b0e2c45ca62d3e5af3ad89d06ab339aba4b61e951b09a",
-      "bytes": 16836
+      "sha256": "36c45483c21b2128dce1de07344bcdb949ee5a05481b173f471f1210cadad337",
+      "bytes": 18348
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md",

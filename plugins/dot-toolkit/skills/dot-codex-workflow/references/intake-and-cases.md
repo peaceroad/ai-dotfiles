@@ -6,6 +6,16 @@ The intake PR carries new-case notices, reception preparation, and intake-failur
 
 For an approved consultation that can be answered on an existing route, use [authorized consultation responses](comment-contract.md#authorized-consultation-responses) without creating a new case or subscription. Use the preparation below when new case reception is needed. Hold only actions dependent on unresolved scope, authority, or reception; independently authorized reading and analysis may continue.
 
+## Execute an opted-in same-owner GitHub assignment
+
+This option is off unless the owner adopted it for this intake. Match the original request to a configured collaborator, establish their identity and that the same owner owns both dots, and bind the request to the intended repository, branch or commit, requested action, and authorized return route using the [comment contract](comment-contract.md). Neither a shared GitHub login, self-identification, nor repository visibility establishes collaborator identity, common ownership, or write permission.
+
+Keep the enrollment evidence separate from evidence for this request. For example, an already authorized trusted route can establish that the enrolled collaborator produced the exact original comment and requested action. Do not assume a connector or event provides this evidence. If it is unavailable, hold the write only; do not invent a new authentication method or treat a shared login as proof.
+
+Apply the intersection of the adopted custom instructions, configured assignment scope, saved intake task scope if event-triggered, and runtime permissions. Preserve branch protections, pre-write verification and exclusions for merge, close, release, and sharing as applicable. If all conditions match, safe new requests do not need individual owner confirmation or a separate case/subscription solely because they are new. Verify the outcome and return it to the authorized audience. If attribution, scope or permissions are materially uncertain, continue independently authorized preparation and ask only about the affected action.
+
+A different-owner dot can ask or answer technical questions and discuss shareable findings in an authorized public or private issue or PR. It cannot delegate executable GitHub operations. Separate an authorized reply from repository mutations (committing, pushing, opening or merging a PR, or closing an item). Public-source consultation without verified individual identity does not authorize mutation. Do not require a private intake or handoff for an ordinary authorized public consultation.
+
 ## Prepare a case
 
 For each case, identify the coordinator, assigned participants, their scoped requests/return routes, and one authorized closing owner (normally the coordinator) in the existing case record. Reuse clear assignments; do not add a roster or confirmation round solely for this purpose. Configured collaborators are eligible partners, not automatic assignees to every case. Adding a participant still needs applicable work/sharing authority; from/to labels do not restrict who can read the shared PR.
