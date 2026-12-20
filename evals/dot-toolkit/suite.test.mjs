@@ -31,6 +31,7 @@ const sourcePaths = [
   'plugins/dot-toolkit/skills/dot-configuration/SKILL.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md',
@@ -689,7 +690,7 @@ test('one workspace base supplies the app, operating skills and all managed task
     }
     assert.ok(files.every(file => file === base ||
       (file.startsWith(base + '/') && !file.includes('/ai-dotfiles/'))));
-    for (const task of ['scheduled', 'event-triggered', 'cloud-maintenance', 'skill-candidate-review']) {
+    for (const task of ['scheduled', 'event-triggered', 'cloud-maintenance', 'skill-candidate-review', 'operating-lessons-sharing']) {
       assert.deepEqual(render('automations/' + task + '.md', base), [base + '/ai-dotfiles/'], task);
     }
   }
@@ -716,6 +717,20 @@ test('optional skill-candidate review covers opt-in, comparison and publication 
   assert.match(template, /Send no update for no finding, a duplicate, or an unchanged result/u);
   assert.match(template, /Do not open or update issues or pull requests, implement or install skills, change INDEX/u);
   for (const id of ['skill-candidate-review-opt-in', 'skill-candidate-review-comparison']) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+test('optional operating lessons template has bounded cadence, actionable output, and outcome cases', () => {
+  const template = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md'), 'utf8');
+  assert.match(template, /weekly review/);
+  assert.match(template, /daily review only for a bounded period/);
+  assert.match(template, /Observed and not yet verified/);
+  assert.match(template, /No result, no message/);
+  assert.match(template, /If not yet tried/);
+  for (const id of ['operating-lessons-cadence', 'operating-lessons-use-and-report']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }

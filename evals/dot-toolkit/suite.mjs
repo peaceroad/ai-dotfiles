@@ -41,6 +41,7 @@ const requiredSources = [
   'plugins/dot-toolkit/skills/dot-configuration/SKILL.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md',
