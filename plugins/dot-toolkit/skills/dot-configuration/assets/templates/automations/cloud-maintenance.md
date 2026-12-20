@@ -8,7 +8,7 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 - Registration evidence, if available (ID, enabled/paused state, verification source/time, unresolved fields): {{REGISTRATION_EVIDENCE}}
 - Schedule and active period: {{SCHEDULE_AND_PERIOD}}
 - Timezone: {{TIMEZONE}}
-- Scheduled occurrence time for checking updates to packages that are present: {{UPDATE_SLOT}}
+- Scheduled occurrence(s) for checking updates to packages that are present (every occurrence of a dedicated daily run, a designated occurrence among multiple checks, or none): {{UPDATE_SLOT}}
 - Managed files for this task: `{{WORKSPACE_BASE}}/ai-dotfiles/`
 - Fixed existence-check targets: {{EXISTENCE_TARGETS}}
 - Packages authorized for recovery and updates (names and source refs, or none): {{MAINTENANCE_PACKAGES}}
@@ -31,7 +31,9 @@ If the management root is unavailable, do not classify its individual files as m
 
 Also check concrete unfinished work and in-flight operations in the existing record. An unreadable record does not establish that none remain; hold only changes that depend on it.
 
-Use this run's scheduled occurrence in the configured timezone. Only a run matching the designated update time extends update checks to packages with no missing content or unresolved reappearance. Do not substitute the actual start time, current clock, or next scheduled occurrence. If the scheduled occurrence cannot be established, report that limitation and continue eligible existence checks, missing-content recovery, known reappearance handling, and unfinished work.
+For a new schedule, use one morning run per day in the user's timezone as a starting point for both the lightweight check and the update comparison. Use more frequent lightweight checks only when faster detection is needed. In that case, designate one daily occurrence for the update comparison; do not compare healthy packages with upstream on every check. This is a recommendation, not a reason to change existing registrations.
+
+If every occurrence of the daily registration is an update run, identify the occurrence from that registration; do not require its actual start to match an exact clock time. If only some occurrences are update runs, use the scheduled occurrence in the configured timezone. Do not infer the slot from the actual start time, current clock, or next scheduled occurrence, even if the run is delayed into the next day. Retries of the same occurrence are not new update opportunities: reconcile any prior effect or in-flight work before another write. If the necessary occurrence or classification cannot be established, hold the comparison of healthy packages, report the limitation, and continue eligible existence checks, missing-content recovery, known reappearance handling, and unfinished work.
 
 If fixed targets are healthy, no unfinished work or unresolved reappearance remains, and this is not an update run, end this maintenance operation without reading bodies, hashes, or descendant inventories, or adding notifications or records. This does not establish content integrity or latest-version status. The no-body/inventory-check rule applies to this maintenance check; it does not skip or forbid the necessary comparison in a separately authorized and configured external backup step.
 
@@ -54,7 +56,7 @@ Only when recovery or updates are needed, read the adopted `dot-toolkit:dot-guid
 - Prepare a complete target from one source revision, preserving agreed local edits. Resolve conflicting local changes and other work's use or modification of the target before placement.
 - After placement, compare actual files with the prepared candidate including preserved edits, check required references, and record only the verified adopted revision. Do not create a per-file hash ledger. If existing Git or direct comparisons provide sufficient evidence, do not add a helper run.
 
-Do not replace a target when its contents are unchanged and nothing is missing or unfinished. Do not automatically select newly bundled skills; resolve selected-skill removals or renames before proceeding. Preserve INDEX selection and update only necessary descriptions and references. If lost local edits cannot be restored, report the gap rather than claiming recovery.
+A daily comparison is not a daily rewrite. Do not replace a target or rewrite its adoption record when its package contents are unchanged and nothing is missing or unfinished, including when upstream changed only outside that package. Do not automatically select newly bundled skills; resolve selected-skill removals or renames before proceeding. Preserve INDEX selection and update only necessary descriptions and references. If lost local edits cannot be restored, report the gap rather than claiming recovery.
 
 ## 4. Interruption and resumption
 

@@ -136,6 +136,10 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 - **Slack event receipt:** Receive requests through supported routes under the adopted workspace, bot-membership, requester, and mention or other event conditions. Reuse existing settings and check whether receipt covers newly joined channels or needs an additional configuration change. Bot membership alone does not complete receipt setup; return replies and deliverables through the configured route.
 - **Ongoing GitHub requests from other dots.** Configure receipt for authorized participants and targets. With standing intake, receive new cases at the intake PR and exchange findings and results on case PRs. When a case ends or is cancelled, stop only its receipt. This does not create another dot or Work/Codex task.
 
+For a new setup with no agreed cadence, offer a concrete starting point in the user's timezone. Use one language:
+- 日本語：「まずは毎朝1回、指定ファイルの有無と種類を点検し、対象の補助プラグインを配布元と照合します。差分があり、導入元と変更を確認できたときだけ更新します。欠落を早く見つけたい場合は点検だけ増やせます。非公開バックアップは選んだ場合だけ、同じ朝の実行にまとめるか、別の頻度にできます。」
+- English: “Start with one morning run each day to check the designated files and compare enrolled helper plugins with their tracked source. Update only verified differences. If you need to find missing files sooner, run just the lightweight check more often. If you chose private backups, they can share the morning run or use a different frequency.”
+
 After a whole-setup choice, use these scopes to prepare one consolidated proposal for missing conditions, not another selection menu. Use the verified work area. Do not offer same-cloud replication. Explain backup exclusions and protection of usable copies as needed. Propose one schedule for compatible maintenance/backup steps, keeping event subscriptions separate. Do not repeat descriptions already given unless the proposed scope changes.
 
 ## Present the completed custom instructions

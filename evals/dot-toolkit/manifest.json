@@ -99,8 +99,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md",
-      "sha256": "c18de8988a8774861c58a7fb58933770cfe9a0f2330b3e06ed10104f27c773ff",
-      "bytes": 10208
+      "sha256": "b5c78fc820181e0c118c64d5dc5373d0174ac14a18e8aad7dc5c414143695966",
+      "bytes": 11201
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
-      "sha256": "2a3bf60cf31f1187c6328f946d0ecfc24640ddf16d924f4184cb65c7d5577205",
-      "bytes": 22239
+      "sha256": "4919241a0673e36e97602a88d2e6f1e936f232e59060094e506b50236880339e",
+      "bytes": 22933
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md",
@@ -179,8 +179,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md",
-      "sha256": "98e22feb1b8d8831615d0c049511865388f5c808d091a5142f23308a69317a85",
-      "bytes": 24841
+      "sha256": "d6030dd45510a779aa92a04a014223202ba0b18beea84bbccbdd3f293c5fcf94",
+      "bytes": 25745
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-directory-management/SKILL.md",
