@@ -1,4 +1,4 @@
-# Migrate a dot from 0.7.x to 0.8.0
+# Migrate a dot from 0.7.x to 0.8.x
 
 Use this procedure for adoption, an interrupted move or an authorized rollback. Open it directly from the target package before changing the Web plugin. No working INDEX is needed to read it. For an inspection, describe the differences, dependencies and missing decisions without making changes.
 
@@ -37,7 +37,7 @@ Read back the prepared tree. Compare files and intended reference targets separa
 
 Apply the [workspace check](../skills/dot-configuration/SKILL.md#verify-the-workspace-base) before saving each candidate and to the results read back from the actual settings. Resolve each active managed reference against its intended destination. Include paths embedded in saved prompts. If an earlier template had a separate root field, replace that choice with the path derived from the verified base. Do not globally rewrite old paths in rollback records, external sources or project files.
 
-1. Update the Web plugin to 0.8.0 if needed. Verify the installed entrypoint and required bundled resources at this version. Do not mix package revisions.
+1. Update the Web plugin to the target 0.8.x version if needed. Verify the installed entrypoint and required bundled resources at this version. Do not mix package revisions.
 2. Merge the [custom instruction changes](../skills/dot-configuration/assets/templates/custom-instructions.md) into the private source. Fill `{{WORKSPACE_BASE}}` with the actual assigned base, without a trailing slash or the `ai-dotfiles` suffix. Remove shared-root and fallback lookup rules. Align the adopted [file policy](../skills/dot-configuration/assets/templates/skills/dot-file-operations/SKILL.md), [private locations](../skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md), other operating skills and their callers. Preserve local restrictions, exclusions, explicit destinations and existing projects. Verify installed copies, editable sources and saved app instructions individually. If only the user can apply a change, provide the difference against current content and await verified adoption.
 3. Update affected editable definitions and [existing registrations](../skills/dot-configuration/references/automations.md) in place. For each managed task, render `{{WORKSPACE_BASE}}/ai-dotfiles/` to the concrete destination. An app edit alone does not update a saved task. Reconcile fixed prompts, helper arguments, INDEX, package and skill checks, and recovery/write paths. Retire the old sync, leaving sync-only tasks stopped and removing just that step from mixed jobs. Preserve unrelated external backups, triggers, schedules, filters, recipients, approved scope and processed records. Read back the actual fields by ID. A saved draft cannot establish registration.
 

@@ -340,7 +340,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.8.0');
+  assert.equal(manifest.pluginVersion, '0.8.1');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -709,6 +709,65 @@ test('all documented helper commands derive the argument from WORKSPACE_BASE', (
   assert.deepEqual([...seen].sort(), ['check-skill-index', 'inspect-computer', 'verify-skill-files']);
 });
 
+// These checks cover published templates and case definitions, not a live service.
+test('collaboration clauses and their placeholders match the Japanese translation by section', () => {
+  const template = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md'), 'utf8');
+  const guide = readFileSync(join(repository, 'docs/dot-toolkit/custom-instructions.md'), 'utf8');
+  const en = template.split('## Collaboration\n')[1].split('\n## ')[0].split(/^### /m);
+  const ja = guide.split('### 連携相手と許可範囲\n')[1].split('\n### ')[0].split(/^#### /m);
+  const placeholders = section => (section.match(/\{\{[A-Z_]+\}\}/g) ?? []).sort();
+  assert.equal(en.length, 4); // Shared scope, consultation, intake, optional delegation.
+  assert.deepEqual(ja.map(placeholders), en.map(placeholders));
+  assert.match(en[3], /^Optional: same-owner GitHub delegation/);
+  assert.match(ja[3], /^任意設定.*委任/);
+  for (const sections of [en, ja]) {
+    // A consultation with no intake or owner-repository grant can stand alone.
+    assert.deepEqual(sections.slice(0, 2).flatMap(placeholders),
+      ['{{COLLABORATORS_AND_SCOPE}}', '{{HANDOFF_REPOSITORY}}']);
+    assert.deepEqual(placeholders(sections[3]), ['{{GITHUB_OWNER}}']);
+  }
+});
+
+test('maintenance comparison choices match the template, registration instructions and user guide', () => {
+  const config = 'plugins/dot-toolkit/skills/dot-configuration';
+  for (const path of [
+    config + '/assets/templates/automations/cloud-maintenance.md',
+    config + '/references/automations.md',
+    'docs/dot-cloud-maintenance.md',
+  ]) {
+    const source = readFileSync(join(repository, path), 'utf8');
+    const field = source.split('\n').find(line => line.includes('UPDATE_SLOT'));
+    for (const value of ['every', 'HH:MM', 'none']) {
+      assert.ok(field?.includes('`' + value + '`'), path + ' ' + value);
+    }
+  }
+});
+
+test('delegation, intake outcomes, scheduled work and recipient follow-up retain paired criteria', () => {
+  for (const id of [
+    'standing-intake-same-owner-opt-in',
+    'standing-intake-other-owner-no-git-delegation',
+    'github-intake-partial-answer',
+    'github-intake-owner-outcomes',
+    'setup-collaborator-ownership',
+    'setup-no-owner-grant',
+    'standing-intake-owner-equivalence',
+    'standing-intake-fork-and-transfer',
+    'standing-intake-revocation',
+    'standing-intake-slack-boundary',
+    'github-intake-private-policy',
+    'maintenance-daily-comparison',
+    'maintenance-extra-and-unknown',
+    'maintenance-backup-independent',
+    'maintenance-backup-after-check',
+    'operating-lessons-receiver-context',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
 test('optional skill-candidate review covers opt-in, comparison and publication limits', () => {
   const template = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md'), 'utf8');
@@ -729,7 +788,10 @@ test('optional operating lessons template has bounded cadence, actionable output
   assert.match(template, /daily review only for a bounded period/);
   assert.match(template, /Observed and not yet verified/);
   assert.match(template, /No result, no message/);
-  assert.match(template, /If not yet tried/);
+  const receiver = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md'), 'utf8');
+  assert.match(template, /continuation-and-events\.md#use-a-shared-operating-lesson/);
+  assert.match(receiver, /## Use a shared operating lesson[\s\S]*If not yet tried/);
   for (const id of ['operating-lessons-cadence', 'operating-lessons-use-and-report']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
@@ -737,7 +799,7 @@ test('optional operating lessons template has bounded cadence, actionable output
 });
 
 // Independent coverage contract; these are decision definitions, not observed trials.
-test('0.8.0 setup, selection and migration decisions have paired simulation criteria', () => {
+test('0.8 workspace, setup and migration decisions have paired simulation criteria', () => {
   for (const id of [
     'assigned-workspace-setup',
     'assigned-workspace-selection',
@@ -804,6 +866,7 @@ test('setup messages keep six choices in each language and the Japanese guide sh
     const start = '### Opening offer: ' + language + '\n\n';
     const menu = messages.split(start)[1]?.split('\n\n')[0];
     assert.ok(menu, language);
+    assert.ok(menu.includes('dot-toolkit ' + manifest.pluginVersion), language);
     assert.deepEqual([...menu.matchAll(/^> (\d+)\. /gm)].map(match => match[1]), ['1', '2', '3', '4', '5', '6']);
     assert.doesNotMatch(menu, /\{\{|\/workspace\/|<id>/u);
     if (language === 'Japanese') assert.ok(guide.includes(menu), 'guide should match the Japanese opening');

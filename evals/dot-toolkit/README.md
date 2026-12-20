@@ -2,7 +2,7 @@
 
 このページはdot-toolkitの開発・検証担当者向けです。プラグインを使い始めたい場合は、[インストールと初期設定](../../docs/dot-toolkit/setup.md)へ進んでください。
 
-0.8.0の配布ソース・補助コード・合成ケースの検査と、実際のメインdotでの読み込み・選択・継続性の確認を分けて扱います。ここにあるのは公開用の合成入力と判定条件です。実利用の成功や利用中の環境の記録を示すものではありません。
+0.8.1の配布ソース・補助コード・合成ケースの検査と、実際のメインdotでの読み込み・選択・継続性の確認を分けて扱います。ここにあるのは公開用の合成入力と判定条件です。実利用の成功や利用中の環境の記録を示すものではありません。
 
 - [ローカルで実行する検査](#ローカルで実行する検査)：実行コマンド、対象ファイル、成功が示す範囲
 - [合成ケースで維持する判断境界](#合成ケースで維持する判断境界)：確認する条件とケースの選び方
@@ -51,13 +51,13 @@ node --test scripts/plugin-packages.test.mjs
 
 ### 配布ファイルと定義の照合
 
-ケースと判定条件の対応、入力への読み込みヒントの混入、段階定義のモード・条件名・重複、対象ソースのバイト数・SHA-256、観測記録の形式と合否の前提を検査します。manifestの形式2は、対象をパス・バイト数・SHA-256で特定し、旧形式のsourceCommitは受け付けません。プラグイン版0.8.0と、次の配布集合を過不足・重複なく要求します。
+ケースと判定条件の対応、入力への読み込みヒントの混入、段階定義のモード・条件名・重複、対象ソースのバイト数・SHA-256、観測記録の形式と合否の前提を検査します。manifestの形式2は、対象をパス・バイト数・SHA-256で特定し、旧形式のsourceCommitは受け付けません。プラグイン版0.8.1と、次の配布集合を過不足・重複なく要求します。
 
 - `plugins/dot-toolkit/README.md`、`plugin.json`
 - `skills/dot-guidelines/SKILL.md`
 - `skills/dot-configuration/SKILL.md`、同スキルの`references/private-guidance.md`、`automations.md`
 - 同設定スキルの`assets/templates/custom-instructions.md`（全文テンプレート）と`references/initial-setup.md`（初回の選択・設定フロー）
-- 同設定スキルの`assets/templates/skills/`内の4テンプレート（dot-file-operations、dot-slack-operations、dot-handoff-operations、dot-private-configuration）、Slack用の同梱参照 `dot-slack-operations/references/topic-discussion.md` と、`assets/templates/automations/scheduled.md`、`event-triggered.md`、`cloud-maintenance.md`、`skill-candidate-review.md`
+- 同設定スキルの`assets/templates/skills/`内の4テンプレート（dot-file-operations、dot-slack-operations、dot-handoff-operations、dot-private-configuration）、Slack用の同梱参照 `dot-slack-operations/references/topic-discussion.md` と、`assets/templates/automations/scheduled.md`、`event-triggered.md`、`cloud-maintenance.md`、`skill-candidate-review.md`、`operating-lessons-sharing.md`
 - 更新の入口となる`references/migration.md`、0.7系からの切り替えに使う`references/migration-0.8.md`、旧構成に必要な`references/migration-0.6.md`と、協業・名簿・優先管理の3スキル・参照・補助スクリプト。補助スクリプトの合成テストは[helpers](helpers/README.md)に置き、通常のスキル選択確認とは区別します。
 - `skills/dot-frontend-development/SKILL.md`と、同スキルの`references/browser-checks.md`、`browser-rendering.md`、`state-and-storage.md`。ソースと参照の検査であり、実際のブラウザ動作を検証したものではありません。
 - dot-guidelinesの`references/package-setup.md`、`computer-checks.md`、`skills-maintenance.md`
@@ -192,6 +192,17 @@ Slackでは、単発の回答、意見の募集、指名された進行役と参
 
 `adopt-six-*`の合成ケースは、移行済み構成の再利用、旧配置からの直接移行、呼出元や復旧設定だけが残る部分移行を扱います。既存の許可・独自変更・選択・登録・保留状態を保持し、不必要な初回設定や確認を増やさないことを判定します。
 
+### 0.8.1の設定と連携を確認する
+
+[0.8.0の配布対象](history/manifest-0.8.0-before-0.8.1.json)は更新前のmainにある定義です。0.8.1の[合成入力](cases.json)と[判定条件](criteria.json)では、次の組み合わせを確認します。実際の設定やサービスは操作しません。
+
+- `setup-collaborator-ownership` と `setup-no-owner-grant` で、連携相手の識別、操作の許可、個々の投稿の照合を分けます。
+- `standing-intake-*` で、本人、取り次ぎ、自発的な新規依頼を同じ条件で比べます。別の所有者、フォーク、移管、編集後の投稿、撤回後の再試行、Slackの同名投稿も扱います。
+- `github-intake-*` で、公開できる回答と非公開の結果通知を分け、送信結果不明、再配信、個別の通知条件を確認します。
+- `skill-candidate-review-*` と `operating-lessons-*` で、推薦と導入、確認と送信、送信側の設定と受け手の次の作業を分けます。
+
+**同じテンプレート箇所の比較**　PR #50の修正前（`7468db8`）と変更後で、カスタム指示の連携節を小見出しで分け、節ごとに置換欄を抽出しました。変更前は英語版にだけ委任の小見出しとその中の `{{GITHUB_OWNER}}` がありました。変更後は小見出しの数と各節の置換欄が対応します。保守の `UPDATE_SLOT` は、実行用テンプレート、登録手順、日本語ガイドで `every`、`HH:MM`、`none` を明記しました。これらは文書の構造の検査です。本人確認、権限の判定、通知、復旧やスケジューラーの動作は実機で別に確かめます。
+
 ### 定期保守の予定回を確認する
 
 同じ登録で複数回点検する場合を想定し、次を別々に試します。これは判定例であり、スケジューラーの実行結果ではありません。
@@ -199,6 +210,8 @@ Slackでは、単発の回答、意見の募集、指名された進行役と参
 - 朝8時の予定回が8時19分に始まる場合：朝の予定回として登録済みの補助プラグインを照合する。同じ予定回の再試行で、結果が未確認の書き込みを繰り返さない。
 - 追加の点検回：正常に存在するパッケージは配布元と照合しない。欠落・再出現は当日の朝まで放置せず、許可済みの点検・復旧手順で扱う。
 - 朝の予定回かどうかを確認できない場合：対象の存在確認など独立して可能な処理は継続し、正常なパッケージの定期照合は未確認として扱う。
+
+`maintenance-daily-comparison` と `maintenance-extra-and-unknown` では、日をまたいだ遅延、変更なしの照合後の再試行、追加点検、時刻不明と定期照合なしを比べます。`maintenance-backup-independent` と `maintenance-backup-after-check` では、同じ登録で点検を終えた後の保存、保存先だけの編集、復旧失敗と送信結果不明、登録を分ける条件を確認します。
 
 ## 実環境での確認を始める前に
 

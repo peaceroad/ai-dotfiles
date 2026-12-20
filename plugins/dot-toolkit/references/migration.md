@@ -6,13 +6,21 @@ Check only the changes that apply to the saved setup, including skipped or unfin
 
 ## Changes by version
 
+### 0.8.1
+
+From 0.8.0, keep the assigned workspace. No file move or setup rerun is needed. From 0.7.x, complete the [workspace transition](#080) directly to the target version. Apply only the requested changes below.
+
+- **GitHub collaboration.** Retain consultations and prior limits. For [same-owner delegation](../skills/dot-configuration/references/private-guidance.md#prepare-source-and-templates), align the named partners, per-request attribution, current repository permissions, return routes and private notification conditions. Reconcile the adopted instructions and handoff skill with any [existing intake registration](#073) before delegated writes. Keep private details out of the PR. An upgrade never enables delegation.
+- **Maintenance and backup.** Preserve existing schedules, targets, retries and backup exclusions. When changing a task, map its existing comparison time to the [update rule](../skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) and keep [backup](../skills/dot-configuration/references/automations.md#schedule-private-backups) separately scoped even in one registration. Read back the actual schedule and each step's permissions.
+- **Optional reviews.** Neither skill recommendations nor sharing operating lessons starts automatically. A recipient adopts any [later trial](../skills/dot-codex-workflow/references/continuation-and-events.md#use-a-shared-operating-lesson) independently.
+
 ### 0.8.0
 
-For every 0.7.x setup, follow [Migrate the managed workspace](migration-0.8.md) before switching to this version. The move includes custom instructions, adopted operating skills and affected task registrations. Open that procedure from the package even without a readable INDEX. If the ZIP changed first, finish the missing steps. A review alone changes nothing.
+For every 0.7.x setup, follow [Migrate the managed workspace](migration-0.8.md) before switching to any 0.8.x version. The move includes custom instructions, adopted operating skills and affected task registrations. Open that procedure from the package even without a readable INDEX. If the ZIP changed first, finish the missing steps. A review alone changes nothing.
 
-For a later move within 0.8.0, use the previously verified base as the source and the new assignment as the destination. Apply the same preservation, protection, [caller checks](migration-0.8.md#switch-the-plugin-and-its-callers) and resumption rules. Keep the installed version and use the prior 0.8.0 configuration for rollback.
+For a later move within 0.8.x, use the previously verified base as the source and the new assignment as the destination. Apply the same preservation, protection, [caller checks](migration-0.8.md#switch-the-plugin-and-its-callers) and resumption rules. Keep the installed version and use the prior 0.8.x configuration for rollback.
 
-Entries below describe earlier transitions. Apply outstanding requirements without reintroducing obsolete paths or helper options. The 0.8.0 procedure governs the destination, safe writes, resumption and rollback. New installations use [initial setup](../skills/dot-configuration/references/initial-setup.md) directly.
+Entries below describe earlier transitions. Apply outstanding requirements without reintroducing obsolete paths or helper options. The 0.8.x procedure governs the destination, safe writes, resumption and rollback. New installations use [initial setup](../skills/dot-configuration/references/initial-setup.md) directly.
 
 ### 0.7.3
 

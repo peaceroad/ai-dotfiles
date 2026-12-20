@@ -8,7 +8,7 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 - Registration evidence, if available (ID, enabled/paused state, verification source/time, unresolved fields): {{REGISTRATION_EVIDENCE}}
 - Schedule and active period: {{SCHEDULE_AND_PERIOD}}
 - Timezone: {{TIMEZONE}}
-- Scheduled occurrence(s) for checking updates to packages that are present (every occurrence of a dedicated daily run, a designated occurrence among multiple checks, or none): {{UPDATE_SLOT}}
+- Update comparison for present packages (`every` for a dedicated daily run, local `HH:MM` for one scheduled time among several checks, or `none`): {{UPDATE_SLOT}}
 - Managed files for this task: `{{WORKSPACE_BASE}}/ai-dotfiles/`
 - Fixed existence-check targets: {{EXISTENCE_TARGETS}}
 - Packages authorized for recovery and updates (names and source refs, or none): {{MAINTENANCE_PACKAGES}}
@@ -33,7 +33,9 @@ Also check concrete unfinished work and in-flight operations in the existing rec
 
 For a new schedule, use one morning run per day in the user's timezone as a starting point for both the lightweight check and the update comparison. Use more frequent lightweight checks only when faster detection is needed. In that case, designate one daily occurrence for the update comparison; do not compare healthy packages with upstream on every check. This is a recommendation, not a reason to change existing registrations.
 
-If every occurrence of the daily registration is an update run, identify the occurrence from that registration; do not require its actual start to match an exact clock time. If only some occurrences are update runs, use the scheduled occurrence in the configured timezone. Do not infer the slot from the actual start time, current clock, or next scheduled occurrence, even if the run is delayed into the next day. Retries of the same occurrence are not new update opportunities: reconcile any prior effect or in-flight work before another write. If the necessary occurrence or classification cannot be established, hold the comparison of healthy packages, report the limitation, and continue eligible existence checks, missing-content recovery, known reappearance handling, and unfinished work.
+Use the original scheduled occurrence in the configured timezone, even after a delay across midnight. For `every`, the dedicated daily registration and an occurrence ID suffice. For `HH:MM`, match the scheduled time. For `none`, skip routine comparisons of healthy packages. Never substitute the actual start, current clock or next run. If the required occurrence or rule is unclear, hold the comparison and report the limitation. Continue eligible checks, missing-content recovery, reappearance handling and unfinished work.
+
+Match retries to the same registration, scheduled occurrence, step and target. Reconcile pending effects and resume only unfinished work. A completed comparison, even one that found no changes, must not run again for the same occurrence if upstream advances.
 
 If fixed targets are healthy, no unfinished work or unresolved reappearance remains, and this is not an update run, end this maintenance operation without reading bodies, hashes, or descendant inventories, or adding notifications or records. This does not establish content integrity or latest-version status. The no-body/inventory-check rule applies to this maintenance check; it does not skip or forbid the necessary comparison in a separately authorized and configured external backup step.
 
@@ -72,8 +74,8 @@ Resumption on ordinary runs is limited to recorded targets. Duplicate deliveries
 
 Briefly report only actual updates, the start and final result of missing-content recovery, unfinished work, unverified matters, and needed decisions to the configured destination. Unchanged existence or update checks need no notification. Do not repeat an unchanged problem; report resolution, changed impact, or a newly needed decision.
 
-Keep separately authorized external backups within their existing scope. Do not synchronize a second cloud copy or overwrite a usable backup with unavailable, incomplete or unreconciled content.
+Maintenance can read designated recovery sources but cannot write to GitHub or synchronize a second cloud copy. Finishing maintenance ends only this step. If a separately authorized backup shares this registration, follow its own schedule, destination, permissions and retry state. A presence check alone never establishes that backup inputs are complete. After recovery, verify the restored files before any dependent backup. Keep the last usable backup intact while inputs are missing, partial or unreconciled.
 
 Retain only minimal maintenance state in records, excluding instruction bodies, credentials, conversations, attachments, and other work. Do not recreate an existing record as empty or include deletion of backups or preserved edits in an update.
 
-Do not update provider-managed connected plugins, install a second dot-toolkit copy, select new packages, add or bulk-update dependencies, change authentication or permissions, write to GitHub, or create/change recurring registrations including this task's own registration. Do not stop or delete the registration because one run ended or failed.
+During maintenance, do not update provider-managed connected plugins, install a second dot-toolkit copy, select new packages, add or bulk-update dependencies, change authentication or permissions, or create/change recurring registrations including this task's own registration. Do not stop or delete the registration because one run ended or failed.

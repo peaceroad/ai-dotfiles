@@ -42,7 +42,8 @@ CIの状態確認だけで途中参加する場合は、[チェックの意味](
 - 許可済みのWork／Codexタスクを起動する、既存タスクへ追加作業を依頼する：[起動前の条件確認](references/launch-preflight.md)。現在の会話内での作業や、通常の待機・状態確認・結果取得には読込み不要。
 - Issue／PRの使い分け、課題全体の現在地や担当交代：[Issueの進行管理](references/issue-progress.md)。単一PRで完結する作業にIssueを要求しない。
 - 自動受信の準備、会話をまたぐ継続、予約・定期実行・イベント：[待機と再開](references/continuation-and-events.md)。単発の手動返却や、実行基盤のタスク管理だけで完結する受け渡しには読込み不要。
-- 常設受付PRと案件別PRを使う運用を採用している：[受付と案件の運用](references/intake-and-cases.md)を、そのdotに設定された参加者・受付先・運用方針と併用する。この方式は任意であり、通常の相談には要求しない。
+- 委任されたGitHubの変更操作を行う前、または案件別PRの有無にかかわらず常設受付を扱うときは、[受付と案件の運用](references/intake-and-cases.md)を設定済みの参加者・許可と併せて読む。通常の相談に受付は不要。
+- 運用の学びを受け取る、または対象の作業で合意した試行を再開する場合は、[共有された運用の学びを使う](references/continuation-and-events.md#共有された運用の学びを使う)を読む。
 - 再実行、同じ対象への並行書込み、応答不明、指示変更・中止：[操作の復旧と中止](references/operation-recovery.md)。影響する操作の前に読む。
 - Pages、経路切替、障害中の未反映分：[直接経路と復旧](references/direct-handoff-and-recovery.md)。単一投稿の応答不明だけなら上の操作復旧を使う。
 - マージまで依頼されている：[マージと完了確認](references/merge-and-completion.md)。PRのマージと課題全体の完了を分ける。

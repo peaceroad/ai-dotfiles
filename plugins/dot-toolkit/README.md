@@ -1,4 +1,4 @@
-# dot-toolkit 0.8.0
+# dot-toolkit 0.8.1
 
 Set up your everyday ChatGPT dot, choose skills for its cloud workspace and decide which requests it may handle in Slack or GitHub. This unofficial, experimental plugin bundles six skills. You can start with just the basics, without connecting either service.
 
@@ -49,9 +49,11 @@ Try that with your own notes. You can ask for ordinary work without naming a ski
 
 ## Upgrade an existing setup
 
-**0.8.0 uses one assigned work area.** Moving from 0.7.x includes the files, custom instructions, operating skills and affected task registrations. You can open the [offline procedure](references/migration-0.8.md) even when the old skill catalog is unavailable.
+**Updating from 0.8.0?** Keep the same workspace. [Review the new options](references/migration.md#081) for delegation, private notifications and scheduled work. Updating the package does not change your permissions or saved tasks.
 
-> Check what remains to move this dot from 0.7.x to 0.8.0. Show me which settings and tasks would change, what can keep running and how to roll back. Make no changes yet.
+**Moving from 0.7.x?** Move to one assigned work area. Include the files, custom instructions, operating skills and affected task registrations. You can open the [offline procedure](references/migration-0.8.md) even when the old skill catalog is unavailable.
+
+> Check what remains to move this dot from 0.7.x to 0.8.1. Show me which settings and tasks would change, what can keep running and how to roll back. Make no changes yet.
 
 When ready, request the move within the reviewed scope.
 
@@ -103,6 +105,10 @@ A Git record tracks the repository, path, ref and adopted commit. It neither cha
 
 A successful read today cannot establish future retention. Keep an authorized external backup if recovery matters. The [maintenance template](skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) describes checks and recovery. It supplies no scheduler or backup service. Retire old shared-to-scratch synchronization during the move.
 
+Start with one morning check and comparison of enrolled packages. Extra checks can focus on missing files. A [private backup](skills/dot-configuration/references/automations.md#schedule-private-backups) can share a compatible schedule, with its own authorization and checks. Maintenance alone never writes to GitHub.
+
+Two optional templates are available separately. [Review skill candidates](skills/dot-configuration/assets/templates/automations/skill-candidate-review.md) to receive private recommendations. [Share operating lessons](skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md) to pass along a concrete check that could change a partner's next decision. A weekly review may find nothing worth sending. Neither template installs skills or changes existing tasks.
+
 Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
 
 You can [add a new Git package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) after installation. This requires permission for both missing-content checks and recovery on each run and updates at the scheduled time. Confirm the package and fixed paths in both the source and saved task.
@@ -121,7 +127,13 @@ Use the [thread guide](skills/dot-configuration/assets/templates/skills/dot-slac
 
 > On this PR, ask the reviewer’s dot whether the change could affect older saved data. Share only technical details suitable for everyone who can read the PR.
 
-Use [dot-codex-workflow](skills/dot-codex-workflow/SKILL.md) with your [handoff settings](skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). Specify the issue or PR and eligible requesters. You can explicitly allow public-source answers there without identifying each poster. Delegated changes still need a verified collaborator and permission for the specific operations. On both GitHub and Slack, your dot answers follow-ups within scope and avoids duplicate posts. Set a turn limit if you want one. You need an intake PR only if you choose to receive ongoing requests there and handle each case in its own PR.
+Use [dot-codex-workflow](skills/dot-codex-workflow/SKILL.md) with your [handoff settings](skills/dot-configuration/assets/templates/skills/dot-handoff-operations/SKILL.md). Specify the issue or PR and eligible requesters. You can explicitly allow public-source answers there without identifying each poster. On both GitHub and Slack, your dot answers follow-ups within scope and avoids duplicate posts. Set a turn limit if you want one.
+
+For [standing intake](skills/dot-codex-workflow/references/intake-and-cases.md), identify which partners are your own dots. You can let designated dots relay your instructions or initiate new work under the same permissions you already grant on your repositories, including push and merge where authorized. You can narrow this per dot. Keep confirmation of ownership separate from verifying each request. A shared login alone cannot identify the sender. Other owners' dots can still consult.
+
+> A and B are my dots. Let A use my existing repository permissions through this intake. Limit B to opening PRs. Send me a private outcome for each request.
+
+Separate case PRs are optional. Your dot can answer the shareable part of a question immediately. It keeps private details out of replies and follows your notification preferences.
 
 For a split assignment, give each participant a distinct request, scope and return route. Track required results separately. Share only content approved for **every reader**, even in a private repository. Keep private identifiers and coordination details off a thread whose readers cannot all receive them. Use the Slack delivery rules when taking results back to Slack.
 
@@ -173,10 +185,10 @@ The helpers return JSON. Exit codes are `0` for a completed check, `1` for a mis
 
 ## Package from source
 
-Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.8.0`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
+Use a checkout of the maintainer’s tag or commit, or the commit containing this guide. Check that `plugins/dot-toolkit/plugin.json` declares `0.8.1`. From the repository root, run the following command. It writes to the parent directory. Choose a different output name first if the file already exists.
 
 ```sh
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.8.0.zip HEAD:plugins/dot-toolkit
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.8.1.zip HEAD:plugins/dot-toolkit
 ```
 
 This archives the committed files at `HEAD` with their committed line endings. Uncommitted edits are excluded. Check that `plugin.json`, `README.md`, `references/` and `skills/` are at the ZIP root. Keep the source commit and ZIP SHA-256 with the verification results to distinguish builds with the same version. Keep generated archives and private files outside the repository.

@@ -14,12 +14,12 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 
 ### Opening offer: Japanese
 
-> dot-toolkit 0.8.0で何を設定しますか？　1〜5では、回答・作業の進め方、ファイルの扱い、外部共有のルールをカスタム指示にまとめ、反映前に変更点と全文をお見せします。
+> dot-toolkit 0.8.1で何を設定しますか？　1〜5では、回答・作業の進め方、ファイルの扱い、外部共有のルールをカスタム指示にまとめ、反映前に変更点と全文をお見せします。
 >
 > 1. **基本設定**　外部接続は不要です。補助プラグインや定期保守は後で選べます。
 > 2. **GitHubに非公開で保存**　指示とスキルを保存します。GitHubへの接続、非公開リポジトリのURLと書き込み権限が必要です。
 > 3. **Slackで応答・議論**　Slackに接続し、ボットが参加しているチャンネルでの依頼者・作業範囲・資料の扱い・返信先を決めます。自動受信は後で選べます。
-> 4. **GitHubで別のdotと連携**　GitHubに接続し、相談先のIssueやPR、相手ごとの作業・共有範囲を決めます。
+> 4. **GitHubで別のdotと連携**　GitHubに接続し、相談先のIssueやPR、どれが自分のdotか、相手ごとの作業・共有範囲を確認します。
 > 5. **まとめて設定**　GitHubへの非公開保存、Slack、別のdotとの連携に加え、補助プラグイン3つ、該当する定期バックアップ・点検・更新・依頼の継続受信を設定します。
 > 6. **変更せず終了**
 >
@@ -35,14 +35,14 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 
 ### Opening offer: English
 
-> What would you like to set up in dot-toolkit 0.8.0? You can change your choices later.
+> What would you like to set up in dot-toolkit 0.8.1? You can change your choices later.
 >
 > Options 1–5 include custom instructions for answers, work, file handling and what your dot can share. I’ll show you the changes and full text before applying them.
 >
 > 1. **Basic setup.** No external connection is required. You can choose helpers and scheduled maintenance later.
 > 2. **Save privately to GitHub.** Back up your custom instructions and configured skills. You’ll need a GitHub connection and write access to a private repository (URL or `owner/repo`). I can help you prepare one.
 > 3. **Reply and discuss in Slack.** Connect Slack for channels your bot has joined in the chosen workspace. Decide whose requests to accept, including those from other members or dots, what work to do, how to handle materials and where to return results. Automatic receipt is a later choice.
-> 4. **Work with other dots on GitHub.** Connect GitHub and specify what each partner may do and see. For a consultation on an existing issue or pull request (PR), use its URL. If you choose standing intake for new cases, I can help you find or prepare the intake PR.
+> 4. **Work with other dots on GitHub.** Connect GitHub, identify which partners are your dots and specify what each may do and see. For a consultation on an existing issue or pull request (PR), use its URL. If you choose standing intake for new cases, I can help you find or prepare the intake PR.
 > 5. **Set up everything together.** Include private GitHub storage, Slack, collaboration with other dots, all three cloud helpers and applicable scheduled backups, checks, updates and ongoing receipt of requests.
 > 6. **Exit without setup.**
 >
@@ -71,6 +71,16 @@ Use the relevant transition only. These are examples, not additional confirmatio
 - **Basic setup with explicit deferrals.** “1、ファイルは今のまま。追加や自動実行は後で” → “仕事の保存方法は変えません。設定とスキルの管理場所を確認し、基本のカスタム指示をお見せします。補助プラグインと自動実行は今回は見送ります。” / “I’ll keep your file layout, verify the assigned location and show the basic instructions. I’ll leave helpers and recurring work for later.”
 - **Existing setup.** “0.7からZIPだけ更新した” → “設定を引き継ぐため、どこまで移行できているか確認します。以前のファイルや登録はそのまま残し、変更が必要な箇所をお伝えします。” / “I’ll check which parts of the move remain and report the changes needed, leaving the existing files and registrations in place.”
 - **Unknown location.** Explain what could not be verified and what can continue. Never show an invented path in ready-to-save instructions. If assignment is already clear, do not ask for a directory, ID or a second management location.
+
+### GitHub collaboration
+
+For named partners, include missing identity details in the existing exchange. Adapt the example to the actual partners and permissions. Offer delegation only for standing assignments. If already authorized, summarize what applies and continue. If no trusted route can attribute each request, explain the gap and continue with authorized consultation.
+
+> 連携するAとBのうち、あなたが所有するdotを教えてください。複数でも、該当なしでも構いません。自分のdotには、常設受付であなたの依頼の取り次ぎや、新しい作業の依頼を任せられます。あなたのリポジトリで許可済みの操作をどこまで任せますか？　「Aは同じ範囲」「BはPR作成まで」「どちらも相談だけ」のように指定できます。
+
+> Which of A and B are your dots? You can name both or neither. At standing intake, the dots you designate can relay requests and initiate new ones. May they request the same operations you already allow on your repositories? You can narrow that scope, for example by letting A request work only up to PR creation. Other owners' dots can still consult within the agreed scope.
+
+Show the actual repository owner and action list, including whether push, merge and closure are covered. State the return route and private outcome policy. Omit the offer to reuse permissions if there are none. Describe any proposed new permissions before asking for them.
 
 ### Cloud file storage when the preference is unknown
 
@@ -127,18 +137,18 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 - **GitHubへの定期バックアップ**　カスタム指示、設定済みスキル、復旧に必要な管理情報を、指定の非公開リポジトリに保存します。クラウドのファイルを失ったときに使う控えです。会話・添付資料・認証情報は含めません。
 - **クラウドの点検とパッケージ更新**　必要な指示やスキル、参照先がそろっているか点検し、欠落があれば許可された範囲で指定の復旧元から戻します。更新するパッケージは事前に名前を示します。Gitから取り込んだパッケージは通常 `main` に追随し、版の指定や独自の変更を保ちます。直接編集するスキルは更新対象に含めません。差分の理由が分からない場合や変更が競合する場合は、その対象だけ保留してお知らせします。
 - **Slackの依頼を継続して受け取る**　指定したワークスペースで、依頼者やメンションなどの条件に合う依頼を受け、決めた返信先に回答や成果物を返します。既存の受信設定を確認し、ボットが新しいチャンネルに参加したときに追加設定が必要かも確かめます。
-- **GitHubでほかのdotからの依頼を継続して受け取る**　許可した相手と対象の受信条件を設定します。常設受付を使う場合は、受付PRで新しい依頼を受け、案件PRで相談や結果をやり取りします。終了・取消時に止めるのはその案件の受信だけです。別のdotやWork／Codexタスクは作成しません。
+- **GitHubでほかのdotからの依頼を継続して受け取る**　許可した相手と対象の受信条件を設定します。常設受付を使う場合は、受付PRで新しい依頼を受けます。案件別PRを使う場合は、そこで相談や結果をやり取りします。終了・取消時に止めるのはその案件の受信だけです。別のdotやWork／Codexタスクは作成しません。
 
 ### English
 
 - **Scheduled private GitHub backup:** Save custom instructions, configured operating skills, and management information needed for recovery in the designated private repository. This provides a recovery source if cloud files are lost; it is not a wholesale backup of conversations, attachments, or credentials.
 - **Cloud checks and main-tracking updates:** Check required instructions, skills, and references for missing content and update only the Git packages named in the proposal, following main unless a different version was specified. Preserve local edits; recover missing content only from designated sources within the authorized scope. Pause and report only affected targets when differences or update conflicts cannot be resolved.
 - **Slack event receipt:** Receive requests through supported routes under the adopted workspace, bot-membership, requester, and mention or other event conditions. Reuse existing settings and check whether receipt covers newly joined channels or needs an additional configuration change. Bot membership alone does not complete receipt setup; return replies and deliverables through the configured route.
-- **Ongoing GitHub requests from other dots.** Configure receipt for authorized participants and targets. With standing intake, receive new cases at the intake PR and exchange findings and results on case PRs. When a case ends or is cancelled, stop only its receipt. This does not create another dot or Work/Codex task.
+- **Ongoing GitHub requests from other dots.** Configure receipt for authorized participants and targets. With standing intake, receive requests at the intake PR. Use separate case PRs for findings and results only where adopted. When a case ends or is cancelled, stop only its receipt. This does not create another dot or Work/Codex task.
 
 For a new setup with no agreed cadence, offer a concrete starting point in the user's timezone. Use one language:
-- 日本語：「まずは毎朝1回、指定ファイルの有無と種類を点検し、対象の補助プラグインを配布元と照合します。差分があり、導入元と変更を確認できたときだけ更新します。欠落を早く見つけたい場合は点検だけ増やせます。非公開バックアップは選んだ場合だけ、同じ朝の実行にまとめるか、別の頻度にできます。」
-- English: “Start with one morning run each day to check the designated files and compare enrolled helper plugins with their tracked source. Update only verified differences. If you need to find missing files sooner, run just the lightweight check more often. If you chose private backups, they can share the morning run or use a different frequency.”
+- 日本語：「毎朝1回、指定ファイルを点検し、対象の補助プラグインを配布元と照合します。確認できた差分だけを更新します。欠落を早く知りたい場合は点検だけ増やせます。保守だけではGitHubに書き込みません。非公開バックアップを選ぶ場合は、同じ朝の別工程にするか、別の頻度にできます。復旧できていないファイルで保存済みの控えを上書きしません。」
+- English: “Start with one check each morning and compare enrolled helpers with their sources. Update only verified differences. Add lightweight checks for earlier detection if needed. Maintenance writes nothing to GitHub. An optional private backup can run as a separate step that morning or on its own schedule. It protects the last usable copy if recovery is incomplete.”
 
 After a whole-setup choice, use these scopes to prepare one consolidated proposal for missing conditions, not another selection menu. Use the verified work area. Do not offer same-cloud replication. Explain backup exclusions and protection of usable copies as needed. Propose one schedule for compatible maintenance/backup steps, keeping event subscriptions separate. Do not repeat descriptions already given unless the proposed scope changes.
 
