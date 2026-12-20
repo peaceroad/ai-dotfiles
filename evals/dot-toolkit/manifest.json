@@ -113,6 +113,11 @@
       "bytes": 3419
     },
     {
+      "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md",
+      "sha256": "30fe3bd705f53116c73f2124ef8127869527b20f5ae5310e709664cc0b48ad42",
+      "bytes": 2939
+    },
+    {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md",
       "sha256": "f7029fd3308ecc6edc6a3a988cbbb46589feacc3653dcb465f45d2232364ed2e",
       "bytes": 16639
@@ -159,13 +164,13 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
-      "sha256": "d3810bd3ce52de7a6d699a0ec44db5de6c8bdcce8f4c8e062b00a74b7ef0df01",
-      "bytes": 11901
+      "sha256": "d471c1d13813e0bbff60af1fd5f98a09d8672ba83f0b7869f6698ff53c88ac9b",
+      "bytes": 12210
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
-      "sha256": "4919241a0673e36e97602a88d2e6f1e936f232e59060094e506b50236880339e",
-      "bytes": 22933
+      "sha256": "1e4a2573c069cb9b70d87341b1447559157cd44fec0551cb6200a53cc9421551",
+      "bytes": 23444
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md",

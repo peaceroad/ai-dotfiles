@@ -30,6 +30,7 @@ const dotToolkitFiles = [
   'skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
   'skills/dot-configuration/assets/templates/automations/event-triggered.md',
   'skills/dot-configuration/assets/templates/automations/scheduled.md',
+  'skills/dot-configuration/assets/templates/automations/skill-candidate-review.md',
   'skills/dot-configuration/assets/templates/custom-instructions.md',
   'skills/dot-configuration/assets/templates/pages/deferred-work.md',
   'skills/dot-configuration/assets/templates/pages/maintenance-record.md',

@@ -57,7 +57,7 @@ node --test scripts/plugin-packages.test.mjs
 - `skills/dot-guidelines/SKILL.md`
 - `skills/dot-configuration/SKILL.md`、同スキルの`references/private-guidance.md`、`automations.md`
 - 同設定スキルの`assets/templates/custom-instructions.md`（全文テンプレート）と`references/initial-setup.md`（初回の選択・設定フロー）
-- 同設定スキルの`assets/templates/skills/`内の4テンプレート（dot-file-operations、dot-slack-operations、dot-handoff-operations、dot-private-configuration）、Slack用の同梱参照 `dot-slack-operations/references/topic-discussion.md` と、`assets/templates/automations/scheduled.md`、`event-triggered.md`、`cloud-maintenance.md`
+- 同設定スキルの`assets/templates/skills/`内の4テンプレート（dot-file-operations、dot-slack-operations、dot-handoff-operations、dot-private-configuration）、Slack用の同梱参照 `dot-slack-operations/references/topic-discussion.md` と、`assets/templates/automations/scheduled.md`、`event-triggered.md`、`cloud-maintenance.md`、`skill-candidate-review.md`
 - 更新の入口となる`references/migration.md`、0.7系からの切り替えに使う`references/migration-0.8.md`、旧構成に必要な`references/migration-0.6.md`と、協業・名簿・優先管理の3スキル・参照・補助スクリプト。補助スクリプトの合成テストは[helpers](helpers/README.md)に置き、通常のスキル選択確認とは区別します。
 - `skills/dot-frontend-development/SKILL.md`と、同スキルの`references/browser-checks.md`、`browser-rendering.md`、`state-and-storage.md`。ソースと参照の検査であり、実際のブラウザ動作を検証したものではありません。
 - dot-guidelinesの`references/package-setup.md`、`computer-checks.md`、`skills-maintenance.md`

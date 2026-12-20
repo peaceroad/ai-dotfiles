@@ -32,6 +32,7 @@ const sourcePaths = [
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/deferred-work.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/maintenance-record.md',
@@ -688,7 +689,7 @@ test('one workspace base supplies the app, operating skills and all managed task
     }
     assert.ok(files.every(file => file === base ||
       (file.startsWith(base + '/') && !file.includes('/ai-dotfiles/'))));
-    for (const task of ['scheduled', 'event-triggered', 'cloud-maintenance']) {
+    for (const task of ['scheduled', 'event-triggered', 'cloud-maintenance', 'skill-candidate-review']) {
       assert.deepEqual(render('automations/' + task + '.md', base), [base + '/ai-dotfiles/'], task);
     }
   }
@@ -705,6 +706,19 @@ test('all documented helper commands derive the argument from WORKSPACE_BASE', (
     seen.add(match[1]);
   }
   assert.deepEqual([...seen].sort(), ['check-skill-index', 'inspect-computer', 'verify-skill-files']);
+});
+
+test('optional skill-candidate review covers opt-in, comparison and publication limits', () => {
+  const template = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md'), 'utf8');
+  assert.match(template, /including relevant open and closed issues or pull requests/u);
+  assert.match(template, /An inaccessible comparison source is not evidence/u);
+  assert.match(template, /Send no update for no finding, a duplicate, or an unchanged result/u);
+  assert.match(template, /Do not open or update issues or pull requests, implement or install skills, change INDEX/u);
+  for (const id of ['skill-candidate-review-opt-in', 'skill-candidate-review-comparison']) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
 });
 
 // Independent coverage contract; these are decision definitions, not observed trials.
