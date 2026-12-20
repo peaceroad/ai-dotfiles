@@ -34,13 +34,13 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
-      "sha256": "37bc1d47da4053d41ba34c548a02c3516351d2a62f7758263a1c84e804314f13",
-      "bytes": 18990
+      "sha256": "2fd975d99b872f5dd38bf5b9c7958e0ddf4cfd923df7315fd2487055f187e9e9",
+      "bytes": 19722
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md",
-      "sha256": "c1e978f028bdea52ea15f4507d3658e90bb326d961f3ad70a75e7ceefed88b35",
-      "bytes": 12927
+      "sha256": "50247ed49ac988c7e8616b411f70f693d2ac1351b8838282a8cf2736a792f63e",
+      "bytes": 13994
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/coordination-patterns.md",
@@ -59,8 +59,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/intake-and-cases.md",
-      "sha256": "341bdf2ca60d770f0175eeebf411d73741f8cb9d7c439ef74ae022b273e251be",
-      "bytes": 12741
+      "sha256": "430af6741a680cc90e94b6236bf29d5f32037644025dbb4269bc1d808baf03ec",
+      "bytes": 12663
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/issue-progress.md",
@@ -104,8 +104,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
-      "sha256": "e9eeb64756199be283f544fbdfac131c3334190f91933cf8fe105a69d6716df7",
-      "bytes": 4409
+      "sha256": "14cd74aaa7f29010601ce68b906d8b4bdf7ccb2a01b36eec5b40b646d41112c0",
+      "bytes": 4957
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md",

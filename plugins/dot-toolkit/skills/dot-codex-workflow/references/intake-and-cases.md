@@ -29,7 +29,7 @@ Use [configuration evidence and reception readiness](continuation-and-events.md)
 
 ## Notify the user
 
-Use the configured user destination and the [event notification conditions](continuation-and-events.md#receive-results-through-events). Give one brief acceptance/start/blocked update for a new case unless the user already has that information or requested silence or completion-only updates. Preparation and substantive work for the same case do not require separate start announcements. Keep counterpart replies distinct from user notifications; report meaningful progress, problems, completion, and remaining cleanup under the user's notification policy.
+Keep counterpart replies distinct from owner notifications. Use the authorized private destination and the [event notification conditions](continuation-and-events.md#receive-results-through-events) for one concise outcome per handled autonomous request, including partial or declined outcomes. Raise a decision that materially blocks progress promptly there without duplicating routine receipt or start updates. Follow separately agreed notification conditions for longer cases.
 
 ## Close a communication-only case
 
