@@ -5,7 +5,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from '
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateSkillFrontmatter } from '../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.mjs';
-import { selectionTarget } from '../plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs';
+import { parsePluginMetadata, selectionTarget } from '../plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const validator = resolve(repository, 'plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.mjs');
@@ -87,7 +87,7 @@ export function checkSources({ publicRoot = repository, relatedRoot, validatePac
     const manifest = resolve(path, 'plugin.json');
     if (!safe(manifest)) { fail(manifest, 'missing or unsupported package manifest'); return; }
     try {
-      const value = JSON.parse(text(manifest));
+      const value = parsePluginMetadata(readFileSync(manifest));
       if (value?.name !== basename(path)) { fail(manifest, 'package name differs from directory'); return; }
       packages.set(path, value.name);
       walk(path);

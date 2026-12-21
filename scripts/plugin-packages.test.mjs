@@ -29,7 +29,9 @@ const dotToolkitFiles = [
   'skills/dot-configuration/SKILL.md',
   'skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
   'skills/dot-configuration/assets/templates/automations/event-triggered.md',
+  'skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md',
   'skills/dot-configuration/assets/templates/automations/scheduled.md',
+  'skills/dot-configuration/assets/templates/automations/skill-candidate-review.md',
   'skills/dot-configuration/assets/templates/custom-instructions.md',
   'skills/dot-configuration/assets/templates/pages/deferred-work.md',
   'skills/dot-configuration/assets/templates/pages/maintenance-record.md',
@@ -169,7 +171,7 @@ for (const name of ['agent-design-tools', 'agent-plugin-tools', 'ai-dotfiles-cli
       }
     } else if (name === 'dot-toolkit') {
       const metadata = JSON.parse(readFileSync(join(plugin, 'plugin.json'), 'utf8'));
-      assert.equal(metadata.version, '0.8.0');
+      assert.equal(metadata.version, '0.8.1');
       const upgrade = join(plugin, 'references', 'migration.md');
       const legacy = join(plugin, 'references', 'migration-0.6.md');
       for (const caller of [

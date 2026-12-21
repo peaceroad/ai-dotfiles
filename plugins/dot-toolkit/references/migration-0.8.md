@@ -1,6 +1,6 @@
-# Migrate a dot from 0.7.x to 0.8.0
+# Migrate a dot from 0.7.x to 0.8.x
 
-Use this procedure for adoption, an interrupted move or an authorized rollback. Open it directly from the target package before changing the Web plugin. No working INDEX is needed to read it. For an inspection, describe the differences, dependencies and missing decisions without making changes.
+Use this procedure for adoption, an interrupted move or an authorized rollback. Identify the target version and read this procedure from that ZIP or its verified source revision before changing the Web plugin. Use the installed version to establish the current baseline. If the older dot lacks the new guide, supply the target package or a pinned link to it for review. No working INDEX is needed to read it. For an inspection, describe the differences, dependencies and missing decisions without making changes.
 
 **Adoption includes the move.** Keep the old plugin while keeping the old layout. A ZIP-only update leaves the move unfinished. In that case identify what actually changed, hold work exposed to mixed instructions, then complete only the missing steps. For skipped earlier transitions, reconcile applicable [version notes](migration.md#changes-by-version) without installing intermediate versions. Never infer a new installation from missing files. On a repeated request, first check which changes remain. If the move is complete, report the verified state without writing, pausing tasks or replaying any action.
 
@@ -12,6 +12,22 @@ Use this procedure for adoption, an interrupted move or an authorized rollback. 
 4. Compare each affected task's editable source with its saved registration. Include indirect readers of custom instructions, INDEX, relative resources, recovery maps and fixed check targets. Identify any use of the destination as a 0.7 backup, including readers and scheduled writers.
 
 Keep a private migration record, reusing an existing one when suitable. Retain the source, destination, rollback material and unfinished steps. For affected registrations include ID, saved revision, execution conditions, prior enabled state, restrictions imposed by this move and outcomes. Keep source and saved settings distinct. Do not publish this record or introduce a normal startup check.
+
+### Check the way back before restricting work
+
+Before the first pause, restriction or switch, establish how each affected operation can return to service on **both** the target and the original version. Check available controls and existing evidence without changing live state or starting work.
+
+- Identify how to protect each write, preserve and restore the plugin, files and settings, and isolate active or pending conflicting work.
+- For operations that must resume, verify support for the [read-only diagnostic and guarded resumption](#diagnose-and-resume) while restricted, including the registered identity, permissions, saved revision and enforcement at the moment of release. Check this for partial restrictions too. A Pause/Resume button alone is insufficient.
+- Check whether any step needs a user action. Distinguish lack of access from a missing platform capability.
+
+Explain the route for each affected operation before making changes.
+
+1. **Ready.** Within the authorized scope, proceed when the controls are available in both directions. Perform the actual diagnosis after switching and recheck conditions at each write and resumption.
+2. **User action needed.** If only the owner can complete a supported step, give the exact change privately, explain where to apply it and verify the saved result. Keep the same protection, diagnostic and release requirements. A manual restart cannot substitute for them.
+3. **Cannot switch safely.** Name the missing control, what still works, what remains pending and the evidence needed to retry. Leave the working plugin, tasks and shared dependencies in place. Continue independent preparation. If already interrupted or unsafe, retain or establish necessary restrictions and reconcile actual state.
+
+If a registration cannot be updated in place, offer a separate replacement plan for the owner's decision. Map the old ID to the proposed replacement, preserve filters, permissions, destinations, disabled state, pending events and completed deliveries, and explain how to prevent overlap and roll back. An upgrade never authorizes retirement, recreation or replay. Keep the move incomplete until the approved path is verified and only the intended registration can process each event.
 
 ## Protect settings throughout the move
 
@@ -37,7 +53,7 @@ Read back the prepared tree. Compare files and intended reference targets separa
 
 Apply the [workspace check](../skills/dot-configuration/SKILL.md#verify-the-workspace-base) before saving each candidate and to the results read back from the actual settings. Resolve each active managed reference against its intended destination. Include paths embedded in saved prompts. If an earlier template had a separate root field, replace that choice with the path derived from the verified base. Do not globally rewrite old paths in rollback records, external sources or project files.
 
-1. Update the Web plugin to 0.8.0 if needed. Verify the installed entrypoint and required bundled resources at this version. Do not mix package revisions.
+1. Update the Web plugin to the target 0.8.x version if needed. Verify the installed entrypoint and required bundled resources at this version. Do not mix package revisions.
 2. Merge the [custom instruction changes](../skills/dot-configuration/assets/templates/custom-instructions.md) into the private source. Fill `{{WORKSPACE_BASE}}` with the actual assigned base, without a trailing slash or the `ai-dotfiles` suffix. Remove shared-root and fallback lookup rules. Align the adopted [file policy](../skills/dot-configuration/assets/templates/skills/dot-file-operations/SKILL.md), [private locations](../skills/dot-configuration/assets/templates/skills/dot-private-configuration/SKILL.md), other operating skills and their callers. Preserve local restrictions, exclusions, explicit destinations and existing projects. Verify installed copies, editable sources and saved app instructions individually. If only the user can apply a change, provide the difference against current content and await verified adoption.
 3. Update affected editable definitions and [existing registrations](../skills/dot-configuration/references/automations.md) in place. For each managed task, render `{{WORKSPACE_BASE}}/ai-dotfiles/` to the concrete destination. An app edit alone does not update a saved task. Reconcile fixed prompts, helper arguments, INDEX, package and skill checks, and recovery/write paths. Retire the old sync, leaving sync-only tasks stopped and removing just that step from mixed jobs. Preserve unrelated external backups, triggers, schedules, filters, recipients, approved scope and processed records. Read back the actual fields by ID. A saved draft cannot establish registration.
 

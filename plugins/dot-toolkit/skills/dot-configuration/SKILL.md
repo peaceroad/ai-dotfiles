@@ -1,6 +1,6 @@
 ---
 name: dot-configuration
-description: "Use when dot-toolkit is first introduced or the user requests initial setup, changes, inspection, or recovery of dot's custom instructions, private operating instructions, scheduled/event-triggered tasks, or their operational Pages. Not for routine work or service-connection detection; use dot-guidelines for package operations."
+description: "Use for first setup, reported dot-toolkit upgrades and reviews of existing settings. Also use for requested changes, inspection or recovery of dot's custom instructions, private operating instructions, scheduled or event-triggered tasks and operational Pages. Use dot-guidelines for package operations. Skip routine work and service connection detection."
 ---
 
 # Configure dot instructions, automations, and operational Pages
@@ -9,8 +9,8 @@ Offer initial setup or prepare and apply requested changes for the identified do
 
 ## Choose the procedure
 
-- For an upgrade, a known 0.7 setup or an incomplete move, start with the bundled [migration guide](../../references/migration.md). A new ZIP alone does not mean a new dot.
-- For a first setup or a request to revisit the whole setup, use [guided initial setup](references/initial-setup.md). For one requested change, use only its matching procedure.
+- For a reported dot-toolkit update, a known 0.7 setup or an incomplete move, start with the bundled [migration guide](../../references/migration.md). Follow its [one-time review offer](../../references/migration.md#offer-a-review-after-an-update) when applicable. A new ZIP alone does not mean a new dot.
+- For a first setup or a request to revisit the whole setup, use [guided initial setup](references/initial-setup.md). Group new setup choices in one pass or by stage. For an existing setup use [the review procedure](references/initial-setup.md#review-an-existing-setup) to compare settings and apply only selected or explicitly delegated improvements. For one requested change, use only its matching procedure.
 - Custom instructions, private operating skills, template customization, instruction migration, or instruction recovery: [private guidance](references/private-guidance.md).
 - Scheduled/event-triggered task definitions, registrations, inspection, or recovery: [automations](references/automations.md).
 - Operational Page setup, changes, or recovery: [operational Pages](references/operational-pages.md). Routine Page use stays with the adopted workflow.

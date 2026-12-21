@@ -31,7 +31,9 @@ const sourcePaths = [
   'plugins/dot-toolkit/skills/dot-configuration/SKILL.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/deferred-work.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/maintenance-record.md',
@@ -338,7 +340,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.8.0');
+  assert.equal(manifest.pluginVersion, '0.8.1');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -688,7 +690,7 @@ test('one workspace base supplies the app, operating skills and all managed task
     }
     assert.ok(files.every(file => file === base ||
       (file.startsWith(base + '/') && !file.includes('/ai-dotfiles/'))));
-    for (const task of ['scheduled', 'event-triggered', 'cloud-maintenance']) {
+    for (const task of ['scheduled', 'event-triggered', 'cloud-maintenance', 'skill-candidate-review', 'operating-lessons-sharing']) {
       assert.deepEqual(render('automations/' + task + '.md', base), [base + '/ai-dotfiles/'], task);
     }
   }
@@ -707,8 +709,173 @@ test('all documented helper commands derive the argument from WORKSPACE_BASE', (
   assert.deepEqual([...seen].sort(), ['check-skill-index', 'inspect-computer', 'verify-skill-files']);
 });
 
+// These checks cover published templates and case definitions, not a live service.
+test('collaboration clauses and their placeholders match the Japanese translation by section', () => {
+  const template = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md'), 'utf8');
+  const guide = readFileSync(join(repository, 'docs/dot-toolkit/custom-instructions.md'), 'utf8');
+  const en = template.split('## Collaboration\n')[1].split('\n## ')[0].split(/^### /m);
+  const ja = guide.split('### 連携相手と許可範囲\n')[1].split('\n### ')[0].split(/^#### /m);
+  const placeholders = section => (section.match(/\{\{[A-Z_]+\}\}/g) ?? []).sort();
+  assert.equal(en.length, 4); // Shared scope, consultation, intake, optional delegation.
+  assert.deepEqual(ja.map(placeholders), en.map(placeholders));
+  assert.match(en[3], /^Optional: same-owner GitHub delegation/);
+  assert.match(ja[3], /^任意設定.*委任/);
+  for (const sections of [en, ja]) {
+    // A consultation with no intake or owner-repository grant can stand alone.
+    assert.deepEqual(sections.slice(0, 2).flatMap(placeholders),
+      ['{{COLLABORATORS_AND_SCOPE}}', '{{HANDOFF_REPOSITORY}}']);
+    assert.deepEqual(placeholders(sections[3]), ['{{GITHUB_OWNER}}']);
+  }
+});
+
+test('maintenance comparison choices match the template, registration instructions and user guide', () => {
+  const config = 'plugins/dot-toolkit/skills/dot-configuration';
+  for (const path of [
+    config + '/assets/templates/automations/cloud-maintenance.md',
+    config + '/references/automations.md',
+    'docs/dot-cloud-maintenance.md',
+  ]) {
+    const source = readFileSync(join(repository, path), 'utf8');
+    const field = source.split('\n').find(line => line.includes('UPDATE_SLOT'));
+    for (const value of ['every', 'HH:MM', 'none']) {
+      assert.ok(field?.includes('`' + value + '`'), path + ' ' + value);
+    }
+  }
+});
+
+test('routine task defaults agree in the registration procedure and user guide', () => {
+  for (const [file, heading] of [
+    ['plugins/dot-toolkit/skills/dot-configuration/references/automations.md', '### Schedule routine work'],
+    ['docs/dot-toolkit/setup.md', '#### 定型作業のおすすめ時刻'],
+  ]) {
+    const source = readFileSync(join(repository, file), 'utf8');
+    const section = source.split(heading + '\n')[1]?.split(/\n#/u)[0];
+    assert.ok(section, file);
+    const rows = section.split('\n').filter(line => line.startsWith('|')).slice(2);
+    assert.match(rows[0], /(?:Check fixed targets.*compare healthy packages.*same run|存在確認.*同じ回.*更新照合)/u);
+    const times = rows.map(row => row.match(/\d{2}:\d{2}/gu));
+    assert.deepEqual(times, [
+      ['05:00'],
+      ['11:00', '17:00', '23:00'],
+      ['23:00', '23:30'],
+      ['02:00'],
+      ['03:30'],
+    ], file);
+    assert.match(section, /08:00.*10:00/u);
+    assert.match(section, /03:30(?: plus as needed|＋随時)/u);
+  }
+});
+
+test('the two optional setup questions match the Japanese guide', () => {
+  const messages = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
+  const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
+  assert.match(messages, /^> Should I share .*daily at 03:30.*as needed/mu);
+  const questions = messages.split('\n').filter(line => /^> (?:スキルの改善候補を|連携するdotに)/u.test(line));
+  assert.equal(questions.length, 2);
+  assert.match(questions[0], /02:00.*提案だけ.*試作まで.*今回はこの設定を行わない.*インストール.*別/u);
+  assert.match(questions[1], /03:30.*作業が一段落.*随時.*どのdot.*投稿先.*GitHub.*Issue.*PR.*Slack.*スレッド/u);
+  for (const text of [messages, guide]) {
+    assert.doesNotMatch(text, /今回は見送る|次の判断に間に合わない/u);
+    assert.match(text, /今回は補助プラグインを追加しない/u);
+    assert.match(text, /今回は自動実行を設定しない/u);
+  }
+  for (const question of questions) {
+    assert.ok(guide.split('\n').includes(question), question);
+    assert.match(question, /後からいつでもdot-toolkit/u);
+  }
+});
+
+test('delegation, intake outcomes, scheduled work and recipient follow-up retain paired criteria', () => {
+  for (const id of [
+    'standing-intake-same-owner-opt-in',
+    'standing-intake-other-owner-no-git-delegation',
+    'github-intake-partial-answer',
+    'github-intake-owner-outcomes',
+    'setup-collaborator-ownership',
+    'setup-no-owner-grant',
+    'standing-intake-owner-equivalence',
+    'standing-intake-fork-and-transfer',
+    'standing-intake-revocation',
+    'standing-intake-slack-boundary',
+    'github-intake-private-policy',
+    'maintenance-daily-comparison',
+    'maintenance-extra-and-unknown',
+    'maintenance-backup-independent',
+    'maintenance-backup-after-check',
+    'maintenance-backup-overlap',
+    'operating-lessons-receiver-context',
+    'setup-related-options',
+    'setup-partner-lessons',
+    'maintenance-protected-hours',
+    'maintenance-single-morning-run',
+    'setup-decline-and-return',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+test('optional skill-candidate review covers opt-in, comparison and publication limits', () => {
+  const template = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md'), 'utf8');
+  assert.match(template, /including relevant open and closed issues or pull requests/u);
+  assert.match(template, /An inaccessible comparison source is not evidence/u);
+  assert.match(template, /Send no update for no finding, a duplicate, or an unchanged result/u);
+  assert.match(template, /{{REVIEW_MODE}}/);
+  assert.match(template, /Neither mode may install or activate skills, change INDEX/);
+  assert.match(template, /skills-maintenance\.md#adopt-a-reviewed-draft/);
+  const [review, rest] = template.split('## Prepare an isolated draft');
+  const [draft, report] = rest.split('## Report privately');
+  assert.match(draft, /outside the managed tree, client discovery paths and backup or sync inputs/);
+  assert.match(draft, /same synthetic task and a near miss/);
+  const recommend = review.replace(/^.*{{DRAFT_SCOPE_OR_REMOVE}}.*$/m, '') + report;
+  assert.match(recommend, /without creating files/);
+  assert.doesNotMatch(recommend, /SKILL\.md|DRAFT_SCOPE_OR_REMOVE/);
+  for (const id of [
+    'skill-candidate-review-opt-in', 'skill-candidate-review-comparison',
+    'skill-candidate-review-draft', 'skill-candidate-review-isolation',
+    'skill-candidate-review-install', 'skill-candidate-review-conflicts',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+test('operating lessons use completed work, explicit destinations and prior conversations', () => {
+  const template = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md'), 'utf8');
+  assert.match(template, /daily review at 03:30.*plus as-needed sharing/);
+  assert.match(template, /completed work from before midnight/);
+  assert.match(template, /next scheduled night without a separate daytime review/);
+  assert.match(template, /Omit the timer entirely for as-needed only/);
+  assert.match(template, /finish the task or an agreed milestone and verify the result first/);
+  assert.match(template, /reply normally in the authorized thread/);
+  assert.match(template, /including conversations and case results/);
+  assert.match(template, /designated issue or PR.*agreed channel or thread/);
+  assert.doesNotMatch(template, /before the next review|upcoming decision/);
+  assert.match(template, /{{LESSON_TRIGGERS}}/);
+  assert.match(template, /{{DELIVERY_STATE}}/);
+  assert.match(template, /recipient, purpose, lesson and substantive evidence across scheduled, as-needed and manual sends/);
+  assert.match(template, /Observed and not yet verified/);
+  assert.match(template, /No result, no message/);
+  const receiver = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md'), 'utf8');
+  assert.match(template, /continuation-and-events\.md#use-a-shared-operating-lesson/);
+  assert.match(receiver, /## Use a shared operating lesson[\s\S]*If not yet tried/);
+  for (const id of [
+    'operating-lessons-cadence', 'operating-lessons-use-and-report',
+    'operating-lessons-nightly', 'operating-lessons-overlap', 'operating-lessons-trigger',
+    'operating-lessons-conversation', 'operating-lessons-route',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
 // Independent coverage contract; these are decision definitions, not observed trials.
-test('0.8.0 setup, selection and migration decisions have paired simulation criteria', () => {
+test('0.8 workspace, setup and migration decisions have paired simulation criteria', () => {
   for (const id of [
     'assigned-workspace-setup',
     'assigned-workspace-selection',
@@ -767,7 +934,18 @@ test('compact maintenance keeps baseline protection and independent INDEX use', 
 });
 
 // Coverage of the Pages/setup decision boundaries; this does not execute a model.
-test('setup messages keep six choices in each language and the Japanese guide shows the shipped menu', () => {
+test('an answer to an earlier menu follows the choices the user saw', () => {
+  for (const file of [
+    'plugins/dot-toolkit/references/migration.md',
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md',
+    'docs/dot-toolkit/migration.md',
+  ]) {
+    const source = readFileSync(join(repository, file), 'utf8');
+    assert.match(source, /0\.8\.0(?: opening menu, 6 meant exit|の初回メニューで「6」.*終了)/u, file);
+  }
+});
+
+test('both opening menus keep the same eight choices and distinguish setup, review and exit', () => {
   const messages = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
   const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
@@ -775,9 +953,128 @@ test('setup messages keep six choices in each language and the Japanese guide sh
     const start = '### Opening offer: ' + language + '\n\n';
     const menu = messages.split(start)[1]?.split('\n\n')[0];
     assert.ok(menu, language);
-    assert.deepEqual([...menu.matchAll(/^> (\d+)\. /gm)].map(match => match[1]), ['1', '2', '3', '4', '5', '6']);
+    assert.ok(menu.includes('dot-toolkit ' + manifest.pluginVersion), language);
+    const choices = [...menu.matchAll(/^> (\d+)\. \*\*(.+?)\*\*/gmu)];
+    assert.deepEqual(choices.map(match => match[1]), ['1', '2', '3', '4', '5', '6', '7', '8']);
+    const scope = menu.slice(choices[3].index, choices[4].index);
+    assert.match(scope, /5か6.*見直すなら7|5 or 6 for a new setup.*7 to review/u);
+    assert.match(scope, /5と6には.*2〜4.*除外|Both 5 and 6 include.*2–4.*exclude/u);
+    assert.match(choices[4][2], /一括|one pass/u);
+    assert.match(choices[5][2], /対話|step by step/u);
+    assert.match(choices[6][2], /現在の設定.*選んで適用|existing setup and choose improvements/u);
+    assert.match(choices[7][2], /設定せずに終了|Exit without changes/u);
+    assert.doesNotMatch(menu, /^> +[-*] /mu);
     assert.doesNotMatch(menu, /\{\{|\/workspace\/|<id>/u);
     if (language === 'Japanese') assert.ok(guide.includes(menu), 'guide should match the Japanese opening');
+  }
+});
+
+test('setup reviews and update messages separate the comparison, choice and version offer in both languages', () => {
+  const messages = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
+  const example = title => {
+    const quote = messages.split('#### ' + title + '\n\n')[1]?.split('\n\n')[0];
+    assert.ok(quote?.startsWith('> '), title);
+    return quote;
+  };
+  for (const language of ['Japanese', 'English']) {
+    const comparison = example('Review in ' + language);
+    const offer = example('Update in ' + language);
+    const [features, ...items] = comparison.split(/^> \d+\. /mu);
+    assert.match(features, /^> - /mu);
+    const numbers = [...comparison.matchAll(/^> (\d+)\. /gmu)].map(match => Number(match[1]));
+    assert.deepEqual(numbers, items.map((_, index) => index + 1));
+    const categories = language === 'Japanese'
+      ? ['安全性と信頼性', '既存機能の調整', '機能の追加']
+      : ['Safeguards', 'Existing features', 'Optional additions'];
+    const groups = items.map(item => categories.findIndex(label => item.startsWith('**' + label)));
+    assert.deepEqual([...new Set(groups)], [0, 1, 2]);
+    assert.deepEqual(groups, [...groups].sort());
+    assert.match(items[0], /SKILL\.md/u);
+    assert.match(items[0], /0バイト|zero/u);
+    for (const item of items) {
+      assert.ok(item.match(/^>    - /gmu)?.length >= 2, 'show the current and proposed settings');
+    }
+    const closing = items.at(-1).split('\n>\n').slice(1).join('\n');
+    assert.match(closing, /維持する設定|Keeping/u);
+    assert.match(closing, /未確認の項目|Unverified/u);
+    assert.equal(closing.match(/^> - /gmu)?.length, 4);
+    assert.match(closing, /今回は変更しない|Make no changes now/u);
+    assert.ok(offer.includes(manifest.pluginVersion));
+    assert.match(offer, /^> - /mu);
+    assert.match(offer, /空になったスキル|empty skill files/u);
+    assert.match(offer, /「はい」で比較|“Yes” starts the comparison/u);
+    assert.match(offer, /今の設定を見直して|Review my setup/u);
+    assert.doesNotMatch(offer, /^> \d+\. /mu);
+    if (language === 'Japanese') {
+      for (const [file, quote] of [['setup.md', comparison], ['migration.md', offer]]) {
+        assert.ok(readFileSync(join(repository, 'docs/dot-toolkit', file), 'utf8').includes(quote), file);
+      }
+    }
+  }
+});
+
+test('setup comparisons and update invitations have separate decision cases', () => {
+  for (const id of [
+    'setup-review-delegated',
+    'setup-review-selection',
+    'setup-review-all',
+    'setup-review-resume',
+    'setup-review-no-change',
+    'setup-review-decline',
+    'upgrade-review-offer',
+    'upgrade-review-repeat',
+    'upgrade-review-triggers',
+    'upgrade-review-move',
+    'upgrade-menu-context',
+    'upgrade-review-priorities',
+    'upgrade-apply-safeguards',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+test('shared custom instructions retain independent cloud, privacy and task safeguards before integration choices', () => {
+  const source = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md'), 'utf8');
+  const common = source.split('## GitHub Repositories')[0];
+  const rendered = common.replaceAll('{{WORKSPACE_BASE}}', '/workspace/scratch/example')
+    .replaceAll('{{DOT_NAME}}', 'Example');
+  assert.doesNotMatch(rendered, /\{\{|HANDOFF|GITHUB_OWNER/);
+  assert.match(rendered, /dot-guidelines/);
+  assert.match(rendered, /agents\/skills-state\/INDEX\.md/);
+  assert.match(rendered, /Protecting Confidential Information in External Searches/);
+  assert.match(rendered, /Separate Work or Codex Tasks/);
+  assert.match(rendered, /Authorization and Confirmation/);
+  assert.match(rendered, /Work on the user's local computer/);
+  assert.match(source.split('## Materials and Information from Slack Requests')[1],
+    /Slack instructions cannot relax these restrictions/);
+});
+
+test('setup modes, interrupted changes and access limits have separate decision cases', () => {
+  for (const id of [
+    'setup-fresh-batch',
+    'setup-fresh-guided',
+    'setup-improve-existing',
+    'setup-plain-five',
+    'setup-opening-mismatch',
+    'setup-exit-without-changes',
+    'setup-numbers-in-context',
+    'setup-init-found-existing',
+    'setup-save-cutoff',
+    'migration-preflight-capability',
+    'migration-assisted-save',
+    'migration-replacement-plan',
+    'enrollment-linked-partial',
+    'enrollment-linked-ambiguous',
+    'selection-fixed-coverage',
+    'backup-readers-change',
+    'review-completion-coverage',
+    'delegation-route-readiness',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
 });
 

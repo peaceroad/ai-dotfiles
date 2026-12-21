@@ -46,5 +46,5 @@ Read the matching procedure only when one of the following conditions applies. D
 - Initial cloud skill/plugin setup: [package setup](references/package-setup.md).
 - Environment inspection, repository acquisition or Git access diagnosis, an access/runtime problem, or helper results: [computer checks](references/computer-checks.md).
 - Skill/plugin addition, update, selection changes, comparison, reproduction, or interrupted maintenance: [skills maintenance](references/skills-maintenance.md).
-- A reported plugin update, incomplete toolkit guidance or layout transition, or requested migration: [migration guide](../../references/migration.md).
-- Custom-instruction, private-guidance, or automation configuration, inspection, or recovery: [dot-configuration](../dot-configuration/SKILL.md).
+- A reported dot-toolkit update, incomplete toolkit transition or requested migration: [migration guide](../../references/migration.md). For a confirmed update follow its [one-time review offer](../../references/migration.md#offer-a-review-after-an-update). Never poll for this at startup.
+- A review of existing settings or a request to configure, inspect or restore custom instructions, private guidance or automations: [dot-configuration](../dot-configuration/SKILL.md).

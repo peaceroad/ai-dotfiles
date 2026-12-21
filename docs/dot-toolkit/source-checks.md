@@ -20,7 +20,7 @@ npm run check:dot-sources
 |---|---|---|
 | Ubuntu | 公開ソース、パッケージ構成、合成ケースと配布対象の照合、Node.js・Pythonの補助コード | 失敗したコマンドの出力、リンク先、manifestと実ファイルの差分 |
 | Debian 13 | 非rootでの点検、読取り拒否、リンク、権限を戻した後の再検証 | [実行条件と期待結果](../../evals/dot-toolkit/README.md#debian-13での点検ヘルパーの受け入れ条件) |
-| Windows | 作成したZIPのパスとファイル内容、改行、ネイティブパスでのヘルパー実行 | Gitの属性、ZIPの相対パス、改行の変換、パス区切り |
+| Windows | コミットから作ったZIPとmanifestの一致、改行、ネイティブパスでのヘルパー実行 | Gitの属性、配布対象の過不足・重複、内容と改行、パス区切り |
 
 Debianの試験だけを再現するには、Linuxのamd64コンテナを実行できるDocker環境で、リポジトリのルートから次を実行します。
 
@@ -30,7 +30,9 @@ bash evals/dot-toolkit/check-debian.sh
 
 [実行スクリプト](../../evals/dot-toolkit/check-debian.sh)は、[Node.js公式イメージ](https://hub.docker.com/_/node)の `24-trixie-slim` をダイジェストで固定します。更新時にはLinux用amd64のダイジェストを確認し、同じ試験を再実行します。イメージ取得後のコンテナでは通信を無効化し、プラグインと評価用ディレクトリを読み取り専用で渡します。Dockerは検証担当者が使うもので、dotでの実行には不要です。
 
-Ubuntuでの協業ヘルパーの再検証には[Pythonの試験手順](../../evals/dot-toolkit/helpers/README.md)を使います。Windowsで配布物だけを再検証する場合はGitとPython 3を用意し、`python -B evals/dot-toolkit/test_distribution_zip.py` を実行します。テスト用のZIPは一時領域で作成し、公開しません。
+Ubuntuでの協業ヘルパーの再検証には[Pythonの試験手順](../../evals/dot-toolkit/helpers/README.md)を使います。WindowsでZIP作成の手順を再検証する場合はGitとPython 3を用意し、`python -B evals/dot-toolkit/test_distribution_zip.py` を実行します。隔離したリポジトリで作業中の候補を検証できます。
+
+Windowsジョブでは、チェックアウトしたコミットからも一時領域にZIPを作り、`--verify-zip` で内容を照合します。公開や配布は行いません。実際に配布するZIPは、[パッケージ作成手順](setup.md#パッケージを用意する)に沿ってそのファイル自体を照合してください。
 
 すべてのジョブで公開ソースと合成データだけを使います。個別設定の `--related-root`、サービスへの接続、登録済みタスク、実際のdotでの会話や移行は対象外です。
 

@@ -69,4 +69,11 @@ jobs:
           package-manager-cache: false
       - run: node evals/dot-toolkit/suite.mjs check
       - run: python -B evals/dot-toolkit/test_distribution_zip.py
+      - name: Verify the ZIP from the checked-out commit
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'dot-toolkit.zip'
+          git -c core.autocrlf=false archive --format=zip --output=$zip HEAD:plugins/dot-toolkit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B evals/dot-toolkit/test_distribution_zip.py --verify-zip $zip
       - run: node --test evals/dot-toolkit/scripts.test.mjs

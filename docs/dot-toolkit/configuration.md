@@ -11,7 +11,7 @@
 ```yaml
 ---
 name: dot-configuration
-description: "dot-toolkitの初回導入時、またはdotのカスタム指示・個別運用指示・時刻やイベントで起動するタスク・それらの管理用Pagesの初期設定・変更・点検・復旧をユーザーが依頼したときに使う。通常作業やサービス接続の検出には使わず、パッケージ操作にはdot-guidelinesを使う。"
+description: "初回設定、dot-toolkitの更新の報告、既存の設定の見直しに使う。dotのカスタム指示、個別運用指示、時刻やイベントで起動するタスク、管理用Pageの変更・点検・復旧を依頼された場合にも使う。パッケージ操作にはdot-guidelinesを使う。通常作業やサービス接続の検出には使わない。"
 ---
 ```
 
@@ -21,8 +21,8 @@ description: "dot-toolkitの初回導入時、またはdotのカスタム指示�
 
 #### 手順を選ぶ
 
-- 更新、0.7系の設定の引き継ぎ、移行の再開では、同梱の[移行ガイド](../../plugins/dot-toolkit/references/migration.md)から始めます。新しいZIPを導入しただけで新規環境とはみなしません。
-- 初めての設定や設定全体の見直しでは、[初期設定フロー](../../plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md)を使います。一つの変更だけを依頼された場合は、以下の該当手順だけを使います。
+- dot-toolkitの更新を知らされた場合や、0.7系の設定の引き継ぎ、移行の再開では、同梱の[移行ガイド](../../plugins/dot-toolkit/references/migration.md)から始めます。該当する場合は、[更新後の比較](migration.md#更新後に改善案を見る)を一度だけ案内します。新しいZIPを導入しただけで新規環境とはみなしません。
+- 初めての設定や設定全体の見直しでは、[初期設定フロー](../../plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md)を使います。新規なら一括または段階ごとに設定します。設定済みなら[現状と改善案を比較](setup.md#現在の設定を見直す)し、選んだ項目や明示的に任された範囲を反映します。一つの変更だけを依頼された場合は、以下の該当手順だけを使います。
 - カスタム指示、個別運用スキル、テンプレートの個別設定、指示の移行、指示の復旧：[個別指示](../../plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md)。
 - 時刻・イベントで起動するタスクの定義・登録・点検・復旧：[自動実行](../../plugins/dot-toolkit/skills/dot-configuration/references/automations.md)。
 - 管理用Pageの設定・変更・復旧：[管理用Pages](../../plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md)。通常のPage利用は、採用済みの運用が担当します。
@@ -46,10 +46,14 @@ description: "dot-toolkitの初回導入時、またはdotのカスタム指示�
 
 設定したい内容が決まっていれば、「Slackで相談に答えたい」「カスタム指示を定期的にバックアップしたい」のように頼めます。初めてまとめて設定するときは、[初期設定の流れ](setup.md#2-必要なクラウド設定を依頼する)を参照してください。[初期設定の手順](../../plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md)と[日英の案内文](../../plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md)はプラグインに含まれています。
 
+初回メニューで「5、Slackは後で」と答えると、新規の設定に必要な質問をまとめます。6なら段階ごとに相談できます。7を選ぶか「今の設定を見直して。点検時刻と連携先はそのままで」と頼むと、[現在の設定と改善案を比較](setup.md#現在の設定を見直す)できます。効果や注意点を見て、取り入れたい項目を選んでください。[更新時の案内](migration.md#更新後に改善案を見る)に「はい」と答えた場合も、まず比較結果を確認できます。8を選ぶと、設定を変えずに終了します。
+
 - **普段のルールを変える**　[カスタム指示](custom-instructions.md)に共通のルールと利用するサービスの許可条件を残します。すでに設定していれば、必要な変更だけを加えます。
 - **保存先や返信先を決める**　ファイル操作、Slack、dot間の引き継ぎ、非公開の設定管理のうち、使うものだけを[運用スキルとして設定](#使い方と役割分担)します。
 - **決まった時刻にバックアップする**　[時刻指定のテンプレート](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md)に、対象、コピー元と保存先、除外条件、前のコピーを保護する方法を記入します。保存先には、利用者が許可した非公開リポジトリなど、作業場所を失ったときにも利用できる場所を選びます。
 - **指示の欠落を点検し、パッケージを更新する**　[クラウド保守専用のテンプレート](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md)で、復旧元や対象パッケージ、更新する版を指定します。
+- **繰り返す作業をスキルにまとめる**　[棚卸しの設定](setup.md#スキルの棚卸しと試作)で、改善点の提案にとどめるか、非公開の場所で試作・検証まで進めるかを決めます。導入は別に指定します。
+- **連携するdotと手順を共有する**　[学びの共有](setup.md#dot同士で学びを共有する)で、共有するdot、内容、GitHubやSlackの投稿先を指定します。作業が一段落したときと毎日の確認で、会話や結果報告ですでに伝えた内容を除きます。
 - **依頼の到着をきっかけに動く**　利用するサービスと実行環境が対象のイベントに対応している場合に、[イベント用テンプレート](../../plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md)で送り手や対象、処理、返信先を決めます。既存の登録があれば、必要な差分を確認します。
 
 テンプレートは初期設定や変更のときに使います。普段の仕事では設定済みのスキルを選び、自動実行では実際に登録した内容を使います。編集用の定義を保存しただけでは、登録済みのタスクは変わりません。

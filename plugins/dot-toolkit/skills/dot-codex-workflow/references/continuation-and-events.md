@@ -50,11 +50,23 @@ Use events as prompts to reread current state. For GitHub, follow the [comment c
 
 Classify changes as updates to existing work, an authorized next stage, or requests needing a new decision/permission. Do not turn results or failure reports into new requests. Resolve duplicate, delayed, or edited events by matching current posts to existing work. Where edits are not detected, senders must also follow [substantive correction rules](comment-contract.md#corrections-and-replacements).
 
+For an autonomous GitHub request taken up through the adopted intake, default to one concise outcome in the owner's authorized private conversation, unless the owner set different notification conditions. Include a verified result or reply link when safe and useful, and distinguish complete, partial, and declined outcomes. If a material blocker needs an owner decision, raise it promptly there with the relevant authorized details or options; continue independently authorized work. Notify when resolved without repeating an unchanged blocker or sending routine receipt or start updates. The owner's notice grants no permission to act or post elsewhere.
+
+Track each reply and each private notice separately by request, purpose and destination across manual and event runs. Reconcile pending or uncertain delivery before retrying. An unavailable private route never justifies public disclosure or repeating a completed reply. Honor narrower preferences such as decisions, significant changes and failures only, or an existing authorized digest. Do not create a schedule. Skip echoes, duplicates, unrelated events and unaddressed items. Preserve agreed progress updates for long cases.
+
+**Other event workflows.** Apply the following notification conditions outside the intake above.
+
 Check the user's notification destination and conditions. Once a new consultation addressed to you is matched to the actual post/existing request and acceptance or work start is confirmed, briefly notify that user's designated conversation once of the target and current state, unless the user requested silence/completion-only notifications or the same start state was already reported. Distinguish reception, acceptance, and start; if work cannot start, state the missing conditions. Notification grants no permission to start work or reply externally, and the sender's self-identification alone does not establish the counterpart.
 
 Thereafter, within the specified notification conditions, report meaningful changes, completion, failure, or required user decisions with a short summary and exact references. Redelivery of the same case/request, preparation results, each round-trip reply, or your own posts do not alone justify another acceptance notification. Retrieve details when needed; do not repeatedly notify unchanged checks. Use available delivery-side deduplication/aggregation without discarding necessary changes.
 
 Only when an independent session needs custom MCP Events, verify the [current official contract](https://developers.openai.com/plugins/build/mcp-events) and actual connection. Starting a local stdio MCP server alone does not make it reachable by the receiver. Verify the receiving product, endpoint/connection method, active subscription, and detail retrieval together. Construction, access, and subscription each require permission. Retention, expiration, and delivery retries belong to the server/runtime; this skill does not guarantee them.
+
+## Use a shared operating lesson
+
+A lesson is advice. It grants no authority and requires no acknowledgment. Check the evidence, permitted audience and relevance. If the recipient has adopted follow-up across runs, keep only the proposed check, its trigger and a safe reference in an existing authorized task or record. Include the lookup condition in the recipient's own guidance. Without readable state, do not promise future use or start a monitor.
+
+At the next matching authorized task, reconcile prior attempts and try the smallest reversible check within scope. Report a material improvement privately to your owner under the agreed policy, giving the observed result and a concrete next proposal. Reuse the task's normal report. If not yet tried, label any useful suggestion as untested. Skip duplicate reports and routine acknowledgments. Changing durable guidance, shared files or schedules needs separate authority.
 
 ## Information needed to resume
 

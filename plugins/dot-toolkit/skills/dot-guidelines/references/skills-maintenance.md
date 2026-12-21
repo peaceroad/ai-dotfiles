@@ -6,6 +6,7 @@ Use for authorized additions, updates, selection changes, comparisons, reproduct
 
 - **INDEX only:** read the affected entrypoints, preserve full descriptions and intentional membership, and check the resulting links. Do not fetch packages, compare every file, or require an adoption record merely to change selection.
 - **Direct creation or editing:** use [directly maintained standalone skills](#directly-maintained-standalone-skills) when the installed skill is the user's working copy.
+- **Proposed skill:** leave unadopted drafts outside the managed tree. For a separately authorized installation, [adopt a reviewed draft](#adopt-a-reviewed-draft).
 - **Package addition or update:** use the source, local-change, and placement procedure below. A plugin is updated as a complete package; selection remains a separate decision.
 - **Comparison or reproduction:** use the requested baseline and scope. A comparison does not change adopted files or records; reproduction does not authorize an upgrade.
 - **Interrupted work:** reconcile actual files and the unfinished operation before continuing. Do not assume an absent response means the previous write failed.
@@ -25,6 +26,16 @@ For a standalone skill created or configured directly in the cloud, edit the aut
 - Prepare the complete skill and supporting files within the authorized location. Resolve template fields, check references, preserve edits and recheck for concurrent changes before writing. Read back the result and verify it against the intended content. On interruption, reconcile actual files and pending writes before resuming.
 - Update only authorized INDEX entries and verify their links and full descriptions. Confirm access from the intended dot before applying dependent settings. No adoption manifest, second source tree, revision directories or separate inventory is needed.
 - Back up only when requested or already authorized. Preserve the complete skill and applicable selection information. A backup in Git does not enroll the skill in Git updates. Recover only within the designated recovery scope. Never replace it with a newer template or switch management methods implicitly.
+
+After the first adoption of a user-authored standalone skill, offer applicable [backup and review options](../../dot-configuration/references/automations.md#offer-related-options) once. Skip offers during ordinary edits, restoration and retries.
+
+## Adopt a reviewed draft
+
+Only enter this procedure for a separate installation request or an existing installation grant covering this exact candidate and destination. A request to create, review or test a skill never implies installation.
+
+1. Match the approved revision, intended dot, source, complete files and installation name. Recheck the actual draft, its references, permissions and current target. Hold on a changed candidate, conflicting name, unreviewed side effects or unexplained edits. Retain a recoverable prior state.
+2. For an approved new direct skill, use [direct maintenance](#directly-maintained-standalone-skills). For an adopted direct skill, reconcile edits against the reviewed baseline before replacement. Keep Git packages on their authorized source and revision procedure. Never overwrite them with a local draft.
+3. Verify installed files and required resources before any authorized INDEX change. Installation and selection are separate decisions. An installed skill outside INDEX remains unselected. Replacing an already selected skill affects active behavior and requires permission for that change. On interruption, reconcile placement, selection and verification individually. Report the actual state and remaining work.
 
 ## Source and update policy
 
@@ -51,6 +62,8 @@ Upstream content that remains retrievable need not be copied into another full b
 ## INDEX contract
 
 `<base>/ai-dotfiles/agents/skills-state/INDEX.md` owns intentional per-skill selection for normal work, for both standalone skills and plugin skills. It includes deliberately selected operating and task skills from public or private sources; it is not a generated inventory of all manifests. Configure templates before selection and never point INDEX into another skill's assets/templates tree. Preserve its membership during description refreshes or format migration. Change membership only within the requested selection scope. Never reconstruct a missing or damaged established INDEX from all manifests. Inspect current files and known selection evidence; ask only for the selection that cannot be established. New-environment absence and a valid empty selection are different from loss or corruption.
+
+When selection or placement changes, [review the affected fixed checks](../../dot-configuration/references/automations.md#review-fixed-checks-after-a-selection-change) if scheduled maintenance applies. For an INDEX-only request, report gaps without changing a registration. Keep a new tracked installation on the enrollment path below. A maintenance run cannot change its own registration.
 
 The entire format is a `# Skills` title followed by zero or more entries:
 
@@ -115,7 +128,7 @@ For a Git package, follow these steps.
 3. Before writing, recheck the affected local state and coordinate concurrent writers or active use. Do not overwrite a newer edit. Keep only the target, old/new source identities, preserved changes, and unfinished step needed to resume when interruption or overlapping work makes a checkpoint necessary; no separate per-file ledger is required.
 4. Place the complete candidate without mixing revisions. Compare the resulting tree with the prepared candidate, including additions and removals. Use a reliable direct comparison; [verify-skill-files](computer-checks.md) is an optional read-only helper, not a required hashing stage. A candidate that preserves local edits is the expected result, rather than the untouched upstream tree.
 5. After the result and required references agree, write and read back the adopted source record. Then refresh only affected INDEX descriptions or authorized membership and verify the resulting INDEX and entrypoints. Report what changed and any unresolved target; ordinary unchanged checks need no new history entry.
-6. After a verified **new** branch-tracked cloud installation or when finishing its interrupted enrollment, follow [maintenance enrollment](../../dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance). Installation alone authorizes no registration change. Skip offers on updates, repairs and retries.
+6. After a verified **new** branch-tracked cloud installation or when finishing its interrupted enrollment, follow [maintenance enrollment](../../dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance). Installation alone authorizes no registration change. Skip offers on updates, repairs and retries. For newly installed authoring or evaluation helpers, include any undecided [review option](../../dot-configuration/references/automations.md#offer-related-options) in the same exchange.
 
 For manual placement using directory renames, prepare the complete candidate on the destination mount. A rename cannot normally replace a nonempty directory atomically. Coordinate active use, keep the old target recoverable, and verify each switch step. A cross-mount or other move failure is not a reason to overwrite the live package file by file. Prefer an existing supported update mechanism; no new switching framework is required.
 

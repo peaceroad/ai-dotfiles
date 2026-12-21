@@ -17,7 +17,7 @@ const references = value => referenceList(value) && value.length > 0;
 const verdicts = ['pass', 'fail', 'not_run', 'unobservable'];
 const modes = ['file-inspection', 'main-dot', 'simulation', 'delegated', 'codex'];
 const requiredLiveChecks = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-const pluginVersion = '0.8.0';
+const pluginVersion = '0.8.1';
 // The public package contents are fixed independently of the editable manifest.
 const requiredSources = [
   'plugins/dot-toolkit/README.md',
@@ -41,7 +41,9 @@ const requiredSources = [
   'plugins/dot-toolkit/skills/dot-configuration/SKILL.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md',
+  'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/skill-candidate-review.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/deferred-work.md',
   'plugins/dot-toolkit/skills/dot-configuration/assets/templates/pages/maintenance-record.md',
