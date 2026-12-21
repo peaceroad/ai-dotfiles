@@ -167,9 +167,9 @@ Use only the relevant question at [the corresponding setup step](automations.md#
 
 **Dot collaboration.** Ask alongside partner setup. Show only the selected service and reuse known dots and destinations. Confirm the authorized readers and topics, including whether to share skill findings. Explain that ordinary replies count toward prior delivery and that as-needed sharing follows a completed task or agreed milestone.
 
-> 連携するdotに、役立った手順や注意点を共有しますか？　毎日11:00に振り返り、作業が一段落したときにも随時共有します。共有する場合は、どのdotに何を伝えるか、投稿先とあわせて教えてください。GitHubならIssueかPR、Slackならチャンネルかスレッドを指定できます。今回は設定しなくても、後からいつでもdot-toolkitで追加できます。
+> 連携するdotに、役立った手順や注意点を共有しますか？　毎日03:30に振り返り、作業が一段落したときにも随時共有します。共有する場合は、どのdotに何を伝えるか、投稿先とあわせて教えてください。GitHubならIssueかPR、Slackならチャンネルかスレッドを指定できます。今回は設定しなくても、後からいつでもdot-toolkitで追加できます。
 
-> Should I share useful procedures or pitfalls with your other dots? I can review completed work daily at 11:00 and share new findings as needed when a task or milestone ends. Which dots and topics should I include? For GitHub, name the issue or PR. For Slack, name the channel or thread. You can leave sharing off and set it up anytime through dot-toolkit.
+> Should I share useful procedures or pitfalls with your other dots? I can review completed work daily at 03:30 and share new findings as needed when a task or milestone ends. Which dots and topics should I include? For GitHub, name the issue or PR. For Slack, name the channel or thread. You can leave sharing off and set it up anytime through dot-toolkit.
 
 ## Present the completed custom instructions
 

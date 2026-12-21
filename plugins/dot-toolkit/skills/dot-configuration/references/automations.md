@@ -25,7 +25,7 @@ For new registrations propose these times in the user's timezone. Keep existing 
 | Check fixed targets without a routine comparison | 11:00, 17:00, 23:00 |
 | Private backup | 23:00 |
 | Skill candidate review | 02:00 |
-| Operating lessons review | 11:00 plus as needed when work wraps up |
+| Operating lessons review | 03:30 plus as needed when work wraps up |
 
 Propose protected hours from 08:00 inclusive to 10:00 exclusive. Confirm timing and timezone with any missing conditions. Save the agreed hours and delayed-run policy in each affected definition and registration. Prefer supported scheduling constraints. Check actual local time before starting routine steps and routine notices. On a delay into protected hours, defer to the next allowed opportunity under the agreed policy. Preserve the scheduled occurrence for comparison, deduplication and retries. Do not shift the update slot, create a catch-up timer or replay a backlog. If a requested timing guarantee is unavailable, explain that limitation. Independent live requests and authorized urgent recovery continue.
 
@@ -39,7 +39,7 @@ Use the [review template](../assets/templates/automations/skill-candidate-review
 
 Use the [sharing template](../assets/templates/automations/operating-lessons-sharing.md). Agree on the dots, topics, permitted information, destination, timing, evidence of prior delivery and review point. For GitHub, identify the exact authorized issue or PR and who can read it. For Slack, identify the approved channel or thread. Reuse existing choices. A consultation, backup repository or delegation grant alone does not allow proactive posting. Never automatically switch services or send to both.
 
-For daily reviews, save the scheduled instructions. For as-needed sharing, put the same disclosure and duplicate checks in the sender's instructions for finishing a task or an agreed milestone. Do not require a prediction about another dot's plans. Count ordinary replies and case results as possible prior deliveries. Verify both paths. If only one works, report the gap and preserve the working path. As-needed sharing alone needs no timer, monitor or subscription.
+Save the scheduled instructions for any timed review. For the nightly default, include the previous day's completed work within the authorized review window. Propose using the next scheduled night for a missed review, with no daytime catch-up. Keep explicit timing and retry choices. For as-needed sharing, put the same disclosure and duplicate checks in the sender's instructions for finishing a task or an agreed milestone. Do not require a prediction about another dot's plans. Count ordinary replies and case results as possible prior deliveries. Verify both paths. If only one works, report the gap and preserve the working path. As-needed sharing alone needs no timer, monitor or subscription.
 
 ### Schedule private backups
 

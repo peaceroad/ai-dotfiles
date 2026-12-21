@@ -80,7 +80,7 @@ Use the [routine schedule](automations.md#schedule-routine-work) when timing is 
 
 When setting up authoring or evaluation, offer a [skill candidate review](automations.md#configure-a-skill-candidate-review) at 02:00 daily. Ask whether to recommend improvements or also create private drafts. Agree on the draft destination only for creation. Explain that neither choice installs skills or changes INDEX.
 
-When connecting dots on GitHub or Slack, offer [operating lessons](automations.md#configure-operating-lessons) at 11:00 daily and as needed when work wraps up. Confirm the destination and sharing scope per dot, including whether skill findings may be shared. Keep ongoing conversations on their current route. Offer a custom interval or just one trigger if preferred. Reuse settled choices, including a decision to skip.
+When connecting dots on GitHub or Slack, offer [operating lessons](automations.md#configure-operating-lessons) at 03:30 daily and as needed when work wraps up. Confirm the destination and sharing scope per dot, including whether skill findings may be shared. Keep ongoing conversations on their current route. Offer a custom interval or just one trigger if preferred. Reuse settled choices, including a decision to skip.
 
 Use [automations](automations.md) and the matching task template. For any backup, follow [private backup scheduling](automations.md#schedule-private-backups). Show the source, exact private destination, exclusions and frequency separately from recovery. Include the backup checks and write limits in the saved instructions, even when the 23:00 check and backup share a registration. A maintenance-only registration never writes to GitHub.
 

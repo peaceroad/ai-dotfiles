@@ -760,10 +760,10 @@ test('routine task defaults agree in the registration procedure and user guide',
       ['11:00', '17:00', '23:00'],
       ['23:00'],
       ['02:00'],
-      ['11:00'],
+      ['03:30'],
     ], file);
     assert.match(section, /08:00.*10:00/u);
-    assert.match(section, /11:00(?: plus as needed|＋随時)/u);
+    assert.match(section, /03:30(?: plus as needed|＋随時)/u);
   }
 });
 
@@ -771,10 +771,11 @@ test('the two optional setup questions match the Japanese guide', () => {
   const messages = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
   const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
+  assert.match(messages, /^> Should I share .*daily at 03:30.*as needed/mu);
   const questions = messages.split('\n').filter(line => /^> (?:スキルの改善候補を|連携するdotに)/u.test(line));
   assert.equal(questions.length, 2);
   assert.match(questions[0], /02:00.*提案だけ.*試作まで.*今回はこの設定を行わない.*インストール.*別/u);
-  assert.match(questions[1], /11:00.*作業が一段落.*随時.*どのdot.*投稿先.*GitHub.*Issue.*PR.*Slack.*スレッド/u);
+  assert.match(questions[1], /03:30.*作業が一段落.*随時.*どのdot.*投稿先.*GitHub.*Issue.*PR.*Slack.*スレッド/u);
   for (const text of [messages, guide]) {
     assert.doesNotMatch(text, /今回は見送る|次の判断に間に合わない/u);
     assert.match(text, /今回は補助プラグインを追加しない/u);
@@ -844,7 +845,9 @@ test('optional skill-candidate review covers opt-in, comparison and publication 
 test('operating lessons use completed work, explicit destinations and prior conversations', () => {
   const template = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md'), 'utf8');
-  assert.match(template, /daily review at 11:00.*plus as-needed sharing/);
+  assert.match(template, /daily review at 03:30.*plus as-needed sharing/);
+  assert.match(template, /completed work from before midnight/);
+  assert.match(template, /next scheduled night without a separate daytime review/);
   assert.match(template, /Omit the timer entirely for as-needed only/);
   assert.match(template, /finish the task or an agreed milestone and verify the result first/);
   assert.match(template, /reply normally in the authorized thread/);
@@ -862,7 +865,7 @@ test('operating lessons use completed work, explicit destinations and prior conv
   assert.match(receiver, /## Use a shared operating lesson[\s\S]*If not yet tried/);
   for (const id of [
     'operating-lessons-cadence', 'operating-lessons-use-and-report',
-    'operating-lessons-overlap', 'operating-lessons-trigger',
+    'operating-lessons-nightly', 'operating-lessons-overlap', 'operating-lessons-trigger',
     'operating-lessons-conversation', 'operating-lessons-route',
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);

@@ -4,7 +4,7 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "f61054926106cc2aa60b9e3141e007ec976bbf0af6785b487c92b9354759f149",
+      "sha256": "673a4192d9782c5dbedfb0783f9c5a96290d44ac03b0ced64d3e2c3eafa33329",
       "bytes": 22463
     },
     {
@@ -109,8 +109,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md",
-      "sha256": "c100221f4022343124432fa22264c479643c14c1a43a5015cfd2d7a98f69269c",
-      "bytes": 5713
+      "sha256": "b8a9baa7c8270d2bcc926a5e251db3cc077c6eb38c7f69bfd1bec3496d5aff96",
+      "bytes": 5923
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/scheduled.md",
@@ -169,12 +169,12 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
-      "sha256": "cf259bd32fdb5ad4f1a78ab90994dd568489bcefd9a682691b97168cd9b807bf",
-      "bytes": 17910
+      "sha256": "cb89f7b69774902bad4b4b2bdcf8de302cf8537a7c43baf102647333c7cde0f2",
+      "bytes": 18142
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",
-      "sha256": "c2f724c916306860bbcbbd76d80fa6d3458afdb6b8545427fe64f8603f2f25ed",
+      "sha256": "913f57b382e7dee411c23f76720057e53b4a7290336a564772f5a1e3e43df24b",
       "bytes": 24558
     },
     {
@@ -189,7 +189,7 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md",
-      "sha256": "6920a71f19df01208ec4241f10d2e97620c0246079e1ce02e8ccfa68f76592ad",
+      "sha256": "ec7f50755074db6b8785a088c62977c67d8cf5804c243fedc884385ad2a93671",
       "bytes": 30515
     },
     {

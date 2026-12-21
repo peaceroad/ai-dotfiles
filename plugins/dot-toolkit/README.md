@@ -111,7 +111,7 @@ When setting up skill authoring or evaluation, you can opt into a [nightly revie
 
 > Review my approved work at 02:00 daily. Prepare private drafts for new candidates and tell me how you tested them. Leave them uninstalled.
 
-When connecting dots on GitHub or Slack, choose whether to [share operating lessons](skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md). Name the dots, topics and an approved GitHub issue or PR, or a Slack channel or thread. Review completed work daily at 11:00 and share new, verified lessons as needed when a task or milestone ends. If you already covered a finding in the conversation, it stays there. No new lesson means no post. You can add either option later through dot-toolkit.
+When connecting dots on GitHub or Slack, choose whether to [share operating lessons](skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md). Name the dots, topics and an approved GitHub issue or PR, or a Slack channel or thread. Review completed work daily at 03:30 and share new, verified lessons as needed when a task or milestone ends. If you already covered a finding in the conversation, it stays there. No new lesson means no post. You can add either option later through dot-toolkit.
 
 Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
 
