@@ -980,6 +980,49 @@ test('reference root, its ancestors and nested directories cannot be links', t =
   assert.ok(!codes(result).includes('missing_directory'));
 });
 
+test('empty selected entrypoints fail without treating other zero-byte resources as missing', t => {
+  const root = temporary(t);
+  putSkill(root);
+  putPlugin(root, 'sample.plugin', { 'empty.txt': '' });
+  index(root, [entry('sample'), pluginEntry()]);
+  assert.equal(run('check-skill-index', root).code, 0);
+  for (const file of ['skills/sample/SKILL.md', 'plugins/sample.plugin/skills/sample/SKILL.md']) {
+    write(root, 'agents/' + file, '');
+  }
+  const before = snapshot(root);
+  const result = run('check-skill-index', root, ['--records']);
+  assert.equal(result.code, 1);
+  assert.deepEqual(codes(result), ['skill_file_empty', 'skill_file_empty']);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test('ambiguous plugin.json is rejected on either side, even when the bytes agree', t => {
+  const root = temporary(t);
+  index(root, [pluginEntry()]);
+  for (const metadata of [
+    '{"name":"other","name":"sample.plugin"}',
+    '{"name":"sample.plugin","name":"other"}',
+    '{"name":"sample.plugin","\\u006eame":"sample.plugin"}',
+    '{"name":"sample.plugin","meta":[{"flag":true,"flag":false}]}',
+  ]) {
+    putPlugin(root);
+    write(root, 'agents/plugins/sample.plugin/plugin.json', metadata);
+    const installed = run('check-skill-index', root, ['--records']);
+    assert.equal(installed.code, 1);
+    assert.deepEqual(codes(installed), ['plugin_json_invalid']);
+    const mismatch = run('verify-skill-files', root, ['--plugin', 'sample.plugin']);
+    assert.equal(mismatch.code, 1);
+    assert.ok(codes(mismatch).includes('plugin_json_invalid'));
+    write(root, 'comparison/plugin/sample.plugin/plugin.json', metadata);
+    const before = snapshot(root);
+    const invalid = run('verify-skill-files', root, ['--plugin', 'sample.plugin']);
+    assert.equal(invalid.code, 2);
+    assert.deepEqual(codes(invalid), ['reference_identity_invalid']);
+    assert.equal(invalid.output.findings[0].side, 'reference');
+    assert.deepEqual(snapshot(root), before);
+  }
+});
+
 test('whole-plugin comparison includes root resources and rejects wrong reference identity', t => {
   const root = temporary(t); putPlugin(root); index(root, [pluginEntry()]);
   for (const file of ['shared.txt', 'mcp.json', 'com.example.client/data.json']) {

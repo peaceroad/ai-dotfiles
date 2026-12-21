@@ -307,13 +307,20 @@ export function readManifest(access, result, name, kind = 'skill') {
   if (error) { finding(result, 'mismatch', error, target); return null; }
   return value;
 }
+export function parsePluginMetadata(bytes) {
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  const metadata = JSON.parse(text);
+  if (hasDuplicateKeys(text)) throw new SyntaxError('duplicate plugin key');
+  return metadata;
+}
+
 export function checkPluginIdentity(access, result, name) {
   const target = `${PLUGINS}/${name}/plugin.json`;
   let bytes;
   try { bytes = access.read(target); }
   catch (error) { addAccessFailure(result, error, target, 'mismatch', 'plugin_file_missing'); return; }
   let value;
-  try { value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); }
+  try { value = parsePluginMetadata(bytes); }
   catch { finding(result, 'mismatch', 'plugin_json_invalid', target); return; }
   if (!object(value) || value.name !== name) finding(result, 'mismatch', 'plugin_identity_mismatch', target);
 }

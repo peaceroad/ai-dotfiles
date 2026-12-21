@@ -35,7 +35,9 @@ run('check-skill-index', process.argv.slice(2), (options, result, access) => {
       checkedPlugins.set(selected.name, true);
     }
     const target = selected.path;
-    try { access.stat(target, 'file'); }
+    try {
+      if (access.stat(target, 'file').size === 0n) finding(result, 'mismatch', 'skill_file_empty', target);
+    }
     catch (error) { addAccessFailure(result, error, target, 'mismatch', 'skill_file_missing'); }
   }
   for (const name of direct) finding(result, 'mismatch', 'direct_skill_not_selected', selectionTarget(name).path);

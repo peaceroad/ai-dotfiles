@@ -11,7 +11,7 @@
 ```yaml
 ---
 name: dot-configuration
-description: "dot-toolkitの初回導入時、またはdotのカスタム指示・個別運用指示・時刻やイベントで起動するタスク・それらの管理用Pagesの初期設定・変更・点検・復旧をユーザーが依頼したときに使う。通常作業やサービス接続の検出には使わず、パッケージ操作にはdot-guidelinesを使う。"
+description: "初回設定、dot-toolkitの更新の報告、既存の設定の見直しに使う。dotのカスタム指示、個別運用指示、時刻やイベントで起動するタスク、管理用Pageの変更・点検・復旧を依頼された場合にも使う。パッケージ操作にはdot-guidelinesを使う。通常作業やサービス接続の検出には使わない。"
 ---
 ```
 
@@ -21,8 +21,8 @@ description: "dot-toolkitの初回導入時、またはdotのカスタム指示�
 
 #### 手順を選ぶ
 
-- 更新、0.7系の設定の引き継ぎ、移行の再開では、同梱の[移行ガイド](../../plugins/dot-toolkit/references/migration.md)から始めます。新しいZIPを導入しただけで新規環境とはみなしません。
-- 初めての設定や設定全体の見直しでは、[初期設定フロー](../../plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md)を使います。一つの変更だけを依頼された場合は、以下の該当手順だけを使います。
+- dot-toolkitの更新を知らされた場合や、0.7系の設定の引き継ぎ、移行の再開では、同梱の[移行ガイド](../../plugins/dot-toolkit/references/migration.md)から始めます。該当する場合は、[更新後の比較](migration.md#更新後に改善案を見る)を一度だけ案内します。新しいZIPを導入しただけで新規環境とはみなしません。
+- 初めての設定や設定全体の見直しでは、[初期設定フロー](../../plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md)を使います。新規なら一括または段階ごとに設定します。設定済みなら[現状と改善案を比較](setup.md#現在の設定を見直す)し、選んだ項目や明示的に任された範囲を反映します。一つの変更だけを依頼された場合は、以下の該当手順だけを使います。
 - カスタム指示、個別運用スキル、テンプレートの個別設定、指示の移行、指示の復旧：[個別指示](../../plugins/dot-toolkit/skills/dot-configuration/references/private-guidance.md)。
 - 時刻・イベントで起動するタスクの定義・登録・点検・復旧：[自動実行](../../plugins/dot-toolkit/skills/dot-configuration/references/automations.md)。
 - 管理用Pageの設定・変更・復旧：[管理用Pages](../../plugins/dot-toolkit/skills/dot-configuration/references/operational-pages.md)。通常のPage利用は、採用済みの運用が担当します。
@@ -45,6 +45,8 @@ description: "dot-toolkitの初回導入時、またはdotのカスタム指示�
 ## 利用場面からテンプレートへ進む流れ
 
 設定したい内容が決まっていれば、「Slackで相談に答えたい」「カスタム指示を定期的にバックアップしたい」のように頼めます。初めてまとめて設定するときは、[初期設定の流れ](setup.md#2-必要なクラウド設定を依頼する)を参照してください。[初期設定の手順](../../plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md)と[日英の案内文](../../plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md)はプラグインに含まれています。
+
+初回メニューで「5、Slackは後で」と答えると、新規の設定に必要な質問をまとめます。6なら段階ごとに相談できます。7を選ぶか「今の設定を見直して。点検時刻と連携先はそのままで」と頼むと、[現在の設定と改善案を比較](setup.md#現在の設定を見直す)できます。効果や注意点を見て、取り入れたい項目を選んでください。[更新時の案内](migration.md#更新後に改善案を見る)に「はい」と答えた場合も、まず比較結果を確認できます。8を選ぶと、設定を変えずに終了します。
 
 - **普段のルールを変える**　[カスタム指示](custom-instructions.md)に共通のルールと利用するサービスの許可条件を残します。すでに設定していれば、必要な変更だけを加えます。
 - **保存先や返信先を決める**　ファイル操作、Slack、dot間の引き継ぎ、非公開の設定管理のうち、使うものだけを[運用スキルとして設定](#使い方と役割分担)します。

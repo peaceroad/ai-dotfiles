@@ -58,6 +58,12 @@ test('temporary and historical artifacts do not enter current-source checks', t 
   assert.deepEqual(f.check().errors, []);
 });
 
+test('source checks reject ambiguous plugin names even without package validation', t => {
+  const f = fixture(t);
+  f.put('public/plugins/dot-toolkit/plugin.json', '{"name":"other","name":"dot-toolkit"}');
+  assert.match(f.check().errors.join('\n'), /malformed package manifest/);
+});
+
 test('a missing public package is reported instead of silently shrinking the scope', t => {
   const f = fixture(t);
   rmSync(join(f.publicRoot, 'plugins/dot-toolkit'), { recursive: true });

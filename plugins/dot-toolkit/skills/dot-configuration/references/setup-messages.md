@@ -4,26 +4,42 @@ Use with [guided initial setup](initial-setup.md) when presenting choices, compl
 
 ## Choice menus
 
-Use the six-option opening below and the progression rules in [guided initial setup](initial-setup.md). Keep common custom instructions in options 1–5, basic setup first, individual integrations at 2–4, whole setup at 5, and exit at 6. Name the three helper plugins and describe their purposes briefly after the numbered choices. Give the exact skills to select during setup, before placement. Show integration prerequisites without requiring them all before starting.
+Use the eight choices below and the [setup procedure](initial-setup.md#choose-how-to-set-up-the-whole-dot). Keep the opening numbers fixed across groups and languages. Go directly to [the comparison](#review-and-choose-improvements) when the user asks to review existing settings. Give exact skill names before placement.
 
-Accept numbers, names or natural language. Interpret a number or “all” only within the currently displayed question. If multiple plausible meanings remain, clarify just the ambiguous choice. Carry answers, exclusions and deferrals forward. Do not infer a selection from silence or a request to start. After the opening scope has been explained, “5” or “everything” selects that scope subject to exclusions. For an earlier blanket request use the single scope-and-conditions exchange in guided initial setup.
+Accept numbers, labels or natural language. Interpret numbers and “all” only in the question the user is answering. Keep the opening, helper, automation and recommendation lists separate. If the intended question is unclear, ask only which choice the user meant. Reuse known choices and exceptions. Silence makes no selection. Match a delayed reply to the exact menu displayed before the update. In the 0.8.0 opening menu, 6 meant exit. In the current opening, 6 starts guided setup and 8 exits. If the original menu cannot be identified, ask what the user intended before acting. An exit ends the exchange, including any update invitation.
 
-Show at most one numbered question per turn. Bundle related missing details in plain language. For optional helpers and automations omit decided and inapplicable items. With several choices, put **All listed items / 全部（以下の項目）** first, renumber the displayed options and include a final choice that names exactly what stays unconfigured. With one candidate, ask whether to include just that item. With none, skip the question. Do not repeat a menu after a clear choice.
+Show at most one numbered question per turn. Bundle related missing details in plain language. Only in the separate helper and automation menus, omit decided and inapplicable items. For several undecided items in those menus, put **All listed items / 全部（以下の項目）** first, renumber the displayed options and include a final choice that names exactly what stays unconfigured. With one candidate, ask whether to include just that item. With none, skip the question. Do not repeat a menu after a clear choice.
 
 Use “今回は補助プラグインを追加しない” or “今回は自動実行を設定しない” as appropriate. In English use “Do not add helpers now” or “Do not set up automations now”. Keep existing settings and continue the requested setup. Mention once per exchange that the user can set up the omitted options at any time through dot-toolkit. If combining examples, include that reminder only once.
 
-For a whole-setup choice, combine missing targets, sharing conditions, and execution conditions in one concrete proposal after reusing known information and checking dependencies. Ask later only about newly discovered dependencies. Distinguish required connection or settings-save actions from approval already given; combine their response with a needed exchange when practical. Give detailed backup/automation explanations once with the proposed conditions before registration. On exit, acknowledge that setup ended without changes and give only the brief reopening guidance.
+Group missing details in one proposal for option 5 and by stage for option 6. For option 7, resolve outstanding details of the chosen changes together. Distinguish missing access or manual saves from permission already given. Explain backups and automation once before registration. On exit give only an acknowledgment and brief reopening guidance.
 
 ### Opening offer: Japanese
 
-> dot-toolkit 0.8.1で何を設定しますか？　1〜5では、回答・作業の進め方、ファイルの扱い、外部共有のルールをカスタム指示にまとめ、反映前に変更点と全文をお見せします。
+> dot-toolkit 0.8.1で何を設定しますか？
+>
+> **必要な機能を選んで設定する**
+>
+> 2〜4は複数選べます。いずれも基本設定を含みます。
 >
 > 1. **基本設定**　外部接続は不要です。補助プラグインや定期保守は後で選べます。
 > 2. **GitHubに非公開で保存**　指示とスキルを保存します。GitHubへの接続、非公開リポジトリのURLと書き込み権限が必要です。
 > 3. **Slackで応答・議論**　Slackに接続し、ボットが参加しているチャンネルでの依頼者・作業範囲・資料の扱い・返信先を決めます。自動受信は後で選べます。
 > 4. **GitHubで別のdotと連携**　GitHubに接続し、相談先のIssueやPR、どれが自分のdotか、相手ごとの作業・共有範囲を確認します。
-> 5. **まとめて設定**　GitHubへの非公開保存、Slack、別のdotとの連携に加え、補助プラグイン3つ、該当する定期バックアップ・点検・更新・依頼の継続受信を設定します。
-> 6. **変更せず終了**　後からいつでもdot-toolkitで設定できます。
+>
+> **全体をまとめて設定・見直す**
+>
+> 新しく設定するなら5か6、今の設定を見直すなら7を選んでください。
+>
+> 5と6には、基本設定、2〜4の連携、補助プラグイン3つ、該当する定期バックアップ・点検・更新・依頼の継続受信が含まれます。不要なものは除外できます。
+>
+> 5. **新規に一括設定する**　未定の条件をまとめて確認し、おすすめの設定を反映して結果を報告します。
+> 6. **新規に対話しながら設定する**　保存方法、連携、補助機能、定期作業の順に相談し、段階ごとに設定します。
+> 7. **現在の設定を診断し、おすすめの改善を選んで適用する**　役立つ機能を紹介し、今の設定と改善案の違い、効果や注意点をお伝えします。
+>
+> 8. **今回は設定せずに終了する**　今の設定やタスクはそのままです。後からいつでもdot-toolkitで設定できます。
+>
+> 基本設定では、回答・作業の進め方、ファイルの扱い、外部共有のルールをカスタム指示にまとめます。反映前に変更点と全文をお見せします。
 >
 > 補助プラグインは、依頼文や手順を作る `agent-design-tools`、スキルを評価する `agent-eval-tools`、配布用にまとめる `agent-plugin-tools` です。保留案件や担当、保守の記録には既存の記録先を使い、必要な場合だけ管理用Pageを作ります。
 >
@@ -31,7 +47,7 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 >
 > ローカルPCの一時ファイルは、指定がなければ必要なときだけプロジェクト直下の `.tmp/` に置きます。変更や省略もできます。
 >
-> 番号か言葉でお答えください。2〜4は複数選べます。「5、ただしSlackは後で」「1、ファイルは今のまま」のように希望も添えられます。
+> 番号か言葉でお答えください。「5、Slackは後で」「7、点検時刻はそのまま」のように例外も指定できます。どの方法でも既存の設定を消しません。
 
 The prerequisites above apply to dependent operations. Reuse known targets and permissions and follow the service-access checks in [guided initial setup](initial-setup.md#1-choose-storage-and-integrations). [Connected-app capabilities and access](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt) depend on the provider and granted access.
 
@@ -39,14 +55,28 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 
 > What would you like to set up in dot-toolkit 0.8.1?
 >
-> Options 1–5 include custom instructions for answers, work, file handling and what your dot can share. I’ll show you the changes and full text before applying them.
+> **Choose individual features**
+>
+> Options 2–4 include the basics. You can combine them.
 >
 > 1. **Basic setup.** No external connection is required. You can choose helpers and scheduled maintenance later.
 > 2. **Save privately to GitHub.** Back up your custom instructions and configured skills. You’ll need a GitHub connection and write access to a private repository (URL or `owner/repo`). I can help you prepare one.
 > 3. **Reply and discuss in Slack.** Connect Slack for channels your bot has joined in the chosen workspace. Decide whose requests to accept, including those from other members or dots, what work to do, how to handle materials and where to return results. Automatic receipt is a later choice.
 > 4. **Work with other dots on GitHub.** Connect GitHub, identify which partners are your dots and specify what each may do and see. For a consultation on an existing issue or pull request (PR), use its URL. If you choose standing intake for new cases, I can help you find or prepare the intake PR.
-> 5. **Set up everything together.** Include private GitHub storage, Slack, collaboration with other dots, all three cloud helpers and applicable scheduled backups, checks, updates and ongoing receipt of requests.
-> 6. **Exit without setup.** You can return to dot-toolkit at any time to configure these options.
+>
+> **Set up or review the whole dot**
+>
+> Choose 5 or 6 for a new setup, or 7 to review your current settings.
+>
+> Both 5 and 6 include the basics, options 2–4, three cloud helpers and applicable scheduled backups, checks, updates and ongoing receipt of requests. You can exclude anything you don’t need.
+>
+> 5. **Set up in one pass.** I’ll group the remaining questions, apply the recommendations within your choices and report the results.
+> 6. **Set up step by step.** We’ll work through storage, connections, helpers and recurring work together, one stage at a time.
+> 7. **Review my existing setup and choose improvements.** I’ll show you what’s available and how the recommendations would change your settings. You choose what to apply.
+>
+> 8. **Exit without changes.** Your settings and tasks stay in place. You can return to dot-toolkit at any time.
+>
+> Basic setup covers custom instructions for answers, work, file handling and what your dot can share. I’ll show you the changes and full text before applying them.
 >
 > The helpers are `agent-design-tools` for drafting prompts and workflows, `agent-eval-tools` for testing skills, and `agent-plugin-tools` for packaging skills for distribution.
 >
@@ -56,15 +86,17 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 >
 > For temporary files on your computer, I’ll use the folder you or your project specifies. Otherwise I’ll create `.tmp/` inside the project only when needed. You can name another folder or skip this rule when you reply.
 >
-> Which option would you like? You can combine options 2–4 or defer an integration, for example, “5, but Slack later.” If you already have a preference for storing files, you can include it in your reply.
+> Reply with numbers or in your own words. You can specify exceptions, such as “5, but Slack later” or “7, keep my schedule.” None of these choices clears your settings.
 
 ### After the user chooses
 
 Continue from their answer in the same language. Use these transitions where applicable:
 
 - Basic or individual setup: start with what the choice will set up. For selected integrations, ask together for missing destinations, access or sharing conditions. When helpers or automations are still undecided, introduce each menu by saying what its choices change, then ask which items to include. Offer a way to skip. Keep earlier answers when moving between menus.
-- Whole setup: name the work that will proceed and any requested exclusions. Give the proposed settings once, ending with the details the user still needs to supply or decide. If only the time is missing, for example: “定期バックアップは毎日23:00（日本時間）でよいですか。” / “Would 23:00 Japan time each day work for the backup?” Use the actual task and timezone. When all conditions are settled, proceed.
-- Exit: acknowledge the choice and give the reopening phrase. Omit the remaining stages.
+- **5.** “Slackは後から設定できます。保存先と連携するdotは確認できました。毎日23:00（日本時間）の点検に続けて、同じタスクでバックアップを取りますか？” / “You can add Slack later. I have the destination and the dots you work with. Should the daily 23:00 check (Japan time) run the backup in the same task after checking your files?” Use the actual timezone and ask only about missing choices.
+- **6.** “まず、仕事のファイルの保存方法を決めましょう。その後、GitHubとSlackの連携に進みます。” / “Let’s start with how you want to store work files. We’ll cover GitHub and Slack next.” Include only the current question and wait. After a break, resume at the first unfinished step.
+- **7.** Go straight to the [comparison](#review-and-choose-improvements). Skip the selection question if the user only wants a report or has already specified what to apply.
+- **8.** “今回は設定を変更しません。後からいつでもdot-toolkitで設定できます。” / “I’ll leave your settings unchanged. You can return to dot-toolkit anytime.” End the exchange without follow-up setup questions.
 
 ### Respond to the current step
 
@@ -73,6 +105,102 @@ Use the relevant transition only. These are examples, not additional confirmatio
 - **Basic setup with explicit deferrals.** “1、ファイルは今のまま。追加や自動実行は後で” → “仕事の保存方法は変えません。設定とスキルの管理場所を確認し、基本のカスタム指示をお見せします。今回は補助プラグインの追加と自動実行の設定は行いません。必要になったら、いつでもdot-toolkitで追加できます。” / “I’ll keep your file layout, verify the assigned location and show the basic instructions. I won’t add helpers or set up automations now. You can add them anytime through dot-toolkit.”
 - **Existing setup.** “0.7からZIPだけ更新した” → “設定を引き継ぐため、どこまで移行できているか確認します。以前のファイルや登録はそのまま残し、変更が必要な箇所をお伝えします。” / “I’ll check which parts of the move remain and report the changes needed, leaving the existing files and registrations in place.”
 - **Unknown location.** Explain what could not be verified and what can continue. Never show an invented path in ready-to-save instructions. If assignment is already clear, do not ask for a directory, ID or a second management location.
+
+### Review and choose improvements
+
+Follow [the review procedure](initial-setup.md#review-an-existing-setup). These examples assume a dot with cloud maintenance, a private GitHub connection and skill authoring. Use the actual findings, timezone and scope. Omit empty sections. Do not offer a service the user excluded. List safeguards first, then adjustments to existing features and optional additions. Number changes across all groups without restarting. Keep the four response options unnumbered so a number always selects a recommendation. After an update, keep the capability bullets brief and focus on how the options fit this dot. Describe any missing choices for the selected items together, such as backup destination, readers and notification rules.
+
+#### Review in Japanese
+
+> **今の使い方に役立つ機能**
+> - クラウドの指示ファイルやスキルがそろっているかを定期的に点検できます。
+> - 希望すれば、復旧用の控えをGitHubに保存したり、繰り返す作業からスキルの候補を探したりできます。
+>
+> **現在の設定とおすすめの変更**（日本時間）
+>
+> 1. **安全性と信頼性　空になったスキルを検知する**
+>    - 今の保守タスクでは、点検対象の `SKILL.md` が空になっても正常とみなします。
+>    - 選択中のスキルについて、点検時にファイルサイズも確認します。0バイトなら破損として報告し、原因が分かるまでファイルを残して関連する書き込みを保留します。実行回数は増えません。
+> 2. **既存機能の調整　クラウドの点検を1日4回に増やす**
+>    - 現在は毎日05:00に点検し、続けてパッケージの更新を照合しています。
+>    - 11:00、17:00、23:00に点検を追加すると、ファイルの消失に早く気づけます。実行は1日3回増え、通常の更新照合は05:00のままです。
+> 3. **機能の追加　スキルの改善候補を毎晩探す**
+>    - 現在は依頼のたびに振り返っています。
+>    - 毎日02:00に指定の完了報告を読み、繰り返す作業を見つけたときに候補をお知らせします。定期作業が1つ増えます。試作もインストールも行いません。
+> 4. **機能の追加　非公開バックアップを取る**
+>    - 現在、カスタム指示と自作スキルの控えはクラウド内にしかありません。
+>    - 復旧用に、別のタスクで毎日23:00に非公開GitHubリポジトリへ保存します。2も選ぶ場合は点検と重ならないよう23:30を提案します。保存先への書き込み権限が必要で、そのリポジトリの閲覧者も控えを読めます。
+>
+> **維持する設定**　Slackの投稿先と、版を固定したスキルはそのままです。
+>
+> **未確認の項目**　停止中のタスクの本文は読めなかったので、変更の対象から外しました。
+>
+> **どの改善を適用しますか？**
+> - おすすめをすべて適用する
+> - 番号を指定して適用する（例「1と3」）
+> - 一部の条件を変えて適用する（例「1と3。3は試作まで。2と4は後で」）
+> - 今回は変更しない
+>
+> 後からいつでもdot-toolkitで見直せます。
+
+#### Review in English
+
+> **What could help you**
+> - Check that your cloud instructions and skills are still in place.
+> - Optionally save recovery copies on GitHub or look for repeated work that could become a skill.
+>
+> **Current settings and recommended changes** (Japan time)
+>
+> 1. **Safeguards · Detect empty skill files.**
+>    - Your saved task treats a checked `SKILL.md` as healthy even when it is empty.
+>    - Check the file size for selected skills on the list. If it reaches zero, report the damage, keep the file and hold dependent writes until the cause is clear. This adds no runs.
+> 2. **Existing features · Check cloud files four times a day.**
+>    - You currently check files at 05:00 and then compare package versions.
+>    - Add checks at 11:00, 17:00 and 23:00 to catch missing files sooner. This adds three runs per day. Routine version comparisons stay at 05:00.
+> 3. **Optional additions · Look for skill improvements nightly.**
+>    - You currently review completed work on request.
+>    - Review designated completion reports at 02:00 daily and tell you when repeated work suggests a skill. This adds one scheduled task. It creates no drafts and installs nothing.
+> 4. **Optional additions · Add a private backup.**
+>    - Your only copies of the custom instructions and your own skills are in the cloud.
+>    - Save a recovery copy in a private GitHub repository in a separate daily task at 23:00. If you also choose 2, I suggest 23:30 to allow time for the check. This requires write access. Everyone who can read the repository can read the copy.
+>
+> **Keeping** your Slack destinations and pinned skill versions.
+>
+> **Unverified** I couldn’t read a paused task’s instructions, so I excluded it from the changes.
+>
+> **Which improvements should I apply?**
+> - Apply all recommendations.
+> - Apply specific numbers, such as “1 and 3.”
+> - Adjust the conditions, for example “1 and 3, including private drafts for 3. Leave 2 and 4 for later.”
+> - Make no changes now.
+>
+> You can revisit these options anytime through dot-toolkit.
+
+When the user says “今の設定を見直して、おすすめの改善を一括で適用して。権限と共有範囲は変えないで” or “Review my setup and apply the recommendations, keeping permissions and sharing unchanged,” show the comparison and act on the covered items. Skip excluded changes. Ask only about unresolved conditions of otherwise selected changes. For example, permission to draft a skill leaves installing it a separate choice.
+
+### After a dot-toolkit update
+
+Follow the [update guide](../../../references/migration.md#offer-a-review-after-an-update). Adapt these highlights to the actual transition. Keep the invitation brief. Save the numbered recommendations for an accepted or requested review.
+
+#### Update in Japanese
+
+> dot-toolkitを0.8.0から0.8.1に更新しても、保存済みの指示やタスクはそのままです。
+>
+> - 保守タスクに、空になったスキルを見逃す古い点検ルールが残っていないか確認できます。
+> - 点検を1日4回に増やし、パッケージの更新照合は05:00の回だけにできます。
+> - 希望すれば、夜間のスキルの棚卸しや試作、自分のdotへのGitHub作業の委任、連携するdotとの学びの共有も設定できます。
+>
+> 現在の設定と比べて、おすすめの改善案をお出ししますか？　「はい」で比較します。今回は比較しなくても、後からいつでもdot-toolkitに「今の設定を見直して」と頼めます。
+
+#### Update in English
+
+> Updating dot-toolkit from 0.8.0 to 0.8.1 leaves saved instructions and tasks in place.
+>
+> - I can check whether your maintenance task still overlooks empty skill files.
+> - You can check cloud files four times daily and compare package versions only in the 05:00 run.
+> - You can also choose nightly skill reviews or drafts, delegation to your own dots on GitHub and sharing lessons with partner dots.
+>
+> Would you like me to compare your current settings and suggest improvements? “Yes” starts the comparison. You can also tell dot-toolkit “Review my setup” anytime.
 
 ### GitHub collaboration
 
@@ -118,7 +246,7 @@ Include this one-line note with the proposed text if it introduces the LF defaul
 
 ## Include only needed operational Pages
 
-Follow [operational Pages](operational-pages.md) only when a selected workflow needs a persistent management record. Include its purpose, existing record or proposed Page destination, and reader/writer scope in the consolidated setup proposal. Reuse known settings and permissions; ask together only for material missing details. Carry forward the user's choice of the described setup without a separate Page menu or renewed adoption question. A timer, Slack connection, or whole-setup choice alone does not require a Page. Check only relevant records, without scanning unrelated Pages.
+Follow [operational Pages](operational-pages.md) only when a selected workflow needs a persistent management record. Include its purpose, existing record or proposed Page destination, and reader/writer scope in the relevant proposal or stage. Reuse known settings and permissions; ask together only for material missing details. Carry forward the user's choice of the described setup without a separate Page menu or renewed adoption question. A timer, Slack connection, or whole-setup choice alone does not require a Page. Check only relevant records, without scanning unrelated Pages.
 
 If Pages are unavailable, describe which actions actually depend on them. Use the examples below only where Page-independent work is already adopted or can be configured within the selected scope; preserve existing gates until the affected instructions are aligned. Report remaining dependencies without asking again whether to continue authorized independent setup. Do not stop a receiving subscription merely because some handling is pending.
 
@@ -132,28 +260,28 @@ If Pages are unavailable, describe which actions actually depend on them. Use th
 
 ## Backup and automation explanations
 
-For a whole-setup choice, use these descriptions with the consolidated proposal for missing conditions. For undecided features, include them with the relevant menu. Show only applicable candidates; explain an unresolved dependency rather than treating it as configured. Names, paths, scopes, and schedules must reflect the proposed setup. The explanations do not by themselves supply authorization or an actual registration.
+Use these descriptions for the relevant proposal or stage in options 5 and 6. Explain only affected operations when reviewing existing settings. For undecided features, include them with the relevant menu. Show only applicable candidates; explain an unresolved dependency rather than treating it as configured. Names, paths, scopes, and schedules must reflect the proposed setup. The explanations do not by themselves supply authorization or an actual registration.
 
 ### Japanese
 
-- **GitHubへの定期バックアップ**　カスタム指示、設定済みスキル、復旧に必要な管理情報を、指定の非公開リポジトリに保存します。クラウドのファイルを失ったときに使う控えです。会話・添付資料・認証情報は含めません。
+- **GitHubへの定期バックアップ**　カスタム指示、設定済みスキル、復旧に必要な管理情報を、指定の非公開リポジトリに保存します。クラウドのファイルを失ったときに使う控えです。共同作業とは別の保存先をおすすめします。会話・添付資料・認証情報は含めません。
 - **クラウドの点検とパッケージ更新**　必要な指示やスキル、参照先がそろっているか点検し、欠落があれば許可された範囲で指定の復旧元から戻します。更新するパッケージは事前に名前を示します。Gitから取り込んだパッケージは通常 `main` に追随し、版の指定や独自の変更を保ちます。直接編集するスキルは更新対象に含めません。差分の理由が分からない場合や変更が競合する場合は、その対象だけ保留してお知らせします。
 - **Slackの依頼を継続して受け取る**　指定したワークスペースで、依頼者やメンションなどの条件に合う依頼を受け、決めた返信先に回答や成果物を返します。既存の受信設定を確認し、ボットが新しいチャンネルに参加したときに追加設定が必要かも確かめます。
 - **GitHubでほかのdotからの依頼を継続して受け取る**　許可した相手と対象の受信条件を設定します。常設受付を使う場合は、受付PRで新しい依頼を受けます。案件別PRを使う場合は、そこで相談や結果をやり取りします。終了・取消時に止めるのはその案件の受信だけです。別のdotやWork／Codexタスクは作成しません。
 
 ### English
 
-- **Scheduled private GitHub backup:** Save custom instructions, configured operating skills, and management information needed for recovery in the designated private repository. This provides a recovery source if cloud files are lost; it is not a wholesale backup of conversations, attachments, or credentials.
+- **Scheduled private GitHub backup:** Save custom instructions, configured operating skills, and management information needed for recovery in the designated private repository. Prefer a separate repository for collaboration. This provides a recovery source if cloud files are lost; it is not a wholesale backup of conversations, attachments, or credentials.
 - **Cloud checks and main-tracking updates:** Check required instructions, skills, and references for missing content and update only the Git packages named in the proposal, following main unless a different version was specified. Preserve local edits; recover missing content only from designated sources within the authorized scope. Pause and report only affected targets when differences or update conflicts cannot be resolved.
 - **Slack event receipt:** Receive requests through supported routes under the adopted workspace, bot-membership, requester, and mention or other event conditions. Reuse existing settings and check whether receipt covers newly joined channels or needs an additional configuration change. Bot membership alone does not complete receipt setup; return replies and deliverables through the configured route.
 - **Ongoing GitHub requests from other dots.** Configure receipt for authorized participants and targets. With standing intake, receive requests at the intake PR. Use separate case PRs for findings and results only where adopted. When a case ends or is cancelled, stop only its receipt. This does not create another dot or Work/Codex task.
 
 For a new setup, adapt [the schedule](automations.md#schedule-routine-work) to the agreed timezone, capabilities and selections. Explain which steps run on which occurrence. Omit unselected steps.
 
-- 日本語「指定したファイルの有無と種類を05:00、11:00、17:00、23:00に点検します。欠落は許可された範囲でその都度復旧します。05:00は1回の保守で、点検に続けて配布元と照合し、差分があるときに更新します。非公開バックアップを選んだ場合は毎日23:00に保存します。08:00〜10:00は定型作業を避けます。」
-- English “Check the designated files at 05:00, 11:00, 17:00 and 23:00. Recover confirmed losses within the agreed scope at any check. In the same 05:00 run, follow the check with a comparison of healthy packages against their sources and update verified differences. If selected, back up privately each day at 23:00. Keep routine work outside 08:00–10:00.”
+- 日本語「指定したファイルの有無と種類を05:00、11:00、17:00、23:00に点検します。欠落は許可された範囲でその都度復旧します。05:00は1回の保守で、点検に続けて配布元と照合し、差分があるときに更新します。非公開バックアップは、同じタスクなら23:00の点検に続けて、別のタスクなら毎日23:30に取ります。08:00〜10:00は定型作業を避けます。」
+- English “Check the designated files at 05:00, 11:00, 17:00 and 23:00. Recover confirmed losses within the agreed scope at any check. In the same 05:00 run, follow the check with a comparison of healthy packages against their sources and update verified differences. If selected, run the daily private backup after the 23:00 check in the same task or at 23:30 in a separate task. Keep routine work outside 08:00–10:00.”
 
-For whole setup include missing details in the same proposal. Keep event subscriptions separate. Explain that maintenance alone writes nothing to GitHub. A backup can share a compatible registration with its own timing and checks. Protect the last usable copy if recovery is incomplete. Do not offer same-cloud replication.
+Keep event subscriptions separate. Explain that maintenance alone writes nothing to GitHub. A backup can share a compatible registration with its own timing and checks. Protect the last usable copy if recovery is incomplete. Do not offer same-cloud replication.
 
 ### Optional reviews and sharing
 
@@ -195,7 +323,7 @@ If the user must save it:
 
 If a temporary-folder rule was configured, use its actual path in the closing example. If the user skipped that rule, omit the temporary-folder note. No further choice is needed.
 
-For setup that uses cloud files, state whether the assigned location, INDEX and selected resources were verified. Report only observed results. If manual saving is needed, give the next action once. On return, check adoption and continue with the remaining work.
+For setup that uses cloud files, state whether the assigned location, INDEX and selected resources were verified. Report only observed results. If manual saving is needed, give the next action once. On return, check adoption and continue with the remaining work. For options 5–7, summarize what changed, what stayed in place, any exceptions and pending choices. Never describe a proposed change as applied.
 
 Report configured items, prepared-but-pending items with their next action, and deferred items relevant to the selection. For workflows using Pages, identify the reused or created record and distinguish draft preparation, Page saving, and configuration of its callers. If selected items remain pending, name the dependency rather than calling all selected setup complete. Report a saved registration whose first run has not occurred as "registered; first execution not yet observed," not as an unfinished registration. Do not add a test message or task merely to close that gap. Put any action the user needs to take next immediately after the results. If none is needed, finish without another question. Keep the following reopening and cloud-install guidance brief. These are example requests, not executable commands; reopening reuses current configuration without resetting files, permissions, or registrations.
 

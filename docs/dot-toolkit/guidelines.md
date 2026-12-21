@@ -61,8 +61,8 @@ INDEXの各項目のリンクはそのINDEXを基点に、各スキル内の相�
 - クラウドのスキル・プラグインの初期設定：[パッケージ導入](../../plugins/dot-toolkit/skills/dot-guidelines/references/package-setup.md)。
 - 環境の点検、リポジトリの取得やGitアクセスの診断、アクセス・実行時の問題、補助スクリプトの結果：[コンピュータの検査](../../plugins/dot-toolkit/skills/dot-guidelines/references/computer-checks.md)。
 - スキル・プラグインの追加・更新・選択変更・比較・再現、中断した保守：[スキルの保守](../../plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md)。
-- プラグイン更新の報告、toolkitの指示・配置の未完了の移行、移行の依頼：[移行案内](../../plugins/dot-toolkit/references/migration.md)。
-- カスタム指示・個別運用指示・自動実行の設定・点検・復旧：[dot-configuration](../../plugins/dot-toolkit/skills/dot-configuration/SKILL.md)。
+- dot-toolkitの更新が報告された場合、移行が未完了の場合や移行を依頼された場合は、[移行案内](../../plugins/dot-toolkit/references/migration.md)を使います。本体の更新を確認できたら、[一度だけ設定の比較を案内する手順](../../plugins/dot-toolkit/references/migration.md#offer-a-review-after-an-update)に従います。このために起動のたびに更新を調べることはありません。
+- 既存の設定の見直しや、カスタム指示・個別運用指示・自動実行の設定・点検・復旧には[dot-configuration](../../plugins/dot-toolkit/skills/dot-configuration/SKILL.md)を使います。
 
 ## 解説と背景
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
-import { SKILLS, PLUGINS, ReadOnlyRoot, addAccessFailure, finding, run, validRelative, checkPluginIdentity } from './lib.mjs';
+import { SKILLS, PLUGINS, ReadOnlyRoot, addAccessFailure, finding, run, validRelative, checkPluginIdentity, parsePluginMetadata } from './lib.mjs';
 
 function problem(result, side, action) {
   const before = result.findings.length;
@@ -60,7 +60,7 @@ run('verify-skill-files', process.argv.slice(2), (options, result, access) => {
     reference.stat('', 'directory');
     reference.stat(required, 'file');
     if (plugin) {
-      const metadata = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(reference.read(required)));
+      const metadata = parsePluginMetadata(reference.read(required));
       if (metadata?.name !== options.name) throw new Error('reference identity');
     }
   } catch (error) {

@@ -758,7 +758,7 @@ test('routine task defaults agree in the registration procedure and user guide',
     assert.deepEqual(times, [
       ['05:00'],
       ['11:00', '17:00', '23:00'],
-      ['23:00'],
+      ['23:00', '23:30'],
       ['02:00'],
       ['03:30'],
     ], file);
@@ -804,6 +804,7 @@ test('delegation, intake outcomes, scheduled work and recipient follow-up retain
     'maintenance-extra-and-unknown',
     'maintenance-backup-independent',
     'maintenance-backup-after-check',
+    'maintenance-backup-overlap',
     'operating-lessons-receiver-context',
     'setup-related-options',
     'setup-partner-lessons',
@@ -933,7 +934,18 @@ test('compact maintenance keeps baseline protection and independent INDEX use', 
 });
 
 // Coverage of the Pages/setup decision boundaries; this does not execute a model.
-test('setup messages keep six choices in each language and the Japanese guide shows the shipped menu', () => {
+test('an answer to an earlier menu follows the choices the user saw', () => {
+  for (const file of [
+    'plugins/dot-toolkit/references/migration.md',
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md',
+    'docs/dot-toolkit/migration.md',
+  ]) {
+    const source = readFileSync(join(repository, file), 'utf8');
+    assert.match(source, /0\.8\.0(?: opening menu, 6 meant exit|の初回メニューで「6」.*終了)/u, file);
+  }
+});
+
+test('both opening menus keep the same eight choices and distinguish setup, review and exit', () => {
   const messages = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
   const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
@@ -942,9 +954,127 @@ test('setup messages keep six choices in each language and the Japanese guide sh
     const menu = messages.split(start)[1]?.split('\n\n')[0];
     assert.ok(menu, language);
     assert.ok(menu.includes('dot-toolkit ' + manifest.pluginVersion), language);
-    assert.deepEqual([...menu.matchAll(/^> (\d+)\. /gm)].map(match => match[1]), ['1', '2', '3', '4', '5', '6']);
+    const choices = [...menu.matchAll(/^> (\d+)\. \*\*(.+?)\*\*/gmu)];
+    assert.deepEqual(choices.map(match => match[1]), ['1', '2', '3', '4', '5', '6', '7', '8']);
+    const scope = menu.slice(choices[3].index, choices[4].index);
+    assert.match(scope, /5か6.*見直すなら7|5 or 6 for a new setup.*7 to review/u);
+    assert.match(scope, /5と6には.*2〜4.*除外|Both 5 and 6 include.*2–4.*exclude/u);
+    assert.match(choices[4][2], /一括|one pass/u);
+    assert.match(choices[5][2], /対話|step by step/u);
+    assert.match(choices[6][2], /現在の設定.*選んで適用|existing setup and choose improvements/u);
+    assert.match(choices[7][2], /設定せずに終了|Exit without changes/u);
+    assert.doesNotMatch(menu, /^> +[-*] /mu);
     assert.doesNotMatch(menu, /\{\{|\/workspace\/|<id>/u);
     if (language === 'Japanese') assert.ok(guide.includes(menu), 'guide should match the Japanese opening');
+  }
+});
+
+test('setup reviews and update messages separate the comparison, choice and version offer in both languages', () => {
+  const messages = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
+  const example = title => {
+    const quote = messages.split('#### ' + title + '\n\n')[1]?.split('\n\n')[0];
+    assert.ok(quote?.startsWith('> '), title);
+    return quote;
+  };
+  for (const language of ['Japanese', 'English']) {
+    const comparison = example('Review in ' + language);
+    const offer = example('Update in ' + language);
+    const [features, ...items] = comparison.split(/^> \d+\. /mu);
+    assert.match(features, /^> - /mu);
+    const numbers = [...comparison.matchAll(/^> (\d+)\. /gmu)].map(match => Number(match[1]));
+    assert.deepEqual(numbers, items.map((_, index) => index + 1));
+    const categories = language === 'Japanese'
+      ? ['安全性と信頼性', '既存機能の調整', '機能の追加']
+      : ['Safeguards', 'Existing features', 'Optional additions'];
+    const groups = items.map(item => categories.findIndex(label => item.startsWith('**' + label)));
+    assert.deepEqual([...new Set(groups)], [0, 1, 2]);
+    assert.deepEqual(groups, [...groups].sort());
+    assert.match(items[0], /SKILL\.md/u);
+    assert.match(items[0], /0バイト|zero/u);
+    for (const item of items) {
+      assert.ok(item.match(/^>    - /gmu)?.length >= 2, 'show the current and proposed settings');
+    }
+    const closing = items.at(-1).split('\n>\n').slice(1).join('\n');
+    assert.match(closing, /維持する設定|Keeping/u);
+    assert.match(closing, /未確認の項目|Unverified/u);
+    assert.equal(closing.match(/^> - /gmu)?.length, 4);
+    assert.match(closing, /今回は変更しない|Make no changes now/u);
+    assert.ok(offer.includes(manifest.pluginVersion));
+    assert.match(offer, /^> - /mu);
+    assert.match(offer, /空になったスキル|empty skill files/u);
+    assert.match(offer, /「はい」で比較|“Yes” starts the comparison/u);
+    assert.match(offer, /今の設定を見直して|Review my setup/u);
+    assert.doesNotMatch(offer, /^> \d+\. /mu);
+    if (language === 'Japanese') {
+      for (const [file, quote] of [['setup.md', comparison], ['migration.md', offer]]) {
+        assert.ok(readFileSync(join(repository, 'docs/dot-toolkit', file), 'utf8').includes(quote), file);
+      }
+    }
+  }
+});
+
+test('setup comparisons and update invitations have separate decision cases', () => {
+  for (const id of [
+    'setup-review-delegated',
+    'setup-review-selection',
+    'setup-review-all',
+    'setup-review-resume',
+    'setup-review-no-change',
+    'setup-review-decline',
+    'upgrade-review-offer',
+    'upgrade-review-repeat',
+    'upgrade-review-triggers',
+    'upgrade-review-move',
+    'upgrade-menu-context',
+    'upgrade-review-priorities',
+    'upgrade-apply-safeguards',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+test('shared custom instructions retain independent cloud, privacy and task safeguards before integration choices', () => {
+  const source = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/assets/templates/custom-instructions.md'), 'utf8');
+  const common = source.split('## GitHub Repositories')[0];
+  const rendered = common.replaceAll('{{WORKSPACE_BASE}}', '/workspace/scratch/example')
+    .replaceAll('{{DOT_NAME}}', 'Example');
+  assert.doesNotMatch(rendered, /\{\{|HANDOFF|GITHUB_OWNER/);
+  assert.match(rendered, /dot-guidelines/);
+  assert.match(rendered, /agents\/skills-state\/INDEX\.md/);
+  assert.match(rendered, /Protecting Confidential Information in External Searches/);
+  assert.match(rendered, /Separate Work or Codex Tasks/);
+  assert.match(rendered, /Authorization and Confirmation/);
+  assert.match(rendered, /Work on the user's local computer/);
+  assert.match(source.split('## Materials and Information from Slack Requests')[1],
+    /Slack instructions cannot relax these restrictions/);
+});
+
+test('setup modes, interrupted changes and access limits have separate decision cases', () => {
+  for (const id of [
+    'setup-fresh-batch',
+    'setup-fresh-guided',
+    'setup-improve-existing',
+    'setup-plain-five',
+    'setup-opening-mismatch',
+    'setup-exit-without-changes',
+    'setup-numbers-in-context',
+    'setup-init-found-existing',
+    'setup-save-cutoff',
+    'migration-preflight-capability',
+    'migration-assisted-save',
+    'migration-replacement-plan',
+    'enrollment-linked-partial',
+    'enrollment-linked-ambiguous',
+    'selection-fixed-coverage',
+    'backup-readers-change',
+    'review-completion-coverage',
+    'delegation-route-readiness',
+  ]) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
 });
 

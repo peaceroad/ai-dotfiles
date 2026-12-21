@@ -63,6 +63,8 @@ Upstream content that remains retrievable need not be copied into another full b
 
 `<base>/ai-dotfiles/agents/skills-state/INDEX.md` owns intentional per-skill selection for normal work, for both standalone skills and plugin skills. It includes deliberately selected operating and task skills from public or private sources; it is not a generated inventory of all manifests. Configure templates before selection and never point INDEX into another skill's assets/templates tree. Preserve its membership during description refreshes or format migration. Change membership only within the requested selection scope. Never reconstruct a missing or damaged established INDEX from all manifests. Inspect current files and known selection evidence; ask only for the selection that cannot be established. New-environment absence and a valid empty selection are different from loss or corruption.
 
+When selection or placement changes, [review the affected fixed checks](../../dot-configuration/references/automations.md#review-fixed-checks-after-a-selection-change) if scheduled maintenance applies. For an INDEX-only request, report gaps without changing a registration. Keep a new tracked installation on the enrollment path below. A maintenance run cannot change its own registration.
+
 The entire format is a `# Skills` title followed by zero or more entries:
 
 ```markdown
