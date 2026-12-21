@@ -31,7 +31,7 @@ If the management root is unavailable, do not classify its individual files as m
 
 Also check concrete unfinished work and in-flight operations in the existing record. An unreadable record does not establish that none remain; hold only changes that depend on it.
 
-For new maintenance propose four lightweight checks at 05:00, 11:00, 17:00 and 23:00 local time. Set the update slot to `05:00` for the single daily comparison of healthy packages, if authorized. Keep any selected private backup on its own schedule, initially 23:00 daily. Preserve existing registrations and agreed exceptions.
+For new maintenance propose four lightweight checks at 05:00, 11:00, 17:00 and 23:00 local time. Set the update slot to `05:00` if authorized. In that same run, check presence first, handle missing or returning targets and then compare the remaining healthy packages. Skip any package comparison already completed during recovery for this occurrence. Never launch a second maintenance run for the comparison. Keep any selected private backup on its own schedule, initially 23:00 daily. Preserve existing registrations and agreed exceptions.
 
 Keep routine work outside the adopted protected hours (initial proposal 08:00 to 10:00 local time). Check actual local time before starting each routine step or sending a routine notice. If delayed into that interval, defer to the next authorized opportunity under the saved policy. Retain the original occurrence. Do not start a second timer or replay missed checks in bulk. Independent live requests and authorized urgent recovery remain available.
 

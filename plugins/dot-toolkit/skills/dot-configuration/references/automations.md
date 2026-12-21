@@ -21,15 +21,15 @@ For new registrations propose these times in the user's timezone. Keep existing 
 
 | Operation | Local time |
 | --- | --- |
-| Check fixed targets | 05:00, 11:00, 17:00, 23:00 |
-| Compare healthy packages | 05:00 |
+| Check fixed targets, then compare healthy packages in the same run | 05:00 |
+| Check fixed targets without a routine comparison | 11:00, 17:00, 23:00 |
 | Private backup | 23:00 |
 | Skill candidate review | 02:00 |
-| Operating lessons review | 11:00 plus as needed |
+| Operating lessons review | 11:00 plus as needed when work wraps up |
 
 Propose protected hours from 08:00 inclusive to 10:00 exclusive. Confirm timing and timezone with any missing conditions. Save the agreed hours and delayed-run policy in each affected definition and registration. Prefer supported scheduling constraints. Check actual local time before starting routine steps and routine notices. On a delay into protected hours, defer to the next allowed opportunity under the agreed policy. Preserve the scheduled occurrence for comparison, deduplication and retries. Do not shift the update slot, create a catch-up timer or replay a backlog. If a requested timing guarantee is unavailable, explain that limitation. Independent live requests and authorized urgent recovery continue.
 
-For maintenance, fill `UPDATE_SLOT` with the scheduled local `HH:MM` (initially `05:00`) for one of several checks, `every` for a dedicated daily comparison, or `none` for checks without a scheduled comparison. When the runtime cannot identify the scheduled time, propose separate daily and check-only registrations if supported. Preserve explicit version policies.
+For maintenance, use one registration with `UPDATE_SLOT` set to the scheduled local `HH:MM` (initially `05:00`), `every` for a dedicated daily run, or `none` for checks without a scheduled comparison. In the four-check schedule, include the comparison in the 05:00 check. Never add a second 05:00 run for the same targets. If the runtime cannot distinguish scheduled times, propose a daily 05:00 check with comparison (`every`) and check-only runs at 11:00, 17:00 and 23:00 (`none`) when supported. Verify that the two schedules are disjoint. Preserve explicit version policies.
 
 ### Configure a skill candidate review
 
@@ -37,7 +37,9 @@ Use the [review template](../assets/templates/automations/skill-candidate-review
 
 ### Configure operating lessons
 
-Use the [sharing template](../assets/templates/automations/operating-lessons-sharing.md) for both timed and as-needed sharing. Agree on partners, allowed material, channel or thread, permitted triggers, prior delivery evidence and review point. Keep these choices independent of GitHub delegation. For a daily review, save the scheduled instructions. For as-needed sharing, put the agreed trigger and the same disclosure and duplicate checks into the sender's applicable task or operating guidance. Verify access and coordination across both paths. If only one path works, report the gap and preserve the working path. An as-needed-only choice creates no timer. No new monitor or subscription is implied.
+Use the [sharing template](../assets/templates/automations/operating-lessons-sharing.md). Agree on the dots, topics, permitted information, destination, timing, evidence of prior delivery and review point. For GitHub, identify the exact authorized issue or PR and who can read it. For Slack, identify the approved channel or thread. Reuse existing choices. A consultation, backup repository or delegation grant alone does not allow proactive posting. Never automatically switch services or send to both.
+
+For daily reviews, save the scheduled instructions. For as-needed sharing, put the same disclosure and duplicate checks in the sender's instructions for finishing a task or an agreed milestone. Do not require a prediction about another dot's plans. Count ordinary replies and case results as possible prior deliveries. Verify both paths. If only one works, report the gap and preserve the working path. As-needed sharing alone needs no timer, monitor or subscription.
 
 ### Schedule private backups
 

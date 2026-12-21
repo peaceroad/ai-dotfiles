@@ -8,7 +8,9 @@ Use the six-option opening below and the progression rules in [guided initial se
 
 Accept numbers, names or natural language. Interpret a number or “all” only within the currently displayed question. If multiple plausible meanings remain, clarify just the ambiguous choice. Carry answers, exclusions and deferrals forward. Do not infer a selection from silence or a request to start. After the opening scope has been explained, “5” or “everything” selects that scope subject to exclusions. For an earlier blanket request use the single scope-and-conditions exchange in guided initial setup.
 
-Show at most one numbered question per turn. Bundle related missing details in plain language. For optional helpers and automations omit decided and inapplicable items. With several choices, put **All listed items / 全部（以下の項目）** first, renumber the displayed options and offer to skip. With one candidate, ask whether to include just that item. With none, skip the question. Do not repeat a menu after a clear choice.
+Show at most one numbered question per turn. Bundle related missing details in plain language. For optional helpers and automations omit decided and inapplicable items. With several choices, put **All listed items / 全部（以下の項目）** first, renumber the displayed options and include a final choice that names exactly what stays unconfigured. With one candidate, ask whether to include just that item. With none, skip the question. Do not repeat a menu after a clear choice.
+
+Use “今回は補助プラグインを追加しない” or “今回は自動実行を設定しない” as appropriate. In English use “Do not add helpers now” or “Do not set up automations now”. Keep existing settings and continue the requested setup. Mention once per exchange that the user can set up the omitted options at any time through dot-toolkit. If combining examples, include that reminder only once.
 
 For a whole-setup choice, combine missing targets, sharing conditions, and execution conditions in one concrete proposal after reusing known information and checking dependencies. Ask later only about newly discovered dependencies. Distinguish required connection or settings-save actions from approval already given; combine their response with a needed exchange when practical. Give detailed backup/automation explanations once with the proposed conditions before registration. On exit, acknowledge that setup ended without changes and give only the brief reopening guidance.
 
@@ -21,7 +23,7 @@ For a whole-setup choice, combine missing targets, sharing conditions, and execu
 > 3. **Slackで応答・議論**　Slackに接続し、ボットが参加しているチャンネルでの依頼者・作業範囲・資料の扱い・返信先を決めます。自動受信は後で選べます。
 > 4. **GitHubで別のdotと連携**　GitHubに接続し、相談先のIssueやPR、どれが自分のdotか、相手ごとの作業・共有範囲を確認します。
 > 5. **まとめて設定**　GitHubへの非公開保存、Slack、別のdotとの連携に加え、補助プラグイン3つ、該当する定期バックアップ・点検・更新・依頼の継続受信を設定します。
-> 6. **変更せず終了**
+> 6. **変更せず終了**　後からいつでもdot-toolkitで設定できます。
 >
 > 補助プラグインは、依頼文や手順を作る `agent-design-tools`、スキルを評価する `agent-eval-tools`、配布用にまとめる `agent-plugin-tools` です。保留案件や担当、保守の記録には既存の記録先を使い、必要な場合だけ管理用Pageを作ります。
 >
@@ -35,7 +37,7 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 
 ### Opening offer: English
 
-> What would you like to set up in dot-toolkit 0.8.1? You can change your choices later.
+> What would you like to set up in dot-toolkit 0.8.1?
 >
 > Options 1–5 include custom instructions for answers, work, file handling and what your dot can share. I’ll show you the changes and full text before applying them.
 >
@@ -44,7 +46,7 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 > 3. **Reply and discuss in Slack.** Connect Slack for channels your bot has joined in the chosen workspace. Decide whose requests to accept, including those from other members or dots, what work to do, how to handle materials and where to return results. Automatic receipt is a later choice.
 > 4. **Work with other dots on GitHub.** Connect GitHub, identify which partners are your dots and specify what each may do and see. For a consultation on an existing issue or pull request (PR), use its URL. If you choose standing intake for new cases, I can help you find or prepare the intake PR.
 > 5. **Set up everything together.** Include private GitHub storage, Slack, collaboration with other dots, all three cloud helpers and applicable scheduled backups, checks, updates and ongoing receipt of requests.
-> 6. **Exit without setup.**
+> 6. **Exit without setup.** You can return to dot-toolkit at any time to configure these options.
 >
 > The helpers are `agent-design-tools` for drafting prompts and workflows, `agent-eval-tools` for testing skills, and `agent-plugin-tools` for packaging skills for distribution.
 >
@@ -68,7 +70,7 @@ Continue from their answer in the same language. Use these transitions where app
 
 Use the relevant transition only. These are examples, not additional confirmation steps.
 
-- **Basic setup with explicit deferrals.** “1、ファイルは今のまま。追加や自動実行は後で” → “仕事の保存方法は変えません。設定とスキルの管理場所を確認し、基本のカスタム指示をお見せします。補助プラグインと自動実行は今回は見送ります。” / “I’ll keep your file layout, verify the assigned location and show the basic instructions. I’ll leave helpers and recurring work for later.”
+- **Basic setup with explicit deferrals.** “1、ファイルは今のまま。追加や自動実行は後で” → “仕事の保存方法は変えません。設定とスキルの管理場所を確認し、基本のカスタム指示をお見せします。今回は補助プラグインの追加と自動実行の設定は行いません。必要になったら、いつでもdot-toolkitで追加できます。” / “I’ll keep your file layout, verify the assigned location and show the basic instructions. I won’t add helpers or set up automations now. You can add them anytime through dot-toolkit.”
 - **Existing setup.** “0.7からZIPだけ更新した” → “設定を引き継ぐため、どこまで移行できているか確認します。以前のファイルや登録はそのまま残し、変更が必要な箇所をお伝えします。” / “I’ll check which parts of the move remain and report the changes needed, leaving the existing files and registrations in place.”
 - **Unknown location.** Explain what could not be verified and what can continue. Never show an invented path in ready-to-save instructions. If assignment is already clear, do not ask for a directory, ID or a second management location.
 
@@ -148,8 +150,8 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 
 For a new setup, adapt [the schedule](automations.md#schedule-routine-work) to the agreed timezone, capabilities and selections. Explain which steps run on which occurrence. Omit unselected steps.
 
-- 日本語「指定したファイルの有無と種類を05:00、11:00、17:00、23:00に点検します。欠落は許可された範囲でその都度復旧します。配布元との定期照合は05:00の回だけで、差分があるときに更新します。非公開バックアップを選んだ場合は毎日23:00に保存します。08:00〜10:00は定型作業を避けます。」
-- English “Check the designated files at 05:00, 11:00, 17:00 and 23:00. Recover confirmed losses within the agreed scope at any check. Compare healthy packages with their sources only at 05:00 and update verified differences. If selected, back up privately each day at 23:00. Keep routine work outside 08:00–10:00.”
+- 日本語「指定したファイルの有無と種類を05:00、11:00、17:00、23:00に点検します。欠落は許可された範囲でその都度復旧します。05:00は1回の保守で、点検に続けて配布元と照合し、差分があるときに更新します。非公開バックアップを選んだ場合は毎日23:00に保存します。08:00〜10:00は定型作業を避けます。」
+- English “Check the designated files at 05:00, 11:00, 17:00 and 23:00. Recover confirmed losses within the agreed scope at any check. In the same 05:00 run, follow the check with a comparison of healthy packages against their sources and update verified differences. If selected, back up privately each day at 23:00. Keep routine work outside 08:00–10:00.”
 
 For whole setup include missing details in the same proposal. Keep event subscriptions separate. Explain that maintenance alone writes nothing to GitHub. A backup can share a compatible registration with its own timing and checks. Protect the last usable copy if recovery is incomplete. Do not offer same-cloud replication.
 
@@ -159,15 +161,15 @@ Use only the relevant question at [the corresponding setup step](automations.md#
 
 **Skill reviews.** Combine the mode choice with missing input, destination and timing details. When the owner wants skill creation, suggest drafting. Confirm a safe private draft location and allowed checks before enabling writes.
 
-> スキルの改善候補を毎日02:00に振り返りますか？　「提案だけ」「試作まで」「今回は見送る」から選べます。試作では非公開の作業場所にスキル一式を作って検証します。クラウドへのインストールと普段使う一覧への追加は別に指定できます。
+> スキルの改善候補を毎日02:00に振り返りますか？　「提案だけ」「試作まで」「今回はこの設定を行わない」から選べます。試作では非公開の作業場所にスキル一式を作って検証します。クラウドへのインストールと普段使う一覧への追加は別に指定できます。後からいつでもdot-toolkitで設定できます。
 
-> Would you like a daily skill review at 02:00? Choose recommendations only, prepare and check a draft, or skip. Drafts stay in a private work area. Installing a draft in the cloud and selecting it for normal work are separate choices.
+> Would you like a daily skill review at 02:00? Choose recommendations only, prepare and check a draft, or leave this review unconfigured for now. Drafts stay in a private work area. Installing a draft in the cloud and selecting it for normal work are separate choices. You can set up the review anytime through dot-toolkit.
 
-**Dot collaboration.** Ask alongside partner setup for GitHub or Slack. Confirm the allowed topic and audience, including what, if anything, to share about skill improvements. Show a supported as-needed trigger.
+**Dot collaboration.** Ask alongside partner setup. Show only the selected service and reuse known dots and destinations. Confirm the authorized readers and topics, including whether to share skill findings. Explain that ordinary replies count toward prior delivery and that as-needed sharing follows a completed task or agreed milestone.
 
-> 連携するdotに、役立った手順や注意点を共有しますか？　毎日11:00に振り返り、次の判断に間に合わないときは随時共有できます。共有する場合は、相手と送信先、伝えてよい内容を教えてください。
+> 連携するdotに、役立った手順や注意点を共有しますか？　毎日11:00に振り返り、作業が一段落したときにも随時共有します。共有する場合は、どのdotに何を伝えるか、投稿先とあわせて教えてください。GitHubならIssueかPR、Slackならチャンネルかスレッドを指定できます。今回は設定しなくても、後からいつでもdot-toolkitで追加できます。
 
-> Shall I share useful checks or lessons with your other dots? I can review them daily at 11:00 and share a verified finding sooner if it affects an upcoming decision. Which partners, destinations and topics should I include?
+> Should I share useful procedures or pitfalls with your other dots? I can review completed work daily at 11:00 and share new findings as needed when a task or milestone ends. Which dots and topics should I include? For GitHub, name the issue or PR. For Slack, name the channel or thread. You can leave sharing off and set it up anytime through dot-toolkit.
 
 ## Present the completed custom instructions
 

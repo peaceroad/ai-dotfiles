@@ -752,11 +752,12 @@ test('routine task defaults agree in the registration procedure and user guide',
     const source = readFileSync(join(repository, file), 'utf8');
     const section = source.split(heading + '\n')[1]?.split(/\n#/u)[0];
     assert.ok(section, file);
-    const times = section.split('\n').filter(line => line.startsWith('|')).slice(2)
-      .map(row => row.match(/\d{2}:\d{2}/gu));
+    const rows = section.split('\n').filter(line => line.startsWith('|')).slice(2);
+    assert.match(rows[0], /(?:Check fixed targets.*compare healthy packages.*same run|存在確認.*同じ回.*更新照合)/u);
+    const times = rows.map(row => row.match(/\d{2}:\d{2}/gu));
     assert.deepEqual(times, [
-      ['05:00', '11:00', '17:00', '23:00'],
       ['05:00'],
+      ['11:00', '17:00', '23:00'],
       ['23:00'],
       ['02:00'],
       ['11:00'],
@@ -772,9 +773,17 @@ test('the two optional setup questions match the Japanese guide', () => {
   const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
   const questions = messages.split('\n').filter(line => /^> (?:スキルの改善候補を|連携するdotに)/u.test(line));
   assert.equal(questions.length, 2);
-  assert.match(questions[0], /02:00.*提案だけ.*試作まで.*見送る.*インストール.*別/u);
-  assert.match(questions[1], /11:00.*随時.*相手.*送信先.*内容/u);
-  for (const question of questions) assert.ok(guide.split('\n').includes(question), question);
+  assert.match(questions[0], /02:00.*提案だけ.*試作まで.*今回はこの設定を行わない.*インストール.*別/u);
+  assert.match(questions[1], /11:00.*作業が一段落.*随時.*どのdot.*投稿先.*GitHub.*Issue.*PR.*Slack.*スレッド/u);
+  for (const text of [messages, guide]) {
+    assert.doesNotMatch(text, /今回は見送る|次の判断に間に合わない/u);
+    assert.match(text, /今回は補助プラグインを追加しない/u);
+    assert.match(text, /今回は自動実行を設定しない/u);
+  }
+  for (const question of questions) {
+    assert.ok(guide.split('\n').includes(question), question);
+    assert.match(question, /後からいつでもdot-toolkit/u);
+  }
 });
 
 test('delegation, intake outcomes, scheduled work and recipient follow-up retain paired criteria', () => {
@@ -798,6 +807,8 @@ test('delegation, intake outcomes, scheduled work and recipient follow-up retain
     'setup-related-options',
     'setup-partner-lessons',
     'maintenance-protected-hours',
+    'maintenance-single-morning-run',
+    'setup-decline-and-return',
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
@@ -830,11 +841,16 @@ test('optional skill-candidate review covers opt-in, comparison and publication 
   }
 });
 
-test('optional operating lessons cover timely sharing and delivery across both paths', () => {
+test('operating lessons use completed work, explicit destinations and prior conversations', () => {
   const template = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md'), 'utf8');
   assert.match(template, /daily review at 11:00.*plus as-needed sharing/);
   assert.match(template, /Omit the timer entirely for as-needed only/);
+  assert.match(template, /finish the task or an agreed milestone and verify the result first/);
+  assert.match(template, /reply normally in the authorized thread/);
+  assert.match(template, /including conversations and case results/);
+  assert.match(template, /designated issue or PR.*agreed channel or thread/);
+  assert.doesNotMatch(template, /before the next review|upcoming decision/);
   assert.match(template, /{{LESSON_TRIGGERS}}/);
   assert.match(template, /{{DELIVERY_STATE}}/);
   assert.match(template, /recipient, purpose, lesson and substantive evidence across scheduled, as-needed and manual sends/);
@@ -847,6 +863,7 @@ test('optional operating lessons cover timely sharing and delivery across both p
   for (const id of [
     'operating-lessons-cadence', 'operating-lessons-use-and-report',
     'operating-lessons-overlap', 'operating-lessons-trigger',
+    'operating-lessons-conversation', 'operating-lessons-route',
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);

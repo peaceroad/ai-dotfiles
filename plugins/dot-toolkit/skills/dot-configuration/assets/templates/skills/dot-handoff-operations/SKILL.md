@@ -27,7 +27,7 @@ Match each request and result to the actual source message and existing work. Fo
 
 For standing intake with or without separate case PRs, use that same skill's `references/intake-and-cases.md` for delegation and notifications, plus case procedures where adopted, together with the local settings above. Keep common procedures in the collaboration plugin rather than copying them into this skill. The closure policy must fit current authority; selecting collaboration alone does not adopt automatic case closure.
 
-When as-needed sharing is adopted, use the configured trigger and delivery checks before the next decision that a verified finding could change. Check the same delivery state as the scheduled review. If either the audience or a previous send is uncertain, hold that share. A lesson never assigns work.
+When as-needed sharing is adopted, consider verified, reusable findings after finishing a task or an agreed milestone. Reply normally in the current authorized conversation. Match replies and results against the same delivery evidence as the daily review before making any separate post to the designated destination. If the audience or a previous send is uncertain, hold that share. A lesson never assigns work.
 
 If follow-up on operating lessons is adopted, include the matching task and authorized record in the additional guidance above. On receipt or when that task matches, read “Use a shared operating lesson” in `dot-codex-workflow`'s `references/continuation-and-events.md`.
 
