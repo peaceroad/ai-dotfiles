@@ -9,7 +9,7 @@
 - Editable source and required runtime guidance: {{SOURCE_AND_GUIDANCE}}
 - Authorized targets, actions, information, and output destinations: {{AUTHORIZED_SCOPE}}
 - Work for each run: {{RUN_INSTRUCTIONS}}
-- Delayed/missed-run, overlap, and resume policy: {{RESUME_POLICY}}
+- Protected hours, delayed/missed-run, overlap, and resume policy: {{RESUME_POLICY}}
 - Notification conditions and destination: {{NOTIFICATION_POLICY}}
 - Registration end/stop conditions: {{REGISTRATION_LIFECYCLE}}
 
@@ -20,6 +20,8 @@ Registration settings and evidence are for setup and recovery, not checks to rep
 Use the path above for the common INDEX and selected resources. Pass that exact directory as `--managed-root` to any applicable checks. If a required path conflicts with the configured work area or a resource is unavailable, report the gap and hold only dependent work. Do not search for another copy.
 
 At each run, read required operating/task guidance before dependent work, reusing complete current-context reads. Reconcile the target state, previous completed effects, and any known pending operation. Match retries to the same scheduled occurrence and work; a new runtime run ID does not make it new work. Use the scheduled occurrence when the task depends on it; do not substitute the current time. If its identity is unavailable, pause only work that depends on it. Do not invent catch-up work beyond the adopted resume policy.
+
+When protected hours apply, check actual local time before starting a routine step or sending its routine notice, including retries. Defer it during that interval without sleeping or creating a new timer. Use the next supported opportunity under the agreed policy and keep the original occurrence identity. Before resuming, reconcile effects and skip obsolete work. This time check never selects an update slot or delays independent live requests or urgent incident handling.
 
 Apply the task's adopted concurrency controls. When scoped evidence shows a conflicting worker or unresolved prior write/send, reconcile ownership or outcome through the existing runtime or guarded record before that effect; a read alone is not a lock. Otherwise proceed with normal checks, without an all-runs inventory or proof of exclusive execution. A later run does not transfer ownership.
 

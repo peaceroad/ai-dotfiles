@@ -744,6 +744,39 @@ test('maintenance comparison choices match the template, registration instructio
   }
 });
 
+test('routine task defaults agree in the registration procedure and user guide', () => {
+  for (const [file, heading] of [
+    ['plugins/dot-toolkit/skills/dot-configuration/references/automations.md', '### Schedule routine work'],
+    ['docs/dot-toolkit/setup.md', '#### 定型作業のおすすめ時刻'],
+  ]) {
+    const source = readFileSync(join(repository, file), 'utf8');
+    const section = source.split(heading + '\n')[1]?.split(/\n#/u)[0];
+    assert.ok(section, file);
+    const times = section.split('\n').filter(line => line.startsWith('|')).slice(2)
+      .map(row => row.match(/\d{2}:\d{2}/gu));
+    assert.deepEqual(times, [
+      ['05:00', '11:00', '17:00', '23:00'],
+      ['05:00'],
+      ['23:00'],
+      ['02:00'],
+      ['11:00'],
+    ], file);
+    assert.match(section, /08:00.*10:00/u);
+    assert.match(section, /11:00(?: plus as needed|＋随時)/u);
+  }
+});
+
+test('the two optional setup questions match the Japanese guide', () => {
+  const messages = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
+  const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
+  const questions = messages.split('\n').filter(line => /^> (?:スキルの改善候補を|連携するdotに)/u.test(line));
+  assert.equal(questions.length, 2);
+  assert.match(questions[0], /02:00.*提案だけ.*試作まで.*見送る.*インストール.*別/u);
+  assert.match(questions[1], /11:00.*随時.*相手.*送信先.*内容/u);
+  for (const question of questions) assert.ok(guide.split('\n').includes(question), question);
+});
+
 test('delegation, intake outcomes, scheduled work and recipient follow-up retain paired criteria', () => {
   for (const id of [
     'standing-intake-same-owner-opt-in',
@@ -762,6 +795,9 @@ test('delegation, intake outcomes, scheduled work and recipient follow-up retain
     'maintenance-backup-independent',
     'maintenance-backup-after-check',
     'operating-lessons-receiver-context',
+    'setup-related-options',
+    'setup-partner-lessons',
+    'maintenance-protected-hours',
   ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
@@ -774,25 +810,44 @@ test('optional skill-candidate review covers opt-in, comparison and publication 
   assert.match(template, /including relevant open and closed issues or pull requests/u);
   assert.match(template, /An inaccessible comparison source is not evidence/u);
   assert.match(template, /Send no update for no finding, a duplicate, or an unchanged result/u);
-  assert.match(template, /Do not open or update issues or pull requests, implement or install skills, change INDEX/u);
-  for (const id of ['skill-candidate-review-opt-in', 'skill-candidate-review-comparison']) {
+  assert.match(template, /{{REVIEW_MODE}}/);
+  assert.match(template, /Neither mode may install or activate skills, change INDEX/);
+  assert.match(template, /skills-maintenance\.md#adopt-a-reviewed-draft/);
+  const [review, rest] = template.split('## Prepare an isolated draft');
+  const [draft, report] = rest.split('## Report privately');
+  assert.match(draft, /outside the managed tree, client discovery paths and backup or sync inputs/);
+  assert.match(draft, /same synthetic task and a near miss/);
+  const recommend = review.replace(/^.*{{DRAFT_SCOPE_OR_REMOVE}}.*$/m, '') + report;
+  assert.match(recommend, /without creating files/);
+  assert.doesNotMatch(recommend, /SKILL\.md|DRAFT_SCOPE_OR_REMOVE/);
+  for (const id of [
+    'skill-candidate-review-opt-in', 'skill-candidate-review-comparison',
+    'skill-candidate-review-draft', 'skill-candidate-review-isolation',
+    'skill-candidate-review-install', 'skill-candidate-review-conflicts',
+  ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
 });
 
-test('optional operating lessons template has bounded cadence, actionable output, and outcome cases', () => {
+test('optional operating lessons cover timely sharing and delivery across both paths', () => {
   const template = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md'), 'utf8');
-  assert.match(template, /weekly review/);
-  assert.match(template, /daily review only for a bounded period/);
+  assert.match(template, /daily review at 11:00.*plus as-needed sharing/);
+  assert.match(template, /Omit the timer entirely for as-needed only/);
+  assert.match(template, /{{LESSON_TRIGGERS}}/);
+  assert.match(template, /{{DELIVERY_STATE}}/);
+  assert.match(template, /recipient, purpose, lesson and substantive evidence across scheduled, as-needed and manual sends/);
   assert.match(template, /Observed and not yet verified/);
   assert.match(template, /No result, no message/);
   const receiver = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md'), 'utf8');
   assert.match(template, /continuation-and-events\.md#use-a-shared-operating-lesson/);
   assert.match(receiver, /## Use a shared operating lesson[\s\S]*If not yet tried/);
-  for (const id of ['operating-lessons-cadence', 'operating-lessons-use-and-report']) {
+  for (const id of [
+    'operating-lessons-cadence', 'operating-lessons-use-and-report',
+    'operating-lessons-overlap', 'operating-lessons-trigger',
+  ]) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }

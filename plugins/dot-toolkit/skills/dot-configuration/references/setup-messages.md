@@ -61,7 +61,7 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 Continue from their answer in the same language. Use these transitions where applicable:
 
 - Basic or individual setup: start with what the choice will set up. For selected integrations, ask together for missing destinations, access or sharing conditions. When helpers or automations are still undecided, introduce each menu by saying what its choices change, then ask which items to include. Offer a way to skip. Keep earlier answers when moving between menus.
-- Whole setup: name the work that will proceed and any requested exclusions. Give the proposed settings once, ending with the details the user still needs to supply or decide. If only the time is missing, for example: “定期バックアップは毎日午前9時（日本時間）でよいですか。” / “Would 9 a.m. Japan time each day work for the backup?” Use the actual task and timezone. When all conditions are settled, proceed.
+- Whole setup: name the work that will proceed and any requested exclusions. Give the proposed settings once, ending with the details the user still needs to supply or decide. If only the time is missing, for example: “定期バックアップは毎日23:00（日本時間）でよいですか。” / “Would 23:00 Japan time each day work for the backup?” Use the actual task and timezone. When all conditions are settled, proceed.
 - Exit: acknowledge the choice and give the reopening phrase. Omit the remaining stages.
 
 ### Respond to the current step
@@ -146,11 +146,28 @@ For a whole-setup choice, use these descriptions with the consolidated proposal 
 - **Slack event receipt:** Receive requests through supported routes under the adopted workspace, bot-membership, requester, and mention or other event conditions. Reuse existing settings and check whether receipt covers newly joined channels or needs an additional configuration change. Bot membership alone does not complete receipt setup; return replies and deliverables through the configured route.
 - **Ongoing GitHub requests from other dots.** Configure receipt for authorized participants and targets. With standing intake, receive requests at the intake PR. Use separate case PRs for findings and results only where adopted. When a case ends or is cancelled, stop only its receipt. This does not create another dot or Work/Codex task.
 
-For a new setup with no agreed cadence, offer a concrete starting point in the user's timezone. Use one language:
-- 日本語：「毎朝1回、指定ファイルを点検し、対象の補助プラグインを配布元と照合します。確認できた差分だけを更新します。欠落を早く知りたい場合は点検だけ増やせます。保守だけではGitHubに書き込みません。非公開バックアップを選ぶ場合は、同じ朝の別工程にするか、別の頻度にできます。復旧できていないファイルで保存済みの控えを上書きしません。」
-- English: “Start with one check each morning and compare enrolled helpers with their sources. Update only verified differences. Add lightweight checks for earlier detection if needed. Maintenance writes nothing to GitHub. An optional private backup can run as a separate step that morning or on its own schedule. It protects the last usable copy if recovery is incomplete.”
+For a new setup, adapt [the schedule](automations.md#schedule-routine-work) to the agreed timezone, capabilities and selections. Explain which steps run on which occurrence. Omit unselected steps.
 
-After a whole-setup choice, use these scopes to prepare one consolidated proposal for missing conditions, not another selection menu. Use the verified work area. Do not offer same-cloud replication. Explain backup exclusions and protection of usable copies as needed. Propose one schedule for compatible maintenance/backup steps, keeping event subscriptions separate. Do not repeat descriptions already given unless the proposed scope changes.
+- 日本語「指定したファイルの有無と種類を05:00、11:00、17:00、23:00に点検します。欠落は許可された範囲でその都度復旧します。配布元との定期照合は05:00の回だけで、差分があるときに更新します。非公開バックアップを選んだ場合は毎日23:00に保存します。08:00〜10:00は定型作業を避けます。」
+- English “Check the designated files at 05:00, 11:00, 17:00 and 23:00. Recover confirmed losses within the agreed scope at any check. Compare healthy packages with their sources only at 05:00 and update verified differences. If selected, back up privately each day at 23:00. Keep routine work outside 08:00–10:00.”
+
+For whole setup include missing details in the same proposal. Keep event subscriptions separate. Explain that maintenance alone writes nothing to GitHub. A backup can share a compatible registration with its own timing and checks. Protect the last usable copy if recovery is incomplete. Do not offer same-cloud replication.
+
+### Optional reviews and sharing
+
+Use only the relevant question at [the corresponding setup step](automations.md#offer-related-options), including when adding a feature later. Adapt it to known preferences. Keep optional work outside “all” for the opening menu. Do not repeat a choice or ask a second numbered question. If the owner skips it, continue setting up the requested feature.
+
+**Skill reviews.** Combine the mode choice with missing input, destination and timing details. When the owner wants skill creation, suggest drafting. Confirm a safe private draft location and allowed checks before enabling writes.
+
+> スキルの改善候補を毎日02:00に振り返りますか？　「提案だけ」「試作まで」「今回は見送る」から選べます。試作では非公開の作業場所にスキル一式を作って検証します。クラウドへのインストールと普段使う一覧への追加は別に指定できます。
+
+> Would you like a daily skill review at 02:00? Choose recommendations only, prepare and check a draft, or skip. Drafts stay in a private work area. Installing a draft in the cloud and selecting it for normal work are separate choices.
+
+**Dot collaboration.** Ask alongside partner setup for GitHub or Slack. Confirm the allowed topic and audience, including what, if anything, to share about skill improvements. Show a supported as-needed trigger.
+
+> 連携するdotに、役立った手順や注意点を共有しますか？　毎日11:00に振り返り、次の判断に間に合わないときは随時共有できます。共有する場合は、相手と送信先、伝えてよい内容を教えてください。
+
+> Shall I share useful checks or lessons with your other dots? I can review them daily at 11:00 and share a verified finding sooner if it affects an upcoming decision. Which partners, destinations and topics should I include?
 
 ## Present the completed custom instructions
 

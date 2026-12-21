@@ -4,11 +4,44 @@ Use for requested task definition, registration, inspection, changes, or recover
 
 ## Define the task
 
-Choose [scheduled](../assets/templates/automations/scheduled.md) for time-based work or [event-triggered](../assets/templates/automations/event-triggered.md) for supported incoming events. Keep event subscriptions separate from polling. Manual work does not require either kind of registration. For cloud instruction recovery and selected-package maintenance, use the specialized [cloud-maintenance template](../assets/templates/automations/cloud-maintenance.md) with the adopted targets and recovery policy. For a separately requested, recommendation-only recurring review, use the [skill candidate review template](../assets/templates/automations/skill-candidate-review.md) together with the scheduled definition. Do not enroll it in cloud maintenance or treat permission to recommend as permission to make changes. For separately authorized sharing of reusable experience that can change a recipient’s next decision, use the [operating lessons sharing template](../assets/templates/automations/operating-lessons-sharing.md) with the scheduled definition. A review cadence is not a posting cadence; keep this separate from maintenance and avoid duplicating skill recommendations or case results.
+Use the [scheduled definition](../assets/templates/automations/scheduled.md) for time-based work and the [event definition](../assets/templates/automations/event-triggered.md) for supported incoming events. Manual work needs neither. Complete the relevant instructions below in the actual saved task. Keep subscriptions separate from polling.
 
-For "keep my setup backed up", propose a schedule and recovery scope using known settings. Confirm only unresolved choices. The active scratch tree is the working copy. An instruction recovery map authorizes no backup writes.
+### Offer related options
+
+During initial setup or a requested addition, raise each relevant undecided option once with the other missing conditions. Use [the short questions](setup-messages.md#optional-reviews-and-sharing). Respect prior choices, including declines, deferrals and existing registrations. An unanswered option stays off without delaying the requested setup. Do not repeat offers during routine work, retries, inspection or a connection change.
+
+- **Cloud setup:** offer [maintenance](../assets/templates/automations/cloud-maintenance.md) for the actual fixed targets and approved recovery sources. After a new branch-tracked installation, use [maintenance enrollment](#enroll-a-new-cloud-package-in-maintenance).
+- **Private storage:** offer scheduled backup of the selected instruction resources. When the first user-authored standalone skill is adopted, offer coverage in an existing backup and recovery map if applicable. Never include unadopted drafts.
+- **Skill authoring or evaluation:** when setting up the helpers or adopting the first user-authored skill, offer a nightly candidate review and a choice of output. Do not modify a maintenance task to run it.
+- **Dot collaboration:** at GitHub or Slack partner setup, including a later addition, ask whether to share lessons with that audience. Clarify separately whether shareable skill findings are in scope. No broader audience follows from common ownership, repository access or assignment authority. Ordinary Slack use alone needs no offer.
+
+### Schedule routine work
+
+For new registrations propose these times in the user's timezone. Keep existing schedules and explicit choices. Include only authorized operations.
+
+| Operation | Local time |
+| --- | --- |
+| Check fixed targets | 05:00, 11:00, 17:00, 23:00 |
+| Compare healthy packages | 05:00 |
+| Private backup | 23:00 |
+| Skill candidate review | 02:00 |
+| Operating lessons review | 11:00 plus as needed |
+
+Propose protected hours from 08:00 inclusive to 10:00 exclusive. Confirm timing and timezone with any missing conditions. Save the agreed hours and delayed-run policy in each affected definition and registration. Prefer supported scheduling constraints. Check actual local time before starting routine steps and routine notices. On a delay into protected hours, defer to the next allowed opportunity under the agreed policy. Preserve the scheduled occurrence for comparison, deduplication and retries. Do not shift the update slot, create a catch-up timer or replay a backlog. If a requested timing guarantee is unavailable, explain that limitation. Independent live requests and authorized urgent recovery continue.
+
+For maintenance, fill `UPDATE_SLOT` with the scheduled local `HH:MM` (initially `05:00`) for one of several checks, `every` for a dedicated daily comparison, or `none` for checks without a scheduled comparison. When the runtime cannot identify the scheduled time, propose separate daily and check-only registrations if supported. Preserve explicit version policies.
+
+### Configure a skill candidate review
+
+Use the [review template](../assets/templates/automations/skill-candidate-review.md) with the scheduled definition. Resolve the permitted inputs and time window, comparison sources, private report route and output mode at setup. Offer a private draft for users who want skill creation. For a review without write permission use `recommend`. Use `draft` only when explicitly selected, with an isolated private work location and agreed tests. Remove unused fields and inapplicable procedures. Verify the saved mode and destination. Never convert an existing recommendation job into a writer by upgrading a template. A request to install a reviewed draft goes to [skills maintenance](../../dot-guidelines/references/skills-maintenance.md#adopt-a-reviewed-draft) outside the review.
+
+### Configure operating lessons
+
+Use the [sharing template](../assets/templates/automations/operating-lessons-sharing.md) for both timed and as-needed sharing. Agree on partners, allowed material, channel or thread, permitted triggers, prior delivery evidence and review point. Keep these choices independent of GitHub delegation. For a daily review, save the scheduled instructions. For as-needed sharing, put the agreed trigger and the same disclosure and duplicate checks into the sender's applicable task or operating guidance. Verify access and coordination across both paths. If only one path works, report the gap and preserve the working path. An as-needed-only choice creates no timer. No new monitor or subscription is implied.
 
 ### Schedule private backups
+
+For "keep my setup backed up", propose a schedule and recovery scope using known settings. Confirm only unresolved choices. The active scratch tree is the working copy. An instruction recovery map authorizes no backup writes.
 
 Use the scheduled definition. Include the following in the **saved run instructions**, even if backup and maintenance share a registration.
 
@@ -16,8 +49,6 @@ Use the scheduled definition. Include the following in the **saved run instructi
 2. On a shared run, perform maintenance first. Its restrictions and early exit apply to maintenance only. When backup is due, check the complete authorized sources independently, including any restored files. Preserve the last usable copy on missing or incomplete inputs, failed recovery, unexplained reappearance or unresolved changes. Do not propagate deletions.
 3. For GitHub backup, verify the exact private repository, ref and paths before writing. Compare authorized files with the current destination. Protect newer and destination-only edits with a guarded write against the verified revision. Hold an affected copy on conflict or if protection is unavailable. Write only verified differences from source to backup, never back to source. Verify the saved result and report under the backup policy.
 4. Match each effect to the registration, scheduled occurrence, step and target. Reconcile unknown outcomes before retrying. Resume only unfinished steps. Neither step inherits the other's permissions or completion.
-
-For maintenance, fill `UPDATE_SLOT` with `every` for a dedicated daily run, a scheduled local `HH:MM` for one of several checks, or `none` for checks without a scheduled comparison. A backup uses its own recurrence. Keep existing schedules and explicit version policies.
 
 ### Set execution conditions
 

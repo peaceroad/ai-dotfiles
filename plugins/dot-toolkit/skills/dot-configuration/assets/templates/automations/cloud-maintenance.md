@@ -6,7 +6,7 @@ In dot's own cloud, check the designated targets and recover confirmed missing c
 
 - Registration settings (title, run destination/chat, model and reasoning-effort selection): {{REGISTRATION_SETTINGS}}
 - Registration evidence, if available (ID, enabled/paused state, verification source/time, unresolved fields): {{REGISTRATION_EVIDENCE}}
-- Schedule and active period: {{SCHEDULE_AND_PERIOD}}
+- Schedule, protected hours, delayed-run policy and active period: {{SCHEDULE_AND_PERIOD}}
 - Timezone: {{TIMEZONE}}
 - Update comparison for present packages (`every` for a dedicated daily run, local `HH:MM` for one scheduled time among several checks, or `none`): {{UPDATE_SLOT}}
 - Managed files for this task: `{{WORKSPACE_BASE}}/ai-dotfiles/`
@@ -31,7 +31,9 @@ If the management root is unavailable, do not classify its individual files as m
 
 Also check concrete unfinished work and in-flight operations in the existing record. An unreadable record does not establish that none remain; hold only changes that depend on it.
 
-For a new schedule, use one morning run per day in the user's timezone as a starting point for both the lightweight check and the update comparison. Use more frequent lightweight checks only when faster detection is needed. In that case, designate one daily occurrence for the update comparison; do not compare healthy packages with upstream on every check. This is a recommendation, not a reason to change existing registrations.
+For new maintenance propose four lightweight checks at 05:00, 11:00, 17:00 and 23:00 local time. Set the update slot to `05:00` for the single daily comparison of healthy packages, if authorized. Keep any selected private backup on its own schedule, initially 23:00 daily. Preserve existing registrations and agreed exceptions.
+
+Keep routine work outside the adopted protected hours (initial proposal 08:00 to 10:00 local time). Check actual local time before starting each routine step or sending a routine notice. If delayed into that interval, defer to the next authorized opportunity under the saved policy. Retain the original occurrence. Do not start a second timer or replay missed checks in bulk. Independent live requests and authorized urgent recovery remain available.
 
 Use the original scheduled occurrence in the configured timezone, even after a delay across midnight. For `every`, the dedicated daily registration and an occurrence ID suffice. For `HH:MM`, match the scheduled time. For `none`, skip routine comparisons of healthy packages. Never substitute the actual start, current clock or next run. If the required occurrence or rule is unclear, hold the comparison and report the limitation. Continue eligible checks, missing-content recovery, reappearance handling and unfinished work.
 

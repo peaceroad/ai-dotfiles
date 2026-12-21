@@ -27,6 +27,8 @@ For duplicate or delayed events, match the original request/item as well as the 
 
 Apply the task's adopted concurrency controls. When scoped evidence shows a conflicting worker or unresolved prior write/send, reconcile ownership or outcome through the existing runtime or guarded record before that effect; a read alone is not a lock. Otherwise proceed with normal checks, without an all-runs inventory or proof of exclusive execution. A later run does not transfer ownership.
 
+For an adopted as-needed lesson trigger, consider only verified findings from the authorized work. Apply its configured audience, timing and delivery checks across scheduled and event runs. Do not forward an incoming lesson automatically, widen a subscription or delay an independent reply.
+
 For an authorized GitHub intake reply, answer shareable parts now even when other parts must be withheld. Give no acknowledgment on an unauthorized route. For requests taken up autonomously, configure one brief owner-private outcome notice by default, including partial or declined outcomes; raise a necessary owner decision privately when it blocks progress. Honor the owner's chosen notification conditions and skip duplicate, own, unaddressed, and out-of-scope events not taken up as requests. Do not extend this policy to unrelated schedules.
 
 Return useful results through authorized routes and avoid receipt-only loops. Preserve only the continuation state this workflow needs. Completing one event or case does not stop a shared intake or unrelated subscription; apply the subscription's own lifecycle and authority.

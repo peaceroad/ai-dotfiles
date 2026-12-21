@@ -105,9 +105,13 @@ A Git record tracks the repository, path, ref and adopted commit. It neither cha
 
 A successful read today cannot establish future retention. Keep an authorized external backup if recovery matters. The [maintenance template](skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) describes checks and recovery. It supplies no scheduler or backup service. Retire old shared-to-scratch synchronization during the move.
 
-Start with one morning check and comparison of enrolled packages. Extra checks can focus on missing files. A [private backup](skills/dot-configuration/references/automations.md#schedule-private-backups) can share a compatible schedule, with its own authorization and checks. Maintenance alone never writes to GitHub.
+For new schedules, [choose times in your timezone](skills/dot-configuration/references/automations.md#schedule-routine-work). The starting proposal checks fixed targets at 05:00, 11:00, 17:00 and 23:00. Recover verified losses at any check if authorized. Compare healthy packages with upstream once at 05:00. The optional [private backup](skills/dot-configuration/references/automations.md#schedule-private-backups) runs daily at 23:00 and protects your last usable copy. Maintenance alone never writes to GitHub. Keep routine work outside 08:00–10:00.
 
-Two optional templates are available separately. [Review skill candidates](skills/dot-configuration/assets/templates/automations/skill-candidate-review.md) to receive private recommendations. [Share operating lessons](skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md) to pass along a concrete check that could change a partner's next decision. A weekly review may find nothing worth sending. Neither template installs skills or changes existing tasks.
+When setting up skill authoring or evaluation, you can opt into a [nightly review](skills/dot-configuration/assets/templates/automations/skill-candidate-review.md). Ask for private recommendations or draft skills with checks. Drafts stay outside installed locations. [Installing a reviewed draft](skills/dot-guidelines/references/skills-maintenance.md#adopt-a-reviewed-draft) and adding it to INDEX are separate decisions.
+
+> Review my approved work at 02:00 daily. Prepare private drafts for new candidates and tell me how you tested them. Leave them uninstalled.
+
+When connecting dots on Slack or GitHub, choose whether to [share operating lessons](skills/dot-configuration/assets/templates/automations/operating-lessons-sharing.md). Start with a daily review at 11:00 plus as-needed sharing during authorized work. A new finding should affect a partner's next decision. An empty review sends nothing. You can skip either feature or add it later.
 
 Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
 
