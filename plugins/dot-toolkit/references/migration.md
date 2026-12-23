@@ -4,7 +4,9 @@ Use this guide for an update report, a requested migration or an unfinished tran
 
 When the user requests adoption of a specified version, use its templates and procedures as the operating baseline. Reconcile the relevant managed files, custom instructions, adopted skills, editable definitions, live registrations, intake PR descriptions and authorized recovery/backup records. Apply independent authorized differences without a second selection or approval round. Preserve the user's choices, permissions, effective operations and explicit pins. New operations, audiences, schedules or permissions need their own authority; a report-only task must not become a writer just because a new template can recover files. A review-only request still changes nothing.
 
-Use the available controls to protect changes and verify results. Lack of a particular protection is not by itself a reason to hold independent, safely applicable changes. Hold a coupled cutover or other change whose material conflict or risk cannot be resolved; continue the rest. A saved change is not evidence of execution. Do not advertise a new intake behavior in its overview before it is effective.
+Use the available controls to protect changes and verify results. Lack of a particular protection is not by itself a reason to hold independent, safely applicable changes. Hold a coupled cutover or other change whose material conflict or risk cannot be resolved and continue the rest. A saved change is not evidence of execution.
+
+For [registered GitHub intake](#073), check permission for each target separately. Update a [stale version reference](#071) only after verifying compatibility and ruling out an intentional pin. Edit the PR description only within existing permission to edit that PR, using facts already in effect and shareable with all readers. Otherwise report the remaining difference privately. Continue independent authorized updates without seeking permission again.
 
 Check only the changes that apply to the saved setup, including skipped or unfinished transitions. Follow any required conversion before switching versions. If compatibility is unclear, keep the working setup and hold only the affected change.
 
@@ -22,7 +24,9 @@ When the user reports installing a newer dot-toolkit or the current context conf
 
 ### 0.8.2
 
-Keep the assigned workspace for an existing 0.8.x setup. Apply the adoption rule above to the current setup, including already registered tasks and intake descriptions. For an unfinished workspace move, use the [effect-based transition procedure](migration-0.8.md#check-the-way-back-before-restricting-work). Do not restart initial setup or require unavailable transactional controls for independent changes. Preserve actual conflict protections for shared writers and effectful resumption; distinguish a normal, checked first execution from a restricted diagnostic.
+Keep the assigned workspace for an existing 0.8.x setup. Apply the adoption rule above to the current setup. For [cloud maintenance](../skills/dot-configuration/assets/templates/automations/cloud-maintenance.md), check each applicable saved task for the order of operations when files reappear. Reconcile the files with the last verified state and preserve local edits before comparing eligible packages with their tracked sources. Keep existing schedules and recovery limits.
+
+For an unfinished workspace move, use the [transition procedure](migration-0.8.md#check-the-way-back-before-restricting-work). Preserve recovery coverage while waiting and [verify how each affected operation will resume](migration-0.8.md#diagnose-and-resume). Do not restart initial setup or require unavailable transactional controls for independent changes.
 
 ### 0.8.1
 

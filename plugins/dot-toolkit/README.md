@@ -181,13 +181,15 @@ Tell your dot which version you installed. The ZIP leaves your saved instruction
 
 > Review my setup. Compare my instructions, selected skills and saved tasks with the installed version. Show me the differences before changing anything.
 
-To apply a narrower set of changes in one pass, specify the limits.
+To update your existing setup in one pass, name the version and any exceptions. Your dot can also align authorized intake descriptions and backup mappings. A task that only reports findings keeps that limit.
 
-An explicit request to adopt the specified version applies independently safe changes to the relevant adopted settings and live registrations, including authorized intake documentation and backup mappings. Existing permissions and effective operations stay in place; report-only work does not become a writer. Use the available controls and hold only unresolved material risks.
+> Update my current settings and registered tasks for dot-toolkit 0.8.2. Keep my permissions, targets, schedule and notification destinations. Tell me what changed and what remains pending.
+
+You can also limit the update to one area.
 
 > Apply only safeguards for my existing maintenance tasks. Keep the same permissions, targets, schedule and notification destinations. List any other suggestions for later.
 
-- **From [0.8.x](references/migration.md#082) with the same workspace** — Keep your files in place. Check whether saved maintenance tasks still allow an empty selected `SKILL.md` to pass. You can update that rule without changing the schedule.
+- **From [0.8.x](references/migration.md#082) with the same workspace** — Keep your files in place. Check how maintenance handles files that reappear and whether it detects empty selected `SKILL.md` files. You can update those rules without changing the schedule.
 - **From [0.7.x](references/migration-0.8.md)** — Move the managed files, custom instructions, operating skills and affected tasks together. Use available controls to protect the affected changes and check safe resumption or rollback before restricting conflicting work. Apply independently safe differences without re-asking. If the ZIP changed first, resume from the last verified step.
 - **If the assigned workspace changes later** — Follow the [same move procedure](references/migration-0.8.md) with your current version. Check both editable definitions and saved registrations before resuming work.
 
