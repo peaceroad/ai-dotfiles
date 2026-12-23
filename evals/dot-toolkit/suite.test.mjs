@@ -340,7 +340,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.8.1');
+  assert.equal(manifest.pluginVersion, '0.8.2');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -1064,6 +1064,9 @@ test('setup modes, interrupted changes and access limits have separate decision 
     'setup-init-found-existing',
     'setup-save-cutoff',
     'migration-preflight-capability',
+    'upgrade-apply-independent',
+    'migration-ordinary-checked-resume',
+    'migration-independent-before-cutover',
     'migration-assisted-save',
     'migration-replacement-plan',
     'enrollment-linked-partial',

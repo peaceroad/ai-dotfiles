@@ -16,7 +16,7 @@ Group missing details in one proposal for option 5 and by stage for option 6. Fo
 
 ### Opening offer: Japanese
 
-> dot-toolkit 0.8.1で何を設定しますか？
+> dot-toolkit 0.8.2で何を設定しますか？
 >
 > **必要な機能を選んで設定する**
 >
@@ -53,7 +53,7 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 
 ### Opening offer: English
 
-> What would you like to set up in dot-toolkit 0.8.1?
+> What would you like to set up in dot-toolkit 0.8.2?
 >
 > **Choose individual features**
 >
@@ -184,7 +184,7 @@ Follow the [update guide](../../../references/migration.md#offer-a-review-after-
 
 #### Update in Japanese
 
-> dot-toolkitを0.8.0から0.8.1に更新しても、保存済みの指示やタスクはそのままです。
+> dot-toolkitを0.8.0から0.8.2に更新しても、保存済みの指示やタスクはそのままです。
 >
 > - 保守タスクに、空になったスキルを見逃す古い点検ルールが残っていないか確認できます。
 > - 点検を1日4回に増やし、パッケージの更新照合は05:00の回だけにできます。
@@ -194,7 +194,7 @@ Follow the [update guide](../../../references/migration.md#offer-a-review-after-
 
 #### Update in English
 
-> Updating dot-toolkit from 0.8.0 to 0.8.1 leaves saved instructions and tasks in place.
+> Updating dot-toolkit from 0.8.0 to 0.8.2 leaves saved instructions and tasks in place.
 >
 > - I can check whether your maintenance task still overlooks empty skill files.
 > - You can check cloud files four times daily and compare package versions only in the 05:00 run.

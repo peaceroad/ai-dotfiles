@@ -5,7 +5,7 @@ description: "Use when asked to create, update, or inspect a participant directo
 
 # Manage dot's participant directory
 
-Work with `myself.json` (the owner's ID) and `dots.json` (known dots, including the owner) at the [established location](references/directory-contract.md#location) in the target dot's own cloud. This is the plugin's documented contract, not a configuration the product reads automatically.
+Work with `myself.json` (the target dot's stable participant ID, not the human owner's account ID) and `dots.json` (known dots, including the target dot) at the [established location](references/directory-contract.md#location) in the target dot's own cloud. This is the plugin's documented contract, not a configuration the product reads automatically.
 
 ## Scope and boundaries
 

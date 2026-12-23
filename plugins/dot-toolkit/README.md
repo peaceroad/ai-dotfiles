@@ -1,4 +1,4 @@
-# dot-toolkit 0.8.1
+# dot-toolkit 0.8.2
 
 Use dot-toolkit to set up the ChatGPT dot you work with every day. Start with shared instructions, try a task, then choose which skills and files to keep in its cloud workspace. You can add backups, scheduled checks and collaboration on Slack or GitHub when you need them.
 
@@ -183,13 +183,15 @@ Tell your dot which version you installed. The ZIP leaves your saved instruction
 
 To apply a narrower set of changes in one pass, specify the limits.
 
+An explicit request to adopt the specified version applies independently safe changes to the relevant adopted settings and live registrations, including authorized intake documentation and backup mappings. Existing permissions and effective operations stay in place; report-only work does not become a writer. Use the available controls and hold only unresolved material risks.
+
 > Apply only safeguards for my existing maintenance tasks. Keep the same permissions, targets, schedule and notification destinations. List any other suggestions for later.
 
-- **From [0.8.0](references/migration.md#081) with the same workspace** — Keep your files in place. Check whether saved maintenance tasks still allow an empty selected `SKILL.md` to pass. You can update that rule without changing the schedule.
-- **From [0.7.x](references/migration-0.8.md)** — Move the managed files, custom instructions, operating skills and affected tasks together. Check that you can safely resume or roll back before pausing anything. Keep independent work running. If the ZIP changed first, resume from the last verified step.
+- **From [0.8.x](references/migration.md#082) with the same workspace** — Keep your files in place. Check whether saved maintenance tasks still allow an empty selected `SKILL.md` to pass. You can update that rule without changing the schedule.
+- **From [0.7.x](references/migration-0.8.md)** — Move the managed files, custom instructions, operating skills and affected tasks together. Use available controls to protect the affected changes and check safe resumption or rollback before restricting conflicting work. Apply independently safe differences without re-asking. If the ZIP changed first, resume from the last verified step.
 - **If the assigned workspace changes later** — Follow the [same move procedure](references/migration-0.8.md) with your current version. Check both editable definitions and saved registrations before resuming work.
 
-> Check what remains to move this dot from 0.7.x to 0.8.1. Show me which settings and tasks would change, what can keep running and how to roll back. Make no changes yet.
+> Check what remains to move this dot from 0.7.x to 0.8.2. Show me which settings and tasks would change, what can keep running and how to roll back. Make no changes yet.
 
 For skipped versions or earlier layouts, use the [bundled migration guide](references/migration.md#changes-by-version). You can read it directly from the ZIP even when the old skill catalog is unavailable.
 
@@ -205,12 +207,12 @@ The helpers return JSON. Exit codes are `0` for a completed check, `1` for a mis
 
 ## Package from source
 
-Check out the intended tag or commit. Confirm that `plugins/dot-toolkit/plugin.json` declares `0.8.1`. From the repository root, use Node.js 24 or later, Git and Python 3. Choose a new output name in both commands if the ZIP already exists.
+Check out the intended tag or commit. Confirm that `plugins/dot-toolkit/plugin.json` declares `0.8.2`. From the repository root, use Node.js 24 or later, Git and Python 3. Choose a new output name in both commands if the ZIP already exists.
 
 ```sh
 node evals/dot-toolkit/suite.mjs check
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.8.1.zip HEAD:plugins/dot-toolkit
-python -B evals/dot-toolkit/test_distribution_zip.py --verify-zip ../dot-toolkit-0.8.1.zip
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.8.2.zip HEAD:plugins/dot-toolkit
+python -B evals/dot-toolkit/test_distribution_zip.py --verify-zip ../dot-toolkit-0.8.2.zip
 ```
 
 The archive contains the committed files at `HEAD`, with `plugin.json`, `README.md`, `references/` and `skills/` at its root. Uncommitted edits are excluded. The final command checks the ZIP against the committed package and the verification manifest. Keep the reported commit and ZIP SHA-256 to distinguish builds with the same version. Distribute only a verified ZIP. Keep archives and private files outside the repository.
