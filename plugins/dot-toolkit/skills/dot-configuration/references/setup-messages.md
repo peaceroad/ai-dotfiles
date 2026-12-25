@@ -16,7 +16,7 @@ Group missing details in one proposal for option 5 and by stage for option 6. Fo
 
 ### Opening offer: Japanese
 
-> dot-toolkit 0.8.1で何を設定しますか？
+> dot-toolkit 0.8.2で何を設定しますか？
 >
 > **必要な機能を選んで設定する**
 >
@@ -53,7 +53,7 @@ The prerequisites above apply to dependent operations. Reuse known targets and p
 
 ### Opening offer: English
 
-> What would you like to set up in dot-toolkit 0.8.1?
+> What would you like to set up in dot-toolkit 0.8.2?
 >
 > **Choose individual features**
 >
@@ -180,11 +180,29 @@ When the user says “今の設定を見直して、おすすめの改善を一�
 
 ### After a dot-toolkit update
 
-Follow the [update guide](../../../references/migration.md#offer-a-review-after-an-update). Adapt these highlights to the actual transition. Keep the invitation brief. Save the numbered recommendations for an accepted or requested review.
+Follow the [update guide](../../../references/migration.md#offer-a-review-after-an-update). Choose one short invitation based on the known starting version and features in use. Omit changes already adopted. Address an unfinished workspace move first. If the user already requested comparison or application, proceed directly within that scope. Save numbered recommendations for a requested review.
 
-#### Update in Japanese
+#### Update from 0.8.1 in Japanese
 
-> dot-toolkitを0.8.0から0.8.1に更新しても、保存済みの指示やタスクはそのままです。
+> dot-toolkitを0.8.1から0.8.2に更新しても、保存済みの指示やタスクはそのままです。
+>
+> - 保守タスクで、一度消えたファイルが戻ったときに、配布元との照合より先に手元の変更を確認するようにできます。
+> - 今の権限や実行時刻を保ったまま、登録済みのタスクも含めて必要な変更をまとめて反映できます。
+>
+> 今の設定と比べて、どこを変えるとよいかお伝えしますか？　「はい」で比較します。後からでもdot-toolkitに「今の設定を見直して」と頼めます。
+
+#### Update from 0.8.1 in English
+
+> Updating dot-toolkit from 0.8.1 to 0.8.2 leaves saved instructions and tasks in place.
+>
+> - When missing files reappear, your maintenance task can check for local edits before comparing packages with their sources.
+> - I can apply the relevant changes to your settings and registered tasks together, keeping your permissions and schedule.
+>
+> Would you like me to compare your current settings and suggest improvements? “Yes” starts the comparison. You can also tell dot-toolkit “Review my setup” anytime.
+
+#### Update from 0.8.0 in Japanese
+
+> dot-toolkitを0.8.0から0.8.2に更新しても、保存済みの指示やタスクはそのままです。
 >
 > - 保守タスクに、空になったスキルを見逃す古い点検ルールが残っていないか確認できます。
 > - 点検を1日4回に増やし、パッケージの更新照合は05:00の回だけにできます。
@@ -192,9 +210,9 @@ Follow the [update guide](../../../references/migration.md#offer-a-review-after-
 >
 > 現在の設定と比べて、おすすめの改善案をお出ししますか？　「はい」で比較します。今回は比較しなくても、後からいつでもdot-toolkitに「今の設定を見直して」と頼めます。
 
-#### Update in English
+#### Update from 0.8.0 in English
 
-> Updating dot-toolkit from 0.8.0 to 0.8.1 leaves saved instructions and tasks in place.
+> Updating dot-toolkit from 0.8.0 to 0.8.2 leaves saved instructions and tasks in place.
 >
 > - I can check whether your maintenance task still overlooks empty skill files.
 > - You can check cloud files four times daily and compare package versions only in the 05:00 run.

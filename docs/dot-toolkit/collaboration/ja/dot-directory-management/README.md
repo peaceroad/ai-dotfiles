@@ -7,7 +7,7 @@ name: dot-directory-management
 description: "dot自身のクラウドで、協業名簿や自分の識別情報（myself.json・dots.json）の作成・更新・点検を依頼されたときに使う。通常の受け渡し、プラグインの導入・更新、通知登録、タスク起動だけには使わない。"
 ```
 
-対象dot自身のクラウドで、[配置先](references/directory-contract.md#配置先)を確定した名簿の `myself.json`（所有者のID）と `dots.json`（自分を含む既知のdotの情報）を扱う。これはこのプラグインの文書契約であり、製品が自動で読む設定ではない。
+対象dot自身のクラウドで、[配置先](references/directory-contract.md#配置先)を確定した名簿の `myself.json`（対象dotの参加者ID。利用者本人のアカウントIDではない）と `dots.json`（自分を含む既知のdotの情報）を扱う。これはこのプラグインの文書契約であり、製品が自動で読む設定ではない。
 
 ## 対象と境界
 

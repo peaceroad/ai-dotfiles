@@ -165,6 +165,8 @@ const redesignDecisionCases = [
   'configuration-draft-only',
   'registration-recovery-boundaries',
   'registration-unknown-result',
+  'registration-body-integrity',
+  'registration-delivery-evidence',
   'private-skill-migration-recovery',
   'selection-removal-without-source',
   'plugin-common-without-legacy',
@@ -340,7 +342,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.8.1');
+  assert.equal(manifest.pluginVersion, '0.8.2');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -979,7 +981,8 @@ test('setup reviews and update messages separate the comparison, choice and vers
   };
   for (const language of ['Japanese', 'English']) {
     const comparison = example('Review in ' + language);
-    const offer = example('Update in ' + language);
+    const from080 = example('Update from 0.8.0 in ' + language);
+    const from081 = example('Update from 0.8.1 in ' + language);
     const [features, ...items] = comparison.split(/^> \d+\. /mu);
     assert.match(features, /^> - /mu);
     const numbers = [...comparison.matchAll(/^> (\d+)\. /gmu)].map(match => Number(match[1]));
@@ -1000,16 +1003,22 @@ test('setup reviews and update messages separate the comparison, choice and vers
     assert.match(closing, /未確認の項目|Unverified/u);
     assert.equal(closing.match(/^> - /gmu)?.length, 4);
     assert.match(closing, /今回は変更しない|Make no changes now/u);
-    assert.ok(offer.includes(manifest.pluginVersion));
-    assert.match(offer, /^> - /mu);
-    assert.match(offer, /空になったスキル|empty skill files/u);
-    assert.match(offer, /「はい」で比較|“Yes” starts the comparison/u);
-    assert.match(offer, /今の設定を見直して|Review my setup/u);
-    assert.doesNotMatch(offer, /^> \d+\. /mu);
+    for (const [from, offer] of [['0.8.0', from080], ['0.8.1', from081]]) {
+      assert.ok(offer.includes(from) && offer.includes(manifest.pluginVersion), from);
+      assert.match(offer, /^> - /mu);
+      assert.match(offer, /「はい」で比較|“Yes” starts the comparison/u);
+      assert.match(offer, /今の設定を見直して|Review my setup/u);
+      assert.doesNotMatch(offer, /^> \d+\. /mu);
+    }
+    assert.match(from080, /空になったスキル|empty skill files/u);
+    assert.match(from081, /ファイルが戻った|files reappear/u);
+    assert.match(from081, /手元の変更|local edits/u);
+    assert.doesNotMatch(from081, /0\.8\.0|1日4回に増やす|four times daily/u);
     if (language === 'Japanese') {
-      for (const [file, quote] of [['setup.md', comparison], ['migration.md', offer]]) {
-        assert.ok(readFileSync(join(repository, 'docs/dot-toolkit', file), 'utf8').includes(quote), file);
-      }
+      const guides = join(repository, 'docs/dot-toolkit');
+      assert.ok(readFileSync(join(guides, 'setup.md'), 'utf8').includes(comparison));
+      const migration = readFileSync(join(guides, 'migration.md'), 'utf8');
+      for (const quote of [from080, from081]) assert.ok(migration.includes(quote), quote);
     }
   }
 });
@@ -1023,6 +1032,7 @@ test('setup comparisons and update invitations have separate decision cases', ()
     'setup-review-no-change',
     'setup-review-decline',
     'upgrade-review-offer',
+    'upgrade-review-current-maintenance',
     'upgrade-review-repeat',
     'upgrade-review-triggers',
     'upgrade-review-move',
@@ -1064,6 +1074,13 @@ test('setup modes, interrupted changes and access limits have separate decision 
     'setup-init-found-existing',
     'setup-save-cutoff',
     'migration-preflight-capability',
+    'upgrade-apply-independent',
+    'upgrade-intake-limits',
+    'migration-ordinary-checked-resume',
+    'migration-resume-check-replaced',
+    'migration-resume-check-retry',
+    'migration-independent-before-cutover',
+    'migration-sync-coverage',
     'migration-assisted-save',
     'migration-replacement-plan',
     'enrollment-linked-partial',

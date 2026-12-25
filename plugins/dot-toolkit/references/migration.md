@@ -2,6 +2,12 @@
 
 Use this guide for an update report, a requested migration or an unfinished transition. When the user identifies the version installed in ChatGPT, use that version’s bundled templates and this guide as the migration baseline. Identify the settings actually in use separately. An update alone authorizes no changes to private files, permissions or registrations. For a review, report only relevant differences, their impact and any decisions needed. Reuse confirmed choices. Ask about missing conditions together.
 
+When the user requests adoption of a specified version, use its templates and procedures as the operating baseline. Reconcile the relevant managed files, custom instructions, adopted skills, editable definitions, live registrations, intake PR descriptions and authorized recovery/backup records. Apply independent authorized differences without a second selection or approval round. Preserve the user's choices, permissions, effective operations and explicit pins. New operations, audiences, schedules or permissions need their own authority; a report-only task must not become a writer just because a new template can recover files. A review-only request still changes nothing.
+
+Use the available controls to protect changes and verify results. Lack of a particular protection is not by itself a reason to hold independent, safely applicable changes. Hold a coupled cutover or other change whose material conflict or risk cannot be resolved and continue the rest. For task updates, follow the [registration checks](../skills/dot-configuration/references/automations.md#reconcile-before-changing-registration) and [verify execution and delivery separately](../skills/dot-configuration/references/automations.md#verify-and-resume).
+
+For [registered GitHub intake](#073), check permission for each target separately. Update a [stale version reference](#071) only after verifying compatibility and ruling out an intentional pin. Edit the PR description only within existing permission to edit that PR, using facts already in effect and shareable with all readers. Otherwise report the remaining difference privately. Continue independent authorized updates without seeking permission again.
+
 Check only the changes that apply to the saved setup, including skipped or unfinished transitions. Follow any required conversion before switching versions. If compatibility is unclear, keep the working setup and hold only the affected change.
 
 ## Offer a review after an update
@@ -15,6 +21,12 @@ When the user reports installing a newer dot-toolkit or the current context conf
 - A yes starts [the setup review](../skills/dot-configuration/references/initial-setup.md#review-an-existing-setup) directly and authorizes comparison only. A no or no reply leaves settings intact. The user can request a review later. Honor explicit instructions to apply changes within their scope.
 
 ## Changes by version
+
+### 0.8.2
+
+Keep the assigned workspace for an existing 0.8.x setup. Apply the adoption rule above to the current setup. For [cloud maintenance](../skills/dot-configuration/assets/templates/automations/cloud-maintenance.md), check each applicable saved task for the order of operations when files reappear. Reconcile the files with the last verified state and preserve local edits before comparing eligible packages with their tracked sources. Keep existing schedules and recovery limits.
+
+For an unfinished workspace move, use the [transition procedure](migration-0.8.md#check-the-way-back-before-restricting-work). Preserve recovery coverage while waiting and [verify how each affected operation will resume](migration-0.8.md#diagnose-and-resume). Do not restart initial setup or require unavailable transactional controls for independent changes.
 
 ### 0.8.1
 

@@ -79,7 +79,12 @@ If the selected workflow needs a Page for deferred work, priority coordination, 
 3. Distinguish confirmed absence from unreadable or incomplete results, disabled state, cancellation, and an uncertain previous operation. Recreate only confirmed missing registrations when the current user authorization still covers creation and execution. Do not restore a cancelled or deliberately disabled task from an old definition.
 4. Apply only authorized differences. Prepare the concrete definition before seeking any missing approval. Preserve unrelated settings, valid prior approvals, and the user's intended lifecycle. Do not widen event scope, recipients, access, or recurrence while repairing another field.
    When a change affects in-flight work, reconcile which operations may finish and which must stop. Editing or disabling a registration does not prove an already-started operation stopped; preserve its identity and unresolved outcome rather than launching a replacement blindly.
-5. Confirm the saved result with the registration response or a read-back that establishes the needed fields. If the result is uncertain, inspect the existing registration before retrying; do not create another one to resolve uncertainty.
+5. Verify the saved result for that ID. Check the target and trigger, changed and retained settings, and enabled state. After creation or any body change, including repair and migration, compare the **entire saved body** with the intended final text, allowing only explicitly documented normalization. Read that ID unless the save response itself confirms the full persisted content and conditions. Acceptance, submitted text, a matching prefix, title or enabled flag alone cannot establish this. Reconcile uncertain results on the existing ID before retrying.
+
+### Reconcile an incomplete task body
+
+- If the saved text matches, leave it alone even when a preview is blank or truncated. If the full text is unavailable, the evidence conflicts or the source is unclear, record what remains unverified and hold only dependent changes.
+- Repair a confirmed omission only with a verified adopted source, known current conditions and authority to restore that content. Restore only the missing text on the same ID, preserving later edits, schedule, event filters, recipients and intended enabled state. Verify the full result again. Never recreate a registration to repair its text or resolve uncertainty. These checks apply during configuration and recovery, without a registration scan on ordinary runs.
 
 ## Enroll a new cloud package in maintenance
 
@@ -101,7 +106,9 @@ When configuring maintenance or changing placement, selection or required refere
 
 Check that the intended execution context can access required files, skills, sources, and destinations. A live reference must be read there at the specified condition; a saved body is a snapshot until explicitly updated. A configured link alone does not establish access or future automatic refresh. Normal runs use the completed execution instructions and their required operating/task skills; they do not rerun configuration or reload blank templates merely because a timer or event fired.
 
-Separate saved settings from an observed run and actual delivery. When authorized, use the first real execution or a scoped test; do not reset an environment, send an extra message, create another task, or add recurring tests solely for validation. If the target runtime is unavailable, retain the prepared definition and state the unverified part.
+For the same target, recipient and request or scheduled occurrence, report separately what was saved, what triggered, which instructions and target the run used, what it did and any required return or notification. A self-generated event or scheduled check cannot verify delivery from a partner. Until an eligible partner event is observed, report that delivery as unverified and keep authorized fallback routes in place. For GitHub, [correlate both directions](../../dot-codex-workflow/references/continuation-and-events.md#participation-and-reception-readiness) before claiming a round trip.
+
+When authorized, use the first real execution or a scoped test. Do not reset an environment, send an extra message, create another task, or add recurring tests solely for validation. If the target runtime is unavailable, retain the prepared definition and state the unverified part.
 
 On resumption, reconcile pending changes with current registrations and latest user decisions before continuing. A missing cloud file does not imply a missing registration, and restoring a file does not restore a registration. For file recovery, use [private guidance](private-guidance.md); package recovery uses [dot-guidelines](../../dot-guidelines/SKILL.md).
 
