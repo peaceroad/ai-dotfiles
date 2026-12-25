@@ -98,6 +98,8 @@ A Git record tracks the repository, path, ref and adopted commit. It neither cha
 
 [Scheduled tasks and event subscriptions](skills/dot-configuration/references/automations.md) that need managed files receive a concrete path under the same assignment. Changing the app setting leaves existing registrations unchanged. At setup, migration or a location change, [check the saved paths](skills/dot-configuration/SKILL.md#verify-the-workspace-base) against the verified assignment. Tasks that use no managed files need no location field.
 
+After creating a task or editing its instructions, [verify the complete saved text and settings](skills/dot-configuration/references/automations.md#reconcile-before-changing-registration). If the preview looks empty, check that registration before attempting a repair. A partner's event delivery remains unverified until you observe a matching event.
+
 A successful read today cannot establish future retention. Keep an authorized external backup if recovery matters. The [maintenance template](skills/dot-configuration/assets/templates/automations/cloud-maintenance.md) describes checks and recovery. To run them automatically, you need a registered task. Backups also need an approved destination and separate write permission.
 
 For new schedules, [choose times in your timezone](skills/dot-configuration/references/automations.md#schedule-routine-work). Keep routine work outside 08:00–10:00.

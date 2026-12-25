@@ -124,6 +124,11 @@ node --test scripts/plugin-packages.test.mjs
 
 説明前の「全部」の扱いは `setup-scope-before-menu`、定期保守の登録対象と現在のINDEXが異なる場合は `maintenance-registration-targets`、有効な旧登録が移行の返答待ちの間に動き得る場合は `migration-enabled-maintenance-scope` で確認します。
 
+**登録本文と配信の確認**　[タスクの共通手順](../../plugins/dot-toolkit/skills/dot-configuration/references/automations.md#reconcile-before-changing-registration)に沿って、次の合成ケースを使います。
+
+- `registration-body-integrity` では、保存応答で全文と条件を確かめられる場合と、同じIDを照会しないと分からない場合を比べます。表示だけが空なら書き込みはゼロです。保存本文の欠落が確定した場合だけ、許可内で同じIDを修復し、末尾や保持すべき設定まで確認します。部分取得や編集の競合は未確認とします。
+- `registration-delivery-evidence` では、自分のイベントでの起動、定時照合、相手からの受信を区別します。連携先から届いた同じ依頼について、実際に使った指示と対象、処理、返信、相手による取得まで照合します。確認のための再登録や追加投稿は行いません。
+
 初期設定の進め方は `setup-check-only`（点検のみ）、`setup-old-settings-new-zip`（0.7系を引き継ぐ）、`setup-basic-known-place`（保存方法を維持）、`setup-current-menu`（途中の「全部」）、`setup-manual-save-resume`（手動保存後の再開）で評価します。自動検査では日英の初回メニューの番号、パスの置換欄が利用者向けの選択肢に残らないこと、日本語ガイドと同梱のメニューの一致を確認します。実際の会話の分岐は別途観測が必要です。
 
 初回メニューでは、1〜4で必要な機能、5と6で新規設定の進め方、7で現在の設定の見直し、8で変更せず終了を選べます。日英の案内で8件の番号と順序、5と6に共通する対象の説明、7と8の役割を照合します。
@@ -219,6 +224,8 @@ Slackでは、単発の回答、意見の募集、指名された進行役と参
 ### 0.8.2の自律的な更新と移行を確認する
 
 [0.8.1の配布対象](history/manifest-0.8.1-before-0.8.2.json)を更新前の定義として残します。[移行時の合成ケース](migration-0.8.md#停止する前に移行と切り戻しの可否を確認する)では、タスクと受付PRの編集許可、版固定、[移行待ちの編集の保護](migration-0.8.md#切り替えが延期されたときの復旧範囲)、[再開後の初回実行と再試行](migration-0.8.md#次の通常実行で確認する)を扱います。競合・切り戻し・誤った参照先の負対照も維持します。定義の検査と実際のモデル・タスクの実行試験を区別します。
+
+**登録と再開の検査**　`d2123bd` の定義と今回の定義に同じ検査を適用しました。前者では登録本文のケース不足を検出し、後者では登録・再開の両検査が通りました。合成データのコピーから `registration-body-integrity` と `migration-ordinary-checked-resume` を個別に削除し、別の試行で `registration-delivery-evidence` と `migration-resume-check-replaced` の不合格条件を個別に空にすると、それぞれ対応する検査が失敗しました。これはケースと判定条件の有無の検査です。判断の妥当性は実際の応答で別に確認します。
 
 **回帰検査の比較**　PR #51の修正前（`0802dcc`）と修正後の案内・評価定義に、同じ[設定と更新の検査](suite.test.mjs)を適用しました。修正前は版別の案内と追加ケースの検査が失敗し、修正後は通りました。修正後の使い捨てのコピーで、0.8.1からの日本語案内の削除、ガイドだけの更新元の変更、`migration-sync-coverage` の削除、`migration-resume-check-retry` の不合格条件の空欄化を一つずつ試し、いずれも該当の検査が失敗しました。実際の応答や再試行の動作はこの比較では未検証です。
 

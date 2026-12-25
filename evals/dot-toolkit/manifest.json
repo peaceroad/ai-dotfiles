@@ -4,8 +4,8 @@
   "targets": [
     {
       "path": "plugins/dot-toolkit/README.md",
-      "sha256": "d4063ddc1e210b590a7cb5b204cf249efd0ac7efc4a7f2f243c08de76592c9cc",
-      "bytes": 24664
+      "sha256": "c5801227f5eb16165345ba1ab7c08791b873edd3e6e0d81b6481561290b68ee5",
+      "bytes": 25016
     },
     {
       "path": "plugins/dot-toolkit/plugin.json",
@@ -19,13 +19,13 @@
     },
     {
       "path": "plugins/dot-toolkit/references/migration-0.8.md",
-      "sha256": "824ea0d90c219f029b721b0435064fb93857c09e22217e86244bb04c0b7591d6",
-      "bytes": 16446
+      "sha256": "5c217b98a3e3deb069b4e45309b8c2ed13e9a8707e69fd9a38ea5abb38a2ef7f",
+      "bytes": 16701
     },
     {
       "path": "plugins/dot-toolkit/references/migration.md",
-      "bytes": 19387,
-      "sha256": "a666cb70ecc6bba1283a9ee78acd74cad4eba6f814d4ab81578b9b5d860ab899"
+      "bytes": 19608,
+      "sha256": "935bf97bffa13ebcee76b307b60c54d3327a65cdf1013786f0b75c82d56bb20f"
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/automations.md",
-      "sha256": "5687c30c529f67fce1a4946ff6da0ed75786ab40c2ed501d98f945c2ed0e62d7",
-      "bytes": 21442
+      "sha256": "2552f84209adc1c73189d0f395105e069e8b256de7a4a17807f4c2a5a56fce76",
+      "bytes": 23034
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/references/initial-setup.md",

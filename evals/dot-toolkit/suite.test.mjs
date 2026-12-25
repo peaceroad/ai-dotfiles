@@ -165,6 +165,8 @@ const redesignDecisionCases = [
   'configuration-draft-only',
   'registration-recovery-boundaries',
   'registration-unknown-result',
+  'registration-body-integrity',
+  'registration-delivery-evidence',
   'private-skill-migration-recovery',
   'selection-removal-without-source',
   'plugin-common-without-legacy',
