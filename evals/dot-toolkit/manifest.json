@@ -99,8 +99,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md",
-      "sha256": "71a29a3df31dea3470d5a27b82b8f44300f60253ee8e0e3826565e38cebef643",
-      "bytes": 13966
+      "sha256": "80e3bad8ccecfd4b5063e1d0101e40ec9d92381fc56021224d868b89d60e4ac1",
+      "bytes": 14179
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md",
-      "sha256": "020567349afb5d705c7a3845d041da0f5427ef3dfa15a6d05ba18a4a080f6cff",
-      "bytes": 18918
+      "sha256": "2645da5a4136df3762f11d0f3d8422cd77974aa96905b9912ba425b7654a17fc",
+      "bytes": 19272
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs",
