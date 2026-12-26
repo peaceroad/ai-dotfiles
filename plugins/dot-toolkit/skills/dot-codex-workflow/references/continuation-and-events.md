@@ -80,6 +80,8 @@ If using an issue, keep overall state in [issue progress](issue-progress.md). Fo
 
 ## Unchanged waits and termination
 
+When a new material blocker prevents an agreed dependent stage from progressing, report the verified result and target revision where relevant, the unavailable check or action, and the concrete resumption condition under the user's notification preferences. Continue independent authorized work; do not treat the report as a stop or wait for approval already covered by the request. Report a meaningful change or resolution, not the same unchanged blocker at every check, unless the user requested progress at that cadence. Before resuming the blocked stage, verify that the needed conditions have returned and the request and authority still apply.
+
 If a pending state is unchanged, continue with the corresponding wait mechanism. When refetching is necessary, follow runtime-recommended intervals, usage limits, and expected changes; back off as appropriate. Do not abandon completion checking solely because of the number of checks; honor agreed stop conditions.
 
 Investigate failures, vanished executions, or unmet agreed progress conditions. Recover through safe reads or authorized fixes; reassess the approach if repeated failure does not reduce remaining work. Return potentially duplicate writes to [operation recovery](operation-recovery.md#duplicates-conflicts-and-unknown-outcomes). If waiting/resumption mechanisms are unavailable, report unfinished work and the action needed to resume.

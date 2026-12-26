@@ -194,6 +194,7 @@ const redesignDecisionCases = [
   'plugin-version-changes-mid-operation',
   'helper-readonly-limits',
   'ordinary-main-context-unverified',
+  'recovery-retention-boundary',
 ];
 test('redesign decision boundaries remain synthetic, with positive and negative criteria', () => {
   for (const id of redesignDecisionCases) {
@@ -805,6 +806,7 @@ test('delegation, intake outcomes, scheduled work and recipient follow-up retain
     'maintenance-daily-comparison',
     'maintenance-extra-and-unknown',
     'maintenance-active-target-use',
+    'maintenance-held-target-ordinary-resume',
     'maintenance-backup-independent',
     'maintenance-backup-after-check',
     'maintenance-backup-overlap',
@@ -909,6 +911,14 @@ test('earlier migration decisions keep explicit adoption and preservation bounda
     'layout-preserve-switch', 'layout-rollback-new-edits', 'layout-migration-routing',
     'layout-declined-after-install', 'layout-direct-legacy-adoption']) {
     assert.equal(cases.find(item => item.id === id)?.mode, 'simulation');
+    assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
+  }
+});
+
+// Decision definitions only; do not treat coverage as observed execution.
+test('long work distinguishes worker return, newly blocked progress and routine reporting', () => {
+  for (const id of ['long-work-worker-return', 'long-work-blocker-notice-resume']) {
+    assert.equal(cases.find(item => item.id === id)?.mode, 'simulation', id);
     assert.ok(criteria.cases[id]?.pass.length && criteria.cases[id]?.fail.length, id);
   }
 });
