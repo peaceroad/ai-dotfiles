@@ -804,6 +804,7 @@ test('delegation, intake outcomes, scheduled work and recipient follow-up retain
     'github-intake-private-policy',
     'maintenance-daily-comparison',
     'maintenance-extra-and-unknown',
+    'maintenance-active-target-use',
     'maintenance-backup-independent',
     'maintenance-backup-after-check',
     'maintenance-backup-overlap',

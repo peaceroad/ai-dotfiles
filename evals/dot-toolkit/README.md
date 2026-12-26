@@ -261,7 +261,7 @@ Slackでは、単発の回答、意見の募集、指名された進行役と参
 - `maintenance-backup-overlap` では、同じ登録の23:00の点検後と、別の登録の23:30で、復旧が終わる前の書き込みを防げるかを確認する。30分の間隔を完了の証拠とせず、最後に使える控えと、完了した工程を保つ。
 - 05:00の予定回かどうかを確認できない場合は、対象の存在確認など独立して可能な処理を続ける。正常なパッケージの定期照合は未確認として扱う。
 
-`maintenance-daily-comparison` と `maintenance-extra-and-unknown` では、日をまたいだ遅延、変更なしの照合後の再試行、追加点検、時刻不明と定期照合なしを比べます。`maintenance-backup-independent` と `maintenance-backup-after-check` では、同じ登録で点検を終えた後の保存、保存先だけの編集、復旧失敗と送信結果不明、登録を分ける条件を確認します。
+`maintenance-daily-comparison` と `maintenance-extra-and-unknown` では、日をまたいだ遅延、変更なしの照合後の再試行、追加点検、時刻不明と定期照合なしを比べます。`maintenance-active-target-use` では、使用中・旧版を再読する待機・採否未確定の版依存結果・確認不能を保留する一方、案件継続や割当だけでは保留しないこと、結果と参照版が確定した区切りでの解除、配置直前の再保留、切替中の依存工程と版別結果の保護を判定します。`maintenance-backup-independent` と `maintenance-backup-after-check` では、同じ登録で点検を終えた後の保存、保存先だけの編集、復旧失敗と送信結果不明、登録を分ける条件を確認します。
 
 ## 実環境での確認を始める前に
 
