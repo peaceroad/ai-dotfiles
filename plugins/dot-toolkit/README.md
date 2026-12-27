@@ -1,4 +1,4 @@
-# dot-toolkit 0.8.2
+# dot-toolkit 0.8.3
 
 Use dot-toolkit to set up the ChatGPT dot you work with every day. Start with shared instructions, try a task, then choose which skills and files to keep in its cloud workspace. You can add backups, scheduled checks and collaboration on Slack or GitHub when you need them.
 
@@ -115,7 +115,7 @@ When connecting dots on GitHub or Slack, choose whether to [share operating less
 
 Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
 
-You can [add a new Git package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) after installation. This requires permission for both missing-content checks and recovery on each run and updates at the scheduled time. For split schedules confirm the package and fixed paths in every linked source and registration. Recheck coverage when selection changes. Only the designated run compares healthy packages.
+You can [add a new Git package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) after installation. This requires permission for both missing-content checks and recovery on each run and updates at the scheduled time. For split schedules confirm the package and fixed paths in every linked source and registration. Recheck coverage when selection changes. Only the designated run starts routine comparisons. If you [authorize a handoff](skills/dot-configuration/references/automations.md#schedule-routine-work), another check can finish an update the first task had to defer.
 
 ## Collaboration and optional helpers
 
@@ -173,7 +173,9 @@ The toolkit includes no MCP server or hooks. The optional [skill-diff example](h
 - **Git import.** [Update from one verified commit](skills/dot-guidelines/references/skills-maintenance.md) on `main` or your chosen ref. Compare with the last adopted source, preserve edits and pins, and reconcile renamed or removed skills. Schema 1 records remain readable alongside schema 3.
 - **Scheduled updates.** Only Git packages named in the authorized task and still selected in INDEX qualify. For a fresh setup with just the three helpers, those are the only targets. Keep existing schedules and narrower retry rules until you change them.
 
-After an interruption, [reconcile the installed files](skills/dot-guidelines/references/skills-maintenance.md#source-and-update-policy). If the tracked branch has moved, prepare one complete candidate again. Use the specified historical version for repairs. Hold replacement if local edits remain unexplained.
+If a task still needs the [current installation](skills/dot-guidelines/references/skills-maintenance.md#check-who-needs-the-current-installation), defer switching that package and continue independent work. A task waiting for recovery can start when the files, references, adoption record, affected INDEX entries and skill entrypoints agree. It need not wait for the notification.
+
+After an interruption, [reconcile unfinished work](skills/dot-guidelines/references/skills-maintenance.md#apply-and-resume). If placement or verification of the installed files and references is incomplete, check the tracked branch. If it has advanced, prepare the complete candidate again. Once verification succeeds, finish any outstanding adoption record, INDEX checks and notification for that revision. Respect explicit pins and preserve unexplained local changes.
 
 For [repository work](skills/dot-guidelines/references/computer-checks.md#repository-source-acquisition-and-git-access), reuse the intended checkout or authorized Git access. A connector may provide only a snapshot without history or metadata. Check shell access separately. A checkout may retain `.git`. Exclude it from the adopted package.
 
@@ -185,17 +187,17 @@ Tell your dot which version you installed. The ZIP leaves your saved instruction
 
 To update your existing setup in one pass, name the version and any exceptions. Your dot can also align authorized intake descriptions and backup mappings. A task that only reports findings keeps that limit.
 
-> Update my current settings and registered tasks for dot-toolkit 0.8.2. Keep my permissions, targets, schedule and notification destinations. Tell me what changed and what remains pending.
+> Update my current settings and registered tasks for dot-toolkit 0.8.3. Keep my permissions, targets, schedule and notification destinations. Tell me what changed and what remains pending.
 
 You can also limit the update to one area.
 
 > Apply only safeguards for my existing maintenance tasks. Keep the same permissions, targets, schedule and notification destinations. List any other suggestions for later.
 
-- **From [0.8.x](references/migration.md#082) with the same workspace** — Keep your files in place. Check how maintenance handles files that reappear and whether it detects empty selected `SKILL.md` files. You can update those rules without changing the schedule.
+- **From [0.8.x](references/migration.md#083) with the same workspace** — Keep your files in place. Compare the saved maintenance tasks with the template, including how they handle deferred updates, reappearing files and empty selected `SKILL.md` files. You can update those rules without changing the schedule.
 - **From [0.7.x](references/migration-0.8.md)** — Move the managed files, custom instructions, operating skills and affected tasks together. Use available controls to protect the affected changes and check safe resumption or rollback before restricting conflicting work. Apply independently safe differences without re-asking. If the ZIP changed first, resume from the last verified step.
 - **If the assigned workspace changes later** — Follow the [same move procedure](references/migration-0.8.md) with your current version. Check both editable definitions and saved registrations before resuming work.
 
-> Check what remains to move this dot from 0.7.x to 0.8.2. Show me which settings and tasks would change, what can keep running and how to roll back. Make no changes yet.
+> Check what remains to move this dot from 0.7.x to 0.8.3. Show me which settings and tasks would change, what can keep running and how to roll back. Make no changes yet.
 
 For skipped versions or earlier layouts, use the [bundled migration guide](references/migration.md#changes-by-version). You can read it directly from the ZIP even when the old skill catalog is unavailable.
 
@@ -211,12 +213,12 @@ The helpers return JSON. Exit codes are `0` for a completed check, `1` for a mis
 
 ## Package from source
 
-Check out the intended tag or commit. Confirm that `plugins/dot-toolkit/plugin.json` declares `0.8.2`. From the repository root, use Node.js 24 or later, Git and Python 3. Choose a new output name in both commands if the ZIP already exists.
+Check out the intended tag or commit. Confirm that `plugins/dot-toolkit/plugin.json` declares `0.8.3`. From the repository root, use Node.js 24 or later, Git and Python 3. Choose a new output name in both commands if the ZIP already exists.
 
 ```sh
 node evals/dot-toolkit/suite.mjs check
-git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.8.2.zip HEAD:plugins/dot-toolkit
-python -B evals/dot-toolkit/test_distribution_zip.py --verify-zip ../dot-toolkit-0.8.2.zip
+git -c core.autocrlf=false archive --format=zip --output=../dot-toolkit-0.8.3.zip HEAD:plugins/dot-toolkit
+python -B evals/dot-toolkit/test_distribution_zip.py --verify-zip ../dot-toolkit-0.8.3.zip
 ```
 
 The archive contains the committed files at `HEAD`, with `plugin.json`, `README.md`, `references/` and `skills/` at its root. Uncommitted edits are excluded. The final command checks the ZIP against the committed package and the verification manifest. Keep the reported commit and ZIP SHA-256 to distinguish builds with the same version. Distribute only a verified ZIP. Keep archives and private files outside the repository.
