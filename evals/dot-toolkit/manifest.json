@@ -29,8 +29,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/SKILL.md",
-      "sha256": "d7b890ba93c9519dae9426dbc772891cb0a42544c2e4110cdbbcd3c50298e489",
-      "bytes": 9164
+      "sha256": "05444aa43f66d66f389a4f3028532bef1edc9303322fad28d50daf7cce95f99d",
+      "bytes": 9385
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/comment-contract.md",
@@ -39,8 +39,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/continuation-and-events.md",
-      "sha256": "e9d31bb07bbe681cc4a6a6b513f5283c4f1ada8411c2e39d89d41b92e65b2abd",
-      "bytes": 15790
+      "sha256": "abdd884e258b8bd0b63a3d3d2956b4e26c999d76eaac17831c0d34eeba91a884",
+      "bytes": 15883
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-codex-workflow/references/coordination-patterns.md",
@@ -99,8 +99,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/cloud-maintenance.md",
-      "sha256": "80e3bad8ccecfd4b5063e1d0101e40ec9d92381fc56021224d868b89d60e4ac1",
-      "bytes": 14179
+      "sha256": "746d2f6e79150e228a0f7716b9a290a8e384d02ecdb3ce3b763f0930df7263da",
+      "bytes": 13912
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-configuration/assets/templates/automations/event-triggered.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md",
-      "sha256": "2645da5a4136df3762f11d0f3d8422cd77974aa96905b9912ba425b7654a17fc",
-      "bytes": 19272
+      "sha256": "a46a3984567272e3021dd58b36b00bbd366731d3dda428f157e7f2f0d7efb818",
+      "bytes": 19739
     },
     {
       "path": "plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs",

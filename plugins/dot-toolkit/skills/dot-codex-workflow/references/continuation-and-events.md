@@ -80,7 +80,9 @@ If using an issue, keep overall state in [issue progress](issue-progress.md). Fo
 
 ## Unchanged waits and termination
 
-When a new material blocker prevents an agreed dependent stage from progressing, report the verified result and target revision where relevant, the unavailable check or action, and the concrete resumption condition under the user's notification preferences. Continue independent authorized work; do not treat the report as a stop or wait for approval already covered by the request. Report a meaningful change or resolution, not the same unchanged blocker at every check, unless the user requested progress at that cadence. Before resuming the blocked stage, verify that the needed conditions have returned and the request and authority still apply.
+When a new material blocker prevents an agreed stage, follow the [handoff reporting rules](../SKILL.md#receive-work-and-return-results). Within the agreed notification conditions, report it promptly, then report changed impact or resolution. Skip unchanged notices and transient errors that do not impede progress. Keep requested progress reports on schedule. For completion-only reporting, continue authorized recovery silently unless a user decision is needed.
+
+Continue independent authorized work. A recovery event prompts a check of the actual prerequisite, current request, revision and permission. Once confirmed, resume the unfinished step without asking again. Distinguish restored availability from a verified outcome in any report.
 
 If a pending state is unchanged, continue with the corresponding wait mechanism. When refetching is necessary, follow runtime-recommended intervals, usage limits, and expected changes; back off as appropriate. Do not abandon completion checking solely because of the number of checks; honor agreed stop conditions.
 
