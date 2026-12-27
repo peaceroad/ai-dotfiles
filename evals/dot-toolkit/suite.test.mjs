@@ -770,6 +770,19 @@ test('routine task defaults agree in the registration procedure and user guide',
   }
 });
 
+test('split maintenance offers keep the morning comparison and ask before handing off updates', () => {
+  const messages = readFileSync(join(repository,
+    'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
+  const guide = readFileSync(join(repository, 'docs/dot-toolkit/setup.md'), 'utf8');
+  const section = messages.split('### Resuming updates across registrations\n')[1]?.split('\n#')[0];
+  assert.ok(section);
+  const offers = section.split('\n').filter(line => line.startsWith('> '));
+  assert.equal(offers.length, 2);
+  assert.match(offers[0], /保留.*11:00.*残りだけ.*05:00.*許可しますか？.*朝のタスク/u);
+  assert.match(offers[1], /on hold.*just that update.*11:00.*05:00.*\?.*morning task/u);
+  assert.ok(guide.split('\n').includes(offers[0]));
+});
+
 test('the two optional setup questions match the Japanese guide', () => {
   const messages = readFileSync(join(repository,
     'plugins/dot-toolkit/skills/dot-configuration/references/setup-messages.md'), 'utf8');
@@ -809,6 +822,8 @@ test('delegation, intake outcomes, scheduled work and recipient follow-up retain
     'maintenance-recovery-waiter',
     'maintenance-held-target-ordinary-resume',
     'maintenance-held-target-recheck',
+    'maintenance-split-resume',
+    'maintenance-installation-ready',
     'maintenance-backup-independent',
     'maintenance-backup-after-check',
     'maintenance-backup-overlap',
@@ -1029,7 +1044,7 @@ test('setup reviews and update messages separate the comparison, choice and vers
     assert.match(from081, /手元の変更|local edits/u);
     assert.doesNotMatch(from081, /0\.8\.0|1日4回に増やす|four times daily/u);
     assert.match(from082, /今の配置|current installation/u);
-    assert.match(from082, /次の点検|next check/u);
+    assert.match(from082, /再開が許可された次の点検|next check authorized/u);
     assert.match(from082, /通知の希望|notification preferences/u);
     assert.doesNotMatch(from082, /1日4回に増やす|four times daily/u);
     if (language === 'Japanese') {

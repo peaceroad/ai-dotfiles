@@ -115,7 +115,7 @@ When connecting dots on GitHub or Slack, choose whether to [share operating less
 
 Use [operational Pages](skills/dot-configuration/references/operational-pages.md) for deferred work, ownership or maintenance records only when needed. Reuse the existing record. The [Japanese Page guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/operational-pages.md) covers all three templates.
 
-You can [add a new Git package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) after installation. This requires permission for both missing-content checks and recovery on each run and updates at the scheduled time. For split schedules confirm the package and fixed paths in every linked source and registration. Recheck coverage when selection changes. Only the designated run compares healthy packages.
+You can [add a new Git package to an existing maintenance task](skills/dot-configuration/references/automations.md#enroll-a-new-cloud-package-in-maintenance) after installation. This requires permission for both missing-content checks and recovery on each run and updates at the scheduled time. For split schedules confirm the package and fixed paths in every linked source and registration. Recheck coverage when selection changes. Only the designated run starts routine comparisons. If you [authorize a handoff](skills/dot-configuration/references/automations.md#schedule-routine-work), another check can finish an update the first task had to defer.
 
 ## Collaboration and optional helpers
 
@@ -173,9 +173,9 @@ The toolkit includes no MCP server or hooks. The optional [skill-diff example](h
 - **Git import.** [Update from one verified commit](skills/dot-guidelines/references/skills-maintenance.md) on `main` or your chosen ref. Compare with the last adopted source, preserve edits and pins, and reconcile renamed or removed skills. Schema 1 records remain readable alongside schema 3.
 - **Scheduled updates.** Only Git packages named in the authorized task and still selected in INDEX qualify. For a fresh setup with just the three helpers, those are the only targets. Keep existing schedules and narrower retry rules until you change them.
 
-If a task still needs the [current installation](skills/dot-guidelines/references/skills-maintenance.md#check-who-needs-the-current-installation), defer switching that package and continue independent work. A task waiting only for verified recovery can start after recovery.
+If a task still needs the [current installation](skills/dot-guidelines/references/skills-maintenance.md#check-who-needs-the-current-installation), defer switching that package and continue independent work. A task waiting for recovery can start when the files, references, adoption record, affected INDEX entries and skill entrypoints agree. It need not wait for the notification.
 
-After an interruption, [reconcile unfinished work](skills/dot-guidelines/references/skills-maintenance.md#apply-and-resume). If the tracked branch moved before placement and verification finished, prepare the complete candidate again. If only the record or notification remains, finish it for the verified revision. Respect explicit pins and preserve unexplained local changes.
+After an interruption, [reconcile unfinished work](skills/dot-guidelines/references/skills-maintenance.md#apply-and-resume). If placement or verification of the installed files and references is incomplete, check the tracked branch. If it has advanced, prepare the complete candidate again. Once verification succeeds, finish any outstanding adoption record, INDEX checks and notification for that revision. Respect explicit pins and preserve unexplained local changes.
 
 For [repository work](skills/dot-guidelines/references/computer-checks.md#repository-source-acquisition-and-git-access), reuse the intended checkout or authorized Git access. A connector may provide only a snapshot without history or metadata. Check shell access separately. A checkout may retain `.git`. Exclude it from the adopted package.
 
