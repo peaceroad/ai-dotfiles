@@ -343,7 +343,7 @@ test('the source manifest requires the content-hash schema and acceptance kind',
 
 test('source definitions keep installed-resource access and ordinary main-dot checks unrun', () => {
   const required = ['installedEntry', 'installedReferences', 'installedScriptsRetrieved', 'installedScriptsExecuted', 'ordinaryMainDotContext'];
-  assert.equal(manifest.pluginVersion, '0.8.2');
+  assert.equal(manifest.pluginVersion, '0.8.3');
   assert.equal(manifest.behavioralRuns, 'not_run');
   assert.deepEqual(Object.keys(manifest.liveChecks).sort(), required.sort());
   for (const name of required) {
@@ -996,6 +996,7 @@ test('setup reviews and update messages separate the comparison, choice and vers
     const comparison = example('Review in ' + language);
     const from080 = example('Update from 0.8.0 in ' + language);
     const from081 = example('Update from 0.8.1 in ' + language);
+    const from082 = example('Update from 0.8.2 in ' + language);
     const [features, ...items] = comparison.split(/^> \d+\. /mu);
     assert.match(features, /^> - /mu);
     const numbers = [...comparison.matchAll(/^> (\d+)\. /gmu)].map(match => Number(match[1]));
@@ -1016,7 +1017,7 @@ test('setup reviews and update messages separate the comparison, choice and vers
     assert.match(closing, /未確認の項目|Unverified/u);
     assert.equal(closing.match(/^> - /gmu)?.length, 4);
     assert.match(closing, /今回は変更しない|Make no changes now/u);
-    for (const [from, offer] of [['0.8.0', from080], ['0.8.1', from081]]) {
+    for (const [from, offer] of [['0.8.0', from080], ['0.8.1', from081], ['0.8.2', from082]]) {
       assert.ok(offer.includes(from) && offer.includes(manifest.pluginVersion), from);
       assert.match(offer, /^> - /mu);
       assert.match(offer, /「はい」で比較|“Yes” starts the comparison/u);
@@ -1027,11 +1028,15 @@ test('setup reviews and update messages separate the comparison, choice and vers
     assert.match(from081, /ファイルが戻った|files reappear/u);
     assert.match(from081, /手元の変更|local edits/u);
     assert.doesNotMatch(from081, /0\.8\.0|1日4回に増やす|four times daily/u);
+    assert.match(from082, /今の配置|current installation/u);
+    assert.match(from082, /次の点検|next check/u);
+    assert.match(from082, /通知の希望|notification preferences/u);
+    assert.doesNotMatch(from082, /1日4回に増やす|four times daily/u);
     if (language === 'Japanese') {
       const guides = join(repository, 'docs/dot-toolkit');
       assert.ok(readFileSync(join(guides, 'setup.md'), 'utf8').includes(comparison));
       const migration = readFileSync(join(guides, 'migration.md'), 'utf8');
-      for (const quote of [from080, from081]) assert.ok(migration.includes(quote), quote);
+      for (const quote of [from080, from081, from082]) assert.ok(migration.includes(quote), quote);
     }
   }
 });
@@ -1046,6 +1051,7 @@ test('setup comparisons and update invitations have separate decision cases', ()
     'setup-review-decline',
     'upgrade-review-offer',
     'upgrade-review-current-maintenance',
+    'upgrade-held-maintenance',
     'upgrade-review-repeat',
     'upgrade-review-triggers',
     'upgrade-review-move',

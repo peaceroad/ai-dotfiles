@@ -22,6 +22,13 @@ When the user reports installing a newer dot-toolkit or the current context conf
 
 ## Changes by version
 
+### 0.8.3
+
+Keep the assigned workspace if it has not changed. Updating the ZIP leaves saved tasks in place. Apply the adoption rule above to relevant differences only.
+
+- **Scheduled maintenance.** Compare each editable definition and saved registration with the [maintenance template](../skills/dot-configuration/assets/templates/automations/cloud-maintenance.md#4-interruption-and-resumption), including every part of a split schedule. Check [who needs the current installation](../skills/dot-guidelines/references/skills-maintenance.md#check-who-needs-the-current-installation). Preserve pending work with its original registration and occurrence. A later check may resume only the recorded unfinished operation within current authority and selection. Do not infer a pending update from an old comparison alone. Keep schedules, pins, targets and recovery limits.
+- **Long handoffs.** Use the [installed workflow](../skills/dot-codex-workflow/SKILL.md#receive-work-and-return-results) and [resumption guidance](../skills/dot-codex-workflow/references/continuation-and-events.md#unchanged-waits-and-termination). Preserve existing notification preferences and outstanding results. Change saved instructions only where they conflict and the change is authorized. No new monitor or notification route is needed.
+
 ### 0.8.2
 
 Keep the assigned workspace for an existing 0.8.x setup. Apply the adoption rule above to the current setup. For [cloud maintenance](../skills/dot-configuration/assets/templates/automations/cloud-maintenance.md), check each applicable saved task for the order of operations when files reappear. Reconcile the files with the last verified state and preserve local edits before comparing eligible packages with their tracked sources. Keep existing schedules and recovery limits.
