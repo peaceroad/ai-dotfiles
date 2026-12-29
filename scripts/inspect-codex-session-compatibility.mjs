@@ -11,6 +11,7 @@ import { inspectSessions, MAINTENANCE_CLI_VERSIONS } from '../tools/agent/codex/
 import { createRolloutIndex } from '../tools/agent/codex/session-export-content.mjs';
 import { jsonLines, readBundle, verifyBundle, regularFile, exists } from '../tools/agent/codex/session-export-storage.mjs';
 import { historyRecordIssue } from '../tools/agent/codex/session-record-schema.mjs';
+import { rolloutImageInventory } from '../tools/agent/codex/session-rollout-images.mjs';
 import { withRolloutBudget } from '../tools/agent/codex/session-rollout-io.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -108,7 +109,17 @@ export async function scanHistory(home, progress = () => {}) {
 }
 
 export function databaseSchemas(home) {
-  return readdirSync(home).filter(n => /\.sqlite$/.test(n)).sort().map(name => {
+  const names = readdirSync(home).filter(n => /\.sqlite$/.test(n));
+  const issues = [];
+  // Check only the dedicated store. Never recurse through arbitrary directories
+  // or read owner IDs or image payloads in a schema-only report.
+  try {
+    const images = rolloutImageInventory(home);
+    if (images) names.push(images.name);
+  } catch (error) {
+    issues.push({ name: 'rollout-images', status: 'unreadable', code: errorCode(error) });
+  }
+  return names.sort().map(name => {
     let db;
     try {
       regularFile(join(home, name), home);
@@ -126,7 +137,7 @@ export function databaseSchemas(home) {
       return { name, status: 'read', tables, triggers };
     } catch (error) { return { name, status: 'unreadable', code: errorCode(error) }; }
     finally { db?.close(); }
-  });
+  }).concat(issues);
 }
 
 export async function inspectExports(root, verify, progress = () => {}) {
@@ -172,7 +183,7 @@ export async function audit({ home, exportRoot, sourceOnly = false, scan = false
       'Only default CODEX_HOME database layout is inspected; custom SQLite locations need separate review.'],
     implementationHashes: {}, complete: true };
   for (const name of ['manage-codex-sessions.mjs', 'session-record-schema.mjs', 'session-rollout-io.mjs',
-    'session-dynamic-tools.mjs', 'session-owned-state.mjs', 'session-message-board.mjs']) {
+    'session-dynamic-tools.mjs', 'session-owned-state.mjs', 'session-rollout-images.mjs', 'session-message-board.mjs']) {
     report.implementationHashes[name] = createHash('sha256').update(readFileSync(join(repository, 'tools/agent/codex', name))).digest('hex');
   }
   try {

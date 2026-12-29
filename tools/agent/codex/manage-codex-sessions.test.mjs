@@ -15,6 +15,7 @@ import { runHistory } from './manage-codex-history.mjs';
 import { supportsZstdRuntime, chargeRolloutBytes } from './session-rollout-io.mjs';
 import { paginatedTurn, encodeTurn } from './fixtures/paginated-turn.mjs';
 import { compactedTurn } from './fixtures/compacted-turn.mjs';
+import { rolloutImagesFixture } from './fixtures/rollout-images.mjs';
 import { boardFixture } from './fixtures/message-board.mjs';
 import { openBoardReader } from './session-message-board.mjs';
 import { developmentTurn } from './fixtures/development-turn.mjs';
@@ -650,6 +651,93 @@ test('board text preserves BOM and NUL while invalid UTF-8 and value types stop 
   }
 });
 
+test('rollout image ownership protects the whole family and retains opaque bytes without following references', async t => {
+  const f = renderableFixture(t), output = exportParent(t), images = rolloutImagesFixture(f.home);
+  images.put(other);
+  const before = await inspectDeletionReferences(await inspectSessions(f.home));
+  assert.deepEqual(makePlan(before, parent).problems, []);
+  const old = await saveBatch(f, output);
+  images.put(child, other);
+  const after = await inspectDeletionReferences(await inspectSessions(f.home));
+  assert.match(makePlan(after, parent).problems.join('\n'), /rollout image/i);
+  assert.equal((await planExportedDeletion(after, output, old.batch.id)).groups.length, 0);
+  const fresh = await saveBatch(f, output);
+  assert.equal(fresh.partial, true);
+  const bundle = listBundles(output).find(b => b.manifest.coverage.rolloutImages?.member);
+  await verifyBundle(bundle);
+  assert.equal(bundle.manifest.session.id, child);
+  const row = JSON.parse(readFileSync(join(bundle.folder, 'rollout-images.jsonl'), 'utf8'));
+  assert.deepEqual(row, { thread_id: child, session_id: other, digest: 'a'.repeat(64), base64: 'AP8L' });
+  assert.equal((await planExportedDeletion(after, output, fresh.batch.id)).groups.length, 0);
+  assert.equal(images.query('SELECT * FROM image_owners').length, 2);
+});
+
+test('rollout image protection is repeated after confirmation, after cleanup and on retry', async t => {
+  for (const residual of [false, true]) {
+    const f = renderableFixture(t), output = exportParent(t), base = deletionOptions(f), logs = [];
+    const { batch } = await saveBatch(f, output);
+    const images = rolloutImagesFixture(f.home);
+    let called = 0;
+    assert.equal(await runSessions(['delete', '--exported', batch.id, '--in', output], {
+      ...base, log: line => logs.push(line),
+      ask(prompt) { if (!residual) images.put(child); return confirmPrompt(prompt); },
+      cli(args) {
+        if (args[0] === '--version' || args.at(-1) === '--help') return base.cli(args);
+        called++;
+        f.update('DELETE FROM threads WHERE id IN (?, ?)', parent, child);
+        f.update('DELETE FROM thread_spawn_edges WHERE parent_thread_id=?', parent);
+        for (const id of [parent, child]) rmSync(join(f.home, 'sessions', `${id}.jsonl`));
+        images.put(child);
+        return { status: 0 };
+      },
+    }), 1, logs.join('\n'));
+    assert.equal(called, residual ? 1 : 0, logs.join('\n'));
+    assert.ok(!logs.some(line => line.startsWith('Verified delete:')));
+    const plan = await planExportedDeletion(await inspectSessions(f.home), output, batch.id);
+    assert.equal(plan.skipped[0].alreadyAbsent, undefined);
+    assert.match(plan.skipped[0].problems.join('\n'), /rollout image/i);
+  }
+});
+
+test('unknown rollout image storage, missing blobs and concurrent changes do not pass as an empty store', async t => {
+  for (const scenario of ['version', 'schema', 'missing', 'change']) {
+    const f = renderableFixture(t), output = exportParent(t), images = rolloutImagesFixture(f.home);
+    if (scenario === 'version') renameSync(images.path, join(f.home, 'rollout-images', 'images_2.sqlite'));
+    if (scenario === 'schema') images.query('ALTER TABLE image_owners ADD COLUMN extra TEXT');
+    if (scenario === 'missing') { images.put(parent); images.query('DELETE FROM images'); }
+    if (scenario === 'change') images.query('PRAGMA journal_mode=WAL');
+    const s = await inspectSessions(f.home);
+    if (scenario !== 'change') assert.match((await inspectDeletionReferences(s)).deletionIssues.join('\n'), /rollout image/i);
+    await assert.rejects(exportSessions(s, selectPlan(s, parseSessionArgs(['export', parent])), output, { log(line) {
+      if (scenario === 'change' && line === 'Progress: Reinspect source session metadata') images.put(child);
+    } }));
+    assert.equal(listBundles(output).length, 0);
+  }
+});
+
+test('legacy rollout image envelopes never pass as inline media even with no database', async t => {
+  const f = renderableFixture(t), output = exportParent(t);
+  const path = join(f.home, 'sessions', parent + '.jsonl');
+  const record = { type: 'response_item', payload: { type: 'message', role: 'user', content: [] },
+    images: [{ pointer: '/payload/content/0/image_url', digest: 'a'.repeat(64), prefix: 'data:image/png;base64,' }] };
+  writeFileSync(path, JSON.stringify(record) + '\n');
+  const saved = await saveBatch(f, output);
+  assert.equal(saved.partial, true);
+  const bundle = listBundles(output).find(b => b.manifest.session.id === parent);
+  assert.ok(bundle.manifest.warnings.some(w => w.reason === 'external-rollout-image'));
+  // An older writer could have missed the envelope. Reading remains supported.
+  const m = bundle.manifest;
+  m.warnings = [];
+  for (const schemaVersion of [3, 2]) {
+    m.schemaVersion = schemaVersion;
+    if (schemaVersion === 2) { delete m.sourceArtifacts; delete m.artifactSetDigest; delete m.validation; }
+    m.contentDigest = snapshotDigest(m);
+    await verifyBundle(bundle);
+    await assert.rejects(verifyBundle(bundle, undefined, undefined, { forDeletion: true }), /External rollout image/);
+  }
+  assert.equal((await planExportedDeletion(await inspectSessions(f.home), output, saved.batch.id)).groups.length, 0);
+});
+
 test('board changes after confirmation stop deletion and residual boards prevent already-absent success', async t => {
   const f = renderableFixture(t), output = exportParent(t), board = boardFixture(f.home);
   const { batch } = await saveBatch(f, output);
@@ -1046,9 +1134,10 @@ test('every registered maintenance profile checks the interface and keeps startu
     assert.deepEqual(calls, [['--version'], [action, '--help']]);
     runOfficialCodex([action, parent], 'fixture-home', (_command, _args, options) => {
       assert.equal(options.env.AGENT_CODEX_EXPECTED_VERSION, label);
-      const overrides = version === '0.177.3'
+      const overrides = ['0.177.3', '0.180.0'].includes(version)
         ? ['--disable', 'local_thread_store_compression', '--disable', 'background_paginated_rollout_migration']
         : ['-c', 'features.local_thread_store_compression=false', '-c', 'features.background_paginated_rollout_migration=false'];
+      if (version === '0.180.0') overrides.push('--disable', 'rollout_image_blobs');
       assert.deepEqual(JSON.parse(options.env.AGENT_CODEX_SESSION_ARGS), ['--no-daemon', ...overrides, action, parent]);
       return { status: 0 };
     }, label);

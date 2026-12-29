@@ -31,6 +31,19 @@ export function currentTurn(id, cwd) {
   return records.map((record, ordinal) => ({ ...record, ordinal }));
 }
 
+// rust-v0.180.0 protocol/src/items.rs. Paths describe a different computer.
+export function messageEnvironmentTurn(id, cwd) {
+  const records = currentTurn(id, cwd);
+  records[0].payload.cli_version = '0.180.0';
+  const answer = records.find(r => r.payload.item?.type === 'AgentMessage');
+  answer.payload.item.file_environment = { environmentId: 'fixture', cwd: '/synthetic/app', workspaceRoots: ['/synthetic'] };
+  const output = structuredClone(answer);
+  output.payload.item = { type: 'FunctionCallOutput', id: 'output-1', name: 'fixture',
+    kind: 'delegation', is_steer: true, output: 'Synthetic output' };
+  records.splice(records.indexOf(answer), 0, output);
+  return records.map((record, ordinal) => ({ ...record, ordinal }));
+}
+
 export function sessionStateFixture(home, { initialize = true } = {}) {
   const path = join(home, 'state_5.sqlite');
   const withDatabase = fn => {

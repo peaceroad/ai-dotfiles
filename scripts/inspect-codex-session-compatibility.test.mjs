@@ -8,6 +8,7 @@ import { zstdCompressSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { scanHistory, databaseSchemas, inspectExports, validateReportPath } from './inspect-codex-session-compatibility.mjs';
+import { rolloutImagesFixture } from '../tools/agent/codex/fixtures/rollout-images.mjs';
 import { paginatedTurn, encodeTurn } from '../tools/agent/codex/fixtures/paginated-turn.mjs';
 
 const id = '00000000-0000-4000-8000-000000000001';
@@ -61,6 +62,20 @@ test('database inspection includes cascade edges but never reads row values', t 
   assert.deepEqual(threads.columns.map(column => column.name), ['id']);
   assert.deepEqual(threads.foreignKeys, []);
   assert.equal(JSON.stringify(result).includes('PRIVATE_ROW'), false);
+});
+
+test('schema audit includes private rollout image tables without disclosing IDs or payloads', t => {
+  const { home } = fixture(t);
+  const images = rolloutImagesFixture(home);
+  images.put(id);
+  const result = databaseSchemas(home);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].name, 'rollout-images/images_1.sqlite');
+  assert.deepEqual(result[0].tables.map(t => t.name), ['image_owners', 'images']);
+  assert.equal(result[0].triggers[0].name, 'delete_unowned_image');
+  assert.doesNotMatch(JSON.stringify(result), /00000000-0000|AP8L|aaaaaaa/);
+  writeFileSync(join(home, 'rollout-images', 'images_2.sqlite'), '');
+  assert.equal(databaseSchemas(home)[0].status, 'unreadable');
 });
 
 test('unsupported exports are reported and output cannot overwrite or enter source/git', async t => {

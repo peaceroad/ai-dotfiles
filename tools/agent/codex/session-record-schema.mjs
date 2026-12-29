@@ -183,7 +183,9 @@ const userInput = tagged({ text: [{ text }, {}, { text_elements: textElements }]
   local_image: [{ path: text }, { detail }], audio: [{ audio_url: text }], local_audio: [{ path: text }],
   skill: [{ name: text, path: text }], mention: [{ name: text, path: text }] });
 const memoryCitation = shape({ entries: array(shape({ path: text, line_start: uint32, line_end: uint32, note: text })), rollout_ids: strings });
-const agentOptional = { phase, memory_citation: memoryCitation, delivery: choice('async'), questions: array(shape({ title: text }, { options: strings })) };
+// rust-v0.180.0: these paths identify the sender's environment. Never resolve them.
+const fileEnvironment = shape({ environmentId: text, workspaceRoots: array(absolute) }, { cwd: absolute });
+const agentOptional = { phase, file_environment: fileEnvironment, memory_citation: memoryCitation, delivery: choice('async'), questions: array(shape({ title: text }, { options: strings })) };
 const duration = shape({ secs: uint, nanos: integer(0, 999999999) });
 // Codex's CallToolResult deliberately uses opaque JSON content, including future
 // MCP content kinds. Only its typed envelope is constrained; nothing is executed.
@@ -215,7 +217,8 @@ const turnItem = tagged({
   UserMessage: [{ id: text, content: array((v, tokens) => userInput(v, tokens) && (v.type !== 'image' || text(v.image_url) || text(v.file_id))) }, { client_id: text }],
   HookPrompt: [{ id: text, fragments: array(shape({ text, hookRunId: text })) }],
   AgentMessage: [{ id: text, content: array(tagged({ Text: [{ text }] })) }, agentOptional],
-  FunctionCallOutput: [{ id: text, name: text, output }, { namespace: text }],
+  FunctionCallOutput: [{ id: text, name: text, output },
+    { namespace: text, kind: choice('toolResult', 'delegation', 'automation') }, { is_steer: bool }],
   Plan: [{ id: text, text }], Reasoning: [{ id: text, summary_text: strings }, {}, { raw_content: strings }],
   CommandExecution: [{ id: text, command: strings, cwd: fileUri, parsed_cmd: array(parsedCommand),
     source: choice('agent', 'user_shell', 'unified_exec_startup', 'unified_exec_interaction'), status: choice('in_progress', 'completed', 'failed', 'declined') },

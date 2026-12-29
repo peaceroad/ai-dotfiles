@@ -50,6 +50,18 @@ export function verifyAttachmentMetadataCoverage(manifest) {
   if (fingerprint(coverage) !== fingerprint(attachmentMetadataCoverage(manifest.session.id, !!file))
     || (file && (!Number.isSafeInteger(file.records) || file.records < 0))) reject('Invalid attachment metadata coverage.');
 }
+export const rolloutImageCoverage = id => ({ policy: 'thread-images-raw-v1', id,
+  member: 'rollout-images.jsonl', verified: false });
+function verifyRolloutImageCoverage(manifest) {
+  const coverage = manifest.coverage?.rolloutImages;
+  const file = manifest.files.find(file => file.file === 'rollout-images.jsonl');
+  if (coverage === undefined && !file) return;
+  if (fingerprint(coverage) !== fingerprint(rolloutImageCoverage(manifest.session.id))
+    || !Number.isSafeInteger(file?.records) || file.records < 1
+    || !manifest.warnings?.some(w => w.kind === 'history' && w.reason === 'rollout-images-unverified')) {
+    reject('Invalid rollout image coverage.');
+  }
+}
 export const dynamicToolsCoverage = (id, present) => ({ policy: 'thread-dynamic-tools-v1', id,
   tables: ['thread_dynamic_tools'], integers: 'tagged-decimal', present, member: present ? 'dynamic-tools.jsonl' : null });
 export function verifyDynamicToolsCoverage(manifest) {
@@ -317,7 +329,7 @@ export function* iterateBundles(directory) {
 export const listBundles = directory => [...iterateBundles(directory)];
 // The optional history reader sees the very bytes being hashed. Its results
 // are provisional until every member, including the final chunk, passes.
-export async function verifyBundle(bundle, progress, onConversationChunk) {
+export async function verifyBundle(bundle, progress, onConversationChunk, { forDeletion = false } = {}) {
   if (snapshotDigest(bundle.manifest) !== bundle.manifest.contentDigest) reject('Saved export metadata failed integrity verification.');
   const names = new Set();
   const members = [];
@@ -335,7 +347,8 @@ export async function verifyBundle(bundle, progress, onConversationChunk) {
   verifyAttachmentMetadataCoverage(bundle.manifest);
   verifyDynamicToolsCoverage(bundle.manifest);
   verifySessionStateCoverage(bundle.manifest);
-  const verified = bundle.manifest.schemaVersion === 3 ? await verifyArtifacts(bundle, progress) : new Set();
+  verifyRolloutImageCoverage(bundle.manifest);
+  const verified = bundle.manifest.schemaVersion === 3 ? await verifyArtifacts(bundle, progress, forDeletion) : new Set();
   // Bound disk pressure and await both workers even if one fails. No background
   // verification can continue after this function returns or throws.
   let next = 0, failed = false;
@@ -345,6 +358,13 @@ export async function verifyBundle(bundle, progress, onConversationChunk) {
       if (verified.has(file.file)) continue; // Decoder pass already verified physical SHA as well.
       try {
         const report = progress && (read => progress(read, file.bytes));
+        // V2 has no separate artifact pass. Recheck the envelopes during the
+        // hash pass for deletion, even when an older writer omitted warnings.
+        if (forDeletion && (file.file === 'rollout.jsonl' || file.file.startsWith('rollouts/'))) {
+          const decoded = await inspectRollout(path, bundle.folder, report, bundle.manifest.session.id, true);
+          if (decoded.storedSha256 !== file.sha256) reject('Saved export failed integrity verification.');
+          continue;
+        }
         const observe = file.file === 'conversation.md' ? onConversationChunk : undefined;
         if (await digestChunks(createReadStream(path), report, observe) !== file.sha256) reject('Saved export failed integrity verification.');
       } catch (error) { failed = true; throw error; }
@@ -355,14 +375,16 @@ export async function verifyBundle(bundle, progress, onConversationChunk) {
   if (error) throw error.reason;
 }
 
-async function inspectRollout(path, root, progress, expectedOwner) {
+async function inspectRollout(path, root, progress, expectedOwner, forDeletion) {
   const info = {};
   // Consume through EOF even when only the first record identifies the owner.
-  for await (const _ of jsonLines(path, { root, info, progress, expectedOwner })) { /* drain */ }
+  for await (const { value } of jsonLines(path, { root, info, progress, expectedOwner })) {
+    if (forDeletion && value && Object.hasOwn(value, 'images')) reject('External rollout image references cannot be verified for deletion.');
+  }
   return info;
 }
 
-export async function verifyArtifacts(bundle, progress) {
+export async function verifyArtifacts(bundle, progress, forDeletion = false) {
   const m = bundle.manifest, artifacts = m.sourceArtifacts;
   if (m.validation?.policy !== ROLLOUT_POLICY || m.validation.decoder !== 'node-zstd-strict'
     || typeof m.validation.node !== 'string' || Object.keys(m.validation).some(key => !['policy', 'decoder', 'node'].includes(key))
@@ -391,7 +413,7 @@ export async function verifyArtifacts(bundle, progress) {
     if (sourceId?.thread !== artifact.threadId || sourceId?.rollout !== artifact.rolloutId
       || rolloutCodec(artifact.sourcePath) !== codec || paths.has(artifact.sourcePath.toLowerCase())) reject('Invalid physical rollout identity.');
     seen.add(retainedFile); paths.add(artifact.sourcePath.toLowerCase());
-    const decoded = await inspectRollout(bundleFile(bundle.folder, retainedFile), bundle.folder, read => progress?.(read, decodedBytes), artifact.threadId);
+    const decoded = await inspectRollout(bundleFile(bundle.folder, retainedFile), bundle.folder, read => progress?.(read, decodedBytes), artifact.threadId, forDeletion);
     if (decoded.storedBytes !== storedBytes || decoded.storedSha256 !== storedSha256
       || decoded.decodedBytes !== decodedBytes || decoded.decodedSha256 !== decodedSha256) reject('Saved decoded history failed integrity verification.');
   }

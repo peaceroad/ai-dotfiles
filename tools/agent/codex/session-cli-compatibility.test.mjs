@@ -18,9 +18,10 @@ import { compactedTurn } from './fixtures/compacted-turn.mjs';
 import { developmentTurn } from './fixtures/development-turn.mjs';
 import { persistedTurn } from './fixtures/persisted-turn.mjs';
 import { compatibilityTurn } from './fixtures/compatibility-turn.mjs';
-import { currentTurn, sessionStateFixture } from './fixtures/session-state.mjs';
+import { currentTurn, messageEnvironmentTurn, sessionStateFixture } from './fixtures/session-state.mjs';
 import { dynamicToolsFixture } from './fixtures/dynamic-tools.mjs';
 import { attachmentMetadataFixture } from './fixtures/attachment-metadata.mjs';
+import { rolloutImagesFixture } from './fixtures/rollout-images.mjs';
 import { boardFixture } from './fixtures/message-board.mjs';
 import { listBundles, verifyBundle } from './session-export-storage.mjs';
 
@@ -33,7 +34,7 @@ let runtime = productionRuntime;
 const candidate = process.env.AGENT_TEST_CODEX_CANDIDATE;
 if (candidate) {
   assert.equal(process.env.AGENT_TEST_CODEX_COMPAT, '1');
-  assert.equal(candidate, '0.177.3', 'Review the candidate source before changing this test allowlist');
+  assert.equal(candidate, '0.180.0', 'Review the candidate source before changing this test allowlist');
   const root = mkdtempSync(join(tmpdir(), 'agent-candidate-runtime-'));
   after(() => removeTestHome(root));
   cpSync(fileURLToPath(new URL('.', import.meta.url)), root, { recursive: true });
@@ -42,11 +43,13 @@ if (candidate) {
   const declaration = /const CLI_PROFILES = Object\.freeze\(\{/g;
   assert.equal([...source.matchAll(declaration)].length, 1);
   if (!productionRuntime.MAINTENANCE_CLI_VERSIONS.includes(candidate)) {
-    writeFileSync(path, source.replace(declaration, match => `${match}\n  '${candidate}': { migration: 64, overrides: featureOverrides },`));
+    writeFileSync(path, source.replace(declaration, match => `${match}\n  '${candidate}': { migration: 64, overrides: [...featureOverrides, '--disable', 'rollout_image_blobs'] },`));
   }
   runtime = await import(pathToFileURL(path));
 }
 const { MAINTENANCE_CLI_VERSIONS, runOfficialCodex, inspectSessions, exportSessions, selectPlan, parseSessionArgs, runSessions } = runtime;
+
+const hasMigration64 = version => ['codex-cli 0.177.3', 'codex-cli 0.180.0'].includes(version);
 
 function indexSyntheticThread(home, path, id) {
   const db = new DatabaseSync(join(home, 'state_5.sqlite'));
@@ -171,9 +174,15 @@ test('official maintenance startup overrides suppress synthetic history rewrites
   }
 });
 
-test('official projection reads reviewed paginated fixtures before verified export and deletion', {
+const projectionOptions = {
   skip: process.platform !== 'win32' || process.env.AGENT_TEST_CODEX_COMPAT !== '1' || !supportsZstdRuntime(),
-}, async t => {
+};
+test('official projection reads reviewed paginated fixtures before verified export and deletion',
+  projectionOptions, t => verifyProjections(t, false));
+test('official projection preserves message origins and classified function outputs',
+  projectionOptions, t => verifyProjections(t, true));
+
+async function verifyProjections(t, withOrigins) {
   assert.ok(!process.env.CODEX_EXEC_SERVER_URL && !process.env.CODEX_SQLITE_HOME);
   const root = mkdtempSync(join(tmpdir(), 'agent-paginated-compat-'));
   t.after(() => removeTestHome(root));
@@ -181,9 +190,11 @@ test('official projection reads reviewed paginated fixtures before verified expo
   assert.ok(MAINTENANCE_CLI_VERSIONS.some(candidate => version === `codex-cli ${candidate}`), 'Review and register the candidate startup profile before acceptance testing');
   t.diagnostic(`Official CLI under test: ${version}`);
   const id = '00000000-0000-4000-8000-000000000101', missing = '00000000-0000-4000-8000-000000000199';
-  for (const makeTurn of [paginatedTurn, compactedTurn, developmentTurn, persistedTurn,
-    ...(version === 'codex-cli 0.177.3' ? [currentTurn] : []),
-    ...(['codex-cli 0.162.1', 'codex-cli 0.177.3'].includes(version) ? [compatibilityTurn] : [])]) for (const compressed of [false, true]) {
+  if (withOrigins && version !== 'codex-cli 0.180.0') return t.skip('Requires message environment support.');
+  const fixtures = withOrigins ? [currentTurn] : [paginatedTurn, compactedTurn, developmentTurn, persistedTurn,
+    ...(hasMigration64(version) ? [currentTurn] : []),
+    ...(version === 'codex-cli 0.162.1' || hasMigration64(version) ? [compatibilityTurn] : [])];
+  for (const makeTurn of fixtures) for (const compressed of [false, true]) {
     const variant = `${makeTurn.name}-${compressed ? 'zstd' : 'plain'}`;
     const home = join(root, variant), output = join(root, `saved-${variant}`);
     mkdirSync(join(home, 'sessions'), { recursive: true }); mkdirSync(output);
@@ -191,7 +202,7 @@ test('official projection reads reviewed paginated fixtures before verified expo
     const plain = join(home, 'sessions', `rollout-2000-01-01T00-00-00-${id}.jsonl`), path = `${plain}${compressed ? '.zst' : ''}`;
     // Let the official migration build both the paginated file and its projection.
     // An empty manually created projection is not a valid paginated fixture.
-    const records = makeTurn(id, home);
+    const records = withOrigins ? messageEnvironmentTurn(id, home) : makeTurn(id, home);
     if (makeTurn === currentTurn) {
       // A replay warning describes projection. Check the rollout and the
       // projected turn independently, then verify export preserves all bytes.
@@ -240,6 +251,12 @@ test('official projection reads reviewed paginated fixtures before verified expo
       } finally { metadata.close(); }
       if (makeTurn === currentTurn) {
         const migrated = readFileSync(plain, 'utf8').trim().split('\n').map(JSON.parse);
+        if (withOrigins) {
+          for (const type of ['AgentMessage', 'FunctionCallOutput']) {
+            const item = rows => rows.find(r => r.payload.item?.type === type)?.payload.item;
+            assert.deepEqual(item(migrated), item(records), 'Official migration must preserve ' + type);
+          }
+        }
         assert.equal(migrated[0].payload.account_scoped, true);
         assert.equal(migrated[0].payload.dynamic_tools[0].outputSchema.type, 'object');
         assert.ok(migrated.some(r => r.payload.item?.id === 'unmatched-command'));
@@ -301,7 +318,7 @@ test('official projection reads reviewed paginated fixtures before verified expo
     const boardTables = ['channels', 'posts', 'subscriptions', 'subscription_opt_outs'];
     if (makeTurn === developmentTurn) {
       // Exercise both upgrade-on-delete and a board already opened by the new writer.
-      const templates = version === 'codex-cli 0.177.3' && compressed;
+      const templates = hasMigration64(version) && compressed;
       board = boardFixture(home, { templates });
       if (templates) boardTables.push('board_templates');
       for (const table of boardTables) {
@@ -357,7 +374,7 @@ test('official projection reads reviewed paginated fixtures before verified expo
       } finally { db.close(); }
     }
   }
-});
+}
 
 test('official deletion respects attached forks without a history base and deletes child first', {
   skip: process.platform !== 'win32' || process.env.AGENT_TEST_CODEX_COMPAT !== '1',
@@ -368,7 +385,7 @@ test('official deletion respects attached forks without a history base and delet
   const home = join(root, 'home'), output = join(root, 'exports');
   mkdirSync(join(home, 'sessions'), { recursive: true }); mkdirSync(output);
   const version = runOfficialCodex(['--version'], home).stdout?.trim();
-  if (version !== 'codex-cli 0.177.3') return t.skip('Requires the reviewed attached-thread schema.');
+  if (!hasMigration64(version)) return t.skip('Requires the reviewed attached-thread schema.');
   const parent = '00000000-0000-4000-8000-000000000101', child = '00000000-0000-4000-8000-000000000102';
   assert.equal(runOfficialCodex(['delete', parent, '--force'], home, spawnSync, version).status, 1);
   for (const id of [parent, child]) {
@@ -412,6 +429,69 @@ test('official deletion respects attached forks without a history base and delet
   } finally { afterDelete.close(); }
 });
 
+test('official image cleanup removes the last owner even when new blob writes are disabled', {
+  skip: process.platform !== 'win32' || process.env.AGENT_TEST_CODEX_COMPAT !== '1',
+}, async t => {
+  assert.ok(!process.env.CODEX_EXEC_SERVER_URL && !process.env.CODEX_SQLITE_HOME);
+  const root = mkdtempSync(join(tmpdir(), 'agent-image-compat-'));
+  t.after(() => removeTestHome(root));
+  const home = join(root, 'home'), output = join(root, 'exports');
+  mkdirSync(join(home, 'sessions'), { recursive: true }); mkdirSync(output);
+  const version = runOfficialCodex(['--version'], home).stdout?.trim();
+  if (version !== 'codex-cli 0.180.0') return t.skip('Requires the reviewed image store.');
+  const first = '00000000-0000-4000-8000-000000000101', second = '00000000-0000-4000-8000-000000000102';
+  assert.equal(runOfficialCodex(['delete', first, '--force'], home, spawnSync, version).status, 1);
+  // The official private store requires protected, user-only ACLs on both
+  // objects. Create them new inside this fixture. Never change existing ACLs.
+  const created = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', `
+    $ErrorActionPreference = 'Stop'
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $dir = [IO.DirectoryInfo]::new((Join-Path (Get-Location) 'rollout-images'))
+    if ($dir.Exists) { throw 'Expected a fresh synthetic image directory' }
+    $acl = [Security.AccessControl.DirectorySecurity]::new()
+    $acl.SetSecurityDescriptorSddlForm("O:$($sid)D:P(A;OICI;FA;;;$sid)")
+    [IO.FileSystemAclExtensions]::Create($dir, $acl)
+    $file = [IO.FileInfo]::new((Join-Path $dir.FullName 'images_1.sqlite'))
+    $acl = [Security.AccessControl.FileSecurity]::new()
+    $acl.SetSecurityDescriptorSddlForm("O:$($sid)D:P(A;;FA;;;$sid)")
+    [IO.FileSystemAclExtensions]::Create($file, 'CreateNew', 'Read,Write', 'None', 4096, 'None', $acl).Dispose()
+  `], { cwd: home, encoding: 'utf8', windowsHide: true });
+  assert.equal(created.status, 0, created.stderr);
+  const images = rolloutImagesFixture(home);
+  for (const id of [first, second]) {
+    const path = join(home, 'sessions', `rollout-2000-01-01T00-00-00-${id}.jsonl`);
+    const records = messageEnvironmentTurn(id, home);
+    records[0].payload.history_mode = 'legacy';
+    for (const record of records) delete record.ordinal;
+    writeFileSync(path, encodeTurn(records)); indexSyntheticThread(home, path, id);
+    images.put(id);
+  }
+  const snapshot = await inspectSessions(home);
+  const exported = await exportSessions(snapshot, selectPlan(snapshot, parseSessionArgs(['export', first])), output, { log() {} });
+  assert.equal(exported.partial, true);
+  await verifyBundle(listBundles(output)[0]);
+  const plan = await runtime.planExportedDeletion(snapshot, output, exported.batch.id);
+  assert.equal(plan.groups.length, 0);
+  assert.match(plan.skipped[0].problems.join(' '), /rollout image/i);
+  // Archive moves the rollout without releasing either owner's image.
+  const logs = [];
+  assert.equal(await runSessions(['archive', first], {
+    home, interactive: true, closed() {}, log: line => logs.push(line),
+    ask: async prompt => /^Type (.+) to /.exec(prompt)?.[1] ?? '',
+  }), 0, logs.join('\n'));
+  assert.equal(images.query('SELECT * FROM image_owners').length, 2);
+  assert.deepEqual([...images.query('SELECT bytes FROM images')[0].bytes], [0, 255, 11]);
+  // Positive control only. Bypass our policy in this disposable synthetic home
+  // to prove the official cleanup is destructive independently of the flag.
+  for (const [id, remaining] of [[first, 1], [second, 0]]) {
+    const result = runOfficialCodex(['delete', id, '--force'], home, spawnSync, version);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(images.query('SELECT * FROM image_owners').length, remaining);
+    assert.equal(images.query('SELECT * FROM images').length, remaining);
+    assert.deepEqual((await runtime.inspectDeletionReferences(await inspectSessions(home))).deletionIssues, []);
+  }
+});
+
 test('official archive moves a real synthetic target and retains its bytes and owned tools', {
   skip: process.platform !== 'win32' || process.env.AGENT_TEST_CODEX_COMPAT !== '1',
 }, async t => {
@@ -428,7 +508,7 @@ test('official archive moves a real synthetic target and retains its bytes and o
   for (const record of records) delete record.ordinal;
   const raw = encodeTurn(records); writeFileSync(path, raw);
   indexSyntheticThread(home, path, id); dynamicToolsFixture(home).put(id);
-  const state = version === 'codex-cli 0.177.3' ? sessionStateFixture(home, { initialize: false }) : null;
+  const state = hasMigration64(version) ? sessionStateFixture(home, { initialize: false }) : null;
   state?.put(id);
   const logs = [];
   assert.equal(await runSessions(['archive', id], {

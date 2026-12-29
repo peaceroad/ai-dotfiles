@@ -248,6 +248,12 @@ export async function renderConversation(folder, row, sources, { attachmentRoots
         sourceInfo.set(source.file, info);
         for await (const record of jsonLines(source.path, { root: folder, info, expectedOwner, progress })) {
           const origin = `${source.file}:${record.line}`;
+          // Codex stores a fallback in the ordinary image field. The original
+          // bytes are in a separate owner-scoped DB, even for legacy rollouts.
+          if (record.value && Object.hasOwn(record.value, 'images')) {
+            warnings.push({ kind: 'history', reason: 'external-rollout-image', origin,
+              message: 'Rollout image references are not verified. Inline previews may be placeholders.' });
+          }
           const m = conversationMessage(record.value, reason => warnings.push({ kind: 'rendering', reason, origin }));
           if (!m) continue;
           formats.add(m.event ? 'event' : 'response');
