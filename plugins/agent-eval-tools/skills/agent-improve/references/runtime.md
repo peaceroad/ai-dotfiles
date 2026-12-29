@@ -59,6 +59,7 @@ Every `apply` checks the saved evidence before reserving a source change.
 The runner then checks the adoption decision for both current and earlier records.
 
 - Each accepted step under the default rule preserves the recorded incumbent's passing checks and improves a selection result.
+- For [improvement methods](#comparing-improvement-methods), the runner also compares the final targets against both the paired and recorded controls. It retrieves the inner decisions for the exact versions, task and repeat, even when an older record omitted `baselineRows`.
 - For comparative grading, accepted steps and any required confirmation still meet the original preference thresholds when recalculated from the saved judgments. A rejected challenger cannot hide an incomplete judgment. A failed mandatory check can settle a rejection without preference grading.
 - Accepted generated proposals and recorded `stop` decisions meet the declared schema, including those in inner tasks. Each stop names a version from that experiment and carries no edits.
 - If the experiment required confirmation, both versions have complete grades for the declared confirmation cases and repetitions. The recorded comparison must still support adoption.
@@ -168,7 +169,14 @@ For `tasks`, give each entry a unique string `id` matching `^[a-z0-9-]+$`, a `gr
 
 The runner supports one nested level. All calls share the outer budget, which caps each inner allowance. Nested runtime settings must match the outer settings. The adapter uses the same model throughout the comparison.
 
-For each task the outer result measures the increase in successful target cases from the same starting target. An inner task with `comparison` instead returns its accepted comparative effect, or zero for a complete no-change outcome. An inconclusive inner comparison stays incomplete rather than becoming zero. Do not mix these different measures as though they had the same units. This is not a score for the method's wording; it requires completed inner results and does not infer improvement from a truncated search. Candidate generation, rejected proposals, targets and judges all remain attributable to their roles and method versions.
+Each method starts from the same target files. Its initial observations can still differ. The runner compares both the task scores and the targets each method selected, including the starting target when a method kept it.
+
+- With absolute grading, the score is the increase in passing target cases from that method's own starting observation. To win, a method must have a larger increase **and** pass an additional final case on the same selection task and repeat. Recovering from a lower start to the same final result is a tie.
+- With an inner `comparison`, the score is the accepted preference effect, or zero for a completed no-change decision. A higher effect can distinguish targets that both pass every required check. Incomplete comparisons stay incomplete.
+
+Keep the two scales separate. A truncated inner search cannot establish improvement. The record attributes proposals, rejected candidates, target results and judgments to their roles and method versions.
+
+Against both the fresh and recorded incumbent, preserve every task score and every passing final check by case and repeat, including checks in failing cases and tasks used only for exploration. The [selection rule](#how-a-candidate-qualifies) determines which tasks can supply a win. An outer confirmation can veto a win and allows ties. When both methods ran inner confirmation, the runner also checks the confirmed results for their selected targets. It makes no extra calls to fill one-sided confirmation gaps.
 
 After selecting a method, use it in a new output directory on a subsequent improvement task. The runner is the fixed controller; only the declared method text is the candidate. This exercises self-application without running unprotected generated controller code. A successful synthetic test of this path establishes mechanics only, not RSI or quality transfer.
 

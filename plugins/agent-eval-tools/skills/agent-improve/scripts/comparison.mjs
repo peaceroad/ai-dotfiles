@@ -4,13 +4,18 @@ const winners = ['A', 'B', 'tie', 'both_bad', 'uncertain'];
 const schema = { type: 'object', properties: { winner: { type: 'string', enum: winners }, evidence: { type: 'string' } }, required: ['winner', 'evidence'], additionalProperties: false };
 const invert = winner => winner === 'A' ? 'B' : winner === 'B' ? 'A' : winner;
 
-export function validateComparison(value) {
-  if (value === undefined) return null;
-  if (!value || typeof value.rubric !== 'string' || !value.rubric.trim()) throw new Error('Comparison needs a concrete rubric.');
+function decisionAlpha(value) {
   if (!['review', 'sign-test'].includes(value.policy)) throw new Error('Choose comparison policy review or sign-test explicitly.');
   if (!Number.isFinite(value.minEffect) || value.minEffect <= 0 || value.minEffect > 1) throw new Error('comparison.minEffect must be in (0, 1].');
   const alpha = value.alpha ?? 0.05;
   if (!Number.isFinite(alpha) || alpha <= 0 || alpha >= 1) throw new Error('comparison.alpha must be in (0, 1).');
+  return alpha;
+}
+
+export function validateComparison(value) {
+  if (value === undefined) return null;
+  if (!value || typeof value.rubric !== 'string' || !value.rubric.trim()) throw new Error('Comparison needs a concrete rubric.');
+  const alpha = decisionAlpha(value);
   const samples = value.calibration;
   if (!Array.isArray(samples) || !samples.some(s => ['A', 'B'].includes(s?.winner)) || !samples.some(s => s?.winner === 'tie') || !samples.some(s => s?.winner === 'both_bad')) throw new Error('Comparison calibration needs a preference, a valid tie, and both-bad outputs.');
   for (const sample of samples) if (!sample || !['input', 'a', 'b', 'labelSource'].every(k => typeof sample[k] === 'string') || !sample.input.trim() || !sample.labelSource.trim() || !winners.includes(sample.winner)) throw new Error('Comparison calibration requires input, two outputs, a known winner and labelSource provenance.');
@@ -104,14 +109,15 @@ function meanEffect(groups) {
 }
 
 export function summarizePreference(rows, entries, comparison, looks = 1) {
-  const alpha = comparison.alpha ?? 0.05;
-  if (!['review', 'sign-test'].includes(comparison.policy) || !Number.isFinite(comparison.minEffect) || comparison.minEffect <= 0 || comparison.minEffect > 1 || !Number.isFinite(alpha) || alpha <= 0 || alpha >= 1 || !Number.isSafeInteger(looks) || looks < 1) throw new Error('Invalid comparative decision settings.');
+  const alpha = decisionAlpha(comparison);
+  if (!Number.isSafeInteger(looks) || looks < 1) throw new Error('Invalid comparative decision settings.');
   const result = { status: 'inconclusive', policy: comparison.policy, observations: rows.length,
     scope: 'Conditional group sign test; not a population quality guarantee or a magnitude confidence interval.' };
   if (!rows.length || rows.some(r => r.status !== 'graded')) return { ...result, reason: 'Missing, unstable or uncertain comparative judgments.' };
   if (rows.some(r => r.winner === 'both_bad')) return { ...result, reason: 'Both outputs are unsuitable; a preference cannot establish adequate quality.' };
   const cases = new Map(entries.map(e => [e.id, { group: e.group, count: 0 }]));
   const groups = new Map(), seen = new Set();
+  let anyLoss = false;
   for (const row of rows) {
     const key = `${row.id}/${row.repeat}`;
     if (seen.has(key) || ![-1, 0, 1].includes(row.delta)) throw new Error('Duplicate or invalid comparison observation.');
@@ -119,8 +125,12 @@ export function summarizePreference(rows, entries, comparison, looks = 1) {
     const entry = cases.get(row.id);
     if (!entry?.group) throw new Error('Comparison references an unknown case.');
     entry.count++;
-    if (!groups.has(entry.group)) groups.set(entry.group, { sum: 0, count: 0 });
-    const group = groups.get(entry.group);
+    let group = groups.get(entry.group);
+    if (!group) {
+      group = { sum: 0, count: 0 };
+      groups.set(entry.group, group);
+    }
+    if (row.delta < 0) anyLoss = true;
     group.sum += row.delta;
     group.count++;
   }
@@ -130,11 +140,16 @@ export function summarizePreference(rows, entries, comparison, looks = 1) {
   for (const entry of cases.values()) {
     if (entry.count !== repeats) return { ...result, reason: 'Incomplete repetitions across comparison cases.' };
   }
-  const effects = [...groups].map(([group, { sum, count }]) => ({ group, delta: sum / count }));
-  const wins = effects.filter(x => x.delta > 0).length, losses = effects.filter(x => x.delta < 0).length;
+  const effects = [];
+  let wins = 0, losses = 0;
+  for (const [group, { sum, count }] of groups) {
+    effects.push({ group, delta: sum / count });
+    if (sum > 0) wins++;
+    if (sum < 0) losses++;
+  }
   const effect = meanEffect(groups);
   const pValue = signTail(wins, losses), threshold = alpha / looks;
-  const status = rows.some(r => r.delta < 0) ? 'reject' : !wins ? 'retain' : comparison.policy === 'review' || effect < comparison.minEffect || pValue > threshold ? 'inconclusive' : 'accept';
+  const status = anyLoss ? 'reject' : !wins ? 'retain' : comparison.policy === 'review' || effect < comparison.minEffect || pValue > threshold ? 'inconclusive' : 'accept';
   return { ...result, status, groups: effects, wins, losses, ties: effects.length - wins - losses, effect, pValue, threshold, plannedLooks: looks,
     reason: status === 'inconclusive' ? 'Observed preference requires review or does not meet the predeclared evidence threshold.' : undefined };
 }

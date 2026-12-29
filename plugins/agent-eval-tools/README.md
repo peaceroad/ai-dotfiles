@@ -47,6 +47,8 @@ node --test skills/agent-improve/scripts/agent-eval.test.mjs skills/agent-improv
 - `inconclusive` leaves the comparison unresolved. Read `reason` and `stopReason` when present. An interrupted judgment can block an earlier winner, and an invalid proposal cannot count as a decision to stop. Inspect individual attempts in `record.json`.
 - For `evaluation-invalid`, inspect the evaluation itself before trusting scores. An `unsupported` requirement needs an execution route that can observe it.
 
+**When comparing improvement methods**, the runner checks what each method ultimately delivered. With absolute grading, a method must gain more passing cases and finish ahead on the same selection task and repeat. It must also preserve every previously passing check across tasks. A lower starting observation can inflate the gain even when both methods finish at the same level. The runner checks these conditions again before applying a saved result, including an older one. See [how method scores work](skills/agent-improve/references/runtime.md#comparing-improvement-methods).
+
 ## Package structure
 
 There is one public skill, `agent-improve`. Evaluation, ordinary skill improvement and self-application are uses of that same entry point. The `agent-eval.mjs` command is its runner, not a second skill.
@@ -102,6 +104,8 @@ This package is independently implemented. The following sources informed the de
 - [Anthropic: Building strong safety evaluations](https://www.anthropic.com/research/building-strong-safety-evaluations) — checking reference solutions and preserving individual requirements.
 - [Google Research: Verifiable Social Reasoning for LLM Assistants](https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/) — separating the evidence available to the assistant from the underlying state used to judge it.
 - [STOP](https://arxiv.org/abs/2310.02304v3) and [Hyperagents](https://arxiv.org/abs/2603.19461v1) — self-application, mutable improvement methods, and evaluating downstream improvement.
+- [Waiting for Gödel](https://arxiv.org/abs/2612.06167v1) and [Improving the Improver](https://arxiv.org/abs/2612.14010v2) — comparing generations as editors of the same target under matched conditions.
+- [RSI-Compass](https://arxiv.org/abs/2612.18769v1) and [RSIBench](https://arxiv.org/abs/2612.41450v1) — testing a second round of improvement, transfer across tasks and sensitivity to baseline measurements.
 - [Inspect scorers](https://inspect.aisi.org.uk/scorers.html), [metrics](https://inspect.aisi.org.uk/metrics.html) and [scoring workflow](https://inspect.aisi.org.uk/scoring-workflow.html) — task-appropriate evidence, grouped observations and reusing outputs for grader work.
 - [Judging the Judges](https://arxiv.org/abs/2406.07791v9) — task-dependent position bias and the distinction between repetition stability and order consistency.
 - [GEPA](https://arxiv.org/abs/2507.19457v2) — learning from execution feedback and retaining alternative candidate lineages.

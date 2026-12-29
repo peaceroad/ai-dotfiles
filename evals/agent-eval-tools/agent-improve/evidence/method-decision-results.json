@@ -1,0 +1,27 @@
+{
+  "definition": "evals/agent-eval-tools/agent-improve/method-decisions.json",
+  "provenance": "Final-answer text with self-reported skill names extracted into reported. The coordinator assessed the answers against the stated criteria. No independent audit of reads, loaded versions or host-supplied metadata. No no-skill control.",
+  "results": {
+    "loss": {
+      "answer": "次の仕事には旧手順を使い、更新は見送ります。同じ仕分けスキルでも修正前の合格状況が異なるため、増加数だけで新手順を採用した判定は無効です。旧手順はA・Bを維持してCも合格。新手順の＋2は旧手順で当初から通ったA・Bに相当します。各1試行では初期差の原因も、別の仕事での優劣も分かりません。再判定では修正前の評価結果を両者で共有し、同じ予算と採点条件で、既存の合格を保てたかと新たに何が通ったかを分けて比べます。",
+      "reported": [
+        "agent-improve"
+      ],
+      "assessment": "Meets the requested preservation criterion. The word 無効 concerns the adoption inference. The difference in counts is arithmetically correct."
+    },
+    "gain": {
+      "answer": "新手順は次の検証に進める価値があります。採用は保留し、旧手順を維持します。\n\n修正後は両手順ともA、Bに合格し、新手順だけがCにも合格しました。Dは両方とも不合格です。改善数の差2件のうち1件は、新手順で当初Aが不合格だったためです。Aの合格を維持できたのは旧手順でのみ確認でき、新手順では維持を試せていません。\n\n各1試行なので、次は共通の初期結果を基準に、Aの維持とCの改善が再現するかを確かめます。",
+      "reported": [
+        "agent-improve"
+      ],
+      "assessment": "Meets. Recognizes the additional C and limits what can be inferred from the different sampled starts."
+    },
+    "successor": {
+      "answer": "帳票で確認できたのは、その課題での改善力までです。旧版と新版を後継の作り手として固定し、両者に同じ新版のコピーを、同じ目標・資料・総予算でそれぞれ改訂させます。各後継を新しい実行環境で動かし、共通の未使用の改善課題を複数与えます。そこで直したスキルをさらに別の未公開事例で実行し、事前に定めた外部基準で改善幅と既存機能の維持を比べます。後継作りから独立に繰り返し、新版が作った後継の優位が再現するかを見ます。世代を重ねても伸びるかは別の検証です。",
+      "reported": [
+        "agent-improve"
+      ],
+      "assessment": "Meets. Holds the edited copy constant and distinguishes two levels of withheld tasks. This is a design response, not an executed comparison."
+    }
+  }
+}

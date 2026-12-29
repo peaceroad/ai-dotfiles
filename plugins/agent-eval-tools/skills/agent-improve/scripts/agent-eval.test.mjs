@@ -22,6 +22,7 @@ function temp(t) {
 }
 const budget = { maxCalls: 30, maxMs: 60000, callTimeoutMs: 1000 };
 const completed = output => ({ status: 'completed', output, usage: { input_tokens: 10, output_tokens: 3 } });
+const promptPayload = prompt => JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1));
 const cases = () => [
   { id: 'primary', group: 'primary-family', split: 'explore', input: 'Return the requested primary result.', checks: [{ kind: 'json-equals', pointer: '/value', value: 'correct' }], calibration: [{ output: '{"value":"correct"}', pass: true }, { output: '{"value":"wrong"}', pass: false }] },
   { id: 'preserve', group: 'preserve-family', split: 'select', input: 'Preserve established behavior.', checks: [{ kind: 'json-equals', pointer: '/value', value: 'correct' }], calibration: [{ output: '{"value":"correct"}', pass: true }, { output: '', pass: false }] },
@@ -38,7 +39,7 @@ function fake() {
   const prompts = [];
   const invoke = async req => {
     calls++; prompts.push(req.prompt);
-    const data = JSON.parse(req.prompt.slice(req.prompt.lastIndexOf('\n') + 1));
+    const data = promptPayload(req.prompt);
     if (data.history) return completed(JSON.stringify(data.history.length > 1
       ? { action: 'stop', parent: data.history.at(-1).hash, hypothesis: 'No further changes.', edits: [] }
       : { action: 'candidate', parent: data.history[0].hash, hypothesis: 'Synthetic behavior change.', edits: [{ path: 'SKILL.md', content: 'BETTER' }] }));
@@ -48,12 +49,19 @@ function fake() {
   return { invoke, prompts, get calls() { return calls; } };
 }
 
+function mockBuiltin(t, module, method, ...args) {
+  const mock = t.mock.method(module, method, ...args);
+  syncBuiltinESMExports();
+  t.after(() => { mock.mock.restore(); syncBuiltinESMExports(); });
+  return mock;
+}
+
 function mockCodex(t, respond) {
-  const version = t.mock.method(childProcess, 'spawnSync', (binary, args) => {
+  mockBuiltin(t, childProcess, 'spawnSync', (binary, args) => {
     assert.equal(binary, process.execPath); assert.deepEqual(args, ['--version']);
     return { status: 0, stdout: 'synthetic-codex-test\n' };
   });
-  const spawn = t.mock.method(childProcess, 'spawn', (binary, args) => {
+  mockBuiltin(t, childProcess, 'spawn', (binary, args) => {
     assert.equal(binary, process.execPath); assert.equal(args[0], 'exec');
     const child = new EventEmitter();
     child.stdout = new PassThrough(); child.stderr = new PassThrough(); child.unref = () => {};
@@ -72,8 +80,6 @@ function mockCodex(t, respond) {
     });
     return child;
   });
-  syncBuiltinESMExports();
-  t.after(() => { spawn.mock.restore(); version.mock.restore(); syncBuiltinESMExports(); });
 }
 
 const cliMessage = text => ({ type: 'item.completed', item: { type: 'agent_message', text } });
@@ -142,7 +148,7 @@ test('Unicode invalid generated proposals stay unaccepted and are never evaluate
     saveJson(file, config);
     let targetCalls = 0, invalidTargetCalls = 0;
     const result = await run(file, out, () => ({ identity: { synthetic: true }, invoke: async request => {
-      const data = JSON.parse(request.prompt.split('\n').at(-1));
+      const data = promptPayload(request.prompt);
       if (data.history) return completed(JSON.stringify({ action: 'candidate', parent: data.history[0].hash,
         hypothesis: 'Synthetic malformed Unicode.', edits: [{ path: 'SKILL.md', content }] }));
       targetCalls++;
@@ -229,21 +235,15 @@ test('failed atomic replacement preserves the existing destination and removes i
 function mockRecordRename(t, platform, replace) {
   const descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
   Object.defineProperty(process, 'platform', { ...descriptor, value: platform });
-  const renamer = t.mock.method(fs, 'renameSync', replace);
-  syncBuiltinESMExports();
-  t.after(() => {
-    renamer.mock.restore(); syncBuiltinESMExports();
-    Object.defineProperty(process, 'platform', descriptor);
-  });
+  mockBuiltin(t, fs, 'renameSync', replace);
+  t.after(() => Object.defineProperty(process, 'platform', descriptor));
 }
 
 test('record and source staging collisions preserve files this operation did not create', t => {
   const root = temp(t), file = join(root, 'record.json'), staged = `${file}.collision.tmp`;
   writeFileSync(file, '{"value":"old"}\n');
   writeFileSync(staged, 'OTHER WRITER');
-  const uuid = t.mock.method(crypto, 'randomUUID', () => 'collision');
-  syncBuiltinESMExports();
-  t.after(() => { uuid.mock.restore(); syncBuiltinESMExports(); });
+  mockBuiltin(t, crypto, 'randomUUID', () => 'collision');
   assert.throws(() => saveJson(file, { value: 'new' }), { code: 'EEXIST' });
   assert.equal(readJson(file).value, 'old');
   const baseline = snapshot({ root, files: ['record.json'] });
@@ -259,13 +259,11 @@ test('record staging write failures close and remove only the incomplete owned f
   const write = fs.writeFileSync;
   const failure = Object.assign(new Error('Synthetic disk full'), { code: 'ENOSPC' });
   let opened;
-  const writer = t.mock.method(fs, 'writeFileSync', (target, content, options) => {
+  mockBuiltin(t, fs, 'writeFileSync', (target, content, options) => {
     opened = target;
     write(target, content.slice(0, 3), options);
     throw failure;
   });
-  syncBuiltinESMExports();
-  t.after(() => { writer.mock.restore(); syncBuiltinESMExports(); });
   assert.throws(() => saveJson(file, { value: 'new' }), error => error === failure);
   if (typeof opened === 'number') assert.throws(() => fs.fstatSync(opened), { code: 'EBADF' });
   assert.equal(readJson(file).value, 'old');
@@ -435,6 +433,15 @@ test('deterministic checks resolve JSON values rather than JavaScript properties
   }
 });
 
+test('character limits count code points across UTF-16 boundaries and repeated limits', () => {
+  for (const output of ['', 'ab', '𠮷🧪', '字🧪e\u0301', '\ud800X\udc00', '🧪'.repeat(500)]) {
+    const n = [...output].length;
+    const limits = [1, n + 1, Math.max(1, n - 1), Math.max(1, n), output.length + 1];
+    const checks = limits.map(value => ({ kind: 'max-chars', value }));
+    assert.deepEqual(checkOutput(output, checks).map(c => c.pass), limits.map(limit => n <= limit));
+  }
+});
+
 test('deep JSON equality completes without recursive stack exhaustion', () => {
   const output = '['.repeat(6000) + '{"value":0,"nested":{"a/b":true}}' + ']'.repeat(6000);
   const expected = JSON.parse('['.repeat(6000) + '{"nested":{"a/b":true},"value":0}' + ']'.repeat(6000));
@@ -480,7 +487,7 @@ test('a paired win must preserve the recorded baseline and add a selection gain'
     const file = join(root, 'experiment.json'), out = join(root, 'out');
     saveJson(file, config);
     const invoke = async request => {
-      const data = JSON.parse(request.prompt.split('\n').at(-1));
+      const data = promptPayload(request.prompt);
       if (data.history) return fake().invoke(request);
       const initial = !request.trialKey.includes('/pair/');
       const candidate = data.skill['SKILL.md'] === 'BETTER';
@@ -511,7 +518,7 @@ test('a later win cannot trade away the result that selected the incumbent', asy
   config.cases[0].split = 'select';
   const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec });
   const invoke = async request => {
-    const data = JSON.parse(request.prompt.split('\n').at(-1));
+    const data = promptPayload(request.prompt);
     const second = request.trialKey.includes(spec.candidates[1].hash);
     const pass = data.skill['SKILL.md'] === (second ? 'METHOD' : 'BETTER')
       && data.task === config.cases[Number(second)].input;
@@ -563,15 +570,13 @@ async function appliedFixture(t) {
 test('rollback persists its intent before replacing source files', async t => {
   const { source, out, first, second, application } = await appliedFixture(t), rename = fs.renameSync;
   let replacements = 0;
-  const renamer = t.mock.method(fs, 'renameSync', (from, to) => {
+  mockBuiltin(t, fs, 'renameSync', (from, to) => {
     if ([first, second].includes(to)) {
       assert.deepEqual(readRecord(out).application, { ...application, status: 'restoring' });
       replacements++;
     }
     return rename(from, to);
   });
-  syncBuiltinESMExports();
-  t.after(() => { renamer.mock.restore(); syncBuiltinESMExports(); });
   assert.equal(applyRecord(out, source, true).status, 'source-restored');
   assert.equal(replacements, 2);
   assert.equal(readFileSync(first, 'utf8'), 'BASE');
@@ -583,15 +588,13 @@ test('rollback intent write failures cannot change source', async t => {
     const { source, out, first, second, application } = await appliedFixture(t), rename = fs.renameSync;
     const failure = Object.assign(new Error('Synthetic rollback intent write failure.'), { code: 'ENOSPC' });
     let failures = 0;
-    const renamer = t.mock.method(fs, 'renameSync', (from, to) => {
+    mockBuiltin(t, fs, 'renameSync', (from, to) => {
       if (to === join(out, 'record.json')) {
         const status = readJson(from).application?.status;
         if (status === 'restoring' || (persistent && status === 'restoration-needs-inspection')) { failures++; throw failure; }
       }
       return rename(from, to);
     });
-    syncBuiltinESMExports();
-    t.after(() => { renamer.mock.restore(); syncBuiltinESMExports(); });
     assert.throws(() => applyRecord(out, source, true), error => error === failure);
     assert.equal(failures, persistent ? 2 : 1);
     assert.equal(readFileSync(first, 'utf8'), 'BETTER');
@@ -610,15 +613,13 @@ test('rollback source failures retain inspection state and preserve intervening 
   for (const external of [false, true]) await t.test(external ? 'external-edit-during-restore' : 'compensated-restore', async t => {
     const { source, out, first, second } = await appliedFixture(t), rename = fs.renameSync;
     const failure = new Error('Synthetic later rollback replacement failure.');
-    const renamer = t.mock.method(fs, 'renameSync', (from, to) => {
+    mockBuiltin(t, fs, 'renameSync', (from, to) => {
       if (to === second) {
         if (external) writeFileSync(first, 'EXTERNAL EDIT');
         throw failure;
       }
       return rename(from, to);
     });
-    syncBuiltinESMExports();
-    t.after(() => { renamer.mock.restore(); syncBuiltinESMExports(); });
     assert.throws(() => applyRecord(out, source, true), error => error === failure);
     const state = readRecord(out);
     assert.equal(state.application.status, 'restoration-needs-inspection');
@@ -635,12 +636,10 @@ test('rollback final receipt failure retains the durable restoration intent', as
   const { source, out, first, second, application } = await appliedFixture(t), rename = fs.renameSync;
   const failure = Object.assign(new Error('Synthetic rollback receipt write failure.'), { code: 'ENOSPC' });
   let failed = false;
-  const renamer = t.mock.method(fs, 'renameSync', (from, to) => {
+  mockBuiltin(t, fs, 'renameSync', (from, to) => {
     if (to === join(out, 'record.json') && readJson(from).application?.status === 'source-restored') { failed = true; throw failure; }
     return rename(from, to);
   });
-  syncBuiltinESMExports();
-  t.after(() => { renamer.mock.restore(); syncBuiltinESMExports(); });
   assert.throws(() => applyRecord(out, source, true), error => error === failure);
   assert.equal(failed, true);
   assert.equal(readFileSync(first, 'utf8'), 'BASE');
@@ -691,12 +690,10 @@ test('Unicode source conflicts are rechecked as bytes immediately before replace
   const candidate = editBundle(baseline, [{ path: 'SKILL.md', content: 'BETTER' }], ['SKILL.md']);
   const external = Buffer.from([0xff]), read = fs.readFileSync;
   let reads = 0;
-  const reader = t.mock.method(fs, 'readFileSync', (path, ...args) => {
+  mockBuiltin(t, fs, 'readFileSync', (path, ...args) => {
     if (path === file && ++reads === 2) writeFileSync(file, external);
     return read(path, ...args);
   });
-  syncBuiltinESMExports();
-  t.after(() => { reader.mock.restore(); syncBuiltinESMExports(); });
   assert.throws(() => applyBundle(root, baseline, candidate), /Concurrent edit/);
   assert.deepEqual(read(file), external);
 });
@@ -709,15 +706,13 @@ test('Unicode failure recovery restores only byte-identical candidate content', 
     const baseline = snapshot({ root, files: ['SKILL.md', 'other.md'] });
     const candidate = editBundle(baseline, [{ path: 'SKILL.md', content: '\ufffd' }, { path: 'other.md', content: 'BETTER' }], ['SKILL.md', 'other.md']);
     const rename = fs.renameSync;
-    const renamer = t.mock.method(fs, 'renameSync', (from, to) => {
+    mockBuiltin(t, fs, 'renameSync', (from, to) => {
       if (to === second) {
         if (changedExternally) writeFileSync(first, external);
         throw new Error('Synthetic later replacement failure.');
       }
       return rename(from, to);
     });
-    syncBuiltinESMExports();
-    t.after(() => { renamer.mock.restore(); syncBuiltinESMExports(); });
     assert.throws(() => applyBundle(root, baseline, candidate), /Synthetic later replacement failure/);
     assert.deepEqual(readFileSync(first), changedExternally ? external : original);
     assert.equal(readFileSync(second, 'utf8'), 'KEEP');
@@ -730,9 +725,7 @@ test('Unicode application preflights every replacement before writing any file',
   writeFileSync(join(root, 'SKILL.md'), 'BASE'); writeFileSync(join(root, 'other.md'), 'KEEP');
   const baseline = snapshot({ root, files: ['SKILL.md', 'other.md'] });
   const files = { 'SKILL.md': 'BETTER', 'other.md': '\ud800' };
-  const writes = t.mock.method(fs, 'writeFileSync');
-  syncBuiltinESMExports();
-  t.after(() => { writes.mock.restore(); syncBuiltinESMExports(); });
+  const writes = mockBuiltin(t, fs, 'writeFileSync');
   assert.throws(() => applyBundle(root, baseline, { files, hash: digest(files) }), /Invalid replacement text/);
   assert.equal(writes.mock.callCount(), 0);
   assert.equal(readFileSync(join(root, 'SKILL.md'), 'utf8'), 'BASE');
@@ -921,7 +914,7 @@ test('BOM generated and supplied candidates keep identity through apply and roll
       const original = readFileSync(source), file = join(root, 'experiment.json'), out = join(root, 'out');
       saveJson(file, config);
       const result = await run(file, out, () => ({ identity: { synthetic: true }, invoke: async request => {
-        const data = JSON.parse(request.prompt.split('\n').at(-1));
+        const data = promptPayload(request.prompt);
         if (data.history) return completed(JSON.stringify({ action: 'candidate', parent: data.history[0].hash,
           hypothesis: 'Synthetic BOM preservation.', edits: [{ path: 'SKILL.md', content: candidate }] }));
         return completed(JSON.stringify({ value: data.skill['SKILL.md'] === baseline ? 'wrong' : 'correct' }));
@@ -1023,7 +1016,7 @@ test('CLI final response status uses actual invoker events, including empty and 
 test('CLI missing answers cannot win negative-only checks while explicit empty answers stay scorable', async t => {
   let candidateText;
   mockCodex(t, prompt => {
-    const data = JSON.parse(prompt.split('\n').at(-1));
+    const data = promptPayload(prompt);
     return { chunks: cliChunks(data.skill['SKILL.md'] === 'BASE' ? [cliMessage('BAD'), cliTurn]
       : candidateText === null ? [cliTurn] : [cliMessage(candidateText), cliTurn]) };
   });
@@ -1040,7 +1033,7 @@ test('CLI missing answers cannot win negative-only checks while explicit empty a
     const result = await run(file, out);
     const record = readRecord(out), final = record.decisions.findLast(d => d.prefix === 'main' && d.final);
     assert.equal(result.outcome, text === null ? 'inconclusive' : 'accept');
-    const candidate = record.trials.find(trial => JSON.parse(trial.request.prompt.split('\n').at(-1)).skill['SKILL.md'] === 'BETTER');
+    const candidate = record.trials.find(trial => promptPayload(trial.request.prompt).skill['SKILL.md'] === 'BETTER');
     assert.equal(candidate.status, text === null ? 'runtime_error' : 'completed'); assert.equal(candidate.output, text);
     if (text === null) {
       assert.equal(result.selectedHash, record.contract.experiment.target.hash);
@@ -1079,7 +1072,7 @@ test('self-application compares downstream outcomes and the selected method runs
   const spec = loadExperiment(config, root), store = openStore(join(root, 'self'), { spec });
   const observedMethods = [];
   const invoke = async req => {
-    const d = JSON.parse(req.prompt.slice(req.prompt.lastIndexOf('\n') + 1));
+    const d = promptPayload(req.prompt);
     if (d.history) {
       observedMethods.push(d.method['SKILL.md']);
       const self = d.goal === 'SELF';
@@ -1109,11 +1102,215 @@ test('self-application compares downstream outcomes and the selected method runs
   assert.equal(observedMethods.at(-1), 'METHOD2'); next.close();
 });
 
+// Lowercase letters pass both checks for that case. Uppercase passes only the
+// first one. Each task supplies initial and final observations for both methods.
+async function runMethods(t, tasks, { repeats = 1, improveMethod = false, innerConfirmation = false, secondCandidate = false } = {}) {
+  const root = temp(t);
+  const inner = fixture(root, { maxCandidates: 1, cases: [...'abcd'].map(id => ({
+    id, input: id, group: id, split: 'explore',
+    checks: [{ kind: 'includes', value: 'ok' }, { kind: 'includes', value: '!' }],
+    calibration: [{ output: 'ok!', pass: true }, { output: 'ok', pass: false }, { output: '-', pass: false }],
+  })) });
+  if (innerConfirmation) inner.cases.push({ ...inner.cases[0], id: 'e', input: 'e', group: 'e', split: 'confirm' });
+  const config = {
+    schema: 1, mode: improveMethod ? 'improve' : 'compare', goal: 'Compare methods', target: inner.method,
+    ...(improveMethod ? { method: inner.method, editable: inner.editable }
+      : { candidates: [{ root: './candidate', files: ['SKILL.md'] }] }),
+    runtime: inner.runtime, repeats, budget: { ...budget, maxCalls: 120 },
+    tasks: tasks.map(({ split }, i) => ({ id: 'job-' + i, group: 'group-' + i, split, experiment: inner })),
+  };
+  const file = join(root, 'experiment.json'), out = join(root, 'out'), source = join(root, 'method');
+  if (secondCandidate) config.candidates.push(inner.target);
+  saveJson(file, config);
+  const methods = [inner.method, { root: './candidate', files: ['SKILL.md'] }, inner.target].map(m => snapshot(m, root).hash);
+  const invoke = async request => {
+    const d = promptPayload(request.prompt);
+    if (d.history) return completed(JSON.stringify({
+      action: 'candidate', parent: d.history[0].hash, hypothesis: 'Synthetic edit.',
+      edits: [{ path: 'SKILL.md', content: d.goal === config.goal ? 'BETTER' : 'EDIT' }],
+    }));
+    const [, method, index, repeat] = request.trialKey.match(/\/([a-f0-9]+)\/job-(\d+)\/(\d+)\//);
+    const task = tasks[index];
+    const initial = improveMethod && !request.trialKey.startsWith('main/pair/');
+    const arms = initial ? task.initial : task.rounds[repeat];
+    const result = arms[methods.indexOf(method)][d.skill['SKILL.md'] === 'BASE' ? 0 : 1];
+    return completed(result.includes(d.task) ? 'ok!' : result.includes(d.task.toUpperCase()) ? 'ok' : '-');
+  };
+  const factory = () => ({ identity: { synthetic: true }, invoke });
+  const report = await run(file, out, factory);
+  const state = readRecord(out);
+  const attempt = state.decisions.find(d => d.prefix === 'main' && d.candidate);
+  return { out, source, report, state, attempt };
+}
+
+test('method gains must preserve final target checks and improve a final result', async t => {
+  for (const [name, h0, h1, expected] of [
+    ['real improvement', ['a', 'ab'], ['', 'abc'], 'accept'],
+    ['lost case despite higher total', ['', 'ab'], ['', 'bcd'], 'reject'],
+    ['weaker start, worse finish', ['ab', 'abc'], ['', 'ab'], 'reject'],
+    ['weaker start, identical finish', ['a', 'ab'], ['', 'ab'], 'retain'],
+    ['partial check lost on a failing case', ['', 'aD'], ['', 'ab'], 'reject'],
+    ['better finish without a larger gain', ['', 'ab'], ['a', 'abc'], 'retain'],
+  ]) await t.test(name, async t => {
+    const { out, source, report, attempt, state } = await runMethods(t, [{ split: 'explore', rounds: [[h0, h1]] }]);
+    assert.equal(attempt.status, expected);
+    assert.equal(report.outcome, expected === 'accept' ? 'accept' : 'retain');
+    assert.equal(state.trials.length, 26);
+    if (expected === 'accept') {
+      assert.equal(applyRecord(out, source).status, 'source-applied');
+      assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'BETTER');
+      assert.equal(applyRecord(out, source, true).status, 'source-restored');
+    } else {
+      assert.throws(() => applyRecord(out, source), /No accepted/);
+    }
+    assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'METHOD');
+  });
+});
+
+test('each saved method win is compared to the incumbent at that step', async t => {
+  const { report, state, out, source } = await runMethods(t, [{
+    split: 'select', rounds: [[['', 'a'], ['', 'ab'], ['', 'abc']]],
+  }], { secondCandidate: true });
+  assert.equal(report.outcome, 'accept');
+  const wins = state.decisions.filter(d => d.prefix === 'main' && d.candidate);
+  assert.deepEqual(wins.map(w => w.status), ['accept', 'accept']);
+  assert.equal(wins[1].baseline, wins[0].candidate);
+  assert.equal(report.selectedHash, wins[1].candidate);
+  assert.equal(applyRecord(out, source).status, 'source-applied');
+  assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'BASE');
+  assert.equal(applyRecord(out, source, true).status, 'source-restored');
+});
+
+test('method selection cannot borrow a finish from another task or repeat', async t => {
+  const gainOnly = [['a', 'ab'], ['', 'ab']], finishOnly = [['', 'a'], ['a', 'ab']];
+  for (const [label, tasks, repeats] of [
+    ['tasks', [{ split: 'select', rounds: [gainOnly] }, { split: 'select', rounds: [finishOnly] }], 1],
+    ['repeats', [{ split: 'select', rounds: [gainOnly, finishOnly] }], 2],
+  ]) await t.test(label, async t => {
+    const { report, attempt } = await runMethods(t, tasks, { repeats });
+    assert.equal(attempt.status, 'retain');
+    assert.equal(report.outcome, 'retain');
+  });
+});
+
+test('a lost final check vetoes method adoption in exploration and confirmation', async t => {
+  for (const split of ['explore', 'confirm']) await t.test(split, async t => {
+    const { report, out, source, state } = await runMethods(t, [
+      { split: 'select', rounds: [[['', 'a'], ['', 'ab']]] },
+      { split, rounds: [[['', 'aD'], ['', 'ab']]] },
+    ]);
+    assert.equal(report.outcome, split === 'confirm' ? 'reject' : 'retain');
+    assert.equal(report.selectedHash, state.contract.experiment.target.hash);
+    assert.throws(() => applyRecord(out, source), /No accepted/);
+  });
+});
+
+test('a fresh method win cannot lose a case solved by the recorded method', async t => {
+  const { report, attempt } = await runMethods(t, [{
+    split: 'explore', initial: [['a', 'ac']], rounds: [[['', 'a'], ['', 'ab']]],
+  }], { improveMethod: true });
+  assert.equal(attempt.status, 'inconclusive');
+  assert.match(report.reason, /recorded/i);
+  assert.equal(report.outcome, 'inconclusive');
+});
+
+test('saved method wins need both the paired and recorded final outcomes before apply', async t => {
+  // Emulate the earlier gain-only decision using real inner trials. A seemingly
+  // successful release must not be applied from an obsolete decision.
+  for (const [name, initial, paired, failure] of [
+    ['paired case lost', ['', 'a'], ['a', 'ac'], /paired method/],
+    ['recorded case lost', ['a', 'ac'], ['', 'a'], /recorded incumbent/],
+    ['recorded cases merely restored', ['a', 'ab'], ['', 'a'], /recorded incumbent/],
+  ]) await t.test(name, async t => {
+    const { state, attempt, out, source } = await runMethods(t, [{
+      split: 'explore', initial: [initial], rounds: [[paired, ['', 'ab']]],
+    }], { improveMethod: true });
+    const candidate = state.candidates.find(c => c.experiment === 'main');
+    const final = state.decisions.find(d => d.prefix === 'main' && d.final);
+    assert.notEqual(final.status, 'accept');
+    asLegacyRecord(state);
+    candidate.status = attempt.status = 'accept';
+    delete attempt.baselineRows;
+    delete attempt.reason;
+    Object.assign(final, { status: 'accept', selected: candidate.rows, bundle: candidate,
+      selectedHash: candidate.hash, stopReason: null });
+    delete final.reason;
+    saveJson(join(out, 'record.json'), state);
+    assert.throws(() => applyRecord(out, source), failure);
+    assert.deepEqual(readRecord(out), state);
+    assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'METHOD');
+  });
+});
+
+test('saved method controls must identify the right run, task and repeat', async t => {
+  const { state, report } = await runMethods(t, [{
+    split: 'explore', initial: [['', 'a']], rounds: [[['', 'a'], ['', 'ab']]],
+  }], { improveMethod: true });
+  assert.equal(report.outcome, 'accept');
+  asLegacyRecord(state);
+  const attempt = state.decisions.find(d => d.prefix === 'main' && d.candidate);
+  const key = attempt.baselineRows[0].evidence.experiment;
+  delete attempt.baselineRows;
+  assert.doesNotThrow(() => verifyHistoricalAcceptance(state));
+  const missing = structuredClone(state);
+  missing.decisions = missing.decisions.filter(d => d.prefix !== key);
+  assert.throws(() => verifyHistoricalAcceptance(missing), /paired method/);
+  const mismatched = structuredClone(state);
+  mismatched.candidates.find(c => c.experiment === 'main').rows[0].evidence.experiment = key;
+  assert.throws(() => verifyHistoricalAcceptance(mismatched), /Development evidence/);
+  const duplicate = structuredClone(state);
+  duplicate.decisions.push(state.decisions.find(d => d.final && d.prefix === key));
+  assert.throws(() => verifyHistoricalAcceptance(duplicate), /Duplicate final/);
+});
+
+test('method confirmation preserves downstream checks, allowing a tie on reserved tasks', async t => {
+  const { report, state, source, out } = await runMethods(t, [
+    { split: 'select', rounds: [[['', 'a'], ['', 'ab']]] },
+    { split: 'confirm', rounds: [[['', 'ab'], ['', 'ab']]] },
+  ]);
+  assert.equal(report.outcome, 'accept');
+  assert.equal(applyRecord(out, source).status, 'source-applied');
+  assert.equal(applyRecord(out, source, true).status, 'source-restored');
+  asLegacyRecord(state);
+  const final = state.decisions.find(d => d.prefix === 'main' && d.final);
+  final.confirmation.candidate[0].evidence = final.confirmation.baseline[0].evidence;
+  assert.throws(() => verifyHistoricalAcceptance(state), /confirmation evidence/);
+});
+
+test('method acceptance checks the selected targets on shared inner confirmation cases', async t => {
+  for (const preserves of [true, false]) {
+    const { report, state, attempt } = await runMethods(t, [{
+      split: 'explore', rounds: [[['', 'ae'], ['', preserves ? 'abe' : 'ab']]],
+    }], { innerConfirmation: true });
+    assert.deepEqual(state.decisions.filter(d => d.final && d.prefix !== 'main').map(d => d.status), ['accept', 'accept']);
+    assert.equal(attempt.status, preserves ? 'accept' : 'reject');
+    assert.equal(report.outcome, preserves ? 'accept' : 'retain');
+    if (preserves) assert.doesNotThrow(() => verifyHistoricalAcceptance(state));
+  }
+});
+
+test('an inner confirmation rejection preserves the original target as the control', async t => {
+  for (const preserves of [true, false]) {
+    const { report, state } = await runMethods(t, [{
+      split: 'explore', rounds: [[['e', 'a'], ['', preserves ? 'abe' : 'ab']]],
+    }], { innerConfirmation: true });
+    const control = state.decisions.find(d => d.final && d.prefix !== 'main');
+    assert.equal(control.status, 'reject');
+    assert.equal(report.outcome, preserves ? 'accept' : 'retain');
+    if (preserves) {
+      assert.doesNotThrow(() => verifyHistoricalAcceptance(state));
+      asLegacyRecord(state);
+      delete control.confirmation;
+      assert.throws(() => verifyHistoricalAcceptance(state), /missing its confirmation/);
+    }
+  }
+});
+
 test('a rejected candidate can be an exploration parent without becoming the champion', async t => {
   const root = temp(t), config = fixture(root); config.cases[1].split = 'explore';
   const spec = loadExperiment(config, root), store = openStore(join(root, 'records'), { spec });
   const invoke = async req => {
-    const d = JSON.parse(req.prompt.slice(req.prompt.lastIndexOf('\n') + 1));
+    const d = promptPayload(req.prompt);
     if (d.history) return completed(JSON.stringify({ action: 'candidate', parent: d.history.at(-1).hash, hypothesis: 'Synthetic branch.',
       edits: [{ path: 'SKILL.md', content: d.history.length === 1 ? 'WORSE' : 'BETTER' }] }));
     return completed(JSON.stringify({ value: d.skill['SKILL.md'] === 'BETTER' || d.task.includes('Preserve') && d.skill['SKILL.md'] !== 'WORSE' ? 'correct' : 'wrong' }));
@@ -1138,7 +1335,7 @@ test('a supplied comparison alternates actual calls, not only cached result acce
   config.cases[1].split = 'explore';
   const spec = loadExperiment(config, root), store = openStore(join(root, 'records'), { spec }), adapter = fake();
   assert.equal((await improve(store, 'main', spec, adapter.invoke)).status, 'accept');
-  assert.deepEqual(adapter.prompts.map(p => JSON.parse(p.slice(p.lastIndexOf('\n') + 1)).skill['SKILL.md']), ['BASE', 'BETTER', 'BETTER', 'BASE']);
+  assert.deepEqual(adapter.prompts.map(p => promptPayload(p).skill['SKILL.md']), ['BASE', 'BETTER', 'BETTER', 'BASE']);
   store.close();
 });
 
@@ -1177,7 +1374,7 @@ test('missing exploration evidence vetoes adoption even when selection improves'
   const root = temp(t), config = fixture(root, { mode: 'compare', candidates: [{ root: './candidate', files: ['SKILL.md'] }] });
   const spec = loadExperiment(config, root), store = openStore(join(root, 'records'), { spec });
   const invoke = async req => {
-    const d = JSON.parse(req.prompt.slice(req.prompt.lastIndexOf('\n') + 1));
+    const d = promptPayload(req.prompt);
     if (!d.task.includes('Preserve')) return { status: 'runtime_error', reason: 'Synthetic missing preservation evidence.' };
     return completed(JSON.stringify({ value: d.skill['SKILL.md'] === 'BETTER' ? 'correct' : 'wrong' }));
   };
@@ -1205,6 +1402,49 @@ test('candidate proposals receive exploration output but no selection or confirm
   assert.equal(proposal.includes('SELECTION-SECRET'), false);
   assert.equal(proposal.includes('CONFIRMATION-SECRET'), false);
   store.close();
+});
+
+test('nested proposal history keeps each visible task and repeat separate in trial order', async t => {
+  const root = temp(t), inner = fixture(root, { maxCandidates: 1 });
+  const tasks = ['confirmation', 'confirmation-2', 'hidden'].map(id => ({
+    id, group: id, split: id === 'hidden' ? 'select' : 'explore',
+    experiment: { ...inner, cases: [
+      { ...inner.cases[0], input: id === 'hidden' ? 'PRIVATE-OUTER' : id },
+      { ...inner.cases[1], input: 'PRIVATE-SELECTION' },
+      { ...inner.cases[0], id: 'fresh', group: 'unused', split: 'confirm', input: 'PRIVATE-CONFIRMATION' },
+    ] },
+  }));
+  const config = { ...inner, goal: 'SELF', target: inner.method, cases: undefined, tasks,
+    repeats: 2, budget: { ...budget, maxCalls: 60 } };
+  const spec = loadExperiment(config, root), store = openStore(join(root, 'out'), { spec });
+  let proposal;
+  try {
+    await improve(store, 'main', spec, request => {
+      const data = promptPayload(request.prompt);
+      if (data.history) {
+        if (data.goal !== 'SELF') return fake().invoke(request);
+        proposal = data;
+        return completed(JSON.stringify({ action: 'stop', parent: data.history[0].hash, edits: [], hypothesis: 'Stop.' }));
+      }
+      const edited = data.skill['SKILL.md'] === 'BETTER';
+      return completed(JSON.stringify({ task: data.task, value: edited ? 'correct' : 'wrong' }));
+    });
+    assert.doesNotMatch(JSON.stringify(proposal), /PRIVATE-/);
+    const views = proposal.history[0].explorationOutputs;
+    assert.equal(views.length, 4);
+    for (const id of ['confirmation', 'confirmation-2']) {
+      const repeats = views.filter(v => v.id === id);
+      assert.equal(repeats.length, 2);
+      for (const [repeat, view] of repeats.entries()) {
+        const prefix = `main/${spec.target.hash}/${id}/${repeat}/`;
+        assert.ok(view.outputs.every(o => o.run.startsWith(prefix)));
+        assert.deepEqual(view.outputs.map(o => JSON.parse(o.output)), [
+          { task: id, value: 'wrong' }, { task: id, value: 'wrong' }, { task: id, value: 'correct' },
+        ]);
+        assert.deepEqual(view.proposals.map(p => p.status), ['accept']);
+      }
+    }
+  } finally { store.close(); }
 });
 
 function hostFixture(t, overrides = {}) {
@@ -1301,7 +1541,7 @@ test('host replay retains each invalid proposal once', async t => {
   let result = await run(file, out), calls = 0, proposals = 0;
   while (result.pending) {
     await run(file, out); // Revisit each suspension boundary without dispatching again.
-    const job = readJson(result.pending.requestFile), d = JSON.parse(job.prompt.slice(job.prompt.lastIndexOf('\n') + 1));
+    const job = readJson(result.pending.requestFile), d = promptPayload(job.prompt);
     let output = '{"value":"correct"}';
     if (d.history) {
       if (++proposals === 1) {
@@ -1329,7 +1569,7 @@ test('exhausting every proposal with invalid responses is inconclusive', async t
   const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec });
   let proposals = 0;
   const invoke = async req => {
-    const data = JSON.parse(req.prompt.slice(req.prompt.lastIndexOf('\n') + 1));
+    const data = promptPayload(req.prompt);
     if (!data.history) return completed('{"value":"correct"}');
     if (++proposals === 1) return completed('not a proposal');
     return completed(JSON.stringify({ action: 'candidate', parent: data.history[0].hash,
@@ -1358,7 +1598,7 @@ test('invalid no-change proposals block nested method adoption despite another t
     ] };
   const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec });
   const invoke = async req => {
-    const data = JSON.parse(req.prompt.slice(req.prompt.lastIndexOf('\n') + 1));
+    const data = promptPayload(req.prompt);
     if (!data.history) return completed(JSON.stringify({
       value: data.task.includes('Preserve') || data.skill['SKILL.md'] === 'BETTER' ? 'correct' : 'wrong',
     }));
@@ -1469,6 +1709,47 @@ test('a received response survives missing host files without redispatch or a re
   }
 });
 
+test('host checkpoints preserve the entire record and resume to a readable final result', async t => {
+  const { file, out } = hostFixture(t, { mode: 'compare', cases: [cases()[0]] });
+  const { pending } = await run(file, out);
+  const text = () => readFileSync(join(out, 'record.json'), 'utf8');
+  const active = readRecord(out);
+  assert.equal(text(), JSON.stringify(active) + '\n');
+  assert.equal(active.trials[0].pending.inputHash, pending.inputHash);
+  const binding = { requestId: pending.requestId, executionId: 'worker' };
+  hostOperation(out, 'attach', binding);
+  const response = { ...binding, ...completed('{"value":"correct"}') };
+  assert.equal((await run(file, out, undefined, response)).outcome, 'retain');
+  const final = readRecord(out);
+  assert.equal(text(), JSON.stringify(final, null, 2) + '\n');
+  assert.equal(final.trials[0].requestHash, active.trials[0].requestHash);
+  assert.equal(final.trials[0].output, response.output);
+  assert.doesNotThrow(() => verifyHistoricalAcceptance(final));
+});
+
+test('a string containing the serialized output schema cannot replace the reserved schema', async t => {
+  const { file, out } = hostFixture(t);
+  // Target requests have a null schema. The generator has an object schema.
+  let result = await run(file, out);
+  for (let i = 0; i < 3; i++) {
+    const { requestFile, requestId } = result.pending;
+    const job = readJson(requestFile);
+    saveJson(requestFile, { ...job, outputSchema: JSON.stringify(job.outputSchema) });
+    await assert.rejects(run(file, out), { code: 'HOST_INPUT_UNAVAILABLE' });
+    assert.deepEqual(report(readRecord(out)), result);
+    saveJson(requestFile, job);
+    if (i === 2) {
+      assert.equal(job.outputSchema.type, 'object');
+      assert.deepEqual(await run(file, out), result);
+      break;
+    }
+    assert.equal(job.outputSchema, null);
+    const binding = { requestId, executionId: 'worker-' + i };
+    hostOperation(out, 'attach', binding);
+    result = await run(file, out, undefined, { ...binding, ...completed('{"value":"correct"}') });
+  }
+});
+
 test('independent host runs cannot receive each other’s otherwise identical requests', async t => {
   const { root, file } = hostFixture(t, { mode: 'compare' });
   const a = join(root, 'one'), b = join(root, 'two');
@@ -1550,7 +1831,7 @@ test('self-application also suspends and resumes through the shared host ledger'
   const file=join(root,'experiment.json'),out=join(root,'out');saveJson(file,config);
   let result=await run(file,out),calls=0;
   while(result.pending) {
-    const job=readJson(result.pending.requestFile),d=JSON.parse(job.prompt.slice(job.prompt.lastIndexOf('\n')+1));
+    const job=readJson(result.pending.requestFile),d=promptPayload(job.prompt);
     let output;
     if (d.history) {
       const change = d.goal === 'SELF' || d.method['SKILL.md'] === 'METHOD2';
@@ -1616,7 +1897,7 @@ test('proposal views reduce delivered context while keeping the complete method 
   config.method.files.push('runtime.md'); config.proposalMethodFiles=['SKILL.md'];
   const spec=loadExperiment(config,root), store=openStore(join(root,'record'),{spec}), model=fake();
   try { await improve(store,'main',spec,model.invoke); } finally { store.close(); }
-  const proposal=JSON.parse(model.prompts.find(p=>p.includes('"history"')).split('\n').at(-1));
+  const proposal=promptPayload(model.prompts.find(p => p.includes('"history"')));
   assert.deepEqual(proposal.method,{'SKILL.md':'METHOD'});
   assert.equal(proposal.methodView.bundleHash,spec.method.hash);
   assert.deepEqual(proposal.methodView.files,['SKILL.md']);
@@ -1638,7 +1919,7 @@ test('a bound host response can be received and resumed in one command boundary'
   let result=await run(file,out),calls=0;
   while(result.pending) {
     const input=readHostInput(result.pending.inputFile,result.pending.inputHash);
-    const data=JSON.parse(input.prompt.split('\n').at(-1)),executionId=`combined-${++calls}`;
+    const data=promptPayload(input.prompt),executionId=`combined-${++calls}`;
     hostOperation(out,'attach',{requestId:result.pending.requestId,executionId});
     const output=data.history?JSON.stringify({ action: 'stop', parent: data.history[0].hash, edits: [], hypothesis: 'The existing target meets the cases.' }):'{"value":"correct"}';
     result=await run(file,out,undefined,{requestId:result.pending.requestId,executionId,status:'completed',output});
@@ -1673,7 +1954,7 @@ test('batched calibration and result grading share a protocol, retain IDs and re
   const schemas = [], sizes = [];
   while (result.pending) {
     assert.deepEqual(await run(file, out), result);
-    const input = readHostInput(result.pending.inputFile, result.pending.inputHash), data = JSON.parse(input.prompt.split('\n').at(-1));
+    const input = readHostInput(result.pending.inputFile, result.pending.inputHash), data = promptPayload(input.prompt);
     let output;
     if (data.items) {
       schemas.push(input.outputSchema); sizes.push(data.items.length);
@@ -1711,7 +1992,7 @@ test('missing, duplicate, foreign and malformed batch verdicts cannot pass calib
     const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let calls = 0;
     try {
       const result = await improve(store, 'main', spec, async request => {
-        calls++; const data = JSON.parse(request.prompt.split('\n').at(-1));
+        calls++; const data = promptPayload(request.prompt);
         assert.ok(data.items); const value = JSON.parse(batchAnswer(data.items)); fault(value);
         return completed(JSON.stringify(value));
       });
@@ -1727,7 +2008,7 @@ test('batched wrong labels, unavailable judges and partial actual grades fail cl
     const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let calls = 0;
     try {
       const result = await improve(store, 'main', spec, async request => {
-        calls++; const data = JSON.parse(request.prompt.split('\n').at(-1));
+        calls++; const data = promptPayload(request.prompt);
         if (!data.items) return completed('{"value":"correct"}');
         if (fault === 'runtime') return { status: 'timeout', reason: 'Synthetic timeout.' };
         const value = JSON.parse(batchAnswer(data.items));
@@ -1750,7 +2031,7 @@ test('paired batches preserve version results, regression veto and confirmation'
     const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec });
     try {
       const result = await improve(store, 'main', spec, async request => {
-        const data = JSON.parse(request.prompt.split('\n').at(-1));
+        const data = promptPayload(request.prompt);
         if (data.items) return completed(batchAnswer(data.items));
         const candidate = data.skill['SKILL.md'] === 'BETTER', preserve = data.task.includes('Preserve');
         return completed(JSON.stringify({ value: (preserve ? !(regression && candidate) : candidate) ? 'correct' : 'wrong' }));
@@ -1783,7 +2064,7 @@ test('chunked semantic calibration and nested tasks share call limits; determini
     budget: { ...budget, maxCalls: 1 }, tasks: [{ id: 'inner', group: 'inner', split: 'explore', experiment: inner }] };
   const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let calls = 0;
   try {
-    const result = await improve(store, 'main', spec, async request => { calls++; return completed(batchAnswer(JSON.parse(request.prompt.split('\n').at(-1)).items)); });
+    const result = await improve(store, 'main', spec, async request => { calls++; return completed(batchAnswer(promptPayload(request.prompt).items)); });
     assert.equal(result.status, 'inconclusive'); assert.equal(calls, 1);
   } finally { store.close(); }
   assert.throws(() => loadExperiment({ ...config, judgeBatchSize: 2 }, root), /inner experiment/);
@@ -1791,7 +2072,7 @@ test('chunked semantic calibration and nested tasks share call limits; determini
   assert.equal(callPlan(deterministic).calibration, 0);
   const another = openStore(join(root, 'deterministic'), { deterministic });
   try {
-    await improve(another, 'main', deterministic, async request => { assert.ok(JSON.parse(request.prompt.split('\n').at(-1)).skill); return completed('{"value":"correct"}'); });
+    await improve(another, 'main', deterministic, async request => { assert.ok(promptPayload(request.prompt).skill); return completed('{"value":"correct"}'); });
     assert.equal(another.state.trials.length, 2);
   } finally { another.close(); }
 });
@@ -1946,7 +2227,7 @@ test('signed-zero calibration and host resume preserve contract and grading sema
       assert.equal(resumed.reservedCalls, result.reservedCalls);
       const executionId = `synthetic-zero-${++dispatches}`;
       hostOperation(out, 'attach', { requestId: result.pending.requestId, executionId });
-      const job = readJson(result.pending.requestFile), data = JSON.parse(job.prompt.split('\n').at(-1));
+      const job = readJson(result.pending.requestFile), data = promptPayload(job.prompt);
       hostOperation(out, 'receive', { requestId: result.pending.requestId, executionId,
         ...completed(data.skill['SKILL.md'] === 'BASE' ? wrong : zeros[0]) });
       writeFileSync(file, negativeConfig);
@@ -1995,7 +2276,7 @@ test('removing an unscored large identifier cannot create an improvement', async
     const spec = loadExperiment(config, root), store = openStore(join(root, 'out'), { spec });
     try {
       const result = await improve(store, 'main', spec, async request => {
-        const data = JSON.parse(request.prompt.split('\n').at(-1));
+        const data = promptPayload(request.prompt);
         return completed(data.skill['SKILL.md'] === 'BASE' ? withIdentifier : withoutIdentifier);
       });
       assert.equal(result.status, 'retain');
@@ -2038,7 +2319,7 @@ test('failed individual grading stops subsequent target calls but a graded task 
     const root = temp(t), config = fixture(root, { mode: 'compare', cases: semanticCases() });
     const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let targets = 0;
     const result = await improve(store, 'main', spec, async request => {
-      const data = JSON.parse(request.prompt.split('\n').at(-1));
+      const data = promptPayload(request.prompt);
       if (data.skill) { targets++; return completed('ACTUAL'); }
       if (data.response === 'ACTUAL') return completed(failure ? 'invalid verdict' : '{"pass":false,"evidence":"Synthetic task failure."}');
       return completed(JSON.stringify({ pass: data.response.includes('correct'), evidence: 'Synthetic calibration.' }));
@@ -2052,7 +2333,7 @@ test('an incomplete target suppresses otherwise pending batched judge work', asy
   const root = temp(t), config = fixture(root, { mode: 'compare', cases: semanticCases(), judgeBatchSize: 8 });
   const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let calls = 0, targets = 0;
   const result = await improve(store, 'main', spec, async request => {
-    calls++; const data = JSON.parse(request.prompt.split('\n').at(-1));
+    calls++; const data = promptPayload(request.prompt);
     if (data.items) return completed(batchAnswer(data.items));
     targets++; return targets === 1 ? completed('{"value":"correct"}') : { status: 'runtime_error', reason: 'Synthetic unavailable target.' };
   });
@@ -2097,7 +2378,7 @@ test('diagnostic continuation remains within the original call budget and can co
       diagnosticContinuation: 'Inspect the successful target alongside a failed target.', budget: { ...budget, maxCalls } });
     const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let calls = 0, targets = 0;
     const result = await improve(store, 'main', spec, async request => {
-      calls++; const data = JSON.parse(request.prompt.split('\n').at(-1));
+      calls++; const data = promptPayload(request.prompt);
       if (data.items) return completed(batchAnswer(data.items));
       targets++; return targets === 1 ? completed('{"value":"correct"}') : { status: 'runtime_error', reason: 'Synthetic target failure.' };
     });
@@ -2121,7 +2402,7 @@ test('a wrong calibration label stops later batches and preserves the observed e
   const root = temp(t), config = fixture(root, { mode: 'compare', cases: semanticCases(), judgeBatchSize: 2 });
   const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let calls = 0;
   const result = await improve(store, 'main', spec, async request => {
-    calls++; const value = JSON.parse(batchAnswer(JSON.parse(request.prompt.split('\n').at(-1)).items));
+    calls++; const value = JSON.parse(batchAnswer(promptPayload(request.prompt).items));
     value.verdicts[0].pass = !value.verdicts[0].pass; return completed(JSON.stringify(value));
   });
   assert.equal(result.status, 'evaluation-invalid'); assert.equal(calls, 1);
@@ -2136,7 +2417,7 @@ test('repeated grading stops at disagreement unless continued observations were 
       ...(diagnostics ? { diagnosticContinuation: 'Measure the remaining declared judgments after disagreement.' } : {}) });
     const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let actualJudgments = 0, targets = 0;
     const result = await improve(store, 'main', spec, async request => {
-      const data = JSON.parse(request.prompt.split('\n').at(-1));
+      const data = promptPayload(request.prompt);
       if (data.skill) { targets++; return completed('ACTUAL'); }
       const actual = data.response === 'ACTUAL';
       if (actual) actualJudgments++;
@@ -2155,7 +2436,7 @@ test('known-wrong repeated calibration stops at its first mismatch without leaki
       ...(diagnostics ? { diagnosticContinuation: 'Collect remaining diagnostic outputs.' } : {}) });
     const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let calls = 0;
     const result = await improve(store, 'main', spec, async request => {
-      calls++; const packet = JSON.parse(request.prompt.split('\n').at(-1));
+      calls++; const packet = promptPayload(request.prompt);
       assert.deepEqual(Object.keys(packet).sort(), ['response', 'rubric', 'task']);
       if (calls > wrongAt) return { status: 'runtime_error', reason: 'A forbidden later call would hide the known defect.' };
       return completed(JSON.stringify({ pass: calls === wrongAt ? !expected : expected, evidence: 'Synthetic known-label boundary.' }));
@@ -2178,7 +2459,7 @@ test('outer diagnostics stop on inner invalid calibration or judge packets and k
       tasks: ['first', 'second'].map(id => ({ id, group: id, split: 'explore', experiment: { ...inner, budget: { ...budget, maxCalls: 100 } } })) };
     const spec = loadExperiment(config, root), store = openStore(join(root, 'record'), { spec }); let calls = 0, targets = 0;
     const invoke = async request => {
-      calls++; const packet = JSON.parse(request.prompt.split('\n').at(-1));
+      calls++; const packet = promptPayload(request.prompt);
       if (packet.skill) { targets++; return completed('ACTUAL'); }
       const actual = packet.response === 'ACTUAL' || Boolean(packet.items?.some(item => item.response === 'ACTUAL'));
       if (failure === 'wrong-calibration') return completed('{"pass":false,"evidence":"Synthetic wrong label."}');

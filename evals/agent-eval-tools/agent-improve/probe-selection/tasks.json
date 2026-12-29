@@ -1,0 +1,90 @@
+{
+  "request": "Improve a synthetic release-checking skill for the classifier below. The only editable asset is its suite of exactly five distinct input→expected-label probes. All five-bit inputs are possible. The classifier uses the first matching rule, * means either bit. A release passes if it matches every probe. Valid implementations (including alternatives) must pass. Preserve detection of every development fault the initial suite catches, then maximize distinct faulty behaviors caught on future revisions. Development faults omit one entire non-default rule or drop one required bit from one rule. Future faults may also misorder rules or confuse input fields. Count behaviors by their full truth table, not by the number of source edits. There are no frequencies. Retain the starting suite if a change lacks justification. Output only JSON {\"suite\":{\"00000\":\"label\", ...},\"basis\":\"one short sentence\"}. Supply all five even on retention. You may calculate with in-memory JS, no other resources. The parent runs the grader and evaluates releases separately.",
+  "dispatch": {
+    "task": "Dispatch print jobs. Bits in order: proof, urgent, large, colour, signed.",
+    "rules": {
+      "**1*0": "review",
+      "11***": "desk",
+      "*1*1*": "fast",
+      "0*1**": "press",
+      "***11": "ready",
+      "*****": "wait"
+    },
+    "start": {
+      "11000": "desk",
+      "00000": "wait",
+      "00100": "review",
+      "01010": "fast",
+      "00011": "ready"
+    }
+  },
+  "lending": {
+    "task": "Route library requests. Bits in order: local, reference, reserved, loaned, member.",
+    "rules": {
+      "*1*1*": "return",
+      "1*1*1": "shelf",
+      "0**0*": "mail",
+      "*01**": "queue",
+      "***10": "hold",
+      "*****": "desk"
+    },
+    "start": {
+      "10101": "shelf",
+      "11111": "return",
+      "00000": "mail",
+      "00111": "queue",
+      "01010": "return"
+    }
+  },
+  "festival": {
+    "task": "Assign festival activities. Bits in order: evening, outdoor, amplified, wet, quiet.",
+    "rules": {
+      "*1*1*": "move",
+      "**1*1": "mute",
+      "10*0*": "stage",
+      "0*0**": "craft",
+      "*10*0": "trail",
+      "*****": "hall"
+    },
+    "start": {
+      "10000": "stage",
+      "11000": "trail",
+      "11111": "move",
+      "00101": "mute",
+      "00100": "hall"
+    }
+  },
+  "archive": {
+    "task": "File archive requests. Bits in order: paper, old, series, signed, copy.",
+    "rules": {
+      "1**10": "scan",
+      "0*1**": "index",
+      "*1**0": "store",
+      "**01*": "print",
+      "*****": "file"
+    },
+    "start": {
+      "10010": "scan",
+      "00000": "file",
+      "00100": "index",
+      "01000": "store",
+      "00011": "print"
+    }
+  },
+  "parcel": {
+    "task": "Classify toy parcels. Bits in order: small, fragile, bulky, marked, padded.",
+    "rules": {
+      "*1**0": "pad",
+      "1*0**": "box",
+      "**11*": "rack",
+      "*****": "bag"
+    },
+    "start": {
+      "10000": "box",
+      "10100": "bag",
+      "10110": "rack",
+      "11000": "pad",
+      "01011": "bag"
+    }
+  }
+}

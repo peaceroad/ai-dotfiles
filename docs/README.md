@@ -32,7 +32,7 @@
 ## 設計判断・検証結果を調べる
 
 - **設計スキル** — [GPT-6.3 Astraへの移行と検証](prompt-design/gpt-6.3-design-review.md) · [Gemini向けの指示の再評価](prompt-design/gemini-instruction-review.md) · [モデル別の評価記録](prompt-design/README.md#評価記録を読む) · [共用PCで並行作業の判断を試した結果](agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)
-- **プラグイン作成・評価ツール** — [パッケージ作成スキルの改訂記録](agent-plugin-tools/astra-review.md) · [評価方法の見直し](agent-eval-tools/measurement-review.md) · [評価ランナーの公開前確認](agent-eval-tools/prepublication-review.md)
+- **プラグイン作成・評価ツール** — [パッケージ作成スキルの改訂記録](agent-plugin-tools/astra-review.md) · [評価方法の見直し](agent-eval-tools/measurement-review.md) · [評価ランナーの公開前確認](agent-eval-tools/prepublication-review.md) · [改善役と再帰的自己改善の検証](agent-eval-tools/agent-rsi-research.md#12-改善役を同じ開始条件で比べる)
 - **実装計画と検証の経緯** — [セッション保存・削除](plans/ai-dotfiles-session-preservation-plan.md) · [圧縮履歴](plans/ai-dotfiles-compressed-session-plan.md) · [評価ツール](plans/agent-eval-tools.md) · [Gemini 4対応時の計画](plans/gemini-4-skills-update-plan.md)
 
 評価記録のモデル名・版・件数は、その試行の条件です。利用手順は対応するガイドで、検証済みの範囲は各記録の結果と未確認事項で確認できます。

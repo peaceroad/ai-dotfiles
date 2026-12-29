@@ -295,6 +295,31 @@ test('bad or worse exploration preferences veto otherwise successful selection',
   assert.equal(result.status, 'inconclusive'); assert.equal(result.selectedHash, spec.target.hash);
 });
 
+test('method selection preserves a confirmed preference win on equally passing targets', async t => {
+  const { store, spec } = fixture(t, config => {
+    const method = { root: 'method', files: ['SKILL.md'] };
+    const inner = { ...config, mode: 'improve', method, candidates: [], editable: ['SKILL.md'],
+      cases: [...config.cases, ...config.cases.map(c => ({ ...c, id: 'confirm-' + c.id, group: 'confirm-' + c.group, split: 'confirm' }))] };
+    return { schema: 1, mode: 'compare', goal: 'Compare improvement methods', target: method,
+      candidates: config.candidates, runtime: config.runtime, budget,
+      tasks: [{ id: 'rewrite', group: 'task', split: 'explore', experiment: inner }] };
+  });
+  const result = await improve(store, 'main', spec, req => {
+    const value = data(req);
+    if (!value.method) return invoker(req);
+    const change = value.method['SKILL.md'] === 'NEW';
+    return completed(JSON.stringify({ action: change ? 'candidate' : 'stop',
+      parent: value.history[0].hash, hypothesis: 'Synthetic quality difference.',
+      edits: change ? [{ path: 'SKILL.md', content: 'CLEARER' }] : [] }));
+  });
+  assert.equal(result.status, 'accept');
+  assert.equal(result.baseline[0].score, 0);
+  assert.equal(result.selected[0].score, 1);
+  const outcomes = row => row.evidence.result.selected.map(r => r.score);
+  assert.deepEqual(outcomes(result.baseline[0]), outcomes(result.selected[0]));
+  assert.doesNotThrow(() => verifyHistoricalAcceptance({ ...store.state, contract: { experiment: spec } }));
+});
+
 test('comparative inner tasks measure confirmed downstream gain and send only exploration reasons to proposals', async t => {
   const { store, spec } = fixture(t, config => {
     const inner = { ...config, mode: 'improve', method: { root: 'method', files: ['SKILL.md'] }, editable: ['SKILL.md'], candidates: [], maxCandidates: 2,

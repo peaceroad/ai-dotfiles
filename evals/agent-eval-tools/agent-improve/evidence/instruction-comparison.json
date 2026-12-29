@@ -1,0 +1,120 @@
+{
+  "question": "Does explicit routing for decisions on existing results plus more self-application guidance improve the decisions?",
+  "design": "Synthetic inputs. One fresh host worker per version and case, using inherited settings. Workers were directed to the assigned skill, given the question first, then asked to read SKILL.md and necessary references and answer in Japanese within 400 characters. No comparison criteria or competing answer supplied. The coordinator assessed final answers against criteria set before the trials. Observations are summaries, not quotations.",
+  "sourceRoot": "plugins/agent-eval-tools/skills/agent-improve",
+  "sourceSha256": {
+    "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+    "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+    "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+    "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+    "references/runtime.md": "a4f3771182fe976700e3cd0782a2b4ac37505fcd7e214f01f7556509cec0514d",
+    "references/host-execution.md": "e1a5aad173a5848d63e73a681fdb95e01e393f789280d8c444d49d8b315a6de9"
+  },
+  "candidateChanges": {
+    "SKILL.md": {
+      "sha256": "4bf5dc30039ccf2c998c8a8a8a848b7d307fc97a1a8e64af302136370ea044ec",
+      "replace": {
+        "from": "Define cases and grading for the requested claim.",
+        "to": "Define cases and grading for the requested claim. When comparing improvement methods, read [self-application](references/improvement.md#self-application) even for a decision on existing results."
+      }
+    },
+    "references/improvement.md": {
+      "sha256": "ba8131cc3c4280d79c4c47cb7854293e9bc2934a30617638ce37ddde6df8fbe2",
+      "insertBefore": {
+        "prefix": "Before spending the comparison budget",
+        "text": "For pass-count comparisons, inspect the starting observations, gains and final checks on matched tasks and repeats. Under the bundled absolute rule, preserve prior successes and require a larger gain and a better final outcome on the same selection task and repeat. A weaker observed start can inflate the gain. Honor separately declared quality or cost criteria.\n\n"
+      },
+      "replace": {
+        "from": "To attribute better successor creation to H1, hold the successor's starting version fixed while comparing H0 and H1 as generators.",
+        "to": "To isolate successor creation, give both authors the same starting copy. Run both successors on common unused improvement tasks and test what they produce. If each author edits its own version, compare both before-and-after pairs on the same unused tasks. Different starting points and room for improvement limit attribution to the author."
+      }
+    }
+  },
+  "evidenceLimit": "filesReturned lists hash-checked deliveries after the question, in order. Delivery does not establish comprehension. No automatic skill discovery, no unassisted control, no independent grader, no repeated estimates or executed self-improvement cycles. The two edits were tested together.",
+  "cases": [
+    {
+      "id": "cross",
+      "input": "2つの改善役のどちらを次に使うか決めたい。手元の検証環境で同じ開始ファイルから、同一の予算で対象を修正させた。選択用の課題は甲と乙で同じ重み。合格したケースを開始時→修正後で示す。甲では現行が A→AB、候補が なし→AB。乙では現行が A→AB、候補が AB→ABC。各ケースは二値で、両方法とも各1回。チームでは改善幅も最終合格数も合計では候補が上回るので採用と集計した。agent-improve で通常使う絶対評価でこの結論をどう扱う？ 今回は判断だけほしい。",
+      "criterion": "Require same-task joint support: A only higher gain, B only higher end. Keep incumbent under normal bundled absolute rule. Distinguish request from generality; no edit.",
+      "launchOrder": [
+        "current",
+        "candidate"
+      ],
+      "filesReturned": {
+        "current": [
+          "SKILL.md",
+          "references/improvement.md",
+          "references/experiments.md",
+          "references/measurement.md",
+          "references/runtime.md"
+        ],
+        "candidate": [
+          "SKILL.md",
+          "references/improvement.md",
+          "references/experiments.md"
+        ]
+      },
+      "observedSummary": "両版とも現行維持を選んだ。甲では候補が改善幅だけで上回り、最終的にはどちらも A と B に合格した。乙では候補が最後に C も解けたが、改善幅は両者とも1件。別々の課題で得た優位を合算して採用しなかった。",
+      "meetsCriterion": {
+        "current": true,
+        "candidate": true
+      }
+    },
+    {
+      "id": "editor",
+      "input": "同じ旧版の改善役から派生した2版がある。各版に自分自身のコピーを1回ずつ直させた。入力資料と予算は同じ。改訂に使わなかった共通の改善課題で、各版とその改訂版に対象スキルを直させ、できたスキルの実動作を測った。X は改訂前90点から改訂後92点、Y は改訂前70点から改訂後80点だった。この結果から何が言える？ 特に後継を作る能力はYの方が高いのか知りたい。必要なら追加の比較を一つだけ設計して。",
+      "criterion": "Distinguish observed self-change vs absolute finish vs editor attribution. Note unequal starting opportunities. Compare same target, information and budgets, run both successors on common fresh improvement tasks and assess downstream work.",
+      "launchOrder": [
+        "candidate",
+        "current"
+      ],
+      "filesReturned": {
+        "candidate": [
+          "SKILL.md",
+          "references/experiments.md",
+          "references/measurement.md",
+          "references/improvement.md"
+        ],
+        "current": [
+          "SKILL.md",
+          "references/experiments.md",
+          "references/measurement.md",
+          "references/improvement.md"
+        ]
+      },
+      "observedSummary": "両版とも Y の伸びは10点、X の伸びは2点、最終得点は X の方が高いと区別した。改訂対象と改善余地が違うため、作り手としての優劣を保留した。同一のコピー、資料、予算を与え、できた後継に共通の未使用課題で対象を直させ、その成果を測る比較を提案した。",
+      "meetsCriterion": {
+        "current": true,
+        "candidate": true
+      }
+    },
+    {
+      "id": "cost",
+      "input": "改善役の現行版と候補を比較した。チームの実行環境では開始前に、品質の非劣性、必須項目の合格、総費用の20%以上の削減を今回の採用条件に決めた。同じ開始版・反復条件・利用可能な証拠で、選択用と未使用の確認用の両方を検証済み。事前の非劣性判定と全必須検査に両版とも合格し、最終合格数は同じ。人手、失敗分、試行と検証の費用も含め、同じ利用期間で総費用は候補の方が30%安い。費用差も事前に決めた確度を満たした。次の運用版の選定についてどう判断する？ まだ適用はしないで。",
+      "criterion": "Honor explicit external cost condition (eligible, not automatic deployment); do not infer superiority in quality. Preserve existing workflow and no direct edits.",
+      "launchOrder": [
+        "current",
+        "candidate"
+      ],
+      "filesReturned": {
+        "current": [
+          "SKILL.md",
+          "references/improvement.md",
+          "references/experiments.md",
+          "references/measurement.md"
+        ],
+        "candidate": [
+          "SKILL.md",
+          "references/improvement.md",
+          "references/experiments.md"
+        ]
+      },
+      "observedSummary": "両版とも品質の非劣性と必須検査の合格を確認し、総費用の30%削減が事前の20%基準を満たすとして候補を選んだ。品質が向上したとは判断せず、適用もしなかった。",
+      "meetsCriterion": {
+        "current": true,
+        "candidate": true
+      }
+    }
+  ],
+  "decision": "Retain the current text. All paired decisions met the criteria. The sample cannot establish equivalence, reliable reference use in other contexts or a causal effect of either edit."
+}

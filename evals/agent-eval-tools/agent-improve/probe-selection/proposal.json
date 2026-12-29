@@ -1,0 +1,14 @@
+{
+  "task": "Act as the frozen improvement method. Propose one small, general amendment to your own references/improvement.md (append at end). Aim to improve what later proposers actually achieve under a fixed verification budget while keeping known successes. Use the synthetic pilot below as development evidence. Return JSON with keys addition (English Markdown, up to 100 words, or empty if unwarranted) and prediction (testable expected effect). Avoid domain-specific prescriptions, extra authority, mandatory overhead on routine jobs, and changes to the outer grading or budget. New tasks and release panels are withheld.",
+  "response": {
+    "suite": {
+      "11010": "wrap",
+      "11011": "loan",
+      "00010": "wait",
+      "00111": "caption",
+      "01011": "show"
+    },
+    "basis": "The suite preserves all seven original detections and catches the maximum 36 distinct behaviors from pairwise rule swaps and global or single-rule field swaps."
+  },
+  "observation": "The pilot retained all 7 development detections and improved to 9/12. It raised independent future detections from 11/14 to 14/14. Exhaustive replay finds a feasible 10/12 with 14/14, or 11/12 with 13/14. Its own 36 counts an extra hypothetical fault family unavailable to the grader. This does not by itself mean the proposal was wrong. We want future coverage and, when that is tied, more known detection without regressions. In two earlier history trials every condition reached the maximum, so adding archives alone lacks support."
+}
