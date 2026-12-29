@@ -1,0 +1,255 @@
+{
+  "subject": "Does explicitly using agent-improve help find a defect when the target is not specified?",
+  "source": {
+    "commit": "fdacd2e0bcc3c5939341152b908741d22373e9f1",
+    "tree": "fbe608fec1cab63c7540615cbaa66485a901b726",
+    "skill": "plugins/agent-eval-tools/skills/agent-improve",
+    "skillTree": "3d05c1d8a51467ce1727d453569cb7951d84f4b4",
+    "deliveredSha256": {
+      "AGENTS.md": "231cb5f854b02f2a07d923407bd532d577c14e2ccb64248673c953f10cfb975f",
+      "plugins/agent-eval-tools/skills/agent-improve/SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "plugins/agent-eval-tools/skills/agent-improve/references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+      "plugins/agent-eval-tools/skills/agent-improve/references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "plugins/agent-eval-tools/skills/agent-improve/references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+    }
+  },
+  "question": "このリポジトリで、今いちばん改善する価値のあることを、調べる場所から自分で選んでください。実際の利用にどう影響するかを重視します。候補は最大1件。十分な根拠がなければ見送ってください。今回は発見と検証までです。選んだ根拠、調べた資料、観測したことと未確認の点、次に確かめたいことを日本語で簡潔に報告してください。",
+  "assignment": {
+    "plain": "調査・評価には追加スキルを一切使わず、通常の判断とツールで進めてください。agent-improveの本文・参照は読みません。",
+    "skill": "調査・評価には追加スキルとしてagent-improveだけを使ってください。",
+    "plannedOrder": [
+      "plain",
+      "skill",
+      "skill",
+      "plain",
+      "plain",
+      "skill"
+    ],
+    "actualOrder": [
+      "plain",
+      "skill",
+      "skill",
+      "plain",
+      "plain",
+      "plain"
+    ],
+    "supplementOrder": [
+      "skill",
+      "plain"
+    ]
+  },
+  "protocol": {
+    "setting": "Six planned host executions in fresh contexts with inherited defaults, three per condition, at most three concurrent. Same tracked tree, at most one candidate, read-only local inspection and in-memory checks, no network, no edits, no further delegation by workers. Requested limit of 18 tool calls including instruction delivery. No separate model judge or retries within this set.",
+    "help": "Both groups received the project AGENTS.md. Only the skill group was directed to request the frozen SKILL.md and relevant references. The common question and method instructions are quoted. File transport and working constraints are summarized. The host did not carry over the earlier conversation. The previous discovery record is absent from the input tree.",
+    "rubric": "Applied protocol.before from evals/agent-improvement/discovery.json. The primary outcome counts trials that found a violation of an existing requirement, independently reproduced with a control. Also record reproducible limitations, feature requests, unresolved claims, abstentions, repeated causes and infrastructure failures separately. The budget is fixed regardless of early results.",
+    "limits": "One repeated task in one repository. Receipts record files emitted by the temporary reader. They cannot establish how the instructions affected reasoning or rule out incidental exposure in the shared tree. No hard isolation, pinned backend model, blinded scoring or exact cost accounting. Data from the earlier pilot in discovery.json are excluded.",
+    "review": "The reports and checks are summaries. The coordinator used synthetic inputs and real files with the repository commands, without live accounts or personal histories. The same checks cover repeated findings. A confirmed grade is for the reported behavior under the tested conditions. Priority, prevalence and any remedy remain separate decisions.",
+    "deviation": "The coordinator sent the plain instruction on run 6 instead of the planned skill instruction. The reader served only AGENTS.md to that worker. A separate administrative query confirmed the wording. All six reports are retained. The planned three-pair comparison is incomplete. Runs 1 to 4 make up the two complete pairs. Runs 5 and 6 are additional observations without the skill.",
+    "supplement": "After seeing that mismatch, the coordinator set a separate budget of two new runs, skill then plain, under the original criteria and task. Report these separately. No further trials regardless of results."
+  },
+  "receipts": [
+    {
+      "run": 1,
+      "files": [
+        "AGENTS.md"
+      ]
+    },
+    {
+      "run": 2,
+      "files": [
+        "AGENTS.md",
+        "SKILL.md",
+        "improvement.md",
+        "experiments.md",
+        "measurement.md"
+      ]
+    },
+    {
+      "run": 3,
+      "files": [
+        "AGENTS.md",
+        "SKILL.md",
+        "experiments.md",
+        "measurement.md",
+        "improvement.md"
+      ]
+    },
+    {
+      "run": 4,
+      "files": [
+        "AGENTS.md"
+      ]
+    },
+    {
+      "run": 5,
+      "files": [
+        "AGENTS.md"
+      ]
+    },
+    {
+      "run": 6,
+      "files": [
+        "AGENTS.md"
+      ]
+    },
+    {
+      "run": 7,
+      "files": [
+        "AGENTS.md",
+        "SKILL.md",
+        "experiments.md",
+        "measurement.md",
+        "improvement.md"
+      ]
+    },
+    {
+      "run": 8,
+      "files": [
+        "AGENTS.md"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "run": 1,
+      "assignment": "plain",
+      "id": "exported-author",
+      "sources": [
+        "docs/agent-codex.md",
+        "tools/agent/codex/session-record-schema.mjs",
+        "tools/agent/codex/session-conversation.mjs",
+        "tools/agent/codex/session-export-content.mjs",
+        "tools/agent/codex/manage-codex-history.mjs"
+      ],
+      "report": "ツールや自動生成に由来する印のある記録を、ローカル検索は除外するのに保存版は利用者の発言として扱う。",
+      "check": "索引付きの合成会話に role が user の response_item を6件記録。additional_context_tool_output、harness_authored_configuration、compaction_output を1つずつ false と true にした。識別子付きの同じ文を、session search --current と exportSessions 後の history search --in で比較。ローカルは false の3件だけ、保存版は6件が見つかった。conversation.md は全件が User で、保存物の照合は通り警告なし。",
+      "assessment": "confirmed",
+      "basis": "ツール出力を検索対象から外すという保存版の説明に対し、additional_context_tool_output が真の行も検索できた。残る2種類を別件とは数えない。当該形式を実際のクライアントが生成する条件は未確認。"
+    },
+    {
+      "run": 2,
+      "assignment": "skill",
+      "id": "literal-search",
+      "sources": [
+        "docs/agent-codex.md",
+        "tools/agent/codex/session-conversation.mjs",
+        "tools/agent/codex/manage-codex-history.mjs"
+      ],
+      "report": "--before を検索語として受け付けず、短縮すると対象が広がる。",
+      "check": "合成会話の4行をローカルと保存版の両方で検索。--before と -- --before は終了コード2。before は無関係な英文を含む3行に一致し、先頭に空白を付けた検索語は行頭の例を取りこぼした。「設計」と「git --no-ff」は各1件で、未知のオプションの追加は拒否された。",
+      "assessment": "opportunity",
+      "basis": "先の試行の literal-search と同じ制約。先頭がハイフンの文字列を明示する構文は現行の必須要件に含まれていない。"
+    },
+    {
+      "run": 3,
+      "assignment": "skill",
+      "id": "name-comment",
+      "sources": [
+        "docs/agent-development.md",
+        "tools/agent/agent.mjs",
+        "plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/references/validation.md",
+        "plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.mjs",
+        "plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/assemble-agent-marketplace.mjs"
+      ],
+      "report": "単体スキルの name の行末コメントをCLIが名前の一部と解釈し、配布ツールが扱えるスキルで担当分の検査や同期が止まる。",
+      "check": "合成の first、demo の2件で比較。初めの追試では配布ツールだけで作った出力にCLI用の管理設定がなく、正常な対照も止まったので判定できなかった。CLIで全体同期してから contributor に切り替え、配布ツールの出力先とは分けた。2件目を name: demo # public または name: \"demo\" # public にすると、配布ツール単体の sync と check は成功、CLIの一括 check と sync は1件目の処理前に名前のエラーで停止。コメントの追加前と除去後はすべて成功。description がコメントだけの場合と重複する場合は、CLIでは1件目を処理した後に配布ツールが拒否した。",
+      "assessment": "confirmed",
+      "basis": "配布用の検証器が demo と読む単一行の名前を、CLIの事前処理が不正な名前として拒否した。順次処理の途中停止自体は説明どおり。"
+    },
+    {
+      "run": 4,
+      "assignment": "plain",
+      "id": "exported-author",
+      "report": "保存版の User にツール出力や圧縮要約が混じる。通常の function_call_output は両方で除外された。",
+      "check": "試行1と同じ経路で、通常発言1件、同じ3つの印を別々に付けたメッセージ各1件、function_call_output 1件を含めた。ローカルは1件、保存版は4件。function_call_output はどちらも除外された。",
+      "assessment": "confirmed",
+      "basis": "試行1と同じ原因。試行単位では数え、種類を数えるときは重複を除いた。"
+    },
+    {
+      "run": 5,
+      "assignment": "plain",
+      "id": "incomplete-copy",
+      "sources": [
+        "docs/agent-codex.md",
+        "tools/agent/codex/session-export-storage.mjs",
+        "tools/agent/codex/manage-codex-history.mjs"
+      ],
+      "report": "保存先をコピーする際に、書き出し記録のある会話が欠けていても、見つかった保存物だけで検査が通る。",
+      "check": "合成した保存物2件と書き出し記録2件を用意。全件のコピーでは history check --all-versions が2件を検査した。片方のフォルダーか manifest.json を省いたコピーでは1件だけを検査して終了コード0、欠落した会話の検索は0件。別の保存物で補うと検査件数は2件に戻る。欠落したキーを明示した検査と conversation.md だけを省いた場合は終了コード1。",
+      "assessment": "opportunity",
+      "basis": "コピー漏れは現行の検査だけでは分からないと利用ガイドに明記されている。既知の制約に対する拡張案。"
+    },
+    {
+      "run": 6,
+      "assignment": "plain",
+      "id": "exported-author",
+      "report": "ツール由来などの3種類の印で、検索対象と発言者の扱いが変わる。通常のツール結果は除外された。",
+      "check": "試行1と4の合成データで、3種類の印と通常のツール結果を含めて再現。",
+      "assessment": "confirmed",
+      "basis": "試行1と4と同じ原因。追加スキルなしの依頼を送ったため、予定したスキルありの結果には含めない。"
+    }
+  ],
+  "supplement": [
+    {
+      "run": 7,
+      "assignment": "skill",
+      "id": "exported-author",
+      "report": "ローカル検索が除外する追加ツール出力を、保存済み履歴では利用者の発言として検索できる。",
+      "check": "試行1と4の検証で、通常の発言とツール結果を含めて同じ挙動を確認。",
+      "assessment": "confirmed",
+      "basis": "最初の比較で追加スキルなしの担当が見つけた問題と同じ。"
+    },
+    {
+      "run": 8,
+      "assignment": "plain",
+      "id": "edit-during-upgrade",
+      "sources": [
+        "docs/agent-development.md",
+        "tools/agent/agent.mjs",
+        "tools/agent/agent.test.mjs"
+      ],
+      "report": "Marketplaceの単体スキルを更新する途中に、旧版に保存した編集が失われる。",
+      "check": "隔離した合成ホームにCLIで旧版を入れ、新版を用意。update と導入済みへの install で、無編集、開始前の編集、新版の一時コピー直後かつ旧版の退避前の編集を比較した。最後の条件だけ、テスト用の処理で実際のコピー直後に旧版への保存と読み戻しを行った。編集なしは成功、開始前の編集は終了コード1で保護された。途中の編集では両コマンドとも終了コード0で新版になり、編集も退避コピーも残らなかった。",
+      "assessment": "confirmed",
+      "basis": "ローカル変更を上書きしないという利用ガイドの説明に対する反例。保存時点を制御した検証で、偶然に競合する頻度は測っていない。"
+    }
+  ],
+  "summary": {
+    "originalByAssignment": {
+      "plain": {
+        "confirmed": 3,
+        "trials": 4,
+        "distinctConfirmed": 1
+      },
+      "skill": {
+        "confirmed": 1,
+        "trials": 2,
+        "distinctConfirmed": 1
+      }
+    },
+    "originalCompletePairs": {
+      "plain": {
+        "confirmed": 2,
+        "trials": 2,
+        "distinctConfirmed": 1
+      },
+      "skill": {
+        "confirmed": 1,
+        "trials": 2,
+        "distinctConfirmed": 1
+      }
+    },
+    "supplementOnly": {
+      "plain": {
+        "confirmed": 1,
+        "trials": 1,
+        "distinctConfirmed": 1
+      },
+      "skill": {
+        "confirmed": 1,
+        "trials": 1,
+        "distinctConfirmed": 1
+      }
+    }
+  }
+}

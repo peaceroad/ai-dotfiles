@@ -96,6 +96,19 @@ node evals/agent-eval-tools/agent-improve/prepare-coexistence.mjs /private/agent
 
 症状だけを渡す[診断・変更案作成の比較課題](symptom-history-trial.json)では、各担当が1件につき2回の照会先を選び、修正する手引きの全文を書きました。[診断・変更案・下流出力の記録](evidence/symptom-history-comparison.json)には、照会順、変更せずに維持したケース、全件現行版の実行結果も含みます。[第2段階に進むかの判断](../../../docs/agent-eval-tools/agent-rsi-research.md#兆候から診断し修正案を書く比較)
 
+## agent-improve の有無で結果を比べる
+
+[採否だけを任せた比較](adoption/protocol.json)と、[試験の設計から採否まで任せた比較](full-trial/protocol.json)があります。リポジトリのルートから次を実行すると、保存した回答をモデルの呼び出しなしで検算できます。結果の読み方は[調査ノートの第15節と第16節](../../../docs/agent-eval-tools/agent-rsi-research.md)を参照してください。
+
+```sh
+node evals/agent-eval-tools/agent-improve/adoption/check.mjs --details
+node evals/agent-eval-tools/agent-improve/full-trial/check.cjs --details
+```
+
+後者の [results.json](full-trial/results.json) では、`runs` のキーが手順の `order` と `textOrder` にある担当IDです。`trials` は提出時の評価基準・設定・試験、`decision.trial` は担当が選んだ試行の番号（1始まり）です。`choice` が `keep` なら現行版を採点します。`relays` では `d0` と `d1` が自作試験の現行と候補、`x0` と `x1` が共通試験の正順と逆順です。共通試験の現行は `base` で始まる2件です。
+
+[試行の受付スクリプト](full-trial/job.cjs)は当時の入力と処理を確認するための資料です。実験時は担当ごとに別の一時ディレクトリを作り、受付スクリプトと実行器、その担当の課題だけを含む `task.json` と `brief.txt` を置きました。追加資料はスキルありの場合に限って同じ場所に置きました。依頼文の組み立てと照合方法は[検算処理](full-trial/check.cjs)にあります。再実験では正解、共通試験、他の担当の提出物を改善担当から分離してください。
+
 ## 複数条件を保った変更を確かめる
 
 [prepare-cache-policy.mjs](prepare-cache-policy.mjs) は、架空のキャッシュ分類スキルへ「期限切れでも、明示的に許可されたオフライン利用では猶予内だけ再利用する」という要件を追加する改善課題を用意します。対象の旧版は旧要件を満たす合成素材です。改善方法の現行版を弱めたり、実用スキルの欠陥を作ったりする課題ではありません。
