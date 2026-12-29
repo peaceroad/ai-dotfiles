@@ -111,6 +111,20 @@ node evals/agent-eval-tools/agent-improve/full-trial/check.cjs --details
 
 改善対象を探すときや5世代にわたって改善を繰り返すときのスキルの効果は、[改善ワークフローの評価](../../examples/agent-improvement/README.md)で確認できます。5世代の比較とその後の申し送りの実験でも、ここの `full-trial/` にある書店の課題、外部試験、実行器を使います。
 
+### 短い指示、スキルの資料、付属ランナーの効果を分ける
+
+[第1段階の比較](stage-one/protocol.json)では、[架空の4課題](stage-one/tasks.json)を各4条件で1回ずつ改善しました。Aは共通の依頼のみ、Bは短い注意書き付き、Cはスキル本文と資料付き、DはCに付属ランナーの比較を加えた条件です。A〜Dはこの実験内の記号です。結果と限界は調査ノートの[第19節](../../../docs/agent-eval-tools/agent-rsi-research.md#19-改善手順と付属ランナーはどこで効くか)にまとめています。
+
+```sh
+node evals/agent-eval-tools/agent-improve/stage-one/check.cjs --details
+```
+
+[検算処理](stage-one/check.cjs)は、[事前に固定したファイルのハッシュ](stage-one/seals.json)、配布内容と入力の対応、[共通試験](stage-one/audit.json)の正順・逆順の結果を照合し、[採点規則](stage-one/key.cjs)で再集計します。モデルは呼び出しません。詳細表示の `compare` は同梱の `compareRows` を保存済みの応答に適用した結果です。候補がない場合は現行維持とします。実験中にランナーを使ったDだけは、当時の自動判定との一致も確認します。`detected` と `missed` は[事後に用意した規則の誤り](stage-one/variants.cjs)を自作試験が見分けられるかの検査です。
+
+[公開用の記録](stage-one/observations.json)では、`attempts` のキーが手順の `order` にある改善担当のIDです。`submission` と `decision` は担当の提出内容、`reads` は[受付処理](stage-one/job.cjs)が返した文書名と内容のハッシュ、`probe` は現行・候補の順の自作試験、`runner` はDの設定と結果の抜粋です。`artifacts` は共通試験の実行ごとの記録で、`id` が本文の提出者または `base`、`flip` が1なら逆順です。応答は記号列を転記してJSON配列の表記にそろえました。実行環境の識別子や生のログは含めていません。
+
+再実験では担当ごとに別の作業場所を使い、`job.cjs` とその担当の `brief.txt` を置きます。C・Dにだけ `protocol.json` の `version` にある `SKILL.md` と `references/` の3資料を同名の `.txt` として渡します。提出後に各版を別の新しい文脈で試し、同じ担当に `feedback.txt` を返します。依頼文、実行用の入力、結果の組み立て方は検算処理の `pilot` と `response` にあります。共通試験と正解は担当に渡さず、全員が判断を終えてから別に実行してください。
+
 ## 複数条件を保った変更を確かめる
 
 [prepare-cache-policy.mjs](prepare-cache-policy.mjs) は、架空のキャッシュ分類スキルへ「期限切れでも、明示的に許可されたオフライン利用では猶予内だけ再利用する」という要件を追加する改善課題を用意します。対象の旧版は旧要件を満たす合成素材です。改善方法の現行版を弱めたり、実用スキルの欠陥を作ったりする課題ではありません。
