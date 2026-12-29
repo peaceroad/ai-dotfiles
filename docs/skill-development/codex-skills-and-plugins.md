@@ -1,6 +1,6 @@
 # CodexのAgent SkillsとAgent Pluginsの構成と使い分け
 
-> 全体は2026年9月時点の調査です。2026年12月にプラグイン形式、OpenAI向けの設定、開発用コマンドと復旧手順を再確認しました。[Agent Skills仕様](https://agentskills.io/specification)、[Agent Plugins仕様](https://agent-plugins.org/specification)、[OpenAIのパッケージ作成ガイド](https://developers.openai.com/plugins/build/plugins)を参照しています。クライアントごとの対応状況は利用する版で確認してください。
+> 全体は2026年9月時点の調査です。2026年12月にスキルの初期一覧、プラグイン形式、OpenAI向けの設定、開発用コマンドと復旧手順を再確認しました。[Agent Skills仕様](https://agentskills.io/specification)、[Agent Plugins仕様](https://agent-plugins.org/specification)、[OpenAIのパッケージ作成ガイド](https://developers.openai.com/plugins/build/plugins)を参照しています。クライアントごとの対応状況は利用する版で確認してください。
 
 手順や判断基準だけを再利用したいときは、単体のスキルから始められます。複数のスキルをまとめる場合や、MCPサーバーと一緒に配る場合はプラグインが便利です。どちらを選んでも、スキル本体と一緒に参照文書やスクリプトを届けます。
 
@@ -24,7 +24,15 @@
 | Codex固有・任意の要素 | `agents/openai.yaml` | Marketplace定義、インストール設定、Codexが文書化したextensionや互換package |
 | 主な利用範囲 | ユーザー環境またはリポジトリへ直接配置 | Plugins Directory、ワークスペース、ローカルMarketplaceから導入 |
 
-Codexは最初にスキルの名前と`description`を読み、必要と判断したときに`SKILL.md`本文を読み込みます。スタンドアロンのスキルと、プラグイン内のスキルは、同じAgent Skills形式を使います。違うのはスキル自体の形式ではなく、発見経路、配布単位、version管理、同梱できるportable componentです。
+単体で配るスキルも、プラグインに同梱するスキルも、同じAgent Skills形式を使います。異なるのは、スキルを見つける経路、配布単位、バージョン管理、同梱できる構成要素です。
+
+### Codex CLIが最初にモデルに見せる情報
+
+[Codex CLI 0.176.0以降](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)の既定では、モデルが最初に見る一覧に載るのは**スキル名と場所だけ**です。概要を示す `description` はこの一覧には含まれません。モデルはスキルを選んだ後で `SKILL.md` の本文を読みます。[初期一覧の変更とテスト](https://github.com/openai/codex/pull/65812)
+
+たとえば、`prompt-design` と `agent-workflow-design` のように、名前だけでも依頼したい仕事を区別できるか確かめます。既定のままでは `description` だけを書き直しても初期一覧は変わりません。[改名を検討する前の確認事項](../prompt-design/skill-creator-prompt-design-agent-workflow-design.md#選ばれる条件を直すか構造を変えるか)も参照してください。
+
+`description` は引き続き必須です。CLIのスキル選択画面では、短い説明（`short_description`）がない場合に表示されます。モデルの初期一覧にも含めるには、`~/.codex/config.toml` の `[features]` で `omit_skill_descriptions = false` を設定し、Codexを再起動します。この設定でも、一覧の上限を超えると説明が短縮されることがあります。
 
 ### Agent Skillの仕様境界
 

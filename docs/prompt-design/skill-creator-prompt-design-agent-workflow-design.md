@@ -67,7 +67,7 @@ Codexでは、`$`に続けてスキル名を指定できます。欲しい成果
 
 スキルが意図どおりに選ばれないときは、まず自動選択が有効か、モデルが最初に見る一覧に何が載っているかを確認します。[Codex CLI 0.176.0以降](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)の既定では、名前と場所だけが載ります。「通知文を書く」と「通知文を作るプロンプトを設計する」を区別できるかは、まず名前だけで試せます。
 
-`SKILL.md`の`description`は引き続き必要です。[Claude Code](https://code.claude.com/docs/en/skills)や説明を一覧に含める設定のCodex CLIでは、どんな依頼で使い、どんな依頼は対象外かを判断する手がかりになります。改名する前に、同じ依頼で候補を比べ、`$スキル名`で呼び出している箇所への影響も確認します。
+`SKILL.md`の`description`は引き続き必要です。[Claude Code](https://code.claude.com/docs/en/skills)や[説明を初期一覧に含める設定のCodex CLI](../skill-development/codex-skills-and-plugins.md#codex-cliが最初にモデルに見せる情報)では、どんな依頼で使い、どんな依頼は対象外かを判断する手がかりになります。改名する前に、同じ依頼で候補を比べ、`$スキル名`で呼び出している箇所への影響も確認します。
 
 スキルの命名や説明文の修正は、`skill-creator`だけで目的を満たせる場合もあります。文言のレビューを`prompt-design`に任せたい場合は、名前を指定できます。
 

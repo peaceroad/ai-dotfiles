@@ -12,6 +12,7 @@ Edit this file for repository-wide instructions. The [root README](README.md) gu
 
 ## Skill and plugin reference placement
 
+- **Skill names** — Choose a name that conveys the task on its own. By default, [Codex CLI 0.176.0 and later](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli) shows the model only skill names and locations in the initial list. Keep the required `description` concise and explain when to use the skill.
 - **Runtime** — Keep the entry point and routine decisions in `SKILL.md`. Bundle specialized instructions, contracts, evidence, and source links with the skill. Say when to read each reference or verify a source.
 - **Plugin users** — Put setup, usage, and concise background in `plugins/<plugin>/README.md`. Keep README files out of individual skill roots. An asset or template may have its own README.
 - **Maintainers** — Use existing [project notes](docs/README.md) for standalone skill background, design rationale, and evaluation write-ups. Links from skills to this background should be optional.
