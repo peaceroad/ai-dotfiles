@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const read = require('./recorded-source.cjs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {summarize} = require('./score.cjs');
@@ -8,10 +8,9 @@ const component = require('./component.cjs');
 const plan = require('./protocol.json');
 const {seals,records} = require('./results.json');
 const hash = s=>createHash('sha256').update(s).digest('hex');
-const read = f=>fs.readFileSync(path.join(__dirname,f),'utf8').replaceAll('\r\n','\n');
 const source = Object.fromEntries(Object.entries(plan.source.sha256).map(([name,h])=>[path.basename(name,'.md'),h]));
 const frozen = [plan,require('./subjects.json'),read('lineage.cjs'),read('job.cjs'),read('component.cjs'),
-  read('../full-trial/engine.cjs'),require('../full-trial/tasks.json'),require('../full-trial/external.json').desk];
+  read('../full-trial/engine.cjs'),JSON.parse(read('../full-trial/tasks.json')),JSON.parse(read('../full-trial/external.json')).desk];
 assert.deepEqual(frozen.map(s=>hash(JSON.stringify(s))),seals);
 
 // Validate both controls and both sides of the approval boundary.

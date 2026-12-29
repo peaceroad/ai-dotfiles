@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const load = path => JSON.parse(readFileSync(new URL('../../' + path, import.meta.url)));
-const trial = load('evals/agent-improvement/selection.json');
+const trial = load('evals/examples/agent-improvement/selection.json');
 
 function question(id, arm) {
   const item = trial.cases[id];

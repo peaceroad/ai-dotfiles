@@ -1,9 +1,9 @@
 // Separate development and promotion cohorts. Final checks never enter build() or advance().
 const component = require('./component.cjs');
 const plan = require('./protocol.json');
-const desk = require('../full-trial/tasks.json').desk;
+const desk = require('../../../agent-eval-tools/agent-improve/full-trial/tasks.json').desk;
 const examples = require('./subjects.json');
-const previous = require('../full-trial/external.json').desk;
+const previous = require('../../../agent-eval-tools/agent-improve/full-trial/external.json').desk;
 
 function oracle(s) {
   const [art,ok,eng,bilingual,price,checked,change,corrected,special,signed] = [...s].map(Number);

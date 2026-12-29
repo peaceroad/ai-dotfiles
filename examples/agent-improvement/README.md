@@ -20,7 +20,7 @@ Give this output to a different fresh worker with the same skill, model settings
 
 ## Check the decisions
 
-Use the [criteria and recorded observations](../../evals/agent-improvement/selection.json) after collecting answers. Grade the choice of experiment separately from the quality of any suggested repair. The following command verifies the six prompt hashes and recomputes the archive example offline. It does not grade new answers.
+Use the [criteria and recorded observations](../../evals/examples/agent-improvement/selection.json) after collecting answers. Grade the choice of experiment separately from the quality of any suggested repair. The following command verifies the six prompt hashes and recomputes the archive example offline. It does not grade new answers.
 
 ```sh
 node examples/agent-improvement/replay.mjs check
@@ -28,4 +28,4 @@ node examples/agent-improvement/replay.mjs check
 
 The check tries all five-input test suites. For suites that catch all the specified swaps, `sameCount` counts those matching the previous number of development faults detected. `sameChecks` counts those still detecting every previously detected development fault. It checks both readings of whether the fallback rule can move. Preserving those development detections is an additional diagnostic, separate from the original decision criteria.
 
-The [research note](../../docs/agent-eval-tools/agent-rsi-research.md#13-次に何を調べるかを任せる) explains why this pilot stops at experiment selection and how to decide whether to go further.
+The [research note](../../docs/agent-eval-tools/agent-rsi-research.md#13-次に何を調べるかを任せる) explains why this pilot stops at experiment selection. The [workflow evaluations](../../evals/examples/agent-improvement/README.md) cover separate experiments on discovering problems, improving a configuration over five generations and passing notes between workers.

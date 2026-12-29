@@ -6,6 +6,7 @@ const {packet,parent,split} = require('./branches.cjs');
 const plan = require('./protocol.json');
 const {seals,records} = require('./results.json');
 const original = require('../generations/protocol.json');
+const recordedSource = require('../generations/recorded-source.cjs');
 const previous = require('../generations/results.json').records;
 const {build,evaluate,pools} = require('../generations/lineage.cjs');
 const {main,summary,effects,contrast,fresh} = require('./score.cjs');
@@ -14,7 +15,7 @@ const read = f=>fs.readFileSync(path.join(__dirname,f),'utf8').replaceAll('\r\n'
 const details = process.argv.includes('--details');
 
 for (const [f,digest] of Object.entries(plan.files)) {
-  assert.equal(hash(read('../generations/'+f)),digest,f);
+  assert.equal(hash(recordedSource(f)),digest,f);
 }
 assert.deepEqual([plan,read('branches.cjs'),require('./new-subjects.json')].map(v=>hash(JSON.stringify(v))),seals);
 const sources = Object.fromEntries(Object.entries(original.source.sha256).map(([k,h])=>[path.basename(k,'.md'),h]));

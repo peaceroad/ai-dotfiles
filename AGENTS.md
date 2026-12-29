@@ -54,6 +54,7 @@ Use the [package scripts](package.json) from the repository root with Node.js 24
 - **Skill behavior** — Compare results on the same inputs before and after the change. Choose relevant [evaluation cases](evals/README.md) and an environment where the behavior is observable.
 - **Skill selection** — Before testing, use the request, each skill's scope, and the test objective to decide which skills or combinations are required, optional, or excluded in each case. Note which metadata fields the model could see and what remains unknown. Evaluate skill selection separately from task success.
 - **Evaluation runner or its test cases** — Run `npm run check:eval-tools`.
+- **Agent improvement workflow** — Run `npm run check:agent-improvement` for the [example and recorded comparisons](evals/examples/agent-improvement/README.md#保存した結果を検算する).
 - **dot instructions, setup, or cases** — Run `npm run check:dot-toolkit`. See [dot source checks](docs/dot-toolkit/source-checks.md) for `npm run check:dot-sources` and the acceptance suite.
 
 Report what the checks exercised. Package tests establish structure. Claims about model or host behavior need evidence from the relevant execution path. Identify unverified conditions, including [platform-specific, opt-in, and skipped tests](docs/agent-development.md#検証範囲と実環境での確認).
