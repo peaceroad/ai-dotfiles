@@ -822,6 +822,64 @@ test('legacy acceptance needs a preserved gain for new application, while rollba
   assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'BASE');
 });
 
+test('application rechecks paired ordinary controls and binds evidence to the original arm', async t => {
+  const root = temp(t), config = fixture(root, { maxCandidates: 1 });
+  config.cases[1].split = 'explore';
+  const file = join(root, 'experiment.json'), out = join(root, 'out'), source = join(root, 'target');
+  saveJson(file, config);
+  assert.equal((await run(file, out, () => ({ identity: {}, invoke: fake().invoke }))).outcome, 'accept');
+  const record = readRecord(out);
+  asLegacyRecord(record);
+  // Controllers predating baselineRows still have the exact paired trials.
+  const key = record.decisions.find(d => d.candidate).baselineRows.find(r => r.id === 'primary').evidence.target;
+  delete record.decisions.find(d => d.candidate).baselineRows;
+  assert.doesNotThrow(() => verifyHistoricalAcceptance(record));
+  for (const damage of ['omitted', 'tied', 'substituted']) await t.test(damage, () => {
+    const copy = structuredClone(record);
+    const trial = copy.trials.find(t => t.key === key);
+    if (damage === 'omitted') copy.trials.splice(copy.trials.indexOf(trial), 1);
+    if (damage === 'tied') trial.output = '{"value":"correct"}';
+    if (damage === 'substituted') {
+      const rows = copy.candidates[0].rows;
+      // Equal grades from a different case do not identify this outcome.
+      rows[0].evidence.target = rows[1].evidence.target;
+    }
+    saveJson(join(out, 'record.json'), copy);
+    assert.throws(() => verifyHistoricalAcceptance(copy), /Historical result/, damage);
+    assert.throws(() => applyRecord(out, source), /Historical result/, damage);
+    assert.deepEqual(readRecord(out), copy);
+    assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), 'BASE');
+  });
+});
+
+test('semantic legacy controls use saved single, repeated and batched verdicts, with no new judgments', async t => {
+  for (const options of [{}, { judgeRepeats: 2 }, { judgeBatchSize: 3 }]) {
+    const root = temp(t), config = fixture(root, { cases: semanticCases(), maxCandidates: 1, budget: { ...budget, maxCalls: 40 }, ...options });
+    config.cases[1].split = 'explore';
+    const file = join(root, 'experiment.json'), out = join(root, 'out');
+    saveJson(file, config);
+    const model = fake();
+    const result = await run(file, out, () => ({ identity: {}, invoke(req) {
+      const data = promptPayload(req.prompt);
+      if (data.items) return completed(batchAnswer(data.items));
+      if (data.rubric) return completed(JSON.stringify({ pass: !!data.response && JSON.parse(data.response).value === 'correct', evidence: 'Fixture' }));
+      return model.invoke(req);
+    } }));
+    assert.equal(result.outcome, 'accept');
+    const state = readRecord(out);
+    asLegacyRecord(state);
+    const attempt = state.decisions.find(d => d.candidate);
+    const primary = attempt.baselineRows.find(r => r.id === 'primary');
+    delete attempt.baselineRows;
+    assert.doesNotThrow(() => verifyHistoricalAcceptance(state));
+    const last = state.trials.findLast(r => r.role === 'judge' && (r.key.startsWith(primary.evidence.target + '/')
+      || r.key === primary.evidence.judge));
+    assert.ok(last);
+    state.trials.splice(state.trials.indexOf(last), 1);
+    assert.throws(() => verifyHistoricalAcceptance(state), /paired control/);
+  }
+});
+
 test('application requires the planned confirmation in both current and older records', async t => {
   const root = temp(t), config = fixture(root, { maxCandidates: 1 });
   config.cases[1].split = 'explore';

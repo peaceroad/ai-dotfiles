@@ -540,6 +540,47 @@ function evidenceHash(state) {
   return digest([state.id, state.contractHash, state.trials, state.candidates, state.decisions]);
 }
 
+// Before baselineRows was recorded, a fresh paired control survived only in
+// its target and judge trials. Reconstruct it from that exact comparison.
+function recoverControl(spec, rows, branch, hash, trials, entries, fail) {
+  const missing = () => fail('The paired control evidence is incomplete.');
+  function verdict(trial) {
+    if (trial?.role !== 'judge' || trial.status !== 'completed') missing();
+    try { return JSON.parse(trial.output); } catch { missing(); }
+  }
+  const batch = new Map();
+  if (spec.judgeBatchSize > 1) for (const trial of trials.values()) {
+    if (!trial.key.startsWith(branch + '/batch-judge/')) continue;
+    const items = verdict(trial)?.verdicts;
+    if (!Array.isArray(items)) missing();
+    for (const item of items) {
+      if (!validVerdict(item, 3) || batch.has(item.id)) missing();
+      batch.set(item.id, item);
+    }
+  }
+  return rows.map(({ id, repeat }) => {
+    const key = `${branch}/${hash}/${id}/${repeat}`;
+    const target = trials.get(key), entry = entries.get(id);
+    if (target?.role !== 'target' || target.status !== 'completed' || typeof target.output !== 'string') missing();
+    let checks;
+    if (entry.checks) checks = checkOutput(target.output, entry.checks);
+    else if (spec.judgeBatchSize > 1) {
+      const item = batch.get(digest(key));
+      if (!item) missing();
+      checks = [item];
+    } else {
+      const count = spec.judgeRepeats ?? 1;
+      checks = [];
+      for (let i = 0; i < count; i++) {
+        const item = verdict(trials.get(count === 1 ? key + '/judge' : `${key}/rescore/${i}/judge`));
+        if (!validVerdict(item, 2) || (i && item.pass !== checks[0].pass)) missing();
+        if (!i) checks.push(item);
+      }
+    }
+    return { id, repeat, status: 'graded', score: Number(checks.every(c => c.pass)), checks, evidence: { target: key } };
+  });
+}
+
 // Recheck saved evidence before applying a result, including records from
 // older controllers. Never rewrite the decision or dispatch another trial.
 export function verifyHistoricalAcceptance(state) {
@@ -565,6 +606,12 @@ export function verifyHistoricalAcceptance(state) {
   }
   const byId = entries => new Map(entries.map(c => [c.id, c]));
   const tasks = byId(root.tasks ?? []);
+  const attempts = new Map();
+  for (const decision of state.decisions) if (decision.candidate && decision.status === 'accept') {
+    const key = pairPrefix(decision.prefix, decision.baseline, decision.candidate);
+    if (attempts.has(key)) fail('Duplicate paired decision.');
+    attempts.set(key, decision);
+  }
   const candidatesByExperiment = Map.groupBy(state.candidates, c => c.experiment);
   const checkProposal = (trial, action) => {
     let value;
@@ -598,6 +645,7 @@ export function verifyHistoricalAcceptance(state) {
       }
       if (!Array.isArray(r.checks) || r.checks.length !== (entry.checks?.length ?? 1)
         || !r.checks.every(c => typeof c.pass === 'boolean') || r.score !== Number(r.checks.every(c => c.pass))) return false;
+      if (branch && r.evidence?.target !== `${branch}/${r.id}/${r.repeat}`) return false;
       if (!legacy) return true;
       // Earlier ledgers have no evidence hash. Recheck observable outcomes
       // against their original text without dispatching any new judgments.
@@ -654,9 +702,9 @@ export function verifyHistoricalAcceptance(state) {
             || editBundle(parent, proposal.edits, spec.editable).hash !== candidate.hash) fail('The saved edits do not reproduce the accepted version.');
         }
       }
+      const branch = pairPrefix(prefix, incumbentHash, candidate.hash);
+      selectedBranch = `${branch}/${candidate.hash}`;
       if (!spec.comparison) {
-        const branch = pairPrefix(prefix, incumbentHash, candidate.hash);
-        selectedBranch = `${branch}/${candidate.hash}`;
         if (!complete(candidate.rows, expected, selectedBranch)) fail('Development evidence is incomplete.');
         if (spec.tasks) {
           // Old records may omit baselineRows. Recover the actual paired
@@ -667,6 +715,15 @@ export function verifyHistoricalAcceptance(state) {
           });
           if (compareRows(control, candidate.rows, checks) !== 'accept') {
             fail('The paired method results do not support adoption.');
+          }
+        } else {
+          const attempt = attempts.get(branch);
+          if (!attempt) fail('Missing paired decision.');
+          const control = legacy && attempt.baselineRows === undefined
+            ? recoverControl(spec, candidate.rows, branch, incumbentHash, trials, expected, fail) : attempt.baselineRows;
+          if (!complete(control, expected, `${branch}/${incumbentHash}`)
+            || compareRows(control, candidate.rows, checks) !== 'accept') {
+            fail('The paired control does not support adoption.');
           }
         }
         const reason = recordedConflict(incumbent, candidate.rows, checks);

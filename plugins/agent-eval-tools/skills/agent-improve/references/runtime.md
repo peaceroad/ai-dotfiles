@@ -60,7 +60,7 @@ Every `apply` checks the saved evidence before reserving a source change.
 
 The runner then checks the adoption decision for both current and earlier records.
 
-- Each accepted step under the default rule preserves the recorded incumbent's passing checks and improves a selection result.
+- Each accepted step under the default rule preserves passing checks and improves a selection result against both the recorded incumbent and its fresh paired control. For earlier ordinary runs without `baselineRows`, the runner reconstructs the control from the original paired target responses and any required single, repeated or batched judgments. Missing or mismatched evidence blocks application.
 - For [improvement methods](#comparing-improvement-methods), the runner also compares the final targets against both the paired and recorded controls. It retrieves the inner decisions for the exact versions, task and repeat, even when an older record omitted `baselineRows`.
 - For comparative grading, accepted steps and any required confirmation still meet the original preference thresholds when recalculated from the saved judgments. A rejected challenger cannot hide an incomplete judgment. A failed mandatory check can settle a rejection without preference grading.
 - Accepted generated proposals and recorded `stop` decisions meet the declared schema, including those in inner tasks. Each stop names a version from that experiment and carries no edits.
