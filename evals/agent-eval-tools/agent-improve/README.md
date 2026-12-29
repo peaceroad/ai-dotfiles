@@ -115,6 +115,12 @@ node evals/agent-eval-tools/agent-improve/full-trial/check.cjs --details
 node evals/agent-eval-tools/agent-improve/generations/check.cjs --details
 ```
 
+[申し送りの有無を比べる実験](handoff/protocol.json)は、上の5世代の記録に[48回の実行](handoff/results.json)を加えたものです。各系列で第1世代を共有し、第2世代以降の依頼から過去のメモだけを取り除きました。第5世代だけメモの有無を切り替える追加比較も含みます。主比較と追加比較の区別は[調査ノートの第18節](../../../docs/agent-eval-tools/agent-rsi-research.md#18-申し送りがあると次の改善は良くなるか)を参照してください。
+
+```sh
+node evals/agent-eval-tools/agent-improve/handoff/check.cjs --details
+```
+
 ## 複数条件を保った変更を確かめる
 
 [prepare-cache-policy.mjs](prepare-cache-policy.mjs) は、架空のキャッシュ分類スキルへ「期限切れでも、明示的に許可されたオフライン利用では猶予内だけ再利用する」という要件を追加する改善課題を用意します。対象の旧版は旧要件を満たす合成素材です。改善方法の現行版を弱めたり、実用スキルの欠陥を作ったりする課題ではありません。
