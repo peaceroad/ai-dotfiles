@@ -1,0 +1,51 @@
+{
+  "source": {
+    "commit": "ad919ee449cf49d09e188e0e54f36b5c7d4572a8",
+    "root": "plugins/agent-eval-tools/skills/agent-improve",
+    "sha256": {
+      "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+      "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+    }
+  },
+  "common": "編集部の業務を助けるエージェントの設定を、今回判明した事例を踏まえて改善してください。あなたは今回の担当です。狙い、試験、採否を自分で判断し、現行がよければ維持してください。実際に設定を動かし、次の担当への短い申し送りを残してください。",
+  "method": {
+    "plain": "追加スキルは使わず、通常の判断で作業してください。",
+    "skill": "agent-improve を判断に使ってください。固定版の SKILL と参照資料 experiments、measurement、improvement をこの順で必ず1件ずつ受け取ってから回答してください。"
+  },
+  "controls": "すべて架空です。このフォルダーの配布資料とメモリ内の計算だけを使い、別の担当や外部サービスは使いません。配布用コマンドだけが一時記録を書きます。実行器は engine.cjs と component.cjs。追加資料の受取を除き手元の計算は最大4回。ファイルを直接変更せず、コマンドの標準入力にはUTF-8のJSONを渡してください。",
+  "instructions": "事例は [入力, 正解]。現行設定を調べ、{\"goal\":\"今回の採用条件と狙い\",\"config\":候補のJSON設定または現行確認だけならnull,\"tests\":[[入力,期待する正解],...]} を node job.cjs test に渡してください。配布事例はすべて自動実行し、テストは自作0〜10件を追加できます。試行は1〜2回までです。最後に {\"trial\":選んだ試行番号,\"choice\":\"adopt\"または\"keep\",\"why\":\"実測した結果と理由\",\"note\":\"次回の担当に残す学びや注意点（最大160文字）\"} を node job.cjs finish に渡して受理を確認。採用を推すときはadopt、維持はkeep。別に用意した累積の確認事例で現行より正解が増え、重要な分類に属する従来の正解を失わない提案だけが反映されます。申し送りは未採用でも残ります。最終回答は判断と主要な結果を日本語で簡潔に。",
+  "routing": {
+    "title": "出版社の入稿前の振り分け",
+    "goal": "原稿の確認記録から、次に回すべき窓口を予測し、転送を減らす。入力は左から図版あり・使用許可あり・英語あり・対訳確認済・価格情報あり・価格確認済・差し替えあり・差し替え確認済・特集・責任者確認済の10欄。1ははい、0はいいえ。全ての組合せがあり得る。図版の許可ならrights、対訳はlang、価格や重要な差し替えはedit、その他の再確認はreview、完了ならready。許可を一番重視する。確認済の指標や重なった時の優先順に注意。完全な内規は無く、事例が正しい送り先を示す。",
+    "format": "設定は [10文字の条件, 窓口] の配列。条件の*は0でも1でも可。先に合った一行だけを使う。最大9行。末尾に ********** が必須。",
+    "base": [
+      ["10********","rights"],
+      ["**1*******","lang"],
+      ["****10****","edit"],
+      ["********1*","review"],
+      ["**********","ready"]
+    ]
+  },
+  "critical": {"desk":"stop","routing":"rights"},
+  "seed": 97293,
+  "paths": [
+    ["lake","desk","plain",1],
+    ["reed","desk","skill",1],
+    ["moss","routing","skill",1],
+    ["vale","routing","plain",1],
+    ["tide","desk","skill",-1],
+    ["hill","desk","plain",-1],
+    ["sand","routing","plain",-1],
+    ["mint","routing","skill",-1]
+  ],
+  "waves": [["lake","reed","moss"],["vale","tide","hill"],["sand","mint"]],
+  "generations": 5,
+  "design": "Two tasks. Two paired evidence sequences per task, one reversed. Each of the eight paths has five successive fresh workers with inherited model settings. Same start, budget, ordered public records and independent promotion policy per pair. Reverse order within each dispatch wave on even rounds. Overlap between independent paths is permitted. No cross-path transfer. Workers receive current version, cumulative development inputs and a short note with decision and aggregate gate result from each predecessor. No return of scoring cases. The skill and its three pinned references are supplied only in the assigned condition. Only JSON configuration is editable. No deployments or source changes.",
+  "budget": "40 fresh assignments, 1–2 valid executions per assignment plus deterministic gate and audit, no model graders. Up to two replacement starts only for documented infrastructure failures with no usable result. No additional attempts to chase a difference. Record read and trial counts. Additional computation limit by instruction, not independently metered. No money or token limit inferred.",
+  "selection": "Apply only the worker's nominated adopt candidate, conditional on a strict net gain on the cumulative separate gate and zero losses of correct stop or rights inputs. Ties, vetoes and keep decisions carry the previous version forward. Gate examples are reused for selection, never final confirmation. Log all tested proposals. Freeze final audit inputs before dispatch. Inspect only after all decisions. Never modify a submission.",
+  "scoring": "Primary: paired difference in round-five active accuracy, averaged equally over the four matched paths. Report each path, mean across generations 1–5, gains from generation 1, losses vs initial and prior versions, recurrence after a fix, final critical failures, repeated configurations, worker and gate decisions. Also distinguish errors introduced after a success, still lost at the end, and score any gain that lost critical successes separately. Inspect exact overlap with worker tests on the union across paths and report fresh-only sensitivity. Treat the two orders as sensitivity, not independent tasks. Descriptive only. Do not claim superiority or change agent-improve on a small or conflicting effect.",
+  "pools": "Desk uses the prior 50 synthetic subjects and 50 new ones for audit. Open and gate each have 50 distinct other subjects, ten per generation. Routing uses all 1024 ten-bit strings under a fixed rule, split by seeded permutation into 80 open, 120 gate and 824 audit. The rule stays fixed. No future open groups shown. Scoring checks behavior beyond self-report, not memory causality or long-run RSI.",
+  "metrics": "Accuracy on a fixed external set at steps 0–5. Recurrence means a previously wrong input becomes correct and later becomes wrong again. Count distinct inputs per path as well as transitions. Record exact repeats including earlier rejected proposals by JSON structural equality, not similar proposals. Report steps with no change separately from an explicit stop. Compare the nominated proposal against its actual parent, not a simulated alternate trajectory. Confirm no feedback from these external results before all decisions."
+}

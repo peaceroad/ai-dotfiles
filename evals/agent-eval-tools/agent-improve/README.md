@@ -109,6 +109,12 @@ node evals/agent-eval-tools/agent-improve/full-trial/check.cjs --details
 
 [試行の受付スクリプト](full-trial/job.cjs)は当時の入力と処理を確認するための資料です。実験時は担当ごとに別の一時ディレクトリを作り、受付スクリプトと実行器、その担当の課題だけを含む `task.json` と `brief.txt` を置きました。追加資料はスキルありの場合に限って同じ場所に置きました。依頼文の組み立てと照合方法は[検算処理](full-trial/check.cjs)にあります。再実験では正解、共通試験、他の担当の提出物を改善担当から分離してください。
 
+[5世代の比較](generations/protocol.json)は、毎回の担当者の判断と共通の採用判定を分けています。[記録](generations/results.json)のキーは系列名と世代番号の組です。例えば `lake2` は `lake` の第2世代です。前の世代で `adopt` と答えても、[採用判定](generations/lineage.cjs)を通過するまで設定は変わりません。世代ごとの現行設定と申し送りは、初期設定とそれまでの記録から復元できます。解釈と限界は[調査ノートの第17節](../../../docs/agent-eval-tools/agent-rsi-research.md#17-同じ対象を5世代にわたって改善すると差が広がるか)にあります。
+
+```sh
+node evals/agent-eval-tools/agent-improve/generations/check.cjs --details
+```
+
 ## 複数条件を保った変更を確かめる
 
 [prepare-cache-policy.mjs](prepare-cache-policy.mjs) は、架空のキャッシュ分類スキルへ「期限切れでも、明示的に許可されたオフライン利用では猶予内だけ再利用する」という要件を追加する改善課題を用意します。対象の旧版は旧要件を満たす合成素材です。改善方法の現行版を弱めたり、実用スキルの欠陥を作ったりする課題ではありません。
