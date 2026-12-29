@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshot, editBundle, openStore, measuredCall, saveJson, readJson, readRecord, digest, applyBundle } from './records.mjs';
 import { loadExperiment, callPlan, checkOutput, compareRows, improve, verifyHistoricalAcceptance } from './experiment.mjs';
-import { createEventReader, codexArguments, codexInvoker } from './codex-adapter.mjs';
+import { createEventReader, codexArguments, codexInvoker, findCodex } from './codex-adapter.mjs';
 import { hostInvoker, readHostInput, hostInputSlice } from './host-adapter.mjs';
 import { run, report, applyRecord, hostOperation } from './agent-eval.mjs';
 
@@ -58,7 +58,12 @@ function mockBuiltin(t, module, method, ...args) {
 
 function mockCodex(t, respond) {
   mockBuiltin(t, childProcess, 'spawnSync', (binary, args) => {
-    assert.equal(binary, process.execPath); assert.deepEqual(args, ['--version']);
+    assert.equal(binary, process.execPath);
+    if (args[0] === 'exec') {
+      assert.deepEqual(args, ['exec', '--help']);
+      return { status: 0, stdout: '  --effort <LEVEL>\n  --web-search <MODE>\n  --no-subagents\n  --no-read-memories\n' };
+    }
+    assert.deepEqual(args, ['--version']);
     return { status: 0, stdout: 'synthetic-codex-test\n' };
   });
   mockBuiltin(t, childProcess, 'spawn', (binary, args) => {
@@ -929,6 +934,58 @@ test('BOM generated and supplied candidates keep identity through apply and roll
   }
 });
 
+test('Windows PATH respects the npm shim before a later native CLI, without launching the shim',
+  { skip: process.platform !== 'win32' }, t => {
+    const root = temp(t), npm = join(root, 'npm'), app = join(root, 'app');
+    const pkg = join(npm, 'node_modules', '@openai', 'codex');
+    const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
+    const platform = join(pkg, 'node_modules', '@openai', 'codex-win32-' + arch);
+    const triple = (arch === 'arm64' ? 'aarch64' : 'x86_64') + '-pc-windows-msvc';
+    const native = join(platform, 'vendor', triple, 'bin', 'codex.exe');
+    const bundled = join(app, 'codex.exe');
+    mkdirSync(join(native, '..'), { recursive: true }); mkdirSync(app);
+    for (const file of [native, bundled, join(npm, 'codex.cmd'), join(pkg, 'package.json'), join(platform, 'package.json')]) writeFileSync(file, '{}');
+    const original = process.env.PATH;
+    t.after(() => { process.env.PATH = original; });
+    process.env.PATH = [npm, app].join(';');
+    assert.equal(findCodex(), native);
+    assert.equal(findCodex(bundled), bundled);
+    assert.throws(() => findCodex(join(npm, 'codex.cmd')), /native/);
+    process.env.PATH = [app, npm].join(';');
+    assert.equal(findCodex(), bundled);
+  });
+
+test('Codex exec options use advertised flags and preserve older effort overrides', () => {
+  const runtime = { model: 'synthetic', reasoningEffort: 'high' };
+  const help = '  --effort <LEVEL>\n  --no-subagents\n  --web-search <MODE>\n  --no-read-memories\n';
+  const args = codexArguments(runtime, 'workspace', undefined, help);
+  assert.equal(args[args.indexOf('--effort') + 1], 'high');
+  assert.equal(args[args.indexOf('--web-search') + 1], 'disabled');
+  assert.ok(args.includes('--no-read-memories') && args.includes('--no-subagents'));
+  assert.equal(args[args.indexOf('multi_agent_v2') - 1], '--disable');
+  assert.ok(!args.some(s => s.startsWith('model_reasoning_effort=')));
+  const old = codexArguments(runtime, 'workspace', undefined, '  --effort-mode <MODE>');
+  assert.ok(old.includes('model_reasoning_effort="high"'));
+  assert.ok(!old.some(s => ['--effort', '--web-search', '--no-subagents', 'multi_agent_v2', '--no-read-memories'].includes(s)));
+  assert.equal(args.at(-1), '-');
+});
+
+test('phased text and new CLI activity cannot be scored as an unaided final answer', () => {
+  const reader = createEventReader();
+  const message = (text, phase) => reader.push(JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text, phase } }) + '\n');
+  message('progress', 'commentary'); message('partial', 'partial_answer');
+  assert.equal(reader.finish().output, null);
+  message('answer', 'final_answer'); message('other', 'commentary');
+  assert.equal(reader.finish().output, 'answer');
+  for (const type of ['tool_call', 'collab_tool_call', 'sub_agent_activity', 'hook_prompt', 'function_call_output', 'todo_list']) {
+    const r = createEventReader();
+    r.push(JSON.stringify({ type: 'item.started', item: { type, text: 'not retained' } }));
+    const result = r.finish();
+    assert.equal(result.toolActivity, true, type);
+    assert.ok(!JSON.stringify(result).includes('not retained'));
+  }
+});
+
 test('adapter records terminal events without retaining reasoning or claiming observed model', () => {
   const reader = createEventReader();
   const records = [
@@ -992,6 +1049,10 @@ test('CLI final response status uses actual invoker events, including empty and 
   for (const [name, events, status, output, extra = {}] of [
     ['absent', [cliTurn], 'runtime_error', null],
     ['reasoning-only', [reasoning, cliTurn], 'runtime_error', null],
+    ['partial-only', [{ type: 'item.completed', item: { type: 'agent_message', phase: 'partial_answer', text: 'OK' } }, cliTurn], 'runtime_error', null],
+    ['unknown-phase', [{ type: 'item.completed', item: { type: 'agent_message', phase: 'unknown', text: 'OK' } }, cliTurn], 'runtime_error', null],
+    ['critical-error', [{ type: 'error', message: 'Fatal' }, cliMessage('OK'), cliTurn], 'runtime_error', 'OK'],
+    ['generic-tool', [{ type: 'item.completed', item: { type: 'tool_call', tool: 'synthetic' } }, cliMessage('OK'), cliTurn], 'unsupported', 'OK'],
     ['empty', [cliMessage(''), cliTurn], 'completed', ''],
     ['whitespace', [cliMessage(' '), cliTurn], 'completed', ' '],
     ['normal', [cliMessage('日本語 🧪'), cliTurn], 'completed', '日本語 🧪'],
