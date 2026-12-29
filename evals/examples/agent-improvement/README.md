@@ -26,9 +26,17 @@
 
 [追加した48回の記録](handoff/results.json)には、第2〜5世代の32回と、同じ親設定から第5世代だけメモの有無を切り替えた16回が含まれます。後者は主比較の成績に含めません。[調査ノート第18節](../../../docs/agent-eval-tools/agent-rsi-research.md#18-申し送りがあると次の改善は良くなるか)で両者を区別しています。
 
+## 過去の経験を別の課題に移す
+
+[4条件の手順](transfer/protocol.json)に従い、以前の書店の試行から、申し送り、検証した教訓、その教訓を組み込んだ手順を作り分けました。[配布処理](transfer/packet.cjs)が元の設定で教訓の根拠を再検査し、各担当に渡した文章を組み立てます。[課題](transfer/tasks.json)の `show` だけを配布し、`test` は全条件で共通の外部試験に使います。各担当は新しい文脈で2つの設定を一度に改訂しました。後半では分野が変わります。前半の提出物や採点結果は次の担当に渡していません。
+
+[公開用記録](transfer/results.json)のキーは手順にある担当IDです。`reads` は[専用の受付](transfer/job.cjs)が返した依頼文のハッシュ、`answer` は配布順に並んだ回答です。再実験には担当ごとの一時ディレクトリに受付と `packet(job)` が返す `brief.txt` だけを置きます。実行記録と回答は分離し、運営側で採点します。
+
+[検算処理](transfer/check.cjs)は、以前の実行器で提出された設定を動かします。`extra` と `missing` は同じ課題・提示順のAに対して新たに正解した件数と失った件数です。`relaxed` は事後に文字数制限だけを外した場合です。[調査ノート第20節](../../../docs/agent-eval-tools/agent-rsi-research.md#20-以前の改善経験は別の課題に移るか)を参照してください。
+
 ## 保存した結果を検算する
 
-リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送りの比較を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
+リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送りと別課題への移転を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
 
 ```sh
 npm run check:agent-improvement
@@ -40,6 +48,7 @@ npm run check:agent-improvement
 node examples/agent-improvement/replay.mjs check
 node evals/examples/agent-improvement/generations/check.cjs --details
 node evals/examples/agent-improvement/handoff/check.cjs --details
+node evals/examples/agent-improvement/transfer/check.cjs --details
 ```
 
 5世代の比較と申し送りの検算では、スキル側の[書店の初期設定](../../agent-eval-tools/agent-improve/full-trial/tasks.json)、[外部試験](../../agent-eval-tools/agent-improve/full-trial/external.json)、[実行器](../../agent-eval-tools/agent-improve/full-trial/engine.cjs)を参照します。[照合処理](generations/recorded-source.cjs)は `lineage.cjs` のハッシュを計算するときだけ、2つのJSONファイルへの相対パスを当時の表記に戻します。
