@@ -11,6 +11,10 @@ import { rolloutChunks, rolloutCodec, ROLLOUT_POLICY, chargeRolloutBytes, regula
 
 export { regularFile, filesystemPath, reject, ExportError };
 
+// Only a top-level images field signals external storage. Nested message
+// fields also carry ordinary inline media. Even a malformed envelope is unsafe.
+export const hasExternalRolloutImages = value => value != null && Object.hasOwn(value, 'images');
+
 export const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ROLLOUT_FILENAME = /([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:_([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}))?\.jsonl(?:\.zst)?$/i;
 export function rolloutIdentity(path) {
@@ -379,7 +383,7 @@ async function inspectRollout(path, root, progress, expectedOwner, forDeletion) 
   const info = {};
   // Consume through EOF even when only the first record identifies the owner.
   for await (const { value } of jsonLines(path, { root, info, progress, expectedOwner })) {
-    if (forDeletion && value && Object.hasOwn(value, 'images')) reject('External rollout image references cannot be verified for deletion.');
+    if (forDeletion && hasExternalRolloutImages(value)) reject('External rollout image references cannot be verified for deletion.');
   }
   return info;
 }

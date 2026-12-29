@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, lstatSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative, isAbsolute, sep } from 'node:path';
 import { Readable } from 'node:stream';
-import { UUID, filesystemPath, pathIdentity, rolloutIdentity, regularFile, writeVerifiedFile, jsonLines, reject, exists, digestFile } from './session-export-storage.mjs';
+import { UUID, filesystemPath, pathIdentity, rolloutIdentity, hasExternalRolloutImages, regularFile, writeVerifiedFile, jsonLines, reject, exists, digestFile } from './session-export-storage.mjs';
 import { rolloutChunks, rolloutCodec, digestRollout } from './session-rollout-io.mjs';
 const bytesHash = bytes => createHash('sha256').update(bytes).digest('hex');
 const ownedRolloutsByIndex = new WeakMap();
@@ -250,7 +250,7 @@ export async function renderConversation(folder, row, sources, { attachmentRoots
           const origin = `${source.file}:${record.line}`;
           // Codex stores a fallback in the ordinary image field. The original
           // bytes are in a separate owner-scoped DB, even for legacy rollouts.
-          if (record.value && Object.hasOwn(record.value, 'images')) {
+          if (hasExternalRolloutImages(record.value)) {
             warnings.push({ kind: 'history', reason: 'external-rollout-image', origin,
               message: 'Rollout image references are not verified. Inline previews may be placeholders.' });
           }

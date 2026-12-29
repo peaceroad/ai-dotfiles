@@ -715,6 +715,53 @@ test('unknown rollout image storage, missing blobs and concurrent changes do not
   }
 });
 
+test('direct deletion checks rollout image references in descendants without an owner row', async t => {
+  const f = renderableFixture(t), logs = [], options = { ...deletionOptions(f), log: line => logs.push(line) };
+  const append = (id, item) => fs.appendFileSync(join(f.home, 'sessions', id + '.jsonl'), JSON.stringify(item) + '\n');
+  append(child, { type: 'response_item', images: [{ digest: 'a'.repeat(64) }] });
+  append(other, { type: 'event_msg', payload: { images: ['data:image/png;base64,AA=='] } });
+  assert.equal(await runSessions(['plan', 'delete', parent], options), 1);
+  assert.match(logs.join('\n'), new RegExp(child + '.*rollout image'));
+  logs.length = 0;
+  assert.equal(await runSessions(['plan', 'delete', '--before', '2026-07-01'], options), 0);
+  assert.match(logs.join('\n'), /delete plan: 1 session/);
+  assert.match(logs.join('\n'), new RegExp('Skipped family ' + parent + '.*rollout image'));
+  assert.equal(await runSessions(['plan', 'delete', other], options), 0);
+});
+
+test('a same-size rollout image reference stops direct deletion at confirmation or between families', async t => {
+  for (const between of [false, true]) {
+    const f = renderableFixture(t), base = deletionOptions(f), logs = [], calls = [];
+    const path = join(f.home, 'sessions', (between ? other : child) + '.jsonl');
+    fs.appendFileSync(path, '{"unused":[]}\n');
+    fs.utimesSync(path, 100, 100);
+    const addReference = () => {
+      writeFileSync(path, readFileSync(path, 'utf8').replace('"unused"', '"images"'));
+      fs.utimesSync(path, 100, 100);
+    };
+    const args = between ? ['delete', '--before', '2026-07-01'] : ['delete', parent];
+    assert.equal(await runSessions(args, {
+      ...base, log: line => logs.push(line), ask: async prompt => {
+        if (!between) addReference();
+        return confirmPrompt(prompt);
+      }, cli: args => {
+        if (!args.includes('--force')) return base.cli(args);
+        calls.push(args[1]);
+        assert.equal(args[1], parent);
+        for (const id of [parent, child]) {
+          f.update('DELETE FROM threads WHERE id=?', id);
+          rmSync(join(f.home, 'sessions', id + '.jsonl'));
+        }
+        f.update('DELETE FROM thread_spawn_edges');
+        addReference();
+        return { status: 0 };
+      },
+    }), 1);
+    assert.deepEqual(calls, between ? [parent] : []);
+    assert.match(logs.join('\n'), between ? /remaining family changed/ : /plan changed/);
+  }
+});
+
 test('legacy rollout image envelopes never pass as inline media even with no database', async t => {
   const f = renderableFixture(t), output = exportParent(t);
   const path = join(f.home, 'sessions', parent + '.jsonl');
@@ -1437,14 +1484,15 @@ test('archive verifies actual descendant moves; partial success stops the batch'
   }
 });
 
-test('a change to a remaining family stops after already verified roots, with no retry', async t => {
+for (const change of ['pinned', 'missing']) test(`a ${change} remaining family stops after already verified roots, with no retry`, async t => {
   const f = fixture(t), base = deletionOptions(f), calls = [], output = [];
   assert.equal(await runSessions(['delete', '--older-than-weeks', '4'], { ...base, ask: confirmPrompt, log: line => output.push(line), cli: args => {
     if (args[0] === '--version' || args.at(-1) === '--help') return base.cli(args);
     calls.push(args[1]);
     for (const id of [parent, child]) { f.update('DELETE FROM threads WHERE id = ?', id); rmSync(join(f.home, 'sessions', `${id}.jsonl`)); }
     f.update('DELETE FROM thread_spawn_edges WHERE parent_thread_id = ?', parent);
-    f.update('UPDATE threads SET is_pinned = 1 WHERE id = ?', other);
+    if (change === 'pinned') f.update('UPDATE threads SET is_pinned = 1 WHERE id = ?', other);
+    else f.update('DELETE FROM threads WHERE id = ?', other);
     return { status: 0 };
   } }), 1);
   assert.deepEqual(calls, [parent]);

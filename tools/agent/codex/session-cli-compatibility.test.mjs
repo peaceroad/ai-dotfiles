@@ -458,12 +458,16 @@ test('official image cleanup removes the last owner even when new blob writes ar
   `], { cwd: home, encoding: 'utf8', windowsHide: true });
   assert.equal(created.status, 0, created.stderr);
   const images = rolloutImagesFixture(home);
-  for (const id of [first, second]) {
+  const seed = id => {
     const path = join(home, 'sessions', `rollout-2000-01-01T00-00-00-${id}.jsonl`);
     const records = messageEnvironmentTurn(id, home);
     records[0].payload.history_mode = 'legacy';
     for (const record of records) delete record.ordinal;
     writeFileSync(path, encodeTurn(records)); indexSyntheticThread(home, path, id);
+    return { path, records };
+  };
+  for (const id of [first, second]) {
+    seed(id);
     images.put(id);
   }
   const snapshot = await inspectSessions(home);
@@ -490,6 +494,23 @@ test('official image cleanup removes the last owner even when new blob writes ar
     assert.equal(images.query('SELECT * FROM images').length, remaining);
     assert.deepEqual((await runtime.inspectDeletionReferences(await inspectSessions(home))).deletionIssues, []);
   }
+  // Missing ownership must not make a surviving external reference deletable.
+  const third = '00000000-0000-4000-8000-000000000103';
+  const { path, records } = seed(third), plain = readFileSync(path);
+  records.find(record => record.type === 'response_item').images = [{ digest: 'a'.repeat(64) }];
+  writeFileSync(path, encodeTurn(records));
+  const options = { home, interactive: true, closed() {}, log: line => logs.push(line) };
+  logs.length = 0;
+  assert.equal(await runSessions(['delete', third], { ...options, ask: () => assert.fail('Unexpected confirmation') }), 1);
+  assert.match(logs.join('\n'), /external rollout image/);
+  assert.deepEqual(readFileSync(path), Buffer.from(encodeTurn(records)));
+  // An ordinary, image-free history remains directly deletable via the wrapper.
+  writeFileSync(path, plain);
+  assert.equal(await runSessions(['delete', third], {
+    ...options, ask: async prompt => /^Type (.+) to /.exec(prompt)?.[1] ?? '',
+  }), 0, logs.join('\n'));
+  assert.equal(existsSync(path), false);
+  assert.equal((await inspectSessions(home)).sessions.some(row => row.id === third), false);
 });
 
 test('official archive moves a real synthetic target and retains its bytes and owned tools', {

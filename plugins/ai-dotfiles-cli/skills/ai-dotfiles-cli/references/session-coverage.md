@@ -17,6 +17,8 @@ Unknown nested payloads, unsupported remote paths, inconsistent checkpoints or o
 
 A rendering limitation, unsupported or empty embedded media, or a file mentioned in prose need not prevent deletion when raw history verifies. A structured local attachment absent at export must still be absent. If it reappears, export again. Missing inherited content, existing uncollected external attachments and unknown warning types exclude the family.
 
+Treat `external-rollout-image` and `rollout-images-unverified` as incomplete coverage. A preview can be a placeholder. The export stores owned image rows and bytes in `rollout-images.jsonl` when available. It cannot verify their correspondence to each image in the conversation. Either ownership or a top-level `images` field in a history record blocks both direct and exported deletion, even if the other evidence is missing.
+
 ## Why a family is protected
 
 Plans account for descendants and protection records. Live database pins, legacy pin lists, queued inputs and unknown pin records protect sessions. Recognized migration bookkeeping alone does not.

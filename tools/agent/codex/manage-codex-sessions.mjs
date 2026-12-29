@@ -8,7 +8,7 @@ import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { FORMAT, MAX_MANIFEST_BYTES, UUID, filesystemPath, rolloutIdentity, regularFile, exists, fingerprint as hash, snapshotDigest, indexedHistoryCoverage, verifyIndexedHistory, boardCoverage, rolloutImageCoverage, attachmentMetadataCoverage, dynamicToolsCoverage, sessionStateCoverage, SESSION_STATE_TABLES, safeText as displayText, ExportError, digestFile, digestChunks, writeVerifiedFile, iterateBundles, readBundle, verifyBundle, syncExportBundle, syncExportFile, syncExportDirectory, readExportSettings, readExportDirectory, writeExportDirectory, jsonLines, pathIdentity } from './session-export-storage.mjs';
+import { FORMAT, MAX_MANIFEST_BYTES, UUID, filesystemPath, rolloutIdentity, hasExternalRolloutImages, regularFile, exists, fingerprint as hash, snapshotDigest, indexedHistoryCoverage, verifyIndexedHistory, boardCoverage, rolloutImageCoverage, attachmentMetadataCoverage, dynamicToolsCoverage, sessionStateCoverage, SESSION_STATE_TABLES, safeText as displayText, ExportError, digestFile, digestChunks, writeVerifiedFile, iterateBundles, readBundle, verifyBundle, syncExportBundle, syncExportFile, syncExportDirectory, readExportSettings, readExportDirectory, writeExportDirectory, jsonLines, pathIdentity } from './session-export-storage.mjs';
 import { collectDependencies, collectOwnedRollouts, ownedRollouts, ownedHistoryIds, checkDependencySources, checkAttachmentSources, createRolloutIndex, renderConversation } from './session-export-content.mjs';
 import { LINEAGE_POLICY, validateSavedLineage } from './session-lineage.mjs';
 import { ROLLOUT_POLICY, rolloutChunks, rolloutCodec, digestRollout, assertZstdRuntime, withRolloutBudget } from './session-rollout-io.mjs';
@@ -104,6 +104,7 @@ For non-interactive use: review plan delete with the same selection, then pass i
 Requires Windows, PowerShell 7, compatible CLI/storage, and closed clients/background writers.
 Inspect blockers with agent codex process status from an external terminal.
 Deletion preflight scans active/archived rollout metadata, including unindexed history.
+Direct deletion also checks selected history bodies. External rollout image references or ownership block deletion.
 Eligible referencing forks are deleted before their ancestors within the same reviewed run.
 References outside the eligible deletion set retain the ancestor; referencing session IDs are shown.
 Unreadable/corrupt reference metadata or coexisting plain/zstd variants block deletion.
@@ -190,7 +191,8 @@ Bulk archive/delete skip protected families or those containing newer descendant
 Bulk archive skips already archived roots. Export includes protected sessions but requires safe files.
 Archiving retains rollout bytes; the app may separately clean up associated managed worktrees.
 list and plan are read-only; no server is started. Delete plans scan rollout metadata for fork
-references. plan delete --exported also verifies saved files against live history bodies.
+references. Direct deletion checks selected history for external rollout image references.
+plan delete --exported also verifies saved files against live history bodies.
 Sizes cover indexed rollout files only, not shared databases, attachments, or guaranteed savings.
 Updated time is not last-viewed time. Use --limit 0 to list all matching sessions.
 Titles can contain private information; review output before sharing it.
@@ -526,7 +528,7 @@ export async function inspectSessions(home, { progress = () => {} } = {}) {
 }
 
 export const inspectDeletionReferences = (...args) => withRolloutBudget(() => inspectDeletionReferencesWithinBudget(...args));
-async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () => {} } = {}) {
+async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () => {}, direct = { before: Infinity } } = {}) {
   const references = [], issues = [];
   let imageOwners, boardOwners, boardTemplates, attachmentMetadataOwners, dynamicToolOwners, sessionStateOwners;
   try {
@@ -563,7 +565,17 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
   const deletionIssuesBySession = new Map();
   const attached = new Map(snapshot.attachedParents);
   const confirmed = new Set();
-  const paginatedOwners = new Set();
+  const paginatedOwners = new Set(), imageReferences = new Set();
+  // Exported deletion checks the saved records and compares the live bytes.
+  // Only direct deletion needs to inspect plain bodies during the metadata pass.
+  const checkImages = new Set();
+  if (direct && (!direct.id || indexedPaths.has(direct.id))) {
+    const rows = direct.id ? makePlan(snapshot, direct.id).sessions
+      : snapshot.sessions.filter(row => row.updated < direct.before);
+    for (const row of rows) {
+      if (row.historyMode !== 'paginated' && !imageOwners?.has(row.id)) checkImages.add(row.id);
+    }
+  }
   let inspectingId, deletionRollouts;
   try {
     // Scan both history directories, including rollouts absent from the state index.
@@ -582,11 +594,16 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
       for (const path of paths) {
         // Process metadata once and drain compressed JSONL to its strict terminus.
         const compressed = rolloutCodec(path) === 'zstd';
+        const identity = rolloutIdentity(path);
+        const scanImages = !compressed && checkImages.has(identity.thread);
         let first = true;
         for await (const { value } of jsonLines(path, { root: snapshot.home })) {
+          if (scanImages && hasExternalRolloutImages(value)) {
+            imageReferences.add(identity.thread);
+            if (!first) break;
+          }
           if (!first) continue;
           first = false;
-          const identity = rolloutIdentity(path);
           if (compressed && value.type !== 'session_meta') fail('Compressed history has no session metadata; deletion is blocked.');
           if (value.type === 'session_meta' && value.payload?.id?.toLowerCase() !== identity.thread) fail('Rollout metadata does not match its filename; deletion is blocked.');
           if (identity.thread !== identity.rollout && (value.type !== 'session_meta' || value.payload?.id?.toLowerCase() !== identity.thread)) fail('Rollover metadata does not match its filename; deletion is blocked.');
@@ -611,7 +628,7 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
             if (!UUID.test(source ?? '') || !UUID.test(target ?? '')) fail('Invalid fork history reference; deletion is blocked.');
             if (target.toLowerCase() !== rolloutId) references.push({ source: source.toLowerCase(), rollout: owners.get(rolloutId) ?? rolloutId, target: owners.get(target.toLowerCase()) ?? target.toLowerCase() });
           }
-          if (!compressed) break;
+          if (!compressed && (!scanImages || paginatedOwners.has(owner) || imageReferences.has(identity.thread))) break;
         }
         if (compressed && first) fail('Compressed history has no session metadata; deletion is blocked.');
       }
@@ -632,7 +649,7 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
   }
   references.sort((a, b) => a.target.localeCompare(b.target) || a.rollout.localeCompare(b.rollout) || a.source.localeCompare(b.source));
   return { ...snapshot, deletionReferences: references, deletionIssues: issues, deletionIssuesBySession, deletionRollouts,
-    paginatedOwners, imageOwners, boardOwners, boardTemplates, attachmentMetadataOwners, dynamicToolOwners, sessionStateOwners, attachedIssues };
+    paginatedOwners, imageOwners, imageReferences, boardOwners, boardTemplates, attachmentMetadataOwners, dynamicToolOwners, sessionStateOwners, attachedIssues };
 }
 
 function indexSnapshot(snapshot) {
@@ -677,6 +694,7 @@ export function makePlan(snapshot, root, operation = 'delete', index = indexSnap
       if (selected.has(snapshot.attachedParents?.get(id))) problems.push('Attached threads cannot be deleted as part of a spawn cascade.');
       if (snapshot.imageOwners?.has(id)) problems.push(`Session ${id} owns rollout images. Image references cannot be verified for deletion.`);
       if (index.verifyOwnedRollouts) continue;
+      if (snapshot.imageReferences?.has(id)) problems.push(`Session ${id} has external rollout image references that cannot be verified for deletion.`);
       if (byId.get(id)?.historyMode === 'paginated' || snapshot.paginatedOwners?.has(id)) problems.push('Paginated history requires verified exported deletion.');
       if (snapshot.attachmentMetadataOwners?.has(id)) problems.push(`Session ${id} owns attachment metadata; use verified exported deletion.`);
       if (snapshot.dynamicToolOwners?.has(id)) problems.push(`Session ${id} owns dynamic tools; use verified exported deletion.`);
@@ -1145,7 +1163,7 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
   const progress = createProgress(log);
   try {
     if (!snapshot.deletionReferences) snapshot = await inspectDeletionReferences(snapshot,
-      { progress: (label, done, total) => progress.phase(label, done, total) });
+      { direct: null, progress: (label, done, total) => progress.phase(label, done, total) });
     const index = indexSnapshot(snapshot);
     // The reference scan just built this inventory. Reuse only within this fresh
     // snapshot; each inspection after confirmation or mutation rebuilds it.
@@ -1472,14 +1490,14 @@ export async function runSessions(args, {
       inspectedCliVersion = inspectCliCompatibility(options.action, home, cli, log);
     }
     progress.phase('Inspect local session metadata');
-    const inspectState = async () => {
+    const inspectState = async (direct = options) => {
       const state = await inspect(home, { progress: (label, done, total) => progress.phase(label, done, total) });
       if (mutation && state.migration !== cliProfile(inspectedCliVersion).migration) {
         fail(`State migration ${state.migration ?? 'unknown or incomplete'} does not match ${inspectedCliVersion} (requires ${cliProfile(inspectedCliVersion).migration}). Check agent codex session help for reviewed combinations. Do not edit migration records.`);
       }
       if (options.operation !== 'delete') return state;
       const scanned = await inspectDeletionReferences(state,
-        { progress: (label, done, total) => progress.phase(label, done, total) });
+        { direct: options.batch ? null : direct, progress: (label, done, total) => progress.phase(label, done, total) });
       if (mutation && scanned.boardTemplates && state.migration !== 64) {
         fail('This CLI cannot clean up the current message-board templates. Use a matching reviewed CLI.');
       }
@@ -1554,7 +1572,7 @@ export async function runSessions(args, {
       }
       return result.partial ? 3 : 0;
     }
-    for (const group of plan.groups) {
+    for (const [position, group] of plan.groups.entries()) {
       let check;
       if (options.batch) {
         const exported = await planExportedDeletion(current, options.directory, options.batch, group.root, { log });
@@ -1598,7 +1616,9 @@ export async function runSessions(args, {
         fail(`Official operation failed (${officialFailureReason(result)})${diagnostic ? `; sanitized Codex CLI stderr: ${diagnostic}` : ''}. Some sessions may already be changed. No retry was attempted.`);
       }
       progress.phase('Verify session state after official operation');
-      current = await inspectState();
+      // Rebuild the entire inventory, but only rescan plain bodies for the next family.
+      const next = plan.groups[position + 1];
+      current = await inspectState(next ? { id: next.root } : null);
       if (current.issues.length) fail('Official operation returned success but session state could not be verified. Inspect storage and protection diagnostics; no retry was attempted.');
       const byId = new Map(current.sessions.map(row => [row.id, row]));
       if (options.action === 'delete' && (!current.deletionRollouts || current.deletionIssues.length)) fail(`Deletion returned success but remaining storage could not be verified. ${current.deletionIssues.join(' ')} No retry was attempted.`);
