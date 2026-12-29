@@ -6,7 +6,8 @@
 
 - **どのスキルに頼むか迷ったら**、[依頼例から選べます](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)。Codex組み込みの`skill-creator`と、[agent-design-tools](../plugins/agent-design-tools/README.md)に含まれる3つのスキルの役割を紹介します。
 - **手元の仕事に当てはめるには**、図書館を例にした[通知用プロンプトの作成](prompt-design/README.md)、[照合結果を待つ手順の設計](agent-workflow-design/README.md)、[Gemini AppsとGmailで使うSkillの依頼例](prompt-design/README.md#geminiの製品に合わせる場合)を参照してください。
-- **モデルを指定するには**、[指示を受け取るモデルの選び方](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#対象モデルと参照の分担)と[Codexの実行設定](codex/settings/codex-config-toml.md)を確認します。Codex向けの指示を書く際、利用先が未指定ならGPT-6.3 Astraを想定します。
+- **スキル名を指定すると使えるのに、自動では選ばれないとき**は、[モデルが最初に見る一覧と呼び出し条件](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#選ばれる条件を直すか構造を変えるか)を確認します。
+- **モデルを指定するには**、[指示を受け取るモデルの選び方](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#対象モデルと参照の分担)と[Codexの実行設定](codex/settings/codex-config-toml.md)を確認します。Codex向けの指示を書く際、利用先のモデルが決まっていない場合はGPT-6.3 Astraを想定します。
 - **スキルをプラグインにまとめる。** [スキルとプラグインの使い分け](skill-development/codex-skills-and-plugins.md)を確認し、[作成・検証・移行の手順](../plugins/agent-plugin-tools/README.md)へ進みます。
 - **変更前後を比べる。** [評価が役立つ場面](agent-eval-tools/agent-eval-tools-use-cases.md)と [agent-improve の使い方](../plugins/agent-eval-tools/README.md)を参照してください。[評価ケースと応答](../evals/README.md)から、実際の判定根拠もたどれます。
 

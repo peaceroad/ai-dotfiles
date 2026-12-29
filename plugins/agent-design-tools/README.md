@@ -10,11 +10,13 @@ Use `agent-design-tools` to write a reusable prompt, review existing instruction
 - **[agent-workflow-design](skills/agent-workflow-design/SKILL.md)** designs schedules, handoffs, retries, and recovery. It draws on `prompt-design` when the workflow also needs instructions for a worker.
 - **[gemini-instruction-design](skills/gemini-instruction-design/SKILL.md)** writes and reviews instructions for Gemini, including reusable Skills and media prompts. It uses the shared prompt design method and selects guidance for the destination.
 
-To create a Codex skill or change its structure, start with Codex’s built-in `skill-creator`. It is separate from this package. For a one-off task such as summarizing a report, ask for the summary directly.
+You can [combine skills in one request](#build-a-codex-skill-for-the-whole-task). To create a Codex skill or change its structure, start with Codex’s built-in `skill-creator`, which is separate from this package. For a one-off task such as summarizing a report, ask for the summary directly.
+
+If a skill works by name but the agent misses it on a normal request, check [what the client shows the model](skills/prompt-design/references/skill-description-review.md#check-what-the-model-can-see). If only names and paths appear, editing the description cannot change that list. Try the same request with and without an explicit mention and check whether the result covers each part of the task.
 
 ## Example requests
 
-In Codex, type `$` to select an available skill. Here are three ways to ask for help with a library’s document copy service.
+In Codex, type `$` to select an available skill. These examples cover different parts of a library’s document copy service.
 
 ### Write a prompt for a notification
 
@@ -26,7 +28,13 @@ Try the prompt on a record with ID `0042`. Check that the number stays a string.
 
 > $agent-workflow-design Design the library’s verification process. One branch lets us look up requests by receipt number at a specified time. Another sends the full result and forbids lookups. Some applications change while a check is running. Explain how to resume after a disconnect without creating duplicate requests. Do not submit or send anything.
 
-A useful design says how each branch delivers results, how to match a result to the current application, and what to do while another request is pending. If you also need the notification prompt, ask for both in one request.
+A useful design says how each branch delivers results, how to match a result to the current application, and what to do while another request is pending. If verification stops halfway through, the [recovery steps](skills/agent-workflow-design/references/loop-patterns-and-control.md#hooks-and-evaluators-in-a-loop) should explain how to retrieve the result for the current version or start a fresh check.
+
+### Build a Codex skill for the whole task
+
+> $skill-creator Turn the attached library procedure into one reusable Codex skill. Use $agent-workflow-design to specify how to wait for verification and resume after a disconnect. Use $prompt-design to write the instructions for drafting the notice. Leave sending to a staff member.
+
+Try replacing an application while verification is pending. The skill should recognize a result for the old version, check whether the branch already has the replacement, and draft only from a verified current record.
 
 ### Adapt an existing Gem
 
@@ -47,6 +55,12 @@ For standalone use, install each complete skill directory under the host’s ski
 These dependencies belong to the authoring environment. A Gemini Apps Skill you deliver should work with the resources available to its recipient.
 
 Keep one active installation per skill name. Apply updates through the manager that owns that installation. Since version 0.4.0, `gemini-instruction-design` replaces `prompt-gemini-reference`. Update older invocations and replace the old installation through its manager.
+
+### Upgrading from 0.5.0 to 0.5.1
+
+The three skill names are unchanged. When updating a standalone skill, include its `references/` directory. If a Sol project links directly to the former shared GPT-6.2 notes, update that link to the [GPT-6.2 Sol guide](skills/prompt-design/references/openai-gpt-6.2-sol-prompt-design.md).
+
+The updated guides cover [skill selection](skills/prompt-design/references/skill-description-review.md), [recovery after an interrupted check](skills/agent-workflow-design/references/loop-patterns-and-control.md#hooks-and-evaluators-in-a-loop), and [Gemini Helium and managed agents](skills/gemini-instruction-design/references/api-instructions.md).
 
 ## Model targeting
 
@@ -77,7 +91,7 @@ If staff request drafts by hand, leave scheduling out. For a weekly report, spec
 
 ### Analyze a source or write a media prompt
 
-For [multimodal inputs](skills/gemini-instruction-design/references/multimodal-inputs.md), say what the answer must establish. A transcript can tell you what someone said. To check whether a warning appeared on screen, the model needs the relevant frames.
+For [multimodal inputs](skills/gemini-instruction-design/references/multimodal-inputs.md#diagnose-perception-and-coverage), say what the answer must establish. To compare a printed page number with embedded PDF text on Helium, request both the page image and the text layer. To check whether a warning appeared on screen, specify the client and video interval. A transcript alone cannot establish what was visible.
 
 For a [Nano Banana 3 edit](skills/gemini-instruction-design/references/image-prompts.md), identify the base image, references, and what may change. Specify any mask, transparency, layer, SVG, or upscaling requirements. If you need an Apps Skill that writes these prompts, the agent combines the Apps and image guides.
 
@@ -96,6 +110,7 @@ The skills use bundled guidance for routine work. Check the current product docu
 
 These Japanese notes describe what was checked and which version was used.
 
+- The [skill selection trials](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/prompt-design/skill-discovery-and-routing.md#選択の再集計と併用の試行) compare names and show how several skills contributed to one deliverable. The [recovery trial](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/agent-workflow-design/required-check-recovery.md) checks whether the instructions say how to restart an interrupted evaluation.
 - The [GPT-6.3 review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.3-design-review.md) covers passenger notices, interruptions during verification, and waiting. In the color proofing exercise, the revised procedure explained when to use a result included in a notification. Workers following either version chose the correct action in all four scenarios.
 - The [prompt design guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/README.md) links to a [GPT-6.2 comparison](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.2-design-review.md#スキル有無による下流比較) that shows how a prompt can change the meaning of an ambiguous quantity.
 - The [workflow design guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え) explains how to replay a queue test on a simulated shared PC. With and without the skill, workers adjusted the schedule to the available capacity and passed all four runs in each group.

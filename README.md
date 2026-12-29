@@ -45,7 +45,7 @@ AIエージェント向けのスキル、Codexの設定例、管理用の `agent
 
 `gemini-instruction-design` は、共通の設計手順を `prompt-design` から読み込みます。Gemini向けの指示を作るなら、プラグインを導入するか、この2つのスキルを個別にそろえてください。作業の分担や再開まで設計するなら `agent-workflow-design` も必要です。[導入の組み合わせ](plugins/agent-design-tools/README.md#installation-and-updates) · [組み込みのskill-creatorとの使い分け](docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)
 
-CodexやOpenAIのモデル向けに指示を書くとき、対象モデルが未指定なら `prompt-design` は **GPT-6.3 Astra** を想定します。Geminiで使う指示は、Codexで作成を頼んでもGemini向けに書きます。実際に動くモデルや推論レベルは利用先の設定で決まります。[対象モデルの選び方](plugins/agent-design-tools/README.md#model-targeting)
+指示は、受け取るモデルに合わせて書きます。CodexでGemini用の指示を作るならGemini向け、GPT-6.2 Solで使っている指示の文言を直すならSol向けです。CodexやOpenAI向けで利用先のモデルが決まっていない場合は、`prompt-design` は **GPT-6.3 Astra** を想定します。実際に動くモデルや推論レベルは利用先の設定で決まります。[対象モデルの選び方](plugins/agent-design-tools/README.md#model-targeting)
 
 ## Codexの設定例
 

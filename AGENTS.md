@@ -47,10 +47,10 @@ When exporting real settings, follow the [export guide](docs/export.md).
 Use the [package scripts](package.json) from the repository root with Node.js 24 or later.
 
 - **Documentation** — Run `node --test scripts/project-docs.test.mjs` for relative links and heading anchors in the root guides and non-dot guides under `docs/`. Check affected commands and incoming links from outside that scope.
-- **Plugin packages** — `npm run check:plugins` validates manifests, packaged contents, and bundled references.
+- **Plugin packages** — `npm run check:plugins` validates manifests, packaged contents, and bundled file paths. Check changed heading links and GitHub links to this repository in plugin READMEs against the checkout. The package tests skip URL targets and heading fragments.
 - **CLI and shared tools** — `npm run check` covers the CLI, skill links, plugin helpers, package tests, and exports from synthetic inputs. For the narrower [maintenance workflow](.github/workflows/maintenance.yml), run `npm run check:maintenance`. Windows installer tests require PowerShell 7 (`pwsh`).
 - **Export code or selection** — After changing `export.js` or `export.yaml`, run `node --check export.js` and `npm run check`.
-- **Skill behavior** — Compare results on the same inputs before and after the change. Choose relevant [evaluation cases](evals/README.md) and an environment where the behavior is observable.
+- **Skill behavior** — Compare results on the same inputs before and after the change. Choose relevant [evaluation cases](evals/README.md) and an environment where the behavior is observable. When testing skill selection, note which fields the model could see or what remains unknown. Allow for different skills or combinations that satisfy the request.
 - **Evaluation runner or its test cases** — Run `npm run check:eval-tools`.
 - **dot instructions, setup, or cases** — Run `npm run check:dot-toolkit`. See [dot source checks](docs/dot-toolkit/source-checks.md) for `npm run check:dot-sources` and the acceptance suite.
 
