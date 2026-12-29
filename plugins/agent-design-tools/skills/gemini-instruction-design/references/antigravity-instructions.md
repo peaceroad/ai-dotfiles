@@ -10,15 +10,22 @@ Antigravity treats `AGENTS.md` and `GEMINI.md` as continuously active plain Mark
 
 When moving a Gemini CLI import into an Antigravity Rule, check the intended effect. In Antigravity, `@filename` points to a file. To inline its Markdown body, put `@` immediately before a Markdown link to the file. Relative paths start at the rule's directory. Inlining strips frontmatter, so use rule discovery if the imported file's own trigger must still govern it.
 
-Skills expose names and descriptions each turn and load full instructions when relevant. For portable authored skills, put YAML `name` and `description` before Markdown instructions in `SKILL.md`; use a lowercase hyphenated name, task resources, and conditional reading instructions. Verify the intended client's discovery scope; do not infer global paths from another Google client.
+Skills normally expose names and descriptions each turn and load full instructions when relevant. For portable skills, put YAML `name` and `description` before Markdown instructions in `SKILL.md`. Use a lowercase hyphenated name that conveys the task, concise selection conditions and explicit guidance for loading resources.
+
+When selection fails, inspect the model's available entries. The [customization budget](https://antigravity.google/docs/skills/#size-limits-and-token-budgets) is shared with custom subagents, workflows and MCP tools. When exceeded, larger entries can lose their descriptions and appear by name alone. In App Restricted Mode, Rules and Skills can still load while repository MCP servers and other executable customizations remain blocked. Verify tool access separately.
 
 Workspace discovery includes the workspace and its ancestors up to the repository root, not arbitrary descendant folders. Skills normally sit one folder below a recognized skills directory; deeper placement needs a discovery manifest. Large rule sets can be truncated or demoted to pointers by context budgets, so keep essential constraints compact and inspect actual loading when it matters.
 
 ## Respect model and continuation controls
 
-Orchestrator coordinates a planner and an executor in one conversation. In the local Antigravity App on eligible Google AI Pro and Ultra plans, Settings > Models > Orchestrator Settings controls the model and thinking level for each role. In the local CLI, check the installed version's `/model` role controls. Gemini Enterprise fixes the pair at Carbon (High) for planning and Hydrogen (High) for execution. A Rule can describe the work; selecting roles or starting parallel workers requires runtime support.
+Orchestrator coordinates a planner and an executor in one conversation. Keep work requirements in Rules and choose roles through Orchestrator Settings in the local App or `/model` in the CLI. Check the plan, region, enabled catalog and saved choices. Helium is the default executor where available, with Hydrogen as a fallback.
 
-For standalone Neon, the Antigravity model selector lists Medium as the default, offers Extra (`xhigh` in the CLI), and documents a 512K context window. The Gemini API defaults to `high` and has a 1M window. Check the active selection when a saved preference or role override matters.
+For [Gemini Enterprise](https://antigravity.google/docs/business/models/), distinguish two requirements.
+
+- Custom role selection from the administrator-enabled catalog requires local App 2.40.0+ or CLI 1.5.28+. Older builds fall back to Carbon and Hydrogen at High. Hosted Remote Agents lack this selection.
+- Helium requires App 2.41.1+ or CLI 1.5.32+, administrator enablement and a `global` or `us` location.
+
+The [model-specific sections](https://antigravity.google/docs/models/) list High as the default for standalone Neon and Helium, with Low, Medium, High and Extra (`xhigh`), and up to 512K context. Confirm the effective setting in the client if the overview or saved preference differs. Helium's API-only `minimal` and the API's 1M context do not apply here.
 
 For `/goal` work, define scope, deliverables, and observable completion evidence. The runtime supplies continuation and a completion audit; the command does not grant additional permissions. Avoid restating that mechanism as an invented polling loop or “never stop” instruction. If a dependency prevents progress, define what remains missing and what event or user input enables continuation, proportionate to the task.
 

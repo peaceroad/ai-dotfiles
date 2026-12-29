@@ -38,6 +38,8 @@
 
 ## agent-design-tools / gemini-instruction-design
 
+[12月の製品別の比較](agent-design-tools/gemini-instruction-design/december-surface-checks.md)には、Helium、管理エージェント、Live、Antigravity、AppsとWorkspaceなどを対象に、同じ依頼に対してCodexが改訂前後に返した回答の要点と判定条件を収録しています。[更新の判断と出典](../docs/prompt-design/gemini-instruction-review.md#12月後半の再評価)も参照してください。
+
 [共通スキル更新後の確認用ケース](agent-design-tools/gemini-instruction-design/runtime-and-media-checks.md)には、AppsとWorkspaceでの通知案、APIの会話履歴、CLIとAntigravity、画像編集、動画の分析と延長などの合成依頼と判定条件があります。これを使った[再評価](../docs/prompt-design/gemini-instruction-review.md)では、指示と公式仕様を照合しました。
 
 以前の版でCodexを使って生成した指示や、その指示を別の担当が使った結果は、次の記録から確認できます。

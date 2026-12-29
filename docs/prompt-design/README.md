@@ -46,7 +46,7 @@ CodexやOpenAI向けの依頼で利用先が決まっていない場合は、[GP
 
 ## Geminiの製品に合わせる場合
 
-Gemini向けの指示をCodexで作るときは、[gemini-instruction-design](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)に、**どこで、誰が、何を受け取るか**を伝えます。汎用モデルの対象はGemini 4 Carbon、Neon、Hydrogenです。図書館の通知案をGemini Appsで繰り返し作るなら、次のように頼めます。
+Gemini向けの指示をCodexで作るときは、[gemini-instruction-design](../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)に、**どこで、誰が、何を受け取るか**を伝えます。汎用モデルの対象はGemini Carbon、Neon、Hydrogen、Heliumです。図書館の通知案をGemini Appsで繰り返し作るなら、次のように頼めます。
 
 > $gemini-instruction-design 図書館の職員がGemini Appsで使うSkillを作ってください。毎回、申込記録を1件渡します。確定した訂正を優先し、内部メモを伏せて、本人に必要な手続きを案内します。交付と受領確認が済んだ人には再来館を求めません。館内システムに取り込むため、出力は申込番号 `id` と通知案 `message` だけのJSONにします。番号は先頭の0も含めて文字列のまま残します。送信はしません。編集画面に貼る名前、説明、指示文をください。
 
@@ -88,6 +88,8 @@ APIで会話を続ける場合は、どの指示が次の質問にも必要か�
 - [GPT-6 Astraの初回評価](history/initial-review.md)には、9件の依頼、生成した指示を使った2件の試行、[要約で根拠を保つための追試](history/source-preservation-review.md)と、その後の改訂経緯をまとめています。GPT-5.6向け参照の復元もこの時期の記録です。
 
 ### Gemini向けの指示
+
+[12月後半の再評価](gemini-instruction-review.md#12月後半の再評価)では、HeliumでPDFの紙面と埋め込みテキストを比較する方法や、管理エージェントに新しいSkillが反映される条件を確認しました。
 
 [共通スキルの更新後の再評価](gemini-instruction-review.md)では、製品によって指示や設定がどう変わるかを、公式資料と[確認用の依頼](../../evals/agent-design-tools/gemini-instruction-design/runtime-and-media-checks.md)に照らして調べました。
 

@@ -5,7 +5,7 @@ description: "Use when writing or reviewing Gemini prompts, Gemini API instructi
 
 # Gemini Instruction Design
 
-Write or review instructions for the Gemini product that will use them. Preserve the chosen model and deployment unless the user asks to change them. General text guidance targets **Gemini 4**. Image and video generation have their own model families.
+Write or review instructions for the Gemini product that will use them. Preserve the chosen model and deployment unless the user asks to change them. General text guidance covers Carbon, Neon, Hydrogen and Helium. Check the specific model and operation for media, live sessions and managed agents.
 
 ## Load the design method
 
@@ -21,13 +21,13 @@ Infer the artifact and product from context. Read each applicable reference comp
 
 | Reference | When to use it |
 | --- | --- |
-| [Gemini Apps Skills](references/apps-skills.md) | Skill selection, resources, sharing and adapting Gems |
+| [Gemini Apps Skills](references/apps-skills.md) | Skill selection, resources, sharing, adapting Gems and the personal Apps agent chat |
 | [Gemini in Workspace](references/workspace-agents.md) | Skills, minis, agent identity, routines, flows, approvals and task lifecycle. Add Apps guidance when adapting an Apps artifact or targeting both products. |
 | [Gemini CLI](references/cli-instructions.md) (`gemini`) | Project context and on-demand skills |
 | [Antigravity App, CLI and IDE](references/antigravity-instructions.md) | Rules, Skills and client controls |
-| [Gemini API](references/api-instructions.md) | System instructions, tools, schemas, settings, state and migration. Use this route for the Gemini API CLI (`gemini-api`) and hosted Antigravity agents. |
-| [Multimodal inputs](references/multimodal-inputs.md) | Extracting or interpreting evidence from images, documents, audio and video |
-| [Image prompts](references/image-prompts.md) | Nano Banana 3 creation, editing and reference roles |
+| [Gemini API](references/api-instructions.md) | System instructions, tools, schemas, settings, state and migration. Includes `gemini-api`, managed Antigravity agents, Live APIs and Decisions. |
+| [Multimodal inputs](references/multimodal-inputs.md) | Extracting or interpreting evidence from images, documents, audio and video. Include it for PDF or video processing defaults and Transcribe. |
+| [Image prompts](references/image-prompts.md) | Nano Banana 3 creation, editing, segmentation and reference roles |
 | [Video prompts](references/video-prompts.md) | Creation, editing, interpolation and extension |
 
 Combine references for mixed work. An Apps Skill that writes image prompts needs Apps and image guidance. A visual reference alone does not require input-analysis guidance. Check that the product exposes the requested operation and use that operation's input rules even when the general API accepts more fields.
