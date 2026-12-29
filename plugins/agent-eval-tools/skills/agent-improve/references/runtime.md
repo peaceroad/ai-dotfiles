@@ -60,6 +60,7 @@ Every `apply` checks the saved evidence before reserving a source change.
 
 The runner then checks the adoption decision for both current and earlier records.
 
+- For [source reduction](#shortening-a-bundle-without-changing-answers), the runner recomputes the limits and checks the stored responses for exact agreement before applying the selected files.
 - Each accepted step under the default rule preserves passing checks and improves a selection result against both the recorded incumbent and its fresh paired control. For earlier ordinary runs without `baselineRows`, the runner reconstructs the control from the original paired target responses and any required single, repeated or batched judgments. Missing or mismatched evidence blocks application.
 - For [improvement methods](#comparing-improvement-methods), the runner also compares the final targets against both the paired and recorded controls. It retrieves the inner decisions for the exact versions, task and repeat, even when an older record omitted `baselineRows`.
 - For comparative grading, accepted steps and any required confirmation still meet the original preference thresholds when recalculated from the saved judgments. A rejected challenger cannot hide an incomplete judgment. A failed mandatory check can settle a rejection without preference grading.
@@ -108,6 +109,7 @@ Use JSON with these fields:
 - `maxCandidates`: positive bound on candidate proposals, default `1`; `repeats`: positive trials per case, default `1`.
 - `judgeBatchSize`: optional positive maximum items per semantic judge call, default `1` (individual grading). Values above one opt into the shared batch protocol for both calibration and result grading. Set it on ordinary experiments, including each inner experiment; an outer `tasks` comparison cannot set it.
 - `judgeRepeats`: optional positive maximum judgments on each identical output, default `1`. Applies to semantic calibration and grading, not deterministic checks. Disagreement makes the result inconclusive and stops further judgments by default; `diagnosticContinuation` may finish the declared repetitions on actual outputs, while each known calibration label is checked after every judgment and its first mismatch stops immediately as `evaluation-invalid`. Expected labels stay in controller code, outside judge prompts. Currently cannot be combined with `judgeBatchSize > 1`; set it on inner experiments rather than the outer `tasks` comparison.
+- `sourceReductionPercent`: optional integer from 1 through 99. Use this only for [shortening a bundle without changing answers](#shortening-a-bundle-without-changing-answers).
 - `comparison`: optional comparative-quality configuration, described below. Omit it when absolute case results answer the question. It applies to ordinary experiments, including inner improvement tasks.
 - `cases` or `tasks`: exactly one of the definitions below.
 - `evidence`: optional scoped text with references for later diagnosis. Include necessary excerpts if this text-only adapter cannot retrieve the references.
@@ -133,7 +135,7 @@ Malformed, missing, duplicate or foreign verdicts invalidate every item in that 
 
 Each case passes only when all its checks pass. Repeats remain separate. Each pair runs both versions, alternating their order by case and repeat. An `improve` run also measures the starting version before the first proposal. These measurements count against the budget.
 
-Without `comparison`, require complete development grades, no loss on any case or individual check, and a strict gain on at least one `select` result (any development result if there is no selection split). A previously passing check becoming false or missing counts as a loss even if both case totals are failures. Semantic rubrics give one binary judgment. Measure requirements separately if that judgment could hide a regression.
+Under the default rule, require complete development grades, no loss on any case or individual check, and a strict gain on at least one `select` result (any development result if there is no selection split). A previously passing check becoming false or missing counts as a loss even if both case totals are failures. Semantic rubrics give one binary judgment. Measure requirements separately if that judgment could hide a regression.
 
 Check a paired win against the result that established the current version as well. For the starting version, use its initial measurement or the first supplied comparison. For a later incumbent, use the rows that won its selection. If the candidate loses a recorded pass or only recovers a prior selection score, the experiment ends `inconclusive` with the reason. A change in the control alone does not block a genuine gain. Each attempt records the fresh control in `baselineRows` and the candidate hash points to its graded rows. Nested control rows reference the inner experiment.
 
@@ -142,6 +144,16 @@ A tie in the pair retains the incumbent. Confirmation compares the selected cand
 All generator actions, including `stop` and `evaluation-invalid`, must match the reserved output schema. Supply `action`, `parent`, `hypothesis` and `edits`. For `stop`, use a parent hash from the supplied history and an empty edit list. This ends the search. The controller selects the version from the measured results.
 
 An invalid proposal and its error are available to the next attempt within the original allowance. Exhausting all attempts with invalid responses is inconclusive. A runtime failure, unsupported result, invalid grade or incomplete nested task also prevents adoption, even on an exploration case. Remaining target and judge calls stop by default. The ledger keeps completed outputs, failures and skipped deferred grades. An ordinary graded failure remains usable evidence. The frozen `diagnosticContinuation` reason permits additional observations within its limits. Extra observations cannot repair a missing required result. Resume reuses completed work and the terminal decision.
+
+### Shortening a bundle without changing answers
+
+When the goal explicitly requires shorter source with identical responses, set `"sourceReductionPercent": 40` before the first trial to require a reduction of at least 40%. This option applies to standalone `cases` in `compare` or `improve`. It cannot be combined with `comparison` or nested method evaluation. Check `callPlan.sourceReduction` in `validate` to confirm the runner recognized the objective.
+
+The runner sums Unicode code points across every declared target file, including whitespace. A 533-character starting bundle has a 319-character limit at 40%. Each qualifying candidate must meet that original limit, be shorter than the current incumbent and keep each originally nonblank file nonblank. Include all relevant files so moving instructions does not hide their cost. The `max-chars` check still measures a task response.
+
+Both versions must pass every case and check. Exact response text must agree across the fresh pair and the recorded incumbent for each case and repetition. Even a whitespace difference fails this requirement. Confirmation, when declared, must also pass and match the starting version. Incomplete evidence or an inadequate control cannot establish preservation. This rule suits stable outputs. It cannot establish equivalence on untested inputs, token savings or latency improvements.
+
+`status` reports `sourceReduction` with the requested percentage, starting length, limit and selected length. Each paired decision records the incumbent and candidate lengths. Changing the threshold starts a separate experiment. A retrospective check on recorded outputs cannot authorize applying a previous tie.
 
 ### Optional comparative quality
 

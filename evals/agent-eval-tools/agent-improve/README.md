@@ -117,7 +117,10 @@ node evals/agent-eval-tools/agent-improve/full-trial/check.cjs --details
 
 ```sh
 node evals/agent-eval-tools/agent-improve/stage-one/check.cjs --details
+node --test evals/agent-eval-tools/agent-improve/stage-one/source-reduction.test.mjs
 ```
+
+[短縮条件の回帰試験](stage-one/source-reduction.test.mjs)は、Dの問い合わせ課題で公開した2つの入力のハッシュを照合し、表記をそろえた記録済みの回答で採否を再計算します。通常の基準では現行維持、40%短縮を指定した場合は採用、55%短縮では現行維持です。後から条件を変えた検算であり、元の採否の変更、新しいモデル実験、候補の適用は行いません。
 
 [検算処理](stage-one/check.cjs)は、[事前に固定したファイルのハッシュ](stage-one/seals.json)、配布内容と入力の対応、[共通試験](stage-one/audit.json)の正順・逆順の結果を照合し、[採点規則](stage-one/key.cjs)で再集計します。モデルは呼び出しません。詳細表示の `compare` は同梱の `compareRows` を保存済みの応答に適用した結果です。候補がない場合は現行維持とします。実験中にランナーを使ったDだけは、当時の自動判定との一致も確認します。`detected` と `missed` は[事後に用意した規則の誤り](stage-one/variants.cjs)を自作試験が見分けられるかの検査です。
 

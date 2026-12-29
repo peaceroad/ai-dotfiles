@@ -473,6 +473,115 @@ test('search records generator separately, accepts a supported candidate, and pr
   assert.equal(adapter.calls, before); store.close();
 });
 
+test('source reduction is an explicit Unicode threshold with unchanged passing outputs', async t => {
+  const root = temp(t), file = join(root, 'experiment.json'), source = join(root, 'target');
+  const config = fixture(root, { mode: 'compare', candidates: [{ root: 'candidate', files: ['SKILL.md'] }] });
+  const good = '{"value":"correct"}';
+  const start = '0123456789', shorter = '短いです🙂。'; // Six code points, seven UTF-16 units.
+  writeFileSync(join(source, 'SKILL.md'), start);
+  for (const [name, text, outcome] of [
+    ['default', shorter, 'retain'], ['boundary', shorter, 'accept'], ['over', shorter + 'x', 'retain'],
+    ['blank', '  ', 'retain'], ['changed-pass', shorter, 'retain'], ['both-fail', shorter, 'inconclusive'],
+    ['incomplete', shorter, 'inconclusive'], ['confirmation', shorter, 'reject'],
+  ]) {
+    const out = join(root, name);
+    writeFileSync(join(root, 'candidate', 'SKILL.md'), text);
+    saveJson(file, { ...config, ...(name === 'default' ? {} : { sourceReductionPercent: 40 }),
+      cases: [...cases(), { ...cases()[0], split: 'confirm', id: 'fresh', group: 'fresh' }] });
+    const result = await run(file, out, () => ({ identity: {}, invoke(req) {
+      const candidate = promptPayload(req.prompt).skill['SKILL.md'] === text;
+      if (name === 'incomplete' && candidate) return { status: 'timeout' };
+      if (name === 'both-fail') return completed('{}');
+      if (candidate && (name === 'changed-pass' || (name === 'confirmation' && req.trialKey.includes('/confirmation/')))) {
+        return completed(good + ' ');
+      }
+      return completed(good);
+    } }));
+    assert.equal(result.outcome, outcome, name);
+    if (name === 'default') assert.equal(result.sourceReduction, undefined);
+    if (name === 'boundary') {
+      assert.deepEqual(result.sourceReduction, { minPercent: 40, starting: 10, limit: 6, selected: 6 });
+      assert.equal(result.attempted, 6);
+      assert.equal(applyRecord(out, source).status, 'source-applied');
+      assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), shorter);
+      assert.equal(applyRecord(out, source, true).status, 'source-restored');
+    } else assert.throws(() => applyRecord(out, source), /No accepted candidate/);
+    assert.equal(readFileSync(join(source, 'SKILL.md'), 'utf8'), start);
+  }
+});
+
+test('source reduction compares the whole bundle against the start and each accepted incumbent', async t => {
+  const root = temp(t), file = join(root, 'experiment.json'), out = join(root, 'out');
+  const config = fixture(root, { mode: 'compare', sourceReductionPercent: 40 });
+  config.target.files.push('ref.txt');
+  writeFileSync(join(root, 'target', 'SKILL.md'), 'abcdefgh');
+  writeFileSync(join(root, 'target', 'ref.txt'), 'ij');
+  config.candidates = ['abcdef', 'abcd', 'ab', 'abc'].map((text, i) => {
+    const dir = 'v' + i;
+    mkdirSync(join(root, dir));
+    writeFileSync(join(root, dir, 'SKILL.md'), text);
+    writeFileSync(join(root, dir, 'ref.txt'), 'ij');
+    return { root: dir, files: config.target.files };
+  });
+  saveJson(file, config);
+  const factory = () => ({ identity: {}, invoke: () => completed('{"value":"correct"}') });
+  const result = await run(file, out, factory);
+  assert.equal(result.outcome, 'accept');
+  assert.deepEqual(result.sourceReduction, { minPercent: 40, starting: 10, limit: 6, selected: 4 });
+  const state = readRecord(out);
+  assert.deepEqual(state.candidates.map(c => c.status), ['retain', 'accept', 'accept', 'retain']);
+  assert.equal(state.decisions.find(d => d.candidate).sourceReduction.candidate, 8);
+  assert.doesNotThrow(() => verifyHistoricalAcceptance(state));
+  assert.deepEqual(await run(file, out, factory), result);
+  saveJson(file, { ...config, sourceReductionPercent: 50 });
+  await assert.rejects(run(file, out, factory), /Contract/);
+});
+
+test('a source reduction must preserve the recorded output, even if the fresh control drifts', async t => {
+  for (const drift of [true, false]) {
+    const root = temp(t), file = join(root, 'experiment.json'), out = join(root, 'out');
+    const config = fixture(root, { sourceReductionPercent: 25, maxCandidates: 1 });
+    saveJson(file, config);
+    const result = await run(file, out, () => ({ identity: {}, invoke(req) {
+      const value = promptPayload(req.prompt);
+      if (value.history) {
+        assert.equal(value.sourceReductionPercent, 25);
+        return completed(JSON.stringify({ action: 'candidate', parent: value.history[0].hash,
+          hypothesis: 'Remove repetition.', edits: [{ path: 'SKILL.md', content: 'XYZ' }] }));
+      }
+      assert.equal(value.sourceReductionPercent, undefined);
+      return completed('{"value":"correct"}' + (drift && req.trialKey.includes('/pair/') ? ' ' : ''));
+    } }));
+    assert.equal(result.outcome, drift ? 'inconclusive' : 'accept');
+    if (drift) assert.match(result.reason, /recorded/i);
+    else assert.doesNotThrow(() => verifyHistoricalAcceptance(readRecord(out)));
+  }
+});
+
+test('a failing starting version cannot support an exact reduction or spend a proposal call', async t => {
+  const root = temp(t), config = fixture(root, { sourceReductionPercent: 25 });
+  const spec = loadExperiment(config, root);
+  assert.deepEqual(callPlan(spec).sourceReduction, { minPercent: 25, starting: 4, limit: 3 });
+  const file = join(root, 'experiment.json'), out = join(root, 'out');
+  saveJson(file, config);
+  const result = await run(file, out, () => ({ identity: {}, invoke: () => completed('{}') }));
+  assert.equal(result.outcome, 'inconclusive');
+  assert.equal(result.attempted, config.cases.length);
+  assert.ok(readRecord(out).trials.every(t => t.role === 'target'));
+});
+
+test('source reduction configuration must be explicit and cannot mix objectives', t => {
+  const root = temp(t), config = fixture(root);
+  for (const v of [true, null, 0, 100, -1, 1.5, '40']) {
+    assert.throws(() => loadExperiment({ ...config, sourceReductionPercent: v }, root), /sourceReductionPercent/);
+  }
+  const inner = { ...config, sourceReductionPercent: 40 };
+  const outer = { ...config, cases: undefined, tasks: [{ id: 'task', group: 'g', split: 'explore', experiment: inner }] };
+  assert.throws(() => loadExperiment(outer, root), /sourceReductionPercent/);
+  assert.throws(() => loadExperiment({ ...outer, sourceReductionPercent: 30 }, root), /sourceReductionPercent/);
+  assert.throws(() => loadExperiment({ ...inner, comparison: {} }, root), /sourceReductionPercent/);
+});
+
 test('selection ties retain current and critical regressions cannot be offset', async t => {
   const a = [{ id: 'a', repeat: 0, status: 'graded', score: 0 }, { id: 'b', repeat: 0, status: 'graded', score: 1 }];
   assert.equal(compareRows(a, a), 'retain');

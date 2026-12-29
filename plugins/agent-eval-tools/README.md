@@ -60,6 +60,8 @@ node --test skills/agent-improve/scripts/agent-eval.test.mjs skills/agent-improv
 - `inconclusive` leaves the comparison unresolved. Read `reason` and `stopReason` when present. An interrupted judgment can block an earlier winner, and an invalid proposal cannot count as a decision to stop. Inspect individual attempts in `record.json`.
 - For `evaluation-invalid`, inspect the evaluation itself before trusting scores. An `unsupported` requirement needs an execution route that can observe it.
 
+**When shortening instructions**, use [`sourceReductionPercent`](skills/agent-improve/references/runtime.md#shortening-a-bundle-without-changing-answers) only if responses must stay identical. For example, `40` requires the declared files to shrink by at least 40% while both versions pass every check and return the same text. The default rule still retains a tie.
+
 **When comparing improvement methods**, the runner checks what each method ultimately delivered. With absolute grading, a method must gain more passing cases and finish ahead on the same selection task and repeat. It must also preserve every previously passing check across tasks. A lower starting observation can inflate the gain even when both methods finish at the same level. The runner checks these conditions again before applying a saved result, including an older one. See [how method scores work](skills/agent-improve/references/runtime.md#comparing-improvement-methods).
 
 ## Package structure

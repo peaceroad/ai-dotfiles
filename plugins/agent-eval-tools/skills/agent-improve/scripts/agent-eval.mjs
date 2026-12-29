@@ -61,6 +61,7 @@ export function report(state) {
     reservedCalls: reservedCalls(state.trials), pending: pending ? { ...pending.pending, executionId: pending.executionId ?? null } : null,
     attempted: attempted.length, outcomes: counts, usage: usageTotals(attempted),
     ...developmentSummary(state.contract.experiment, final),
+    ...(final?.sourceReduction ? { sourceReduction: final.sourceReduction } : {}),
     ...(final?.comparison ? { comparison: final.comparison, qualityGain: final.qualityGain } : {}),
     ...(final?.stopReason ? { stopReason: final.stopReason } : {}),
     ...(final?.reason ? { reason: final.reason } : {}),

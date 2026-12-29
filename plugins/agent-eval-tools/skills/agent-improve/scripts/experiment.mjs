@@ -106,6 +106,11 @@ export function loadExperiment(config, base, depth = 0) {
   const judgeRepeats = config.judgeRepeats ?? 1;
   positive(judgeRepeats, 'judgeRepeats');
   if (judgeRepeats > 1 && judgeBatchSize > 1) throw new Error('Repeated grading currently uses individual judges; do not combine it with batching.');
+  const { sourceReductionPercent } = config;
+  if (sourceReductionPercent !== undefined && (!Number.isInteger(sourceReductionPercent)
+    || sourceReductionPercent < 1 || sourceReductionPercent > 99 || depth || config.tasks || config.comparison)) {
+    throw new Error('sourceReductionPercent requires an integer from 1 to 99 on a standalone case experiment without comparison.');
+  }
   const comparison = validateComparison(config.comparison);
   if (config.diagnosticContinuation !== undefined && (typeof config.diagnosticContinuation !== 'string' || !config.diagnosticContinuation.trim())) throw new Error('diagnosticContinuation must explain why remaining incomplete-phase results are needed.');
   if (config.tasks && (comparison || config.judgeRepeats !== undefined)) throw new Error('Set comparison and judgeRepeats on ordinary inner experiments.');
@@ -128,9 +133,12 @@ export function loadExperiment(config, base, depth = 0) {
   if ((config.mode === 'improve' || candidates.length > 1) && comparison?.policy === 'sign-test' && !entries.some(c => c.split === 'confirm')) throw new Error('Adaptive or multiple-candidate comparative adoption requires unused confirmation groups; use review for exploratory evidence alone.');
   if (config.evidence !== undefined && typeof config.evidence !== 'string') throw new Error('Optional evidence must be a scoped text summary with references.');
   return { schema: 1, mode: config.mode, goal: config.goal, target, method, proposalMethodFiles: config.proposalMethodFiles ?? null, editable, candidates, repeats, maxCandidates, judgeBatchSize, judgeRepeats, comparison,
+    ...(sourceReductionPercent ? { sourceReductionPercent } : {}),
     diagnosticContinuation: config.diagnosticContinuation ?? null,
     cases: config.cases || null, tasks: tasks || null, budget: config.budget, evidence: config.evidence || '',
-    requires: config.requires || [], runtime: config.runtime, acceptance: comparison ? 'Required conditions and preservation gates, followed by the frozen comparative policy.'
+    requires: config.requires || [], runtime: config.runtime,
+    acceptance: sourceReductionPercent ? 'Shorten the declared sources by the requested percentage while preserving all passing checks and exact outputs.'
+      : comparison ? 'Required conditions and preservation gates, followed by the frozen comparative policy.'
       : tasks ? 'Preserve task scores and final target checks against paired and recorded methods. A selection win needs a higher gain and, for absolute grading, a better final result on that same task and repeat.'
         : 'Preserve each case and check and improve a selection result against both the paired and recorded incumbent.',
     evidenceScope: 'Exploratory; text injection and shared host cannot establish protected held-out generalization.' };
@@ -161,6 +169,7 @@ export function callPlan(spec) {
   const baselineAndStop = spec.mode === 'compare' && candidateAttempts ? null : calibration + sum(baseline) + Number(spec.mode === 'improve');
   const fullSearchUpperBound = calibration + sum(baseline) + candidateAttempts * sum(perCandidate) + sum(confirmation);
   return { available: true, calibration, baseline, perCandidate, candidateAttempts, confirmation, baselineAndStop, fullSearchUpperBound,
+    ...(spec.sourceReductionPercent ? { sourceReduction: reductionGoal(spec) } : {}),
     maxCalls: spec.budget.maxCalls, coversFullSearch: spec.budget.maxCalls >= fullSearchUpperBound,
     scope: 'Fresh-run model calls before time/token limits; early stop, failures, duplicate candidates and resume can reduce calls. Not a token or elapsed-time estimate.' };
 }
@@ -525,7 +534,50 @@ function recordedConflict(incumbent, challenger, options) {
   return null;
 }
 
-function confirmationResult(pair, spec, entries, looks, finals) {
+// Count only the frozen source. Model answers, tool calls and token usage are
+// independent quantities. Count code points without allocating a character array.
+function sourceLength(bundle) {
+  let n = 0;
+  for (const text of Object.values(bundle.files)) for (const _ of text) n++;
+  return n;
+}
+
+function reductionGoal(spec) {
+  const starting = sourceLength(spec.target), minPercent = spec.sourceReductionPercent;
+  return { minPercent, starting, limit: Math.floor(starting * (100 - minPercent) / 100) };
+}
+
+function preservedAnswers(before, after, getTrial) {
+  const comparison = compareRows(before, after);
+  if (comparison === 'inconclusive' || before.some(row => row.score !== 1)) return 'inconclusive';
+  if (after.some(row => row.score !== 1)) return 'reject';
+  for (let i = 0; i < before.length; i++) {
+    const a = getTrial(before[i].evidence.target), b = getTrial(after[i].evidence.target);
+    if (![a, b].every(t => t?.role === 'target' && t.status === 'completed' && typeof t.output === 'string')) return 'inconclusive';
+    if (a.output !== b.output) return 'reject';
+  }
+  return 'retain';
+}
+
+function assessReduction(spec, control, incumbent, candidate, getTrial) {
+  const metric = { ...reductionGoal(spec), incumbent: sourceLength(incumbent), candidate: sourceLength(candidate) };
+  const result = (status, reason) => ({ status, sourceReduction: metric, ...(reason ? { reason } : {}) });
+  const paired = preservedAnswers(control, candidate.rows, getTrial);
+  if (paired === 'inconclusive') return result(paired, 'Source reduction needs a passing control and complete paired evidence.');
+  if (paired === 'reject') return result(paired, 'Required checks or exact outputs were not preserved.');
+  if (metric.candidate > metric.limit) return result('retain', 'The candidate exceeds the starting bundle’s reduction limit.');
+  if (metric.candidate >= metric.incumbent) return result('retain', 'The incumbent is as short or shorter.');
+  if (Object.entries(candidate.files).some(([name, text]) => !text.trim() && spec.target.files[name].trim())) {
+    return result('retain', 'A nonempty source file became blank.');
+  }
+  if (preservedAnswers(incumbent.rows, candidate.rows, getTrial) !== 'retain') {
+    return result('inconclusive', 'The candidate did not reproduce the recorded incumbent outputs.');
+  }
+  return result('accept');
+}
+
+function confirmationResult(pair, spec, entries, looks, finals, getTrial) {
+  if (spec.sourceReductionPercent) return { verdict: preservedAnswers(pair.baseline, pair.candidate, getTrial) };
   const absolute = compareRows(pair.baseline, pair.candidate, { tasks: spec.tasks, finals });
   if (!spec.comparison) return { verdict: absolute };
   const preference = comparativeResult(pair, spec, entries, looks);
@@ -684,10 +736,10 @@ export function verifyHistoricalAcceptance(state) {
       const branch = pairPrefix(`${prefix}/confirmation`, spec.target.hash, final.selectedHash);
       if (!complete(pair?.baseline, ids, `${branch}/${spec.target.hash}`) || !complete(pair?.candidate, ids, `${branch}/${final.selectedHash}`)
         || (spec.comparison && !coversCases(pair?.preferences, ids))) fail('Required confirmation evidence is incomplete.');
-      const { verdict } = confirmationResult(pair, spec, confirmations, plannedLooks, finals);
+      const { verdict } = confirmationResult(pair, spec, confirmations, plannedLooks, finals, key => trials.get(key));
       if (verdict !== 'accept' && verdict !== 'retain') fail('The recorded confirmation does not support adoption.');
     }
-    let incumbent = final.baseline, incumbentHash = spec.target.hash;
+    let incumbent = final.baseline, incumbentHash = spec.target.hash, incumbentBundle = spec.target;
     const accepted = candidates.filter(c => c.status === 'accept');
     const initial = spec.mode === 'compare' ? pairPrefix(prefix, incumbentHash, candidates[0]?.hash) : prefix;
     if (!complete(incumbent, expected, `${initial}/${incumbentHash}`) || accepted.at(-1)?.hash !== final.selectedHash) fail('Accepted evidence is incomplete.');
@@ -721,16 +773,22 @@ export function verifyHistoricalAcceptance(state) {
           if (!attempt) fail('Missing paired decision.');
           const control = legacy && attempt.baselineRows === undefined
             ? recoverControl(spec, candidate.rows, branch, incumbentHash, trials, expected, fail) : attempt.baselineRows;
-          if (!complete(control, expected, `${branch}/${incumbentHash}`)
-            || compareRows(control, candidate.rows, checks) !== 'accept') {
+          if (!complete(control, expected, `${branch}/${incumbentHash}`)) fail('Incomplete paired control.');
+          if (spec.sourceReductionPercent) {
+            if (legacy || digest(candidate.files) !== candidate.hash || assessReduction(spec, control,
+              { ...incumbentBundle, rows: incumbent }, candidate, key => trials.get(key)).status !== 'accept') {
+              fail('The recorded source reduction does not support adoption.');
+            }
+          } else if (compareRows(control, candidate.rows, checks) !== 'accept') {
             fail('The paired control does not support adoption.');
           }
         }
-        const reason = recordedConflict(incumbent, candidate.rows, checks);
+        const reason = !spec.sourceReductionPercent && recordedConflict(incumbent, candidate.rows, checks);
         if (reason) fail(reason);
       }
       incumbent = candidate.rows;
       incumbentHash = candidate.hash;
+      incumbentBundle = candidate;
     }
     if (!complete(final.selected, expected, selectedBranch) || !sameScores(incumbent, final.selected)) fail('Selected rows differ from the accepted evidence.');
   }
@@ -787,7 +845,7 @@ function proposalRequest(store, prefix, spec, development, archive, budget) {
   const method = proposalMethodView(spec.method, spec.proposalMethodFiles);
   const methodView = { bundleHash: spec.method.hash, files: Object.keys(method), deliveredHash: digest(method) };
   return {
-    prompt: `Use the supplied improvement method to pursue the goal within the experiment. Your role is to propose a candidate or a stopping decision; the parent owns execution and record handling. The supplied method view contains the files selected for this role from the frozen bundle. Propose replacement contents only for declared editable files. You may choose an archived parent; this does not deploy it. Use observed evidence, preserve working behavior, and stop if no useful hypothesis remains. Do not change acceptance or request extra calls. Return structured action, parent hash, hypothesis and edits. For a stopping decision, use a parent hash from history and an empty edits array. Stopping ends the search without selecting a version.\n${JSON.stringify({ method, methodView, goal: spec.goal, editable: spec.editable, exploration: visibleEntries, history, invalidProposals, retainedEvidence: spec.evidence, remainingCalls: budget.maxCalls - reservedCalls(store.state.trials), remainingMs: Math.max(0, budget.maxMs - (store.now() - store.state.started)) })}`,
+    prompt: `Use the supplied improvement method to pursue the goal within the experiment. Your role is to propose a candidate or a stopping decision; the parent owns execution and record handling. The supplied method view contains the files selected for this role from the frozen bundle. Propose replacement contents only for declared editable files. You may choose an archived parent; this does not deploy it. Use observed evidence, preserve working behavior, and stop if no useful hypothesis remains. Do not change acceptance or request extra calls. Return structured action, parent hash, hypothesis and edits. For a stopping decision, use a parent hash from history and an empty edits array. Stopping ends the search without selecting a version.\n${JSON.stringify({ method, methodView, goal: spec.goal, ...(spec.sourceReductionPercent ? { sourceReductionPercent: spec.sourceReductionPercent } : {}), editable: spec.editable, exploration: visibleEntries, history, invalidProposals, retainedEvidence: spec.evidence, remainingCalls: budget.maxCalls - reservedCalls(store.state.trials), remainingMs: Math.max(0, budget.maxMs - (store.now() - store.state.started)) })}`,
     outputSchema: proposalSchema,
   };
 }
@@ -822,6 +880,10 @@ export async function improve(store, prefix, spec, invoke, budget = spec.budget)
   }
   sortRows(baseline);
   if (!allGraded(baseline)) return finish({ status: 'inconclusive', reason: 'A required baseline result is incomplete; remaining phase work stops unless diagnosticContinuation was declared.', baseline, selected: baseline, selectedHash: champion.hash });
+  if (spec.sourceReductionPercent && baseline.some(row => row.score !== 1)) {
+    return finish({ status: 'inconclusive', reason: 'Source reduction needs a passing baseline.',
+      baseline, selected: baseline, selectedHash: champion.hash });
+  }
   const archive = new Map([[spec.target.hash, { ...spec.target, parent: null, hypothesis: 'Starting version.', rows: baseline }]]);
   let stopReason = null, reason = null;
   let validDecision = spec.mode === 'compare';
@@ -862,8 +924,13 @@ export async function improve(store, prefix, spec, invoke, budget = spec.budget)
     if (firstPair) baseline.push(...pair.baseline);
     const preference = spec.comparison ? comparativeResult(pair, spec, selection, plannedLooks) : null;
     lastComparison = preference;
-    let status = preference?.status ?? compareRows(pair.baseline, pair.candidate, checks);
-    if (!preference) {
+    const archived = { ...candidate, rows: pair.candidate, ...(spec.comparison ? { preferences: pair.preferences } : {}) };
+    const reduction = spec.sourceReductionPercent ? assessReduction(spec, pair.baseline, archive.get(champion.hash),
+      archived, key => trialByKey(store, key)) : null;
+    let status = reduction?.status ?? preference?.status ?? compareRows(pair.baseline, pair.candidate, checks);
+    if (reduction) {
+      if (status === 'inconclusive') reason = reduction.reason;
+    } else if (!preference) {
       if (status === 'inconclusive') {
         reason = 'A required development result was incomplete.';
       } else if (status === 'accept' && !firstPair) {
@@ -872,7 +939,6 @@ export async function improve(store, prefix, spec, invoke, budget = spec.budget)
         if (reason) status = 'inconclusive';
       }
     } else if (status === 'inconclusive') reason = preference.reason;
-    const archived = { ...candidate, rows: pair.candidate, ...(spec.comparison ? { preferences: pair.preferences } : {}) };
     archive.set(archived.hash, archived);
     const saved = store.state.candidates.some(c => c.experiment === prefix && c.hash === archived.hash);
     const decided = store.state.decisions.some(d => d.prefix === prefix && d.iteration === i && d.candidate === candidate.hash);
@@ -881,7 +947,7 @@ export async function improve(store, prefix, spec, invoke, budget = spec.budget)
       const baselineRows = spec.tasks ? pair.baseline.map(({ id, repeat, status, score, evidence }) =>
         ({ id, repeat, status, score, evidence: { experiment: evidence.experiment } })) : pair.baseline;
       store.state.decisions.push({ prefix, iteration: i, parent: candidate.parent, candidate: candidate.hash, baseline: champion.hash,
-        baselineRows, status, ...(reason ? { reason } : {}), ...(preference ? { comparison: preference, preferences: pair.preferences } : {}) });
+        baselineRows, ...(reduction ?? { status }), ...(reason ? { reason } : {}), ...(preference ? { comparison: preference, preferences: pair.preferences } : {}) });
     }
     if (!saved || !decided) store.save();
     if (status === 'accept') { champion = candidate; comparativeDecision = preference; }
@@ -898,7 +964,7 @@ export async function improve(store, prefix, spec, invoke, budget = spec.budget)
   let confirmation = null;
   if (status === 'accept' && confirmations.length) {
     confirmation = await paired(store, `${prefix}/confirmation`, spec, spec.target, champion, confirmations, invoke, budget);
-    const { verdict, preference } = confirmationResult(confirmation, spec, confirmations, plannedLooks);
+    const { verdict, preference } = confirmationResult(confirmation, spec, confirmations, plannedLooks, null, key => trialByKey(store, key));
     if (preference) confirmation.comparison = preference;
     if (verdict === 'inconclusive') reason = preference?.reason ?? 'Confirmation did not establish the required result.';
     if (!['accept', 'retain'].includes(verdict)) { status = verdict; champion = spec.target; selected = baseline; }
@@ -910,6 +976,7 @@ export async function improve(store, prefix, spec, invoke, budget = spec.budget)
   else if (status === 'accept') comparison = comparativeDecision;
   else if (status === 'retain' || stopReason === 'inconclusive') comparison = lastComparison;
   const result = { status, stopReason, ...(reason ? { reason } : {}), baseline, selected, selectedHash: champion.hash, bundle: champion, confirmation, scope: spec.evidenceScope,
+    ...(spec.sourceReductionPercent ? { sourceReduction: { ...reductionGoal(spec), selected: sourceLength(champion) } } : {}),
     ...(spec.comparison ? { comparison, qualityGain: status === 'accept' ? comparison.effect : 0 } : {}) };
   return finish(result);
 }
