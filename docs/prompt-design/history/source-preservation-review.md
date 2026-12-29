@@ -26,7 +26,7 @@ Northstar 2.0と無料・有料プランは、この評価のために作った�
 
 ## スキルへ反映した変更
 
-[Astra参照のWriting and preservation](../../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6-astra-prompt-design.md#writing-and-preservation)へ、次の1文を追加しました。
+[Astra参照のWriting and preservation（保存版）](https://github.com/peaceroad/ai-dotfiles/blob/f2d133c5c35f39c8dfb47ad1d67c2c7685c81505/plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6-astra-prompt-design.md#writing-and-preservation)へ、次の1文を追加しました。
 
 > If outputs strengthen source claims, clarify preservation of scope and certainty in the governing instruction: “available to A” does not establish “only A,” and an explicit exclusion must remain explicit.
 

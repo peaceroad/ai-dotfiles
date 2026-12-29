@@ -40,7 +40,7 @@
 
 ## どのモデルに向けて書くか
 
-CodexやOpenAI向けの依頼で利用先が決まっていない場合は、[GPT-6.3 Astra](../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6.3-astra-prompt-design.md)を想定します。使うモデルが決まっていれば、短い文言修正でもそのモデルに合わせます。既存の利用先には[GPT-6.2 AstraとSol](../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6.2-prompt-design.md)、[GPT-6 Astra](../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6-astra-prompt-design.md)の資料があります。
+CodexやOpenAI向けの依頼で利用先が決まっていない場合は、[GPT-6.3 Astra](../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6.3-astra-prompt-design.md)を想定します。すでに[GPT-6.2 Sol](../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6.2-sol-prompt-design.md)で使っている指示の文言を直す場合は、Solに合わせます。ほかの利用先が決まっていれば、そのモデルに合う資料を使います。
 
 モデルを移行するときは、まず移行先で今の指示を試します。比較する条件や、共通の指示をどこまで絞るかは[6.3への移行例](gpt-6.3-design-review.md#移行で何を残すか)を参照してください。実際に使うモデルや推論レベルは実行環境で設定します。
 
@@ -82,6 +82,7 @@ APIで会話を続ける場合は、どの指示が次の質問にも必要か�
 
 ### OpenAI向けの指示
 
+- [スキル名の比較と併用の試行](../../evals/agent-design-tools/prompt-design/skill-discovery-and-routing.md#選択の再集計と併用の試行)では、命名や説明文を`skill-creator`に任せてもよいとすると、現行名と改名案の差が小さくなりました。現行名でスキルの新設、抽出プロンプトの作成、台帳の回答を待つ手順を一緒に依頼した例では、3つの設計スキルが使われました。最初に選ばれた名前だけで改名を決めず、[依頼に応じた役割分担](skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)と成果物を確認します。
 - [GPT-6.3 Astraの設計と評価](gpt-6.3-design-review.md)では、別の担当が指示を使って乗客への通知を書き、画面とPDFの検証や色校で取るべき行動を机上で判断しました。監視の課題では、終了条件を手順にどう書いたかを確かめました。[入力と応答の抜粋](../../evals/agent-design-tools/prompt-design/gpt-6.3-design-trials.md)には、両スキルを併用した図書館の試行もあります。
 - [GPT-6.2の評価](gpt-6.2-design-review.md)では、モデル別資料の選択と、数量が何を指すかを保てるかを調べました。[当時の依頼と対象版](../../evals/agent-design-tools/prompt-design/gpt-6.2-target-routing.md)から比較条件を確認できます。
 - [GPT-6 Astraの初回評価](history/initial-review.md)には、9件の依頼、生成した指示を使った2件の試行、[要約で根拠を保つための追試](history/source-preservation-review.md)と、その後の改訂経緯をまとめています。GPT-5.6向け参照の復元もこの時期の記録です。

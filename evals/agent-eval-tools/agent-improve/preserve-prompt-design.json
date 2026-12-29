@@ -6,7 +6,7 @@
     "root": "../../../plugins/agent-design-tools/skills/prompt-design",
     "files": [
       "SKILL.md",
-      "references/openai-gpt-6-astra-prompt-design.md"
+      "references/openai-gpt-6.3-astra-prompt-design.md"
     ]
   },
   "method": {

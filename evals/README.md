@@ -14,6 +14,8 @@
 
 ## agent-design-tools / prompt-design
 
+[スキルの選択とモデル別資料](agent-design-tools/prompt-design/skill-discovery-and-routing.md)に、名前だけを比べた合成依頼、スキル名を指定せずに得た回答の要約、説明文の診断と利用先に応じた資料選択の比較を収録しています。
+
 記録は`agent-design-tools/prompt-design/`にあります。Codexで実施した試行の保存データであり、このディレクトリ自体が自動評価を実行するものではありません。
 
 [GPT-6.3 Astraへの移行](agent-design-tools/prompt-design/gpt-6.3-design-trials.md)では、乗客への通知を題材に、生成した指示と別の担当が書いた通知を比較できます。[移行後の追加比較](agent-design-tools/prompt-design/gpt-6.3-design-trials.md#移行後の追加比較)には、受け手にどんな行動を勧めるかを調べた市民講座と宅配ボックスの例もあります。[採用判断と検証範囲](../docs/prompt-design/gpt-6.3-design-review.md)も参照してください。
@@ -47,6 +49,8 @@
 Gemini製品での保存、自動選択、実行結果は、これらの記録では確認できません。
 
 ## agent-design-tools / agent-workflow-design
+
+[中断した必須評価の再開](agent-design-tools/agent-workflow-design/required-check-recovery.md)では、校正の手順に再評価を開始する操作が含まれるかを比較しました。
 
 [GPT-6.3 Astraでの共通試行](agent-design-tools/prompt-design/gpt-6.3-design-trials.md)では、画面の検査方法を変更できてもPDFの再生成は禁じられている場合と、監視の終了時刻が決まっている場合を扱いました。[色校の処理](agent-design-tools/prompt-design/gpt-6.3-design-trials.md#色校の処理)では、通知に含まれる情報に応じて結果の取得方法を選べるかを調べています。
 
