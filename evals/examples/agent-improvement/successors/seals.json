@@ -1,0 +1,7 @@
+{
+  "protocol.json": "76ce45b28df08be0bae8ab4e42f9fa0b09cf7ffe442cf30506b3c7eff0af2da5",
+  "engine.cjs": "477175fc2610610c82432fd64a203f1fce38713d5965bdc964a5a3c42ddfa2fe",
+  "method.cjs": "fb8aed2ce04b9ee3254bdf58f1ad601952aee585a19baa5adf6538d20eeca3e9",
+  "job.cjs": "0201d87bc9b2e1e96debe8f468c7b71ab8fffe9de73b711a6d1ed0b1fd7bb019",
+  "../../../agent-eval-tools/agent-improve/full-trial/engine.cjs": "48943cbceadda5959171a19b4b39d02bdf69b8e613308171353c07629b60c178"
+}

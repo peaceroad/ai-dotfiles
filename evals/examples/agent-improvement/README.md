@@ -34,9 +34,19 @@
 
 [検算処理](transfer/check.cjs)は、以前の実行器で提出された設定を動かします。`extra` と `missing` は同じ課題・提示順のAに対して新たに正解した件数と失った件数です。`relaxed` は事後に文字数制限だけを外した場合です。[調査ノート第20節](../../../docs/agent-eval-tools/agent-rsi-research.md#20-以前の改善経験は別の課題に移るか)を参照してください。
 
+## 改善方法が自分の後継を作る
+
+[第3段階の手順](successors/protocol.json)で定めた改善方法は、検収用の入力を選ぶ重み `w` と、次の改善担当が使う手順 `guide` です。[実行器](successors/engine.cjs)が未知の優先表から検収試験を作り、[以前の故障版](../../agent-eval-tools/agent-improve/full-trial/engine.cjs)を検出した数を調べます。[配布と採用の処理](successors/method.cjs)に従って3回改訂しました。
+
+[公開用記録](successors/records.json)のキーは手順の `schedule` にある担当IDです。各回の `s` は採用した方法を引き継ぎ、`f` はH0から始めて当回だけ調整します。`x` と `y` は同じH0を改訂する別試験で、変更案を本系列には引き継ぎません。記録は受付が返した依頼のハッシュ、重み1個の変更と追加試行の実行結果、担当の提出内容です。原本の実行ログは含みません。
+
+再実験では、[受付](successors/job.cjs)と `packet(round, role, current)` の `text` を保存した `brief.txt`、回番号 `round` と親の重み `w` を記した `start.json` を担当ごとの一時ディレクトリに置きます。親ディレクトリの `engine.cjs` は実行器を読み込むようにします。新しい文脈で受付に `read`、`probe`、`try`、`submit` を順に渡し、選考・確認・外部試験の結果は担当に返しません。次回の `current` には `s` の `next` を使います。受付の分離は操作上の取り決めで、機密性を保証する仕組みではありません。
+
+[検算処理](successors/check.cjs)の `room` は、後から重みを1個だけ変えて全候補を調べたときの、保護条件を満たす最大の改善幅です。`commonCarry` と `commonFixed` は同じ親から作った案自体を採点し、`vsLocal` と `vsFrozen` は採用判定後の表ごとの勝ち・同点・負けを示します。[調査ノート第21節](../../../docs/agent-eval-tools/agent-rsi-research.md#21-改善方法は自分より良い後継を作れるか)に結果と制約をまとめています。
+
 ## 保存した結果を検算する
 
-リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送りと別課題への移転を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
+リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送り、別課題への移転、後継の生成を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
 
 ```sh
 npm run check:agent-improvement
@@ -49,6 +59,7 @@ node examples/agent-improvement/replay.mjs check
 node evals/examples/agent-improvement/generations/check.cjs --details
 node evals/examples/agent-improvement/handoff/check.cjs --details
 node evals/examples/agent-improvement/transfer/check.cjs --details
+node evals/examples/agent-improvement/successors/check.cjs --details
 ```
 
 5世代の比較と申し送りの検算では、スキル側の[書店の初期設定](../../agent-eval-tools/agent-improve/full-trial/tasks.json)、[外部試験](../../agent-eval-tools/agent-improve/full-trial/external.json)、[実行器](../../agent-eval-tools/agent-improve/full-trial/engine.cjs)を参照します。[照合処理](generations/recorded-source.cjs)は `lineage.cjs` のハッシュを計算するときだけ、2つのJSONファイルへの相対パスを当時の表記に戻します。
