@@ -608,6 +608,7 @@ async function runPortableValidation(pluginRoot) {
   const { result } = await validatePlugin(pluginRoot);
   printValidation(result);
   if (!result.ok) fail("Portable plugin validation failed.");
+  return result;
 }
 
 // External assembly definitions leave the generated state on disk without
@@ -765,7 +766,7 @@ function registerMarketplace(codex, marketplace) {
 function getPluginSnapshot(codex, pluginName, marketplaceName, pluginRoot) {
   const payload = readCodexJson(
     codex,
-    ["plugin", "list", "--available", "--json"],
+    ["plugin", "list", "--available", "--marketplace", marketplaceName, "--json"],
     "Codex plugin list",
   );
   if (!Array.isArray(payload?.installed) || !Array.isArray(payload.available)) {
@@ -907,7 +908,7 @@ async function handleValidate(options) {
 }
 
 async function handleInstall(options) {
-  await runPortableValidation(options.pluginRoot);
+  const { specVersion } = await runPortableValidation(options.pluginRoot);
   const { manifestInfo, marketplace } = readPluginContext(options);
   assertDeveloperSource(marketplace.marketplaceRoot, options.pluginRoot);
   runRepositoryChecks(options);
@@ -915,6 +916,11 @@ async function handleInstall(options) {
   let sourceVersion = manifestInfo.manifest.version;
   // Detect a missing client or conflicting registration before editing the source.
   const codex = getCodexCommand();
+  // Only this build is known to reject an otherwise identical 1.1.0 package.
+  // Let other clients decide support and verify what was actually installed.
+  if (specVersion === "1.1.0" && runCodex(codex, ["--version"], { capture: true }) === "codex-cli 0.180.0") {
+    fail("Codex CLI 0.180.0 rejects Agent Plugins 1.1.0. Use a compatible client or a separately validated 1.0.0 package.");
+  }
   const registration = registrationState(codex, marketplace);
   assertDeveloperSource(marketplace.marketplaceRoot, options.pluginRoot);
   const current = readMarketplaceAtRoot(marketplace.marketplaceRoot, options.pluginRoot, manifestInfo.manifest.name);
@@ -950,6 +956,9 @@ async function handleInstall(options) {
   const installedManifest = readManifest(installResult.installedPath).manifest;
   if (installedManifest.name !== manifestInfo.manifest.name) {
     fail("The installed manifest reports a different plugin name.");
+  }
+  if (installedManifest.$schema !== manifestInfo.manifest.$schema) {
+    fail("The installed manifest targets a different Agent Plugins schema.");
   }
   if (
     typeof sourceVersion === "string"

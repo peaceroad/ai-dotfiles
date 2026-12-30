@@ -243,14 +243,22 @@ test("filesystem guidance distinguishes common local and network failures", () =
   assert.equal(filesystemGuidance({ code: "EINVAL", path: root }, options), undefined);
 });
 
-test("init, add, sync, and check assemble multiple plugins", async () => {
+test("init, add, sync, and check preserve different plugin schemas in one Marketplace", async () => {
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), "plugin-marketplace-"));
   const marketplaceRoot = path.join(tempRoot, "distribution");
   const first = path.join(tempRoot, "sources", "first-plugin");
   const second = path.join(tempRoot, "sources", "second-plugin");
   try {
     await createPlugin(first, "first-plugin");
-    await createPlugin(second, "second-plugin");
+    await writeJson(path.join(second, "plugin.json"), {
+      $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+      name: "second-plugin", displayName: "Second Plugin", version: "0.1.0",
+    });
+    const hooks = {
+      $schema: "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json",
+      hooks: { SessionStart: [{ command: "example-handler" }] },
+    };
+    await writeJson(path.join(second, "hooks.json"), hooks);
 
     const initialized = invoke([
       "init",
@@ -283,6 +291,9 @@ test("init, add, sync, and check assemble multiple plugins", async () => {
     assert.equal(catalog.name, "test-marketplace");
     assert.deepEqual(catalog.plugins.map((plugin) => plugin.name), ["first-plugin", "second-plugin"]);
     assert.equal(catalog.plugins[1].category, "Developer tools");
+    const published = path.join(marketplaceRoot, "plugins", "second-plugin", "hooks.json");
+    const original = await readFile(path.join(second, "hooks.json"), "utf8");
+    assert.equal(await readFile(published, "utf8"), original);
     assert.equal(
       await readFile(path.join(marketplaceRoot, "plugins", "first-plugin", "content.txt"), "utf8"),
       "first-plugin\n",
@@ -296,6 +307,12 @@ test("init, add, sync, and check assemble multiple plugins", async () => {
     assert.equal(repeated.status, 0, repeated.stderr);
     assert.match(repeated.stdout, /Plugin copies are current/u);
     assert.doesNotMatch(repeated.stdout, /Updated: \.agents\/marketplace-development\/state\.json/u);
+
+    await writeJson(path.join(second, "hooks.json"), { ...hooks, hooks: { SessionStart: [] } });
+    const rejected = invoke(["sync", marketplaceRoot, "--plugin", "second-plugin"], tempRoot);
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /SessionStart/);
+    assert.equal(await readFile(published, "utf8"), original);
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }
