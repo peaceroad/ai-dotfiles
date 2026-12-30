@@ -78,4 +78,4 @@ function confirm(block) {
   }
   return r;
 }
-module.exports = { confirm };
+module.exports = { confirm, doubles };
