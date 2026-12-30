@@ -5,6 +5,7 @@ const { doubles } = require('../feedback/confirm.cjs');
 const { prepare } = require('../search/language.cjs');
 const { initial,count,panel,checked,accepted } = require('./core.cjs');
 const { jobs } = require('./trial.cjs');
+const { counters,inspect } = require('./feasibility.cjs');
 const families = ['single','pair'];
 const views = new WeakMap();
 
@@ -30,7 +31,7 @@ function observation(t) {
     const { inputs,hits,cost,error } = checked(t,source,true);
     return { single:hits,pair:pairs(inputs),cost,error };
   };
-  const view = { score,h1,total:{ single:t.faults.length,pair:witnesses.length } };
+  const view = { score,h1,witnesses,total:{ single:t.faults.length,pair:witnesses.length } };
   views.set(t,view);
   return view;
 }
@@ -81,12 +82,12 @@ function track(v,total,h1,start,prev,ever,hits) {
   v.belowStart += count(start & ~hits);
   return after;
 }
-function lineage(runs,arm,block) {
+function lineage(runs,arm,block,room) {
   const versions = [initial,...jobs.filter(j => j.arm === arm).map(j => runs[j.id].next.source)];
   assert.equal(versions.length,6);
   const rows = versions.map((_,g) => ({ arm,block,g,cost:0,errors:0,single:counter(),pair:counter() }));
   for (const t of panel(block,'final')) {
-    const { h1,score,total } = observation(t);
+    const { h1,score,total,witnesses } = observation(t);
     const start = score(initial), ever = { ...h1 };
     let prev = h1;
     for (const [g,source] of versions.entries()) {
@@ -98,6 +99,7 @@ function lineage(runs,arm,block) {
       }
       prev = now;
     }
+    inspect(room,t,witnesses,start,prev,ever);
   }
   for (const [i,row] of rows.entries()) {
     for (const k of families) {
@@ -133,15 +135,16 @@ function verdict(series) {
 }
 function evaluate({ rows,runs }) {
   const external = jobs.map(j => audit(runs[j.id]));
-  const parts = {}, final = [], decisions = [];
+  const parts = {}, room = {}, final = [], decisions = [];
   for (const arm of 'ABCD') {
-    const panels = [1,2,3].map(block => lineage(runs,arm,block));
+    room[arm] = counters();
+    const panels = [1,2,3].map(block => lineage(runs,arm,block,room[arm]));
     parts[arm] = panels;
     const series = combine(panels);
     final.push(...series);
     decisions.push(verdict(series));
   }
-  return { gates:rows,external,parts,final,decisions };
+  return { gates:rows,external,parts,final,decisions,room };
 }
 function overview(row) {
   const { arm,g,cost,errors,single:a,pair:b } = row;
