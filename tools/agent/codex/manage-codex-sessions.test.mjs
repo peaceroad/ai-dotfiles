@@ -24,7 +24,7 @@ import { attachmentMetadataFixture } from './fixtures/attachment-metadata.mjs';
 import { openAttachmentMetadataReader } from './session-attachment-metadata.mjs';
 import { dynamicToolsFixture } from './fixtures/dynamic-tools.mjs';
 import { openDynamicToolsReader } from './session-dynamic-tools.mjs';
-import { sessionStateFixture } from './fixtures/session-state.mjs';
+import { desktopTurn, sessionStateFixture } from './fixtures/session-state.mjs';
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 
@@ -907,17 +907,72 @@ test('reviewed paginated plain and compressed turns export, search and authorize
   }
 });
 
+test('desktop forks preserve the exact inherited prefix and recheck it before deletion', async t => {
+  for (const compressed of [false, ...(supportsZstdRuntime() ? [true] : [])]) {
+    const f = fixture(t), output = exportParent(t);
+    const records = desktopTurn(parent), prefix = encodeTurn(records);
+    const base = join(f.home, 'sessions', `${parent}.jsonl`);
+    if (compressed) rmSync(base);
+    const writeParent = raw => writeFileSync(compressed ? base + '.zst' : base, compressed ? zstdCompressSync(raw) : raw);
+    writeParent(prefix);
+    const fork = desktopTurn(other);
+    fork[0].payload.history_base = { thread_id: parent, end_byte_offset: Buffer.byteLength(prefix), end_ordinal_exclusive: records.length };
+    for (const record of fork) record.ordinal += records.length;
+    writeFileSync(join(f.home, 'sessions', `${other}.jsonl`), encodeTurn(fork));
+    f.update("UPDATE threads SET history_mode = 'paginated' WHERE id IN (?, ?)", parent, other);
+    historyFixture(f);
+    const { batch } = await saveBatch(f, output, [other]);
+    const [bundle] = listBundles(output);
+    const plan = () => inspectSessions(f.home).then(snapshot => planExportedDeletion(snapshot, output, batch.id));
+    await verifyBundle(bundle);
+    assert.equal(bundle.manifest.coverage.lineage.status, 'verified');
+    assert.equal(readFileSync(join(bundle.folder, 'dependencies', parent + '.jsonl'), 'utf8'), prefix);
+    assert.equal(readFileSync(join(bundle.folder, 'rollout.jsonl'), 'utf8'), encodeTurn(fork));
+    const view = readFileSync(join(bundle.folder, 'conversation.md'), 'utf8');
+    assert.match(view, /Synthetic desktop reply/);
+    assert.doesNotMatch(view, /Synthetic dispatch/);
+    assert.deepEqual([...new Set(bundle.manifest.warnings.map(w => w.reason))], ['multiple-record-representations']);
+    const hits = [];
+    assert.equal(await runHistory(['search', 'Synthetic desktop reply', '--in', output], { log: line => hits.push(line) }), 3);
+    assert.match(hits.join('\n'), /Synthetic desktop reply/);
+    assert.deepEqual((await plan()).sessions.map(row => row.id), [other]);
+    const suffix = encodeTurn([{ ...records.at(-1), ordinal: records.length }]);
+    writeParent(prefix + suffix);
+    assert.equal((await plan()).sessions.length, 1, 'later parent turns are outside the fork');
+    const changed = prefix.replace('desktop reply', 'desktop REPLY');
+    writeParent(changed + suffix);
+    assert.equal((await plan()).sessions.length, 0, 'same-length change inside the inherited prefix');
+    writeParent(prefix + suffix);
+    let confirmed = false;
+    const result = await runSessions(['delete', '--exported', batch.id, '--in', output], {
+      ...deletionOptions(f), ask: async prompt => {
+        confirmed = true;
+        writeParent(changed + suffix);
+        return confirmPrompt(prompt);
+      },
+    });
+    assert.ok(confirmed);
+    assert.equal(result, 1);
+    assert.equal((await inspectSessions(f.home)).sessions.length, 3);
+  }
+});
+
 test('unsupported paginated payloads and inconsistent checkpoints never call deletion', async t => {
-  for (const [type, change] of [
+  for (const [type, change, makeTurn = developmentTurn] of [
     ['CommandExecution', p => p.duration.nanos = 1000000000],
     ['compacted', p => p.replacement_history_metadata.pop()],
     ['Extension', p => p.kind = 'future.extension'],
     ['FileChange', p => p.changes['new.js'].content = null],
     ['CollabAgentToolCall', p => p.agents_states = { invalid_uuid: 'running' }],
     ['inter_agent_communication', p => p.trigger_turn = 'false'],
+    ['raw_response_completed', p => delete p.guardian, desktopTurn],
+    ['raw_response_completed', p => p.guardian.incomplete_error = 'false', desktopTurn],
+    ['raw_response_completed', p => p.usage_metadata = { amount: 1 }, desktopTurn],
+    ['compacted', p => p.replacement_history[0].content[0].logprobs = {}, desktopTurn],
+    ['compacted', p => p.guardian_history[0].internal_chat_message_metadata_passthrough.content_item_metadata[0].provenance.type = 'future', desktopTurn],
   ]) {
-    const f = fixture(t), output = exportParent(t), records = developmentTurn(parent);
-    const index = records.findIndex(r => r.type === type || r.payload.item?.type === type);
+    const f = fixture(t), output = exportParent(t), records = makeTurn(parent);
+    const index = records.findIndex(r => r.type === type || r.payload.type === type || r.payload.item?.type === type);
     assert.ok(index > 0, type);
     change(records[index].payload.item ?? records[index].payload);
     writeFileSync(join(f.home, 'sessions', `${parent}.jsonl`), encodeTurn(records));

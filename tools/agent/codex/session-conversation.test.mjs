@@ -234,17 +234,17 @@ test('late changes to indexed activity discard provisional pages', async t => {
   } finally { spy.mock.restore(); syncBuiltinESMExports(); }
 });
 
-test('desktop message metadata, checkpoints and completion events support text lookup only', async t => {
+test('desktop message metadata, checkpoints and completion events verify across inherited boundaries', async t => {
   const f = fixture(t);
   const metadata = { content_item_metadata: [{ provenance: { type: 'user' } }] };
   const input = { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'question' }],
     internal_chat_message_metadata_passthrough: metadata };
   const output = { type: 'message', role: 'assistant',
-    content: [{ type: 'output_text', text: 'reply', annotations: [], logprobs: [] }] };
+    content: [{ type: 'output_text', text: 'reply', annotations: [{ start: 0 }], logprobs: [{ logprob: -0.5 }] }] };
   const completion = { type: 'raw_response_completed', response_id: 'fixture',
     guardian: { parent_turn_id: 'turn', model: 'fixture', incomplete_error: false },
     token_usage: { input_tokens: 2, cached_input_tokens: 0, output_tokens: 1, reasoning_output_tokens: 0, total_tokens: 3 },
-    usage_metadata: null };
+    usage_metadata: { amount: '1', metadata: { source: 'fixture' } } };
   const checkpoint = { message: 'hidden', replacement_history: [input, output], guardian_history: [input] };
   const base = meta(b) + line({ type: 'response_item', ordinal: 1, payload: input })
     + line({ type: 'response_item', ordinal: 2, payload: output })
@@ -258,12 +258,11 @@ test('desktop message metadata, checkpoints and completion events support text l
   assert.deepEqual(view.results.map(r => [r.sourceThreadId, r.text]), [[b, 'question'], [b, 'reply'], [a, 'child']]);
   assert.deepEqual((await f.run('search', 'reply', '--thread', a)).results, [view.results[1]]);
   const strict = await validateHistoryPrefix(parent, { root: f.home, owner: b, endByte: Buffer.byteLength(base), endOrdinal: 5 });
-  assert.equal(strict.status, 'unverified');
-  assert.equal(strict.issues[0].reason, 'unsupported-record-schema');
+  assert.equal(strict.status, 'verified');
 
   for (const raw of [
-    base.replace('"type":"user"', '"type":"unknown"'),
-    base.replace('"annotations":[]', '"annotations":[{}]'),
+    base.replace('"type":"user"', '"type":"future"'),
+    base.replace('"annotations":[{"start":0}]', '"annotations":{}'),
     base.replace('"total_tokens":3', '"total_tokens":3.0'),
     base.replace('"ordinal":3', '"ordinal":4'),
     base.replace('"message":"hidden"', '"message":"hidden","replacement_history_metadata":[]'),

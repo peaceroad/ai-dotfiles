@@ -18,7 +18,7 @@ import { compactedTurn } from './fixtures/compacted-turn.mjs';
 import { developmentTurn } from './fixtures/development-turn.mjs';
 import { persistedTurn } from './fixtures/persisted-turn.mjs';
 import { compatibilityTurn } from './fixtures/compatibility-turn.mjs';
-import { currentTurn, messageEnvironmentTurn, sessionStateFixture } from './fixtures/session-state.mjs';
+import { currentTurn, desktopTurn, messageEnvironmentTurn, sessionStateFixture } from './fixtures/session-state.mjs';
 import { dynamicToolsFixture } from './fixtures/dynamic-tools.mjs';
 import { attachmentMetadataFixture } from './fixtures/attachment-metadata.mjs';
 import { rolloutImagesFixture } from './fixtures/rollout-images.mjs';
@@ -202,7 +202,7 @@ async function verifyProjections(t, withOrigins) {
     const plain = join(home, 'sessions', `rollout-2000-01-01T00-00-00-${id}.jsonl`), path = `${plain}${compressed ? '.zst' : ''}`;
     // Let the official migration build both the paginated file and its projection.
     // An empty manually created projection is not a valid paginated fixture.
-    const records = withOrigins ? messageEnvironmentTurn(id, home) : makeTurn(id, home);
+    const records = withOrigins ? desktopTurn(id, home) : makeTurn(id, home);
     if (makeTurn === currentTurn) {
       // A replay warning describes projection. Check the rollout and the
       // projected turn independently, then verify export preserves all bytes.
@@ -252,6 +252,15 @@ async function verifyProjections(t, withOrigins) {
       if (makeTurn === currentTurn) {
         const migrated = readFileSync(plain, 'utf8').trim().split('\n').map(JSON.parse);
         if (withOrigins) {
+          for (const type of ['message', 'agent_message', 'raw_response_completed']) {
+            const payload = rows => rows.find(r => r.payload.type === type)?.payload;
+            assert.ok(payload(records));
+            assert.deepEqual(payload(migrated), payload(records), 'Official migration must preserve ' + type);
+          }
+          for (const field of ['replacement_history', 'guardian_history']) {
+            const first = rows => rows.find(r => r.type === 'compacted')?.payload[field]?.[0];
+            assert.deepEqual(first(migrated), first(records), 'Official migration must preserve ' + field);
+          }
           for (const type of ['AgentMessage', 'FunctionCallOutput']) {
             const item = rows => rows.find(r => r.payload.item?.type === type)?.payload.item;
             assert.deepEqual(item(migrated), item(records), 'Official migration must preserve ' + type);
@@ -329,12 +338,19 @@ async function verifyProjections(t, withOrigins) {
     const snapshot = await inspectSessions(home);
     const exportLogs = [];
     const exported = await exportSessions(snapshot, selectPlan(snapshot, parseSessionArgs(['export', id])), output, { log: line => exportLogs.push(line) });
-    assert.equal(exported.partial, false, `${variant}: ${exportLogs.join('\n')} ${JSON.stringify(listBundles(output).map(bundle => bundle.manifest.coverage))}`);
+    assert.equal(exported.partial, withOrigins, `${variant}: ${exportLogs.join('\n')} ${JSON.stringify(listBundles(output).map(bundle => bundle.manifest.coverage))}`);
     assert.deepEqual(readFileSync(path), bytes, 'Export must preserve original rollout bytes');
     if (makeTurn === currentTurn) {
       const [bundle] = listBundles(output);
       const retained = bundle.manifest.sourceArtifacts.find(a => a.threadId === id).retainedFile;
       assert.deepEqual(readFileSync(join(bundle.folder, retained)), bytes);
+      if (withOrigins) {
+        assert.equal(bundle.manifest.coverage.lineage.status, 'verified');
+        assert.deepEqual(bundle.manifest.warnings.map(w => w.reason), ['multiple-record-representations']);
+        const view = readFileSync(join(bundle.folder, 'conversation.md'), 'utf8');
+        assert.match(view, /Synthetic desktop reply/);
+        assert.doesNotMatch(view, /Synthetic dispatch/);
+      }
     }
     if (state) {
       const [bundle] = listBundles(output);

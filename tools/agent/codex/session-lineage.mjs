@@ -3,7 +3,7 @@
 // Unknown schemas are retained but cannot establish an ordinal boundary.
 import { jsonLines, reject, UUID, bundleFile } from './session-export-storage.mjs';
 import { createHash } from 'node:crypto';
-import { conversationRecordIssue, historyRecordIssue } from './session-record-schema.mjs';
+import { historyRecordIssue } from './session-record-schema.mjs';
 
 export const LINEAGE_POLICY = 'rollout-prefix-v2';
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -34,17 +34,7 @@ function historyMetadata(record, owner) {
 }
 
 // Validate exactly the retained prefix, never count records after its byte boundary.
-export function validateHistoryPrefix(path, options) {
-  return validatePrefix(path, options, historyRecordIssue);
-}
-
-// A local text view may recognize additional desktop records. Never use this
-// result as proof for preservation, deletion or permission checks.
-export function validateConversationPrefix(path, options) {
-  return validatePrefix(path, options, conversationRecordIssue);
-}
-
-async function validatePrefix(path, { owner, endByte, endOrdinal, progress, root, onMetadata, onRecord }, recordIssue) {
+export async function validateHistoryPrefix(path, { owner, endByte, endOrdinal, progress, root, onMetadata, onRecord }) {
   if ((endByte !== undefined && (!Number.isSafeInteger(endByte) || endByte <= 0))
     || (endOrdinal !== undefined && (!Number.isSafeInteger(endOrdinal) || endOrdinal < 1))) reject('Invalid inherited history boundary.');
   const digest = createHash('sha256');
@@ -77,7 +67,7 @@ async function validatePrefix(path, { owner, endByte, endOrdinal, progress, root
       // The first schema issue is sufficient: later payload checks cannot improve
       // either coverage or this bounded diagnostic. JSON/integer checks still run.
       if (!issues.has('unsupported-record-schema')) {
-        const issue = recordIssue(record);
+        const issue = historyRecordIssue(record);
         if (issue || value.type === 'session_meta') unverified('unsupported-record-schema', record.line, issue);
       }
       if (verified) {

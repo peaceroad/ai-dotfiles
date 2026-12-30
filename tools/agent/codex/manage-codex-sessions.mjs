@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { FORMAT, MAX_MANIFEST_BYTES, UUID, filesystemPath, rolloutIdentity, hasExternalRolloutImages, regularFile, exists, fingerprint as hash, snapshotDigest, indexedHistoryCoverage, verifyIndexedHistory, boardCoverage, rolloutImageCoverage, attachmentMetadataCoverage, dynamicToolsCoverage, sessionStateCoverage, SESSION_STATE_TABLES, safeText as displayText, ExportError, digestFile, digestChunks, writeVerifiedFile, iterateBundles, readBundle, verifyBundle, syncExportBundle, syncExportFile, syncExportDirectory, readExportSettings, readExportDirectory, writeExportDirectory, jsonLines, pathIdentity } from './session-export-storage.mjs';
 import { collectDependencies, collectOwnedRollouts, ownedRollouts, ownedHistoryIds, checkDependencySources, checkAttachmentSources, createRolloutIndex, renderConversation } from './session-export-content.mjs';
-import { LINEAGE_POLICY, validateSavedLineage } from './session-lineage.mjs';
+import { LINEAGE_POLICY, validateHistoryPrefix, validateSavedLineage } from './session-lineage.mjs';
 import { ROLLOUT_POLICY, rolloutChunks, rolloutCodec, digestRollout, assertZstdRuntime, withRolloutBudget } from './session-rollout-io.mjs';
 import { openBoardReader } from './session-message-board.mjs';
 import { openAttachmentMetadataReader } from './session-attachment-metadata.mjs';
@@ -1237,6 +1237,19 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
           await verifyBundle(bundle, (read, size) => progress.bytes(read, size), undefined, { forDeletion: true });
           const lineage = await validateSavedLineage(bundle.folder, bundle.manifest.sources, row.id, row.historyMode, (read, size) => progress.bytes(read, size));
           if (hash(lineage) !== hash(savedLineage)) fail('Saved history boundary coverage does not match the saved records; export again before deletion.');
+          // A parent may have continued since the fork. Compare only the inherited
+          // decoded bytes. Owned histories are checked in full below.
+          for (const boundary of lineage.boundaries) {
+            if (!boundary.file.startsWith('dependencies/')) continue;
+            const paths = getIndex().get(boundary.target);
+            if (paths?.length !== 1) fail('Inherited history source is missing or ambiguous.');
+            const live = await validateHistoryPrefix(paths[0], {
+              root: snapshot.home, owner: rolloutIdentity(paths[0]).thread,
+              endByte: boundary.endByte, endOrdinal: boundary.endOrdinal,
+              progress: (read, size) => progress.bytes(read, size),
+            });
+            if (live.status !== 'verified' || live.sha256 !== boundary.sha256) fail('Inherited history changed after export.');
+          }
           if (bundle.manifest.schemaVersion === 3) {
             if (batch.schemaVersion !== 2 || entry.policy !== ROLLOUT_POLICY || entry.artifactSetDigest !== bundle.manifest.artifactSetDigest) fail('Export batch lacks physical rollout coverage; export again before deletion.');
             const actual = ownedRollouts(getIndex(), row.id).map(path => pathIdentity(path)).sort();

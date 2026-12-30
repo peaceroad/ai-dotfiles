@@ -122,29 +122,35 @@ const threadSettings = shape({ model: text, model_provider_id: text, approval_po
 }, { disabled_plugin_ids: strings });
 
 const imageFields = { image_url: text, file_id: text, detail };
-const content = tagged({ input_text: [{ text }], output_text: [{ text }], input_image: [{}, imageFields], input_audio: [{ audio_url: text }] });
+// rust-v0.180.0 protocol/src/models.rs preserves optional arrays of opaque JSON.
+const content = tagged({ input_text: [{ text }], output_text: [{ text }, { annotations: array(json), logprobs: array(json) }],
+  input_image: [{}, imageFields], input_audio: [{ audio_url: text }] });
 const checkedContent = (v, tokens) => content(v, tokens) && (v.type !== 'input_image' || text(v.image_url) || text(v.file_id));
 const outputPart = tagged({ input_text: [{ text }], input_image: [{}, imageFields], input_audio: [{ audio_url: text }], encrypted_content: [{ encrypted_content: text }] });
 const output = either(text, array((v, tokens) => outputPart(v, tokens) && (v.type !== 'input_image' || text(v.image_url) || text(v.file_id))));
-const passthroughFields = { turn_id: text, create_time: number, cell_id: text, tool_calls_complete: bool,
+// protocol/src/models/item_metadata.rs. Attribution is data, never authority.
+const provenance = tagged({
+  user: [{}], agents_md: [{}], skills: [{}], unknown: [{}], user_configured: [{}],
+  harness: [{}, {}, { hook: bool }], developer_instructions: [{ from_additional_requirements: bool }],
+  tool: [{}, { namespace: text }],
+});
+const itemMetadata = shape({}, { provenance, harness_injected: bool, source_tool_namespace: text });
+const passthrough = shape({}, { turn_id: text, create_time: number, cell_id: text, tool_calls_complete: bool,
+  content_item_metadata: array(itemMetadata),
   // Officially default-on-error or skip_deserializing; these cannot establish tool authority.
   content_item_kinds: json, executed_tool_calls: json,
-};
-const passthrough = shape({}, passthroughFields);
+});
 // history/src/rollout_payload.rs flattens the generator allocation into the item.
 const allocation = shape({ salt: text, ordinal: uint, value: uint }, { prefix: text, suffix: text });
 const responseCommon = { id: text, id_allocation: allocation, internal_chat_message_metadata_passthrough: passthrough };
 // Hosted web-search uses snake_case action tags; the extension uses camelCase.
 const webAction = (openPage, findInPage) => tagged({ search: [{}, { query: text, queries: strings }],
   [openPage]: [{}, { url: text }], [findInPage]: [{}, { url: text, pattern: text }], other: [{}] });
-const messageVariants = (common, part) => ({
-  message: [{ role: text, content: array(part) }, { ...common, phase, encrypted_content: text, status: text, end_turn: bool }],
-  agent_message: [{ author: text, recipient: text, content: array(tagged({ input_text: [{ text }],
-    encrypted_content: [{ encrypted_content: text }] })) }, common],
-});
 const responseVariants = {
   additional_tools: [{ role: text, tools: array(json) }, { id: text, id_allocation: allocation }],
-  ...messageVariants(responseCommon, checkedContent),
+  message: [{ role: text, content: array(checkedContent) }, { ...responseCommon, phase, encrypted_content: text, status: text, end_turn: bool }],
+  agent_message: [{ author: text, recipient: text, content: array(tagged({ input_text: [{ text }],
+    encrypted_content: [{ encrypted_content: text }] })) }, responseCommon],
   local_shell_call: [{ status: choice('completed', 'in_progress', 'incomplete'), action: tagged({ exec: [{ command: strings },
     { timeout_ms: uint, working_directory: text, env: dictionary(text, text), user: text }] }) }, { ...responseCommon, encrypted_content: text, call_id: text }],
   web_search_call: [{}, { ...responseCommon, encrypted_content: text, status: text, action: webAction('open_page', 'find_in_page') }],
@@ -179,7 +185,7 @@ const harness = shape({}, { fallback_token_limit_override: uint, delivered_assis
   realtime_session_end_input: bool, additional_context_tool_output: bool, tool_audio_budget_applied: bool,
   delivered_assistant_message_incomplete: bool, compaction_without_file_error_sources: bool,
   harness_authored_configuration: bool, compaction_output: bool, inherited_user_message: bool });
-const guardianEntries = variants => tagged(Object.fromEntries(Object.entries(variants).map(([name, [required, optional, defaults]]) =>
+const guardianEntry = tagged(Object.fromEntries(Object.entries(responseVariants).map(([name, [required, optional, defaults]]) =>
   [name, [required, { ...optional, guardian_metadata: harness }, defaults]])));
 
 const textElements = array(shape({ byte_range: shape({ start: uint, end: uint }) }, { placeholder: text }));
@@ -278,8 +284,8 @@ const canonicalTool = tagged({ function: [toolFunction, { outputSchema: json }, 
 const legacyTool = shape(toolFunction, { outputSchema: json, namespace: text, deferLoading: bool, exposeToContext: bool });
 const dynamicTools = either(array(canonicalTool), array(legacyTool));
 const turnAttribution = shape({ turn_id: text }, { client_turn_id: text, turn_trigger: text, parent_turn_id: text, initiating_agent_path: agentPath, root_turn_id: text });
-const checkpointFields = {
-  replacement_history_metadata: array(harness), retained_context: retainedContext,
+const compacted = shape({ message: text }, {
+  replacement_history: array(response), replacement_history_metadata: array(harness), guardian_history: array(guardianEntry), retained_context: retainedContext,
   mcp_resource_origins: shape({ origins: array(shape({ call_id: text, tool: text, connector_id: text, uri: text },
     { turn_id: text, link_id: text }, { ambiguous_account: bool })), turns: strings }, { current_turn_id: text }),
   window_number: uint, first_window_id: text, previous_window_id: text, window_id: either(text, uint), compaction_response_id: text,
@@ -288,15 +294,9 @@ const checkpointFields = {
     spawn_environment_grant: shape({ thread_id: uuid, environment_ids: strings }),
     dynamic_tools: shape({ thread_id: uuid, tools: array(canonicalTool) }),
     previous_turn_settings: shape({ model: text }, { cyber_access_program: cyberProgram, comp_hash: text, realtime_active: bool }) }, { rejected_audio_file_ids: strings }),
-};
-function checkpoint(items, variants) {
-  const compacted = shape({ message: text }, { ...checkpointFields,
-    replacement_history: array(items), guardian_history: array(guardianEntries(variants)) });
-  return described((v, tokens) => compacted(v, tokens) && (v.replacement_history_metadata == null
-    || (Array.isArray(v.replacement_history) && v.replacement_history.length === v.replacement_history_metadata.length)),
-  { kind: 'consistent-checkpoint', check: compacted });
-}
-const checkedCompacted = checkpoint(response, responseVariants);
+});
+const checkedCompacted = described((v, tokens) => compacted(v, tokens) && (v.replacement_history_metadata == null
+  || (Array.isArray(v.replacement_history) && v.replacement_history.length === v.replacement_history_metadata.length)), { kind: 'consistent-checkpoint', check: compacted });
 const window = shape({ used_percent: number }, { window_minutes: int, resets_at: int });
 const rateLimits = shape({}, { limit_id: text, limit_name: text, normal_model_slug: text, primary: window, secondary: window,
   credits: shape({ has_credits: bool, unlimited: bool }, { balance: text }),
@@ -317,6 +317,9 @@ const errorEvent = shape({ message: text }, { codex_error_info: errorInfo });
 const terminal = { client_turn_id: text, root_turn_id: text, error: errorEvent, last_agent_message: text, started_at: int, completed_at: int, duration_ms: int, time_to_first_token_ms: int };
 const started = [{ turn_id: text }, { client_turn_id: text, root_turn_id: text, trace_id: text, turn_attribution: turnAttribution, started_at: int, model_context_window: int }, { collaboration_mode_kind: mode }];
 const events = tagged({
+  // rollout/src/policy.rs persists raw completions with Guardian attribution.
+  raw_response_completed: [{ response_id: text, guardian: shape({ parent_turn_id: text, model: text }, {}, { incomplete_error: bool }) },
+    { token_usage: usage, usage_metadata: shape({}, { amount: text, metadata: json }) }],
   thread_goal_updated: [{ threadId: uuid, goal: shape({ threadId: uuid, objective: text,
     status: choice('active', 'paused', 'blocked', 'usageLimited', 'budgetLimited', 'complete'),
     tokensUsed: int, timeUsedSeconds: int, createdAt: int, updatedAt: int }, { tokenBudget: int }) }, { turnId: text }],
@@ -399,32 +402,6 @@ export const knownHistoryRecord = ({ value, numberTokens, scalarStrings, finiteN
 export function historyRecordIssue(input) {
   return knownHistoryRecord(input) ? null : describeRejectedRecord(input);
 }
-
-// Additional desktop shapes for local conversation lookup only. These records
-// cannot establish export coverage, deletion eligibility or permission evidence.
-const provenance = tagged({
-  user: [{}], agents_md: [{}], skills: [{}], harness: [{ hook: bool }],
-  developer_instructions: [{ from_additional_requirements: bool }], tool: [{ namespace: text }],
-});
-const localMetadata = shape({}, passthroughFields, { content_item_metadata: array(shape({ provenance })) });
-const emptyList = v => Array.isArray(v) && v.length === 0;
-const localParts = either(checkedContent, shape({ type: choice('output_text'), text, annotations: emptyList, logprobs: emptyList }));
-const localVariants = { ...responseVariants, ...messageVariants({
-  ...responseCommon, internal_chat_message_metadata_passthrough: localMetadata,
-}, localParts) };
-const localResponse = tagged(localVariants);
-const localRecords = tagged({
-  response_item: [{ timestamp: text, payload: localResponse }, { ordinal: uint, metadata: harness }],
-  compacted: [{ timestamp: text, payload: checkpoint(localResponse, localVariants) }, { ordinal: uint }],
-  event_msg: [{ timestamp: text, payload: shape({ type: choice('raw_response_completed'), response_id: text,
-    guardian: shape({ parent_turn_id: text, model: text, incomplete_error: bool }),
-    token_usage: usage, usage_metadata: choice(null) }) }, { ordinal: uint }],
-});
-export function conversationRecordIssue(input) {
-  if (input.scalarStrings !== false && input.finiteNumbers !== false && localRecords(input.value, input.numberTokens)) return null;
-  return historyRecordIssue(input);
-}
-
 function describeRejectedRecord(input) {
   const actual = v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
   const issue = (path, expected, v) => ({ path, expected, actual: actual(v) });

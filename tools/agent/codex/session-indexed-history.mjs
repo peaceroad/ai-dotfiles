@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, isAbsolute } from 'node:path';
 import { ownedRollouts } from './session-export-content.mjs';
 import { exists, regularFile, filesystemPath, rolloutIdentity, UUID, jsonLines } from './session-export-storage.mjs';
-import { validateConversationPrefix, validateHistoryPrefix } from './session-lineage.mjs';
+import { validateHistoryPrefix } from './session-lineage.mjs';
 
 export function pathKey(path) {
   const native = filesystemPath(String(path));
@@ -87,8 +87,7 @@ export function selectedPath(id, rows, index) {
 
 // Visit ancestors first, in the same pass that verifies their exact byte and
 // ordinal boundaries. No callback output is final before this promise resolves.
-export async function visitThreadHistory(home, path, index, visit, { includeTurnTokens = false, conversation = false } = {}) {
-  const validatePrefix = conversation ? validateConversationPrefix : validateHistoryPrefix;
+export async function visitThreadHistory(home, path, index, visit, { includeTurnTokens = false } = {}) {
   const numberTokens = value => value?.type === 'session_meta' || (includeTurnTokens && value?.type === 'turn_context');
   const seen = new Set();
   async function readChain(file, boundary) {
@@ -116,7 +115,7 @@ export async function visitThreadHistory(home, path, index, visit, { includeTurn
       visit(record, identity, file);
     }
     if (boundary) {
-      const checked = await validatePrefix(file, { root: home, owner: identity.thread,
+      const checked = await validateHistoryPrefix(file, { root: home, owner: identity.thread,
         endByte: boundary.end_byte_offset, endOrdinal: boundary.end_ordinal_exclusive,
         onMetadata: inherit, onRecord: record => { if (record.value?.type !== 'session_meta') inspect(record); } });
       if (checked.status !== 'verified') reject('unsupported-inherited-history');

@@ -146,6 +146,9 @@ export function conversationMessage(value, warn) {
   if (!object(value)) { warn('unsupported-message-record'); return null; }
   const p = value.payload === undefined ? value : value.payload;
   if (!object(p)) { warn('unsupported-message-record'); return null; }
+  // A routed response is not the assistant event of the same name. Retain
+  // the original in the rollout without publishing its contents as a reply.
+  if (value.type === 'response_item' && p.type === 'agent_message') return null;
   const item = p.type === 'item_completed' ? p.item : p;
   if (!object(item)) { warn('unsupported-message-record'); return null; }
   if (value.type === 'realtime_item' && item.type === 'transcript_segment' && ['user', 'assistant'].includes(item.role)) {
