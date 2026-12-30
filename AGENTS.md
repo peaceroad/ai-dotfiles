@@ -46,12 +46,13 @@ When exporting real settings, follow the [export guide](docs/export.md).
 
 ## Validation by change
 
-Use the [package scripts](package.json) from the repository root with Node.js 24 or later.
+Use the [package scripts](package.json) from the repository root. Prefer the latest stable Node.js 26.x. Test runtime and entry point changes on the latest stable releases of both 24.x and 26.x. Keep the [compressed history requirement](docs/agent-codex.md#圧縮履歴の対応範囲) separate.
 
 - **Documentation** — Run `node --test scripts/project-docs.test.mjs` for root guides, non-dot guides under `docs/`, and the agent improvement guides. Check affected commands and incoming links from outside that scope.
 - **Plugin packages** — `npm run check:plugins` validates manifests and isolated package contents. Both checks resolve relative links and Markdown heading fragments within the tested tree. They also check GitHub links to files and directories on this repository's `main` branch against the checkout. Verify other URLs separately when relevant.
 - **CLI and shared tools** — `npm run check` covers the CLI, skill links, plugin helpers, package tests, and exports from synthetic inputs. For the narrower [maintenance workflow](.github/workflows/maintenance.yml), run `npm run check:maintenance`. Windows installer tests require PowerShell 7 (`pwsh`).
 - **Shared plugin helpers** — Run `npm run check:plugin-tools` for focused tests. Exercise affected standalone, generated, and installed entry points in disposable directories. For writes, test that changes after inspection are detected before replacement and that cleanup or rollback preserves unrelated work.
+- **ES module entry points** — Use `import.meta.main` for modules that also run as commands. Verify the output and exit status through a real path and a linked checkout, and check that imports do not start commands. See [entry point tests](scripts/cli-entrypoints.test.mjs).
 - **Export code or selection** — After changing `export.js` or `export.yaml`, run `node --check export.js` and `npm run check`.
 - **Skill behavior** — Compare results on the same inputs before and after the change. Choose relevant [evaluation cases](evals/README.md) and an environment where the behavior is observable.
 - **Skill selection** — Before testing, use the request, each skill's scope, and the test objective to decide which skills or combinations are required, optional, or excluded in each case. Note which metadata fields the model could see and what remains unknown. Evaluate skill selection separately from task success.

@@ -12,7 +12,7 @@ For creating a portable plugin, start with [Agent Plugin Tools](https://github.c
 
 ## Install the runtime and instructions separately
 
-**Runtime.** Use Node.js 24 or later. Compressed Codex history requires stable Node.js 26.10.0 or later. From an ai-dotfiles checkout, preview the installer and review its destinations before installing.
+**Runtime.** Use the latest stable Node.js 26.x (recommended) or 24.x. Compressed Codex history requires stable Node.js 26.10.0 or later. From an ai-dotfiles checkout, preview the installer and review its destinations before installing.
 
 ```sh
 node scripts/install-agent.mjs --dry-run

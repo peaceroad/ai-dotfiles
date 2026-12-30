@@ -14,7 +14,7 @@ npm run check:dot-sources
 
 ## GitHub Actionsでの検査
 
-[dot-toolkit checks](../../.github/workflows/dot-toolkit.yml)は、dot-toolkitとその関連プラグイン、ガイド、共通タスク、評価ケース、検査コードなどを変更するPRで実行します。対象パスはワークフローの `paths` にあります。手動でやり直す場合はGitHubのActionsで「dot-toolkit checks」を選び、対象ブランチを指定して実行します。定期実行や配布は行いません。
+[dot-toolkit checks](../../.github/workflows/dot-toolkit.yml)は、dot-toolkitとその関連プラグイン、ガイド、共通タスク、評価ケース、検査コードなどを変更するPRで実行します。対象パスはワークフローの `paths` にあります。手動でやり直す場合はGitHubのActionsで「dot-toolkit checks」を選び、対象ブランチを指定して実行します。UbuntuではNode.js 24系、Windowsでは26系の最新安定版を使います。Debianの試験は下記の固定イメージで実行します。定期実行や配布は行いません。
 
 | ジョブ | 確認すること | 失敗したときに見る箇所 |
 |---|---|---|

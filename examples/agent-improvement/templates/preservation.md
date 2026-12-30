@@ -17,7 +17,7 @@ Keep checks gained by accepted versions alongside the initial ones. Preserve the
 
 ## Optional mechanical check
 
-For cases with pass/fail outcomes, you can store the paired results as JSON and run [check-preservation.mjs](../check-preservation.mjs) with Node.js 24 or later. Use one record per target or method under a fixed contract. Reuse existing test data where possible. The following synthetic example shows a new success that a later proposal loses.
+For cases with pass/fail outcomes, you can store the paired results as JSON and run [check-preservation.mjs](../check-preservation.mjs) with the latest stable Node.js 26.x or 24.x. Use one record per target or method under a fixed contract. Reuse existing test data where possible. The following synthetic example shows a new success that a later proposal loses.
 
 ```json
 {
@@ -43,7 +43,7 @@ node examples/agent-improvement/check-preservation.mjs record.json
 ```
 
 - List starting successes under `required`. Use stable version IDs, the accepted parent and a reference to the actual comparison. Each check is `[ID, parent pass, candidate pass]`. Use `null` for unknown. Include only behaviors to preserve once they work. A new goal is checked separately.
-- Before choosing, add the proposal as `pending` and inspect `lost`, `missing` and `unknown`. The example exits 1 and reports the loss of `tentative` even though the totals tie. A failed baseline on a required case needs investigation.
+- Before choosing, add the proposal as `pending` and inspect `lost`, `missing` and `unknown`. Require a JSON report with `ok: true` and exit status 0 before accepting a preservation check. Treat empty output as an incomplete check. The example exits 1 and reports the loss of `tentative` even though the totals tie. A failed baseline on a required case needs investigation.
 - Replace `pending` with the actual decision. Only `accept` advances the parent. Both `accept` and `retain` carry forward successes of the selected version. `inconclusive` and `invalid` leave state unchanged. Keep failed attempts in the record.
 - Exit 0 means the recorded decisions are consistent with the supplied preservation checks. A rejected proposal can have losses. Exit 1 flags an unverified pending proposal or an inconsistent acceptance and stops at that round. Exit 2 indicates invalid input or a read error.
 

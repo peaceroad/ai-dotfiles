@@ -4,7 +4,7 @@
 
 ## 検算ツールを試す
 
-リポジトリのルートで Node.js 24 以降を使います。
+リポジトリのルートで Node.js 26系または24系の最新安定版を使います。
 
 ```sh
 node --test evals/examples/agent-improvement/workflow/preservation.test.mjs

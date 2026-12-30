@@ -27,7 +27,9 @@ Codexの状態確認、既知問題の回避、保存済みセッションの整
 
 ## 配置とインストール
 
-Windows／Linux／macOSともNode.js 24以降が必要です。インストーラーは要件未満のNode.jsでは書き込み前に停止します。起動用スクリプトとランタイムの改行は、リポジトリの`.gitattributes`でLFに固定しています。
+Windows／Linux／macOSとも **Node.js 26系の最新安定版** を推奨します。24系の最新安定版もサポートします。CLIの起動判定には [`import.meta.main`](https://nodejs.org/api/esm.html#importmetamain) を使うため、24系では24.2.0以上が必要です。24.0・24.1では導入前に停止します。[圧縮履歴](agent-codex.md#圧縮履歴の対応範囲)を扱う場合は26.10.0以上の安定版が必要です。
+
+起動用スクリプトとランタイムの改行は、リポジトリの`.gitattributes`でLFに固定しています。
 
 導入前に`node tools/agent/agent.mjs ...`でcheckoutから直接実行する場合、プラグインとMarketplaceのhelperは同じcheckout内の`plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/`から解決します。導入済みランタイムは同梱の`plugin-tools/`を使い、インストール済みSkillやプラグインキャッシュには依存しません。
 
@@ -106,7 +108,7 @@ PowerShellプロファイルの影響を除外したい場合や、PowerShell以
 
 ファイルの配置・更新・保護はNode.js製の`install-agent.mjs`が共通で担当します。Windowsの`install-agent.ps1`は共通処理を呼び出し、ユーザーPATH登録と`-WhatIf`／確認を扱います。`-Confirm`はランタイム一式に対して確認します。
 
-Linux／macOSではNode.jsを用意し、リポジトリのルートから実行します。テストと同梱ツールも動かす環境にはNode.js 24以降を使ってください。導入と`agent dev`にはPowerShellやPythonは不要です。`agent codex`の各診断ツールには、別途OSや実行環境の要件があります。
+Linux／macOSではNode.jsを用意し、リポジトリのルートから実行します。テストと同梱ツールも動かす環境にはNode.js 24系または26系の最新安定版を使ってください。導入と`agent dev`にはPowerShellやPythonは不要です。`agent codex`の各診断ツールには、別途OSや実行環境の要件があります。
 
 ```sh
 node scripts/install-agent.mjs --dry-run
@@ -145,7 +147,7 @@ command -v agent
 agent --help
 ```
 
-Node.jsの配置先は固定していません。Apple Silicon／Intelとも、そのMacで動くNode.js 24以降をPATHから使用します。ただし、両アーキテクチャでの実測は未実施です。更新時も同じインストーラーを再実行します。
+Node.jsの配置先は固定していません。Apple Silicon／Intelとも、[対応するNode.js](#配置とインストール)をPATHから使用します。ただし、両アーキテクチャでの実測は未実施です。更新時も同じインストーラーを再実行します。
 
 ### OSをまたぐMarketplaceの利用
 
@@ -155,7 +157,9 @@ Node.jsの配置先は固定していません。Apple Silicon／Intelとも、�
 
 ### 検証範囲と実環境での確認
 
-インストーラー、公開用エクスポート、履歴の読み取り処理を個別に見直すときは、リポジトリのルートで `npm run check:maintenance` を実行します。[GitHub Actionsの保守テスト](../.github/workflows/maintenance.yml)も同じコマンドを使います。対象ファイルに関係するプルリクエストと手動実行で、LinuxのNode.js 24、WindowsとmacOSのNode.js 26を対象にします。実際のホーム設定の公開、認証を伴う操作、公式Codex CLIの互換性試験は実行しません。
+インストーラー、コマンドの起動判定、公開用エクスポート、履歴の読み取り処理を見直すときは、リポジトリのルートで `npm run check:maintenance` を実行します。[GitHub Actionsの保守テスト](../.github/workflows/maintenance.yml)も同じコマンドを使います。対象ファイルに関係するプルリクエストと手動実行で、LinuxではNode.js 24系、WindowsとmacOSでは26系の最新安定版を使います。実際のホーム設定の公開、認証を伴う操作、公式Codex CLIの互換性試験は実行しません。
+
+[起動テスト](../scripts/cli-entrypoints.test.mjs)では通常のパスとリンク経由のパスで出力と終了コードを照合し、モジュールを読み込むだけではコマンドが起動しないことを確認します。[履歴の互換性テスト](../scripts/inspect-codex-session-compatibility.test.mjs)では非圧縮と圧縮の履歴が混在する場合を扱います。24系では非圧縮分を読み取って圧縮分を未対応と報告すること、26系の最新安定版では圧縮分を読み取れることと破損を検出できることを確認します。
 
 CLI全体の検証には次を使います。集約チェックの入口と公開前のエクスポート検査は、[READMEの開発・検証](../README.md#リポジトリの開発検証)を参照してください。
 

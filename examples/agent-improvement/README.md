@@ -50,7 +50,7 @@ See the [Japanese usage guide](../../docs/agent-eval-tools/agent-eval-tools-use-
 
 The earlier exercise below stops at selecting the next experiment. Keep the workflow and its records out of workers' contexts when reproducing this comparison. `replay.mjs` prints synthetic prompts and checks saved material. It never runs the workflow, calls a model or applies changes.
 
-Compare a direct request to [`agent-improve`](../../plugins/agent-eval-tools/skills/agent-improve/SKILL.md) (`base`) with the same request plus four steps for reviewing evidence (`guided`). From the repository root, use Node.js 24 or later to print one prompt in Japanese.
+Compare a direct request to [`agent-improve`](../../plugins/agent-eval-tools/skills/agent-improve/SKILL.md) (`base`) with the same request plus four steps for reviewing evidence (`guided`). From the repository root, use the latest stable Node.js 26.x or 24.x to print one prompt in Japanese.
 
 ```sh
 node examples/agent-improvement/replay.mjs A base

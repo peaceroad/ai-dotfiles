@@ -6,9 +6,20 @@ on:
       - '.github/workflows/maintenance.yml'
       - 'export.*'
       - 'scripts/*install-agent*'
+      - 'scripts/cli-entrypoints.test.mjs'
+      - 'scripts/check-dot-sources.mjs'
+      - 'scripts/inspect-codex-session-compatibility*.mjs'
       - 'scripts/markdown-links.mjs'
       - 'scripts/project-docs.test.mjs'
+      - 'examples/agent-improvement/check-preservation.mjs'
+      - 'evals/dot-toolkit/suite.mjs'
+      - 'plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/manage-marketplace-catalog.mjs'
       - 'tools/agent/agent-info.mjs'
+      - 'tools/agent/manage-skill-links.mjs'
+      - 'tools/agent/codex/codex.mjs'
+      - 'tools/agent/codex/manage-codex-*.mjs'
+      - 'tools/agent/codex/manage-marketplace-staging.mjs'
+      - 'tools/agent/codex/permission-history.mjs'
       - 'tools/agent/codex/session-rollout-io*'
       - 'package.json'
       - 'README.md'
@@ -42,5 +53,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
+          check-latest: true
           package-manager-cache: false
       - run: npm run check:maintenance

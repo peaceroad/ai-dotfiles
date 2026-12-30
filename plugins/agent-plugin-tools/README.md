@@ -2,6 +2,8 @@
 
 Build a plugin from a skill or MCP server, check a package before sharing it, or maintain a Marketplace. The [plugin-creator-agent-plugins skill](skills/plugin-creator-agent-plugins/SKILL.md) includes Node.js tools and templates. Install `agent-plugin-tools` from a Marketplace that offers it, or run the tools from a checkout. Standalone use requires no ai-dotfiles installation.
 
+Use the latest stable Node.js 26.x (recommended) or 24.x. The reference catalog command uses `import.meta.main`, available in the 24.x line from 24.2.0.
+
 ## Choose the package format
 
 **New plugins target Codex by default.** Ask the skill to “Package this skill and validate it” to start with [Agent Plugins 1.0.0](skills/plugin-creator-agent-plugins/references/authoring.md#pluginjson). The package uses root `plugin.json`, `skills/<name>/SKILL.md` for each skill and `mcp.json` for optional servers. Existing packages keep their declared format.

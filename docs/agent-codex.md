@@ -41,7 +41,7 @@ agent codex session list
 
 `agent codex log-policy`のようにツール名まで指定すると、そのツールのメニューから始められます。Git権限のメニューでは対象リポジトリのパスを求め、Enterだけなら操作を取り消します。ログの`suppress`は子スクリプト自身が保持レベルの選択と変更確認を行います。メニューの選択だけで、スクリプト側の安全確認を省略することはありません。表示・エラーは英語です。
 
-これはai-dotfilesが提供する補助コマンドであり、Codex公式CLIのサブコマンドではありません。`development.json`は不要です。`agent`の入口はNode.js 24以降を必要とします。Windows専用ツールはWindows以外では操作を開始せず、各ツールの追加要件は後述します。
+これはai-dotfilesが提供する補助コマンドであり、Codex公式CLIのサブコマンドではありません。`development.json`は不要です。`agent`の実行には[Node.js 26系または24系の最新安定版](agent-development.md#配置とインストール)を使います。Windows専用ツールはWindows以外では操作を開始せず、各ツールの追加要件は後述します。
 
 各ファイルは`agent`に依存せず、Node.js／PowerShellから直接実行できます。リポジトリのルートから使う場合は次のとおりです。
 
@@ -66,7 +66,7 @@ node "$HOME/.agents/ai-dotfiles/runtime/codex/<スクリプト名>.mjs" help
 
 ### `manage-codex-scrollbar.mjs`
 
-共通コマンド：`agent codex app`（`scrollbar`も互換エイリアス）。Windows専用で、Node.js 24以降が必要です。引数なしでは対話メニューを開き、起動や`codexapp`の登録を選べます。リダイレクト時はヘルプだけを表示します。
+共通コマンド：`agent codex app`（`scrollbar`も互換エイリアス）。Windows専用で、Node.js 24.2.0以上が必要です。引数なしでは対話メニューを開き、起動や`codexapp`の登録を選べます。リダイレクト時はヘルプだけを表示します。
 
 Codexを完全に終了してから、外部のPowerShellで次を実行します。
 
@@ -102,7 +102,7 @@ agent codex app remove
 
 [スクリプトを表示](../tools/agent/codex/manage-codex-permissions.mjs) · [承認設定の確認と対処ノート](codex/troubleshooting/codex-desktop-permission-diagnostics.md)
 
-`status`は、設定ファイル・アプリ保存値・指定タスクの実行記録を読み取り専用で比較します。対話端末で`agent codex permission status`を実行すると、state DBの更新情報から最近のタスクを最大12件、プロジェクト名とタイトル付きで選べます。Node.js 24以降とPython 3.11以降が必要です。圧縮履歴はNode.js 26.10.0以降の安定版で読み取ります。PythonとNodeの補助ファイルが必要なため、インストーラーでruntime一式を配布してください。
+`status`は、設定ファイル・アプリ保存値・指定タスクの実行記録を読み取り専用で比較します。対話端末で`agent codex permission status`を実行すると、state DBの更新情報から最近のタスクを最大12件、プロジェクト名とタイトル付きで選べます。Node.js 24.2.0以上とPython 3.11以降が必要です。圧縮履歴はNode.js 26.10.0以降の安定版で読み取ります。PythonとNodeの補助ファイルが必要なため、インストーラーでruntime一式を配布してください。
 
 履歴は共通の制限付きreaderで読み、state DBが指す現在の世代を選びます。アーカイブ済みや複数世代の履歴にも対応し、継承元はbyte・ordinal境界を検証します。別セッションの親に記録された権限を子の実効値には使いません。重複する候補、壊れた圧縮データ、未対応の権限型、rollbackを含む履歴などは理由付きの未取得とし、古い候補へ切り替えません。SQLiteは読み取り専用ですが、WAL/SHMの調整ファイルが作られる場合があります。
 
@@ -140,7 +140,7 @@ agent codex process close
 
 [スクリプトを表示](../tools/agent/codex/manage-codex-sessions.mjs) · [期間指定・保護処理・エクスポートの設計ノート](codex/codex-session-management.md)
 
-**実験的な機能です。** 履歴を保存し、対応範囲を検査できます。エクスポートから元の会話を復元する機能はありません。アーカイブと削除には追加の制限があります。Node.js 24以降と、対応する`state_5.sqlite`の保存形式が必要です。`CODEX_HOME`が指定されていればその場所、未指定なら`~/.codex`を参照します。SQLiteの保存先を個別に変更した構成には対応しません。
+**実験的な機能です。** 履歴を保存し、対応範囲を検査できます。エクスポートから元の会話を復元する機能はありません。アーカイブと削除には追加の制限があります。Node.js 24.2.0以上と、対応する`state_5.sqlite`の保存形式が必要です。`CODEX_HOME`が指定されていればその場所、未指定なら`~/.codex`を参照します。SQLiteの保存先を個別に変更した構成には対応しません。
 
 会話を続けるために文脈を短くしたい場合と、ディスク上の履歴を小さくしたい場合では、使う機能が異なります。[圧縮履歴の対応範囲](#圧縮履歴の対応範囲)を参照してください。
 
@@ -230,7 +230,7 @@ agent codex session export --before 2026-07-01 --output 'E:/CodexExports'
 
 設定ファイルは`~/.agents/ai-dotfiles/codex-session-export.json`です。形式のバージョン、現在の保存先、変更前の保存先一覧だけを持ち、セッション索引は持ちません。`agent codex session config`は、対話端末では現在・過去の保存先の確認と切り替え、非対話では表示だけを行います。新しい保存先のパスか、一覧の番号を入力し、`SET EXPORT DIRECTORY`で確定します。**設定変更だけでは、既存ファイルを移動・削除しません。** 過去の保存先は`history ... --in <フォルダー>`や`delete --exported ... --in <フォルダー>`で指定できます。通常の検索で過去の全保存先を自動走査することはありません。
 
-同じファイルシステム内で保存先を移す場合は、`relocate`で移動と既定パスの更新をまとめて行えます。Node.js 24以降が必要です。ほかのエクスポート・保存履歴の操作を止め、移動先を空または未作成の状態にして、端末で次の計画を確認します。移動先の親フォルダーは既に存在している必要があり、元フォルダーの直下への移動にも対応します。
+同じファイルシステム内で保存先を移す場合は、`relocate`で移動と既定パスの更新をまとめて行えます。Node.js 24.2.0以上が必要です。ほかのエクスポート・保存履歴の操作を止め、移動先を空または未作成の状態にして、端末で次の計画を確認します。移動先の親フォルダーは既に存在している必要があり、元フォルダーの直下への移動にも対応します。
 
 ```powershell
 agent codex session relocate --from 'E:/CodexExports' --to 'E:/CodexExports/sessions' --dry-run
@@ -370,7 +370,7 @@ agent codex session refresh-sidebar
 
 `REFRESH SIDEBAR`を入力すると、ローカル一覧の照合済み記録と途中の走査記録を更新します。変更前の走査状態は`CODEX_HOME/backups/sidebar-refresh/`へ保存します。履歴ファイル、一覧の項目、プロジェクト、worktreeはこのコマンドでは削除せず、実際の一覧整理は次回起動したアプリ自身が行います。予約済みなら重ねて変更しません。起動後の走査が終わるまでは、古い表示が残る場合があります。
 
-Windows、Node.js 24、クライアントの終了、対応するキャッシュ構造が必要です。列の型・主キー・ローカル行の件数と、照合済み日時へNULLを設定できることも検査し、未知の列・生成列・トリガー・外部キーや重複したローカル行などは、バックアップや変更の前に停止します。変更transaction内でも同じ検査をやり直し、更新・削除件数と予約状態を確かめてから確定します。削除自体は完了していても、一覧の更新予約に問題がある場合は理由を表示し、終了コード`3`で区別します。非対話では`refresh-sidebar --dry-run`の確認トークンを`--confirm`へ渡します。
+Windows、Node.js 24.2.0以上、クライアントの終了、対応するキャッシュ構造が必要です。列の型・主キー・ローカル行の件数と、照合済み日時へNULLを設定できることも検査し、未知の列・生成列・トリガー・外部キーや重複したローカル行などは、バックアップや変更の前に停止します。変更transaction内でも同じ検査をやり直し、更新・削除件数と予約状態を確かめてから確定します。削除自体は完了していても、一覧の更新予約に問題がある場合は理由を表示し、終了コード`3`で区別します。非対話では`refresh-sidebar --dry-run`の確認トークンを`--confirm`へ渡します。
 
 #### 対話を使わずに実行する
 
@@ -605,8 +605,8 @@ CodexアプリまたはCLIを更新した後は、設定が維持されている
 
 - `manage-git-write-acl.ps1`：Windows、PowerShell 7、`git`、ローカルのNTFS上にあるリポジトリ
 - `manage-codex-disk-pressure.mjs`：Windows、Node.js 18.15以降
-- `manage-marketplace-staging.mjs`：Windows、Node.js 24以降
+- `manage-marketplace-staging.mjs`：Windows、Node.js 24.2.0以上
 - `manage-skill-validator-utf8-patch.mjs`：Node.js 18以降。`apply`による実検証には、PyYAMLを読み込める`python`コマンド
 - `manage-sqlite-trace-log-suppression.mjs`：組み込みの`node:sqlite`を利用できるNode.js 22.5以降
-- `manage-codex-sessions.mjs`：Node.js 24以降。`archive`と`delete`にはWindows、PowerShell 7、対応する操作と保存形式を備えたCodex CLIも必要
-- `manage-codex-history.mjs`：Node.js 24以降。全OS向け。Linuxでは保存済み履歴の参照を含む合成試験の成功を確認済み。macOSは未検証
+- `manage-codex-sessions.mjs`：Node.js 24.2.0以上。`archive`と`delete`にはWindows、PowerShell 7、対応する操作と保存形式を備えたCodex CLIも必要
+- `manage-codex-history.mjs`：Node.js 24.2.0以上。全OS向け。Linuxでは保存済み履歴の参照を含む合成試験の成功を確認済み。macOSは未検証
