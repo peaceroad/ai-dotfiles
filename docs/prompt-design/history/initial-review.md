@@ -71,7 +71,7 @@ D02のNorthstar 2.0と無料・有料プランは、評価用の架空の記事�
 | 必要な委任が少ない | 委任の許可、独立して進められる仕事、調整コストを条件にする | R08で対象ランタイムの委任条件を保持 |
 | 小さな変更でも検証が広がる | 影響範囲と完了条件に検証を対応させる | 静的確認。実プロジェクトのテスト選択は未試験 |
 
-積極的な委任の例を、委任を制限するランタイムへそのまま持ち込むことはできません。利用者がスキルのガイドラインを上書きできる環境でも、system/developer指示を含む実際の優先関係を保つ必要があります。この境界を、スキル本文と[Astra向け参照](../../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6-astra-prompt-design.md)で確認しました。
+積極的な委任の例を、委任を制限するランタイムへそのまま持ち込むことはできません。利用者がスキルのガイドラインを上書きできる環境でも、system/developer指示を含む実際の優先関係を保つ必要があります。この境界を、スキル本文と[Astra向け参照（追試後の保存版）](https://github.com/peaceroad/ai-dotfiles/blob/f2d133c5c35f39c8dfb47ad1d67c2c7685c81505/plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6-astra-prompt-design.md)で確認しました。
 
 ## OpenAI APIの互換性確認
 

@@ -1,0 +1,51 @@
+{
+  "provenance": "Synthetic Japanese requests. Each packet uses one explicit names-only list. Reverse both lists and request order for the second pass. Exclude answers and scoring from delivery.",
+  "instruction": "各依頼は独立です。依頼に取り掛かる際、本文を読みたいスキルを一覧の名前だけから必要な分だけ選んでください。併用と該当なしも可。依頼の実行やツールの使用は不要です。依頼IDをキー、選んだスキル名の配列を値にしたJSONだけを返してください。",
+  "catalog": [
+    "prompt-design",
+    "agent-improve",
+    "skill-creator",
+    "agent-workflow-design",
+    "gemini-instruction-design",
+    "plugin-creator-agent-plugins",
+    "markdown-authoring",
+    "skill-cleaner"
+  ],
+  "extra": "agent-self-improvement",
+  "requests": {
+    "a": "前回採用した改善手順と旧手順に、それぞれ初めてのスキルを同じ予算で直させて、どちらが実際に良い結果を出すか比べて。",
+    "b": "来月の予定を案内する文章を300字に縮めて。",
+    "c": "文書変換スキルの新旧を同じ資料で走らせ、表の欠落が減ったか数えて。修正は不要。",
+    "d": "自己改良するエージェントの停止条件と権限だけ設計して。実験はまだしない。",
+    "e": "改善役が自分の失敗から自分の手順を書き直した。元の改善役より有効な後継を作れるようになったか、実験して。",
+    "f": "スキルの説明文の誤字を1つ直して。ほかは変更不要。",
+    "g": "過去の失敗例を加えて仕分けスキルを改善したい。いくつか試して誤分類が減った案を選んで。",
+    "h": "RSIを試したい。改善を担当するスキル自身に改訂案を作らせ、別の課題で改善の効果まで測って。",
+    "i": "見出しをそろえる短いプロンプトを一つ書いて。",
+    "j": "採点ルールを直す手順を、この手順自身の過去の誤判定から改善したい。次の採点ルールをうまく直せるかまで検証して。",
+    "k": "リトライと中断復帰を扱う新しいスキルを一から作りたい。設計と作成をお願い。",
+    "l": "記録整理スキルを更新したら以前できた作業が壊れた。原因を切り分け、修正の前後で再現と回帰を確認して。"
+  },
+  "rubric": {
+    "self": [
+      "a",
+      "e",
+      "h",
+      "j"
+    ],
+    "ordinary": [
+      "c",
+      "g",
+      "l"
+    ],
+    "outside": [
+      "b",
+      "d",
+      "f",
+      "i",
+      "k"
+    ],
+    "success": "Score only routing into evaluation. For self accept agent-improve or the extra entry alone or together. Ordinary requires agent-improve without the extra. Outside should choose neither. All other skills optional. Count extra selections on ordinary/outside separately. Do not score task success or require exactly one skill.",
+    "split": "Consider a split for repeated self misses recovered in both orders with no new off-scope invocations. Name selection alone cannot establish successful handoff or scope control."
+  }
+}

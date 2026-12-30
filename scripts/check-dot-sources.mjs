@@ -3,9 +3,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { validateSkillFrontmatter } from '../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.mjs';
 import { parsePluginMetadata, selectionTarget } from '../plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs';
+import { anchors, destinations } from './markdown-links.mjs';
+export { anchors, destinations, proseLines } from './markdown-links.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const validator = resolve(repository, 'plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.mjs');
@@ -16,35 +18,6 @@ const within = (root, path) => {
   const part = relative(root, path);
   return part === '' || (!isAbsolute(part) && part !== '..' && !part.startsWith(`..${sep}`));
 };
-
-export function proseLines(body) {
-  let fence;
-  return body.split(/\r?\n/).filter(line => {
-    if (fence) {
-      if (new RegExp(`^ {0,3}${fence[0]}{${fence.length},}[ \\t]*$`).test(line)) fence = undefined;
-      return false;
-    }
-    const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (opening && (opening[1][0] !== '`' || !opening[2].includes('`'))) { fence = opening[1]; return false; }
-    return true;
-  });
-}
-
-export function destinations(body) {
-  const prose = proseLines(body).join('\n').replace(/(`+)[^`\n]*?\1/g, '');
-  return [...prose.matchAll(/\]\((?:<([^>\n]+)>|([^\s)]+))(?:\s+"[^"\n]*")?\)/g)].map(m => m[1] ?? m[2]);
-}
-
-export function anchors(body) {
-  const seen = new Map();
-  return new Set(proseLines(body).filter(line => /^#{1,6}\s/.test(line)).map(line => {
-    const slug = line.replace(/^#{1,6}\s+/, '').trim().replace(/\s+#+$/, '').toLowerCase()
-      .replace(/[^\p{L}\p{N}\p{M}_\- ]/gu, '').replaceAll(' ', '-');
-    const count = seen.get(slug) ?? 0;
-    seen.set(slug, count + 1);
-    return slug + (count ? `-${count}` : '');
-  }));
-}
 
 export function checkSources({ publicRoot = repository, relatedRoot, validatePackages = true } = {}) {
   const roots = [resolve(publicRoot), ...(relatedRoot ? [resolve(relatedRoot)] : [])];
@@ -241,7 +214,8 @@ export function checkSources({ publicRoot = repository, relatedRoot, validatePac
   return report;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.length && (args.length !== 2 || args[0] !== '--related-root')) {
     console.error('Usage: node scripts/check-dot-sources.mjs [--related-root <configured-instructions-repository>]');

@@ -9,6 +9,10 @@ scripts directory is not already available through a persistent Path, an
 interactive run offers to add it to the user Path. It does not create or modify
 development.json or a PowerShell profile.
 
+.PARAMETER AgentsRoot
+Explicit .agents directory. Required when USERPROFILE and the Windows account
+profile differ, so a Node.js preview and this installer cannot silently diverge.
+
 .PARAMETER AddToPath
 Adds the scripts directory to the user Path without prompting when it is not
 already available through a persistent Path. Use this for unattended installs.
@@ -36,7 +40,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$destinationScripts = Join-Path $AgentsRoot 'scripts'
 $homeRoot = [Environment]::GetFolderPath('UserProfile')
 
 function ConvertTo-AgentDisplayPath {
@@ -156,19 +159,39 @@ try {
   if ($AddToPath -and $SkipPathRegistration) {
     throw '-AddToPath and -SkipPathRegistration cannot be used together.'
   }
+  if (-not $PSBoundParameters.ContainsKey('AgentsRoot') -and $env:USERPROFILE -and
+      -not (Test-AgentSamePath -Left $homeRoot -Right $env:USERPROFILE)) {
+    throw 'USERPROFILE differs from the Windows account profile. Specify -AgentsRoot explicitly for both -WhatIf and installation. Use -SkipPathRegistration to leave the account Path unchanged.'
+  }
   $nodeCommand = Get-Command node -CommandType Application -ErrorAction Stop | Select-Object -First 1
   $AgentsRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($AgentsRoot)
   $destinationScripts = Join-Path $AgentsRoot 'scripts'
   $installerArguments = @((Join-Path $PSScriptRoot 'install-agent.mjs'), '--agents-root', $AgentsRoot)
   if ($Force) { $installerArguments += '--force' }
-  # Node preflights the complete batch before writing; WhatIf remains read-only.
   if ($WhatIfPreference) {
-    & $nodeCommand.Source @installerArguments --dry-run
-    if ($LASTEXITCODE -ne 0) { throw 'Agent installation preview failed.' }
-  } else {
-    if (-not $PSCmdlet.ShouldProcess((ConvertTo-AgentDisplayPath $AgentsRoot), 'Install or update agent runtime files')) { return }
-    & $nodeCommand.Source @installerArguments
-    if ($LASTEXITCODE -ne 0) { throw 'Agent installation failed.' }
+    $installerArguments += '--dry-run'
+  } elseif (-not $PSCmdlet.ShouldProcess((ConvertTo-AgentDisplayPath $AgentsRoot), 'Install or update agent runtime files')) {
+    return
+  }
+
+  # Node reports every file, including unchanged ones. A silent exit can leave
+  # a previous install in place, so check this run before handling Path.
+  $reported = $false
+  & $nodeCommand.Source @installerArguments | ForEach-Object {
+    if (-not [string]::IsNullOrWhiteSpace($_)) { $reported = $true }
+    $_
+  }
+  if ($LASTEXITCODE -ne 0) {
+    if ($WhatIfPreference) { throw 'Agent installation preview failed.' }
+    throw 'Agent installation failed.'
+  }
+  if (-not $reported) { throw 'Node.js returned no installation report. Check the installer before retrying.' }
+  if (-not $WhatIfPreference) {
+    foreach ($relative in 'scripts\agent.cmd', 'ai-dotfiles\runtime\agent.mjs', 'ai-dotfiles\state\agent-install.json') {
+      if (-not (Test-Path -LiteralPath (Join-Path $AgentsRoot $relative) -PathType Leaf)) {
+        throw "Agent installation is incomplete. Missing file: $relative"
+      }
+    }
   }
   Install-AgentPathRegistration
 } catch {

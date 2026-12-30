@@ -1,0 +1,3 @@
+## Selecting under a fixed budget
+
+When feasible, compare whole candidate sets by the distinct outcomes they cover, requiring each protected baseline success. If future conditions are uncertain, model the simplest direct interpretation of each stated change first. Keep additional variants separate and check whether including them changes the winner. A larger family of speculative variants should not silently receive greater weight. For a future-coverage goal, maximize coverage under the best-supported interpretation, break ties by additional demonstrated coverage, then consider speculative gains. Follow any explicit priorities instead.

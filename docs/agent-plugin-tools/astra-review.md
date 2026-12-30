@@ -1,10 +1,20 @@
-# agent-plugin-toolsのAstra向け改訂と再監査
+# agent-plugin-toolsの設計と検証
+
+## 0.9.0の既定形式と互換性
+
+新規作成の既定はCodex向けのAgent Plugins 1.0.0です。既存パッケージでは指定済みの形式を維持します。[OpenAIの作成ガイド](https://developers.openai.com/plugins/build/plugins)にある形式で実際に導入できることと、[Agent Pluginsの仕様](https://agent-plugins.org/specification)に沿って作成・検証できる範囲を分けて扱います。
+
+WindowsのCodex CLI 0.180.0では、同じパッケージの`$schema`だけを1.1.0に変えると、カタログには表示されても導入できませんでした。このため開発用の管理コマンドは、この組み合わせに限り、ソースの版更新と登録の前に停止します。別の版の対応状況は、その版で最小パッケージの導入とスキル検出を再確認します。0.9.0はツールのリリース番号で、ツール自身のマニフェストは1.0.0を維持しています。
+
+1.1.0を指定したときは[マニフェスト](https://agent-plugins.org/schemas/1.1.0/plugin.schema.json)の表示名や規約の項目、[MCPサーバー単位の拡張](https://agent-plugins.org/schemas/1.1.0/mcp.schema.json)、[標準フック](https://agent-plugins.org/schemas/1.1.0/hooks.schema.json)を扱えます。同一パッケージ内ではスキーマの版をそろえます。Marketplace内では異なる版のパッケージを併存させられます。拡張の意味やイベントの発火はクライアントごとに確認が必要です。
+
+[同一入力での比較と実際の導入結果](../../evals/agent-plugin-tools/plugin-creator-agent-plugins/package-compatibility.md)に試験条件と限界を記録しました。日常の作業手順は[プラグインのREADME](../../plugins/agent-plugin-tools/README.md)を参照してください。
 
 ## 0.8.0で見直した範囲
 
 2026年12月に、[GPT-6.3 Astraの指針](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra#prompting-best-practices)を参考に、依頼の範囲、失敗後の再開、結果の裏付けを確認しました。プラグインの作成や検証に特定のモデルや推論レベルを要求する変更はありません。
 
-**形式の選択。** [OpenAIの作成ガイド](https://developers.openai.com/plugins/build/plugins#add-openai-specific-metadata)は、ルートの`plugin.json`に置いた`extensions["com.openai"]`が互換用の設定全体に優先すると説明しています。移行時に有効な設定が失われないよう、作成と移行の手順に優先順位を明記しました。サーバー単位の拡張は[Agent Plugins 1.0.0](https://agent-plugins.org/specification)のMCP定義に含まれないため、用途ごとに検査を分けます。
+**形式の選択。** [OpenAIの作成ガイド](https://developers.openai.com/plugins/build/plugins#add-openai-specific-metadata)は、ルートの`plugin.json`に置いた`extensions["com.openai"]`が互換用の設定全体に優先すると説明しています。移行時に有効な設定が失われないよう、作成と移行の手順に優先順位を明記しました。サーバー単位の拡張は[Agent Plugins 1.0.0](https://agent-plugins.org/schemas/1.0.0/mcp.schema.json)のMCP定義に含まれないため、用途ごとに検査を分けます。
 
 **操作の選択。** [作成と配布の4問と追加の移行課題](../../evals/agent-plugin-tools/plugin-creator-agent-plugins/operation-routing.md)を試しました。共通の4問は従来の指示でも必要な判断に到達しました。新しい版では、開発用ソースと生成された共有コピー、参照だけを載せる一覧の選択を入口にまとめました。連携する[CLI用の4問](../../evals/ai-dotfiles-cli/ai-dotfiles-cli/operation-routing.md)でも、保存先変更と移動、プレビューと実行の区別を確認しました。各版の応答数は少なく、自動選択率や性能向上を示す結果ではありません。
 
@@ -28,7 +38,7 @@
 
 [Astra公式ガイド](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra)は、確認質問による停止、指示ファイルへの感度、必要以上の検証などの傾向を挙げています。これらは指示を点検する観点であり、このプラグインに実運用上の不具合があったことを証明するものではありません。
 
-パッケージの契約は[Agent Plugins 1.0.0仕様](https://agent-plugins.org/specification)と[Agent Skills仕様](https://agentskills.io/specification)に従います。Astraへの対応でpackage形式やクライアント設定は変更していません。[Codexのプラグイン資料](https://learn.chatgpt.com/docs/build-plugins)とローカルの`codex-cli 0.153.4`のヘルプも確認しました。
+パッケージの契約は[Agent Plugins 1.0.0のマニフェスト](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)と[Agent Skills仕様](https://agentskills.io/specification)に従います。Astraへの対応でpackage形式やクライアント設定は変更していません。[Codexのプラグイン資料](https://learn.chatgpt.com/docs/build-plugins)とローカルの`codex-cli 0.153.4`のヘルプも確認しました。
 
 | 対象 | 採用した変更 |
 | --- | --- |

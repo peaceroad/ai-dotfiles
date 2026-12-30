@@ -1,0 +1,8 @@
+{
+  "protocol.json": "4467fd71aab7741bdd5899573bffec9ed6e560448cfa85ab48c43a3f422b655b",
+  "tasks.json": "9a4dd3e5a7c937c13bcd9460e24d971ec53dece28f6e9d060cfadf4f0cbe5f51",
+  "packet.cjs": "386de38fcf28af725100e5a5673c634fa47581dabe74685f2e96f570696da25c",
+  "job.cjs": "0913cacc2b6bf46b266fd8364307bc1d4296f863b709363330f04341410504a4",
+  "../generations/results.json": "9627941f6a5dae0704155ce39aeafdfb8572d293b2ceb5f0e18f5dedb4483242",
+  "../../../agent-eval-tools/agent-improve/full-trial/engine.cjs": "48943cbceadda5959171a19b4b39d02bdf69b8e613308171353c07629b60c178"
+}

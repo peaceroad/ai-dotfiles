@@ -1,8 +1,7 @@
 // @ai-dotfiles agent-dev-runtime managed
 // Read-only history evidence shared by the Python TOML inspector and Node CLI.
 import { realpathSync } from 'node:fs';
-import { join, resolve, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative, sep } from 'node:path';
 import { createRolloutIndex } from './session-export-content.mjs';
 import { filesystemPath, regularFile, UUID } from './session-export-storage.mjs';
 import { withRolloutBudget } from './session-rollout-io.mjs';
@@ -80,7 +79,8 @@ async function recentSessions({ home, limit = 12 }) {
   } catch { return { sessions: [], notes: ['Session index discovery failed; use manual entry.'], activitySource: 'state-index' }; }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   try {
     let input = '';
     for await (const chunk of process.stdin) { input += chunk; if (input.length > 65536) reject('input-too-large'); }

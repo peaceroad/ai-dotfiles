@@ -191,10 +191,12 @@ test("init supports multiple plugin configs while sharing managed files", async 
     const secondPluginRoot = path.join(repositoryRoot, "plugins", "second-plugin");
     await mkdir(secondPluginRoot, { recursive: true });
     await writeJson(path.join(secondPluginRoot, "plugin.json"), {
-      $schema: schema,
+      $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
       name: "second-plugin",
       version: "0.1.0",
     });
+    const hooks = path.join(secondPluginRoot, "hooks.json");
+    await writeJson(hooks, { $schema: "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json", hooks: {} });
     const marketplacePath = path.join(
       repositoryRoot,
       ".agents",
@@ -215,6 +217,17 @@ test("init supports multiple plugin configs while sharing managed files", async 
     assert.equal(secondInit.status, 0, secondInit.stderr);
     assert.match(secondInit.stdout, /Reused: scripts\/local-plugin\.mjs/u);
     assert.equal(JSON.parse(await readFile(secondConfigPath, "utf8")).pluginRoot, "plugins/second-plugin");
+    const validateSecond = () => spawnSync(process.execPath, [runner, "validate", "--config", secondConfigPath],
+      { cwd: repositoryRoot, encoding: "utf8" });
+    const supported = validateSecond();
+    assert.equal(supported.status, 0, supported.stderr);
+    assert.match(supported.stdout, /1\.1\.0.*portable hooks: present/);
+    const original = await readFile(hooks);
+    await writeJson(hooks, { $schema: "https://agent-plugins.org/schemas/1.0.0/hooks.schema.json", hooks: {} });
+    const mismatch = validateSecond();
+    assert.equal(mismatch.status, 1);
+    assert.match(mismatch.stderr, /hooks\.json\.\$schema/);
+    await writeFile(hooks, original);
 
     const ambiguousValidation = spawnSync(process.execPath, [runner, "validate"], {
       cwd: repositoryRoot,

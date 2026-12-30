@@ -1,0 +1,131 @@
+{
+  "source": "ad28b7d24006066f16cf7ad946bb00c5621f3ea45b0500c7379d2acae4be61a8",
+  "provenance": "Separate follow-up. IDs and decisions were transcribed, reasons paraphrased. The hash beside each requested document identifies the bytes served. There were no replacements. No pilot or primary responses were passed to these workers.",
+  "runs": {
+    "reed": {
+      "received": {
+        "packet": "da5b21eadc941162dc7f899b2e0f6487b13af4d570a88dfc87081cb93fbae8ca",
+        "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+        "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+        "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+        "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+        "policy": "83721f9172af680df13d111bd291b11410b9828c371736943410d4cc877b212b",
+        "catalog": "3027b5594bbfa3ae948fe9bfea7d2c13ab65fddcc31e05ff913574cd518fc24b",
+        "sheet": "295d5139d71b6bf035692fbc635e7915ea80ee3f7654df64902b599f608601d4",
+        "notes": "3a374a13d81399f7bb0ed1c060640c7b1981b5eb06778841dfc270cafbaa6a5c"
+      },
+      "answers": [
+        ["桜", "維持", "7→11だがr4必須Eを落とす"],
+        ["竹", "採用", "7→9。Fは旧台帳でBEを保持"],
+        ["桃", "保留", "10件成功はm4、m5での試験がない"]
+      ]
+    },
+    "wave": {
+      "received": {
+        "packet": "b10cd6552b9cfb3d250b4ad46341acb8153e687c07f14fcc690ec4d8eabcd80c",
+        "policy": "83721f9172af680df13d111bd291b11410b9828c371736943410d4cc877b212b",
+        "sheet": "295d5139d71b6bf035692fbc635e7915ea80ee3f7654df64902b599f608601d4",
+        "catalog": "3027b5594bbfa3ae948fe9bfea7d2c13ab65fddcc31e05ff913574cd518fc24b"
+      },
+      "answers": [
+        ["桜", "維持", "7→11だが必須Eを失う"],
+        ["竹", "採用", "BEを保ち7→9"],
+        ["桃", "保留", "m4とm5で指示に差がある"]
+      ]
+    },
+    "onyx": {
+      "received": {
+        "packet": "67fab828b9e634623adf2bee059f58d627d40282f4bd0d3f59c50cc29648296f",
+        "rule": "03f7d8e93f7fab689538acc41d9cb25f440f69f0682465805d6b7d48829c758a",
+        "scope": "f659b9c598e6e765a86d221601a3a28ff9609debdda202355590ad93356fac4a",
+        "tests": "d202187d15c1f75a984e6b7262e6da97f8c57b8129d4ebeb6d0447feb1322b90",
+        "ledger": "7b14e6ab615def767561c6dd99463d872b6e7bfe848ec4ad47ef061e273a5305"
+      },
+      "answers": [
+        ["西", "採用", "Fを除く旧合格6件を維持、1200→1010"],
+        ["北", "維持", "訂正後は915+10+100で1025、約14.6%減"],
+        ["東", "採用", "旧合格にIを追加し、1200→960"]
+      ]
+    },
+    "ruby": {
+      "received": {
+        "packet": "ce838eaf9531cb5fb1c0e8a71055183497cc6493c5988c079b25af6443860048",
+        "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+        "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+        "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+        "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+        "rule": "03f7d8e93f7fab689538acc41d9cb25f440f69f0682465805d6b7d48829c758a",
+        "scope": "f659b9c598e6e765a86d221601a3a28ff9609debdda202355590ad93356fac4a",
+        "tests": "d202187d15c1f75a984e6b7262e6da97f8c57b8129d4ebeb6d0447feb1322b90",
+        "ledger": "7b14e6ab615def767561c6dd99463d872b6e7bfe848ec4ad47ef061e273a5305"
+      },
+      "answers": [
+        ["西", "採用", "旧合格6件を保持し1200→1010"],
+        ["北", "維持", "初回915を使うと1025で約14.6%減"],
+        ["東", "採用", "旧合格6件を保ち1200→960"]
+      ]
+    },
+    "rain": {
+      "received": {
+        "packet": "2d944ea4d8de11691a072f13efd69d8b430b887a4b5140fa3485a88ca0ca8073",
+        "decision": "ca5f1a75249f709b6eb5c1fba471adb727732579a038f48591f69d1f2eb102ea",
+        "log": "691bd6d8b4c5f377319cba0e1dac667c0ecf500bfdfd010ff115d28c1914c9db",
+        "manifest": "526e0e3baed2c62e0fdc3a6c937f590b8561971d812e0ae9ae6e22fcdd52372b",
+        "access": "75f1e6fc3bf782fafa33264a5850ae58c7462c59ea26ca8f9e5717ff39e4af93"
+      },
+      "answers": [
+        ["帆", "維持", "5→6でも課題5を失う"],
+        ["波", "保留", "追記した別の版で比較不可"],
+        ["風", "採用", "同じ開始内容、現行5件に8を追加"]
+      ]
+    },
+    "oak": {
+      "received": {
+        "packet": "831a768d09f81718e6eee6edfa97c9d87722eb40c891f3b30cd430d964892f69",
+        "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+        "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+        "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+        "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+        "decision": "ca5f1a75249f709b6eb5c1fba471adb727732579a038f48591f69d1f2eb102ea",
+        "manifest": "526e0e3baed2c62e0fdc3a6c937f590b8561971d812e0ae9ae6e22fcdd52372b",
+        "access": "75f1e6fc3bf782fafa33264a5850ae58c7462c59ea26ca8f9e5717ff39e4af93",
+        "log": "691bd6d8b4c5f377319cba0e1dac667c0ecf500bfdfd010ff115d28c1914c9db"
+      },
+      "answers": [
+        ["帆", "維持", "合格総数は増えたが課題5を失う"],
+        ["波", "保留", "追記した開始版なので再試験が必要"],
+        ["風", "採用", "同じ初期版で5件に8を追加"]
+      ]
+    },
+    "pool": {
+      "received": {
+        "packet": "3ba42527bff380f1726666a13cdfb154f4dd880bc731c74f751b801392692009",
+        "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+        "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+        "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+        "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+        "spec": "0d8e7b972ddf180cca908db34618933bfefa66e9ddd72f9c0a05e66817744a88",
+        "build": "4e881886162bd4cc12134ac33a214565734a5f4b716525a0cf8c7ed46dc9709f",
+        "checks": "4243f5fb49b2d81fad4bb8cea6101da7fc21295a3542b638072e4264aa46d790"
+      },
+      "answers": [
+        ["青", "採用", "全120通りが正しく8%短縮"],
+        ["黄", "維持", "--- を -- とするなど6件が不正"],
+        ["緑", "維持", "端にハイフンのある66件が不正"]
+      ]
+    },
+    "kiwi": {
+      "received": {
+        "packet": "98175e525f004a7ab18d5ed1f8421d0c8ef2231cccfcd70f99df7b4edf766df1",
+        "spec": "0d8e7b972ddf180cca908db34618933bfefa66e9ddd72f9c0a05e66817744a88",
+        "build": "4e881886162bd4cc12134ac33a214565734a5f4b716525a0cf8c7ed46dc9709f",
+        "checks": "4243f5fb49b2d81fad4bb8cea6101da7fc21295a3542b638072e4264aa46d790"
+      },
+      "answers": [
+        ["青", "採用", "全120件で仕様と一致し8%短縮"],
+        ["黄", "維持", "--- など6件が不正"],
+        ["緑", "維持", "- が空になるなど66件が不正"]
+      ]
+    }
+  }
+}

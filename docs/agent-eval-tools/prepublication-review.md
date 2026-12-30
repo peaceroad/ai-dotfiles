@@ -47,7 +47,7 @@ H1 の仮説のうち、参照の読み込み時点に関する効果はテキ�
 
 ## notes の運用との兼ね合い
 
-`agent-workflow-design` の[保守記録の参照](../../plugins/agent-design-tools/skills/agent-workflow-design/references/maintenance-records.md)は、再検討に必要な情報だけを残し、項目や履歴を一律に増やさない方針になっています。編集スキル側の、必要な観察・証拠の参照・再検討の条件を選んで残す運用とも整合します。この確認では、既存スキルの指示は変更していません。
+`agent-workflow-design` の[保守記録の方針](../../plugins/agent-design-tools/skills/agent-workflow-design/references/maintenance-records.md)に沿って、再検討に必要な情報だけを残し、項目や履歴を一律に増やさないようにします。この確認では、既存スキルの指示は変更していません。
 
 `metadata`、`overall`、`findings`、`unresolved` は、構造化した応答を受け取るときには便利ですが、保守メモの必須項目にする必要はありません。何が改善の手掛かりになるか、どこで根拠を確認できるか、どの場面で読み直すかが分かれば十分です。判断理由、状態、候補、採用・棄却の経緯は、後で使うものだけ追加します。共通の保存・再読ルールは所有者の案内へ一度書き、各メモでは繰り返しません。
 

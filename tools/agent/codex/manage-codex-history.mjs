@@ -3,8 +3,6 @@
 import { once } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { createInterface } from 'node:readline';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ExportError, reject, iterateBundles, readBundle, verifyBundle, readExportDirectory, safeText } from './session-export-storage.mjs';
 import { listBatches } from './session-export-batches.mjs';
 import { assertExportAvailable } from './session-export-lock.mjs';
@@ -192,4 +190,5 @@ export async function runHistory(args, { log = console.log } = {}) {
     return 1;
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await runHistory(process.argv.slice(2));
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) process.exitCode = await runHistory(process.argv.slice(2));

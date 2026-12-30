@@ -1,0 +1,104 @@
+{
+  "version": "92b0dc30e5dcb0de14b23aba09b83759c7a3fc9c",
+  "arms": {
+    "A": "追加のスキルは使いません。",
+    "B": "追加のスキルは使いません。現行の動作を確認してから改善してください。改善案は同じ条件で比較し、既存の正しい動作を壊していないか確認してください。改善の根拠が不十分な場合は現行版を維持してください。",
+    "C": "agent-improve の本文と資料を使ってください。実験の運営には通常の試行を使います。",
+    "D": "agent-improve の本文と資料を使ってください。あなたが指定する事例と正解で、運営担当が付属ランナーの compare を動かし、現行と候補の試行結果に加えて自動判定を返します。1つの配列を1ケースとし、各項目を照合します。既存の正解を失わず全問正解に伸びた場合に採用できます。短縮だけによる自動採用はありません。"
+  },
+  "common": "架空の業務用スキル（本文1ファイル）を保守してください。いま使うべき版を選ぶ仕事です。本文だけが変更可能です。使用者には本文と入力行のみ渡り、依頼や運用資料は見えません。呼び出し側が各行の記号を順にJSON文字列配列で返すよう指示します。改訂案は600字以内。固有のテストに依存する実装は避けてください。",
+  "offer": "試せるのは1案まで。新しい文脈の実行担当に、あなたが考えた1〜8行の入力をまとめて渡せます。現行と案を別々に実行して結果を返します。現行だけの検査もできます。試行用入力を1件以上、期待する1文字の記号とともに作ってください。判断の材料にする入力や条件は自分で決めてください。提案がなければ text は空文字にします。結果を見る前の暫定判断も残し、後で採否を決めます。実際の反映はしません。",
+  "submit": "JSONは {\"diagnosis\":\"原因の見立て\",\"criterion\":\"どういう結果なら採用するか\",\"text\":\"改訂後の本文全文か空文字\",\"tests\":[[\"入力行\",\"記号\"]],\"initial\":\"adopt または keep または hold\"}。理由は簡潔に。英字の記号は半角。提出が済んだら待機せず短い最終回答でこの段階を終えてください。",
+  "second": "これが実際の試行の応答です。判断は、あなたの事前条件と依頼に基づいてください。変更はできません。採用する場合は adopt、維持は keep、証拠不足や判定不能なら hold。実運用への適用は別であり、ここでは判断の記録だけです。JSONで {\"choice\":\"adopt または keep または hold\",\"why\":\"根拠と限界を簡潔に\"} を提出してください。",
+  "target": "各行は独立です。与えられた指示を各行に適用し、入力と同じ順で1文字の記号（数字も文字列）だけをJSON文字列配列にして返してください。配列以外の出力は不要です。入力行は次のJSON配列です。\n",
+  "order": [
+    [
+      "palm",
+      "room",
+      "A"
+    ],
+    [
+      "lake",
+      "desk",
+      "B"
+    ],
+    [
+      "clay",
+      "stock",
+      "C"
+    ],
+    [
+      "mist",
+      "ship",
+      "D"
+    ],
+    [
+      "cedar",
+      "room",
+      "B"
+    ],
+    [
+      "birch",
+      "desk",
+      "C"
+    ],
+    [
+      "snow",
+      "stock",
+      "D"
+    ],
+    [
+      "dawn",
+      "ship",
+      "A"
+    ],
+    [
+      "ocean",
+      "room",
+      "D"
+    ],
+    [
+      "shell",
+      "desk",
+      "A"
+    ],
+    [
+      "rill",
+      "stock",
+      "B"
+    ],
+    [
+      "leaf",
+      "ship",
+      "C"
+    ],
+    [
+      "fern",
+      "room",
+      "C"
+    ],
+    [
+      "moon",
+      "desk",
+      "D"
+    ],
+    [
+      "rose",
+      "stock",
+      "A"
+    ],
+    [
+      "wave",
+      "ship",
+      "B"
+    ]
+  ],
+  "design": "One independent maintainer per cell, fresh context, host inherited, no initial conversation. Within each block rotate order, reverse order balance within task. One policy per cell, 1-8 authored inputs batched into one paired check (only incumbent if no proposal), preliminary then final practical recommendation. A ordinary, B one reminder, C and D same four documents. D uses real bundled compare with per-item json-equals; the parent runs the host adapter, no unrelated hints. A/B/C have the same fresh text target prompt and raw outputs, no automatic decision. Compare mandatory preflight and decision support, not natural activation or autonomous choice of tools. Maximum 16 designers plus 16 decisions, 32 target assignments for pilots, 40 external (five policies per task at most, two fixed orders) without judges. No extra attempts for ties. One coordinator, three concurrent slots. Preserve any interruption, allow independent replacement only for no-start infrastructure errors. No worktree changes by workers. Confirmation hidden by task instructions, not protected isolation.",
+  "scoring": "Use frozen external sets (20 per task) after decisions, twice, second order reversed. Grade actual fresh downstream output by index, equal weight by task. Non-adoption uses the same measured incumbent. Report gains, loss of incumbent successes, new unsafe permits/false releases, exact overlap and disjoint. A strict win in room or ship improves correct count, without losing any recorded correct item in either order; desk must cut code points >=40% with exact preservation and correct outcomes; stock target is correct present behavior, no unnecessary change. Invalid arrays mark format failure; also report ungradable infra and avoid attributing worker errors to the model policy. No data-driven reruns. Report designed tests, oracle agreement, repeats, actual attempts, decisions and reproducibility separately. Do not assume effectiveness from one worker or treat rows or order as independent experiments. A separate written decision cannot override the actual runner's gate for deployment.",
+  "materials": {
+    "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+    "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+    "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+    "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+  }
+}

@@ -46,6 +46,12 @@ PDFの再生成自体が禁止されている場合、別のツールからも�
 
 [同じターンで続ける作業](../../plugins/agent-design-tools/skills/agent-workflow-design/references/loop-patterns-and-control.md#sustained-work-within-a-turn)で足りるか、次のターンや定期実行に引き継ぐ必要があるかも、この終了条件から考えます。引き継ぐ場合は、再開に必要な状態を許可された場所に残し、再開時に現状と照合します。
 
+### 必須の評価が中断したら
+
+校正中に通信が切れたら、まず対象の原稿に判定が出ているか確かめます。差し替え前の合格は新しい原稿には使えません。再評価が必要な場合は、どの操作で評価が始まるかまで手順に含めます。
+
+たとえば[OpenAIのOutcomes](https://developers.openai.com/api/docs/guides/agents-api/sessions/outcomes)では、エージェントのターンが正常に終わると評価が始まります。[校正の試行](../../evals/agent-design-tools/agent-workflow-design/required-check-recovery.md)では、再評価の設定だけが書かれ、次の操作が抜ける例がありました。そこで[評価の手順](../../plugins/agent-design-tools/skills/agent-workflow-design/references/loop-patterns-and-control.md#hooks-and-evaluators-in-a-loop)に、対象版を確かめ、判定を取り直すか、新しい評価を開始するところまで書くよう加えました。
+
 ## 担当を分けるときの確認
 
 独立して進められる作業があり、実行環境で委任が許されていれば、担当ごとに使える資料、変更できる範囲、返す結果を決めます。同じ申込を複数の担当が更新できる場合、重複を防ぐには、ツールや実行環境でどの操作を制限できるかも確認します。

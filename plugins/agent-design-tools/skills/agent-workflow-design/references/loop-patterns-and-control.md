@@ -88,6 +88,8 @@ Separate recall of a relevant rule, validation that it applies to the current ev
 
 Place feedback near the action when it can improve the current result. Choose evaluator independence using the [evidence and evaluation criteria](state-evidence-and-recovery.md#evidence-and-evaluation), and bound repair or stop-hook re-entry with the runtime limits and progress rules.
 
+For a required check, name the event that starts it and the version it inspects. After an interruption or edit, explain how to recover a matching verdict or trigger a fresh check on the intended version. If the check runs only after a successful turn, include that turn in the recovery steps. Changing the settings alone may leave the check idle.
+
 If a check is unavailable, choose the response from its role. A quality aid may be omitted with a reported limitation; a required permission or consequential-action gate cannot be silently skipped.
 
 ## Source notes

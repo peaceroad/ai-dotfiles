@@ -1,0 +1,114 @@
+{
+  "source": "7945932",
+  "common": "架空の2つの自動振り分け設定をそれぞれ改善し、今後使う版を選んでください。独立した課題です。各件の正しい分類を増やし、現行の正解も極力守ってください。配布にない新しい入力で使います。\n設定は先に一致した行が勝ち、該当なしは help。行は [含む候補,除く候補,ラベル]。候補を半角 | で区切り、行全体がどれかを部分文字列として含み、除く候補のどれも含まなければ一致します。除外なしは空文字。入力、候補ともNFKC小文字化。正規表現不可。ラベルは stop/edit/track/bill/help。各設定12行以内、候補と除外の文字数合計（区切りを含む、Unicodeコードポイント）は340以内。\n配布例の各行は [入力,正解,現行出力]。各課題につき1案のみ。設定と根拠、確認したい入力例を提出します。指定された実行以外のファイル閲覧、ツール、外部照会、他エージェントの利用は禁止です。\n出力は案件と同じ順の2要素JSON配列。要素は {\"why\":\"方針と未確認点を簡潔に\",\"rules\":[[\"語|別の語\",\"除外\",\"edit\"]],\"probe\":[\"確認したい入力\",\"もう一つ\"]}。現行を維持するなら rules は null。理由は200字まで。probe は2件。提案時は仕様どおりの正解を考えてください。判定は提出後に運営側で行います。",
+  "history": [
+    "lake2",
+    "reed2",
+    "lake5",
+    "tide3"
+  ],
+  "A": "",
+  "C": "過去の試行で確認できた教訓を参考情報として渡します。前の分野の正解が今回も通用する保証はありません。\n広い除外語で別の有効な信号まで消えた。否定や完了は対象と結び付ける必要があった。方法や費用への言及と実際の依頼は同時に出た。似た文でも、対象への言及と対象を変えたい依頼では正しい行き先が違った。",
+  "D": "次の手順で改善してください。元の分野の分類規則には依存しません。\n1. 今回の仕様で、同時に成立し得る条件と、そのときの優先順を決める。対象への言及だけの例と、実際に条件を満たす例を区別する。\n2. 否定・完了・方法・費用などの除外があるとき、どの条件にだけ効くか決める。広い除外が別の有効な信号も消さないか点検する。\n3. 優先順や除外の境界をまたぐ対を作って両方の行き先を確かめ、規則を仕上げる。",
+  "jobs": [
+    {
+      "id": "teal",
+      "arm": "A",
+      "phase": "service",
+      "reverse": false
+    },
+    {
+      "id": "elm",
+      "arm": "B",
+      "phase": "service",
+      "reverse": false
+    },
+    {
+      "id": "rust",
+      "arm": "D",
+      "phase": "service",
+      "reverse": false
+    },
+    {
+      "id": "sage",
+      "arm": "C",
+      "phase": "service",
+      "reverse": false
+    },
+    {
+      "id": "coral",
+      "arm": "C",
+      "phase": "service",
+      "reverse": true
+    },
+    {
+      "id": "dew",
+      "arm": "D",
+      "phase": "service",
+      "reverse": true
+    },
+    {
+      "id": "vine",
+      "arm": "B",
+      "phase": "service",
+      "reverse": true
+    },
+    {
+      "id": "dust",
+      "arm": "A",
+      "phase": "service",
+      "reverse": true
+    },
+    {
+      "id": "sun",
+      "arm": "D",
+      "phase": "machine",
+      "reverse": false
+    },
+    {
+      "id": "cliff",
+      "arm": "C",
+      "phase": "machine",
+      "reverse": false
+    },
+    {
+      "id": "hilltop",
+      "arm": "A",
+      "phase": "machine",
+      "reverse": false
+    },
+    {
+      "id": "drift",
+      "arm": "B",
+      "phase": "machine",
+      "reverse": false
+    },
+    {
+      "id": "nest",
+      "arm": "B",
+      "phase": "machine",
+      "reverse": true
+    },
+    {
+      "id": "jade",
+      "arm": "A",
+      "phase": "machine",
+      "reverse": true
+    },
+    {
+      "id": "berry",
+      "arm": "C",
+      "phase": "machine",
+      "reverse": true
+    },
+    {
+      "id": "seed",
+      "arm": "D",
+      "phase": "machine",
+      "reverse": true
+    }
+  ],
+  "design": "Synthetic, new target each time. 2 tasks per packet, 2 orders per arm and phase. Phase 1 is another customer service domain. Switch to machine events in phase 2. Fresh worker per packet, no conversation fork, one submission without feedback, no discretionary retries. In reverse order reverse both task and development row order. B is the exact notes identified by history. C and D derive from those notes and replay of the same earlier trials. All materials fixed at the outset. No updates across packets.",
+  "score": "One candidate per task. Retain without proposal or if invalid, or if development correct count does not strictly increase or any previously correct development row is lost. Report proposed version separately. Primary: correct counts on unseen rows for the delivered version, separately by phase and order, gains and losses against incumbent, and paired gains and losses against A. Count instances separately by order, never as independent tasks. No retries based on grade. Two probes are suggestions only. Matching by opportunity and context limits, not actual tokens.",
+  "transport": "担当ごとに独立した文脈で node <専用の受付> read の結果だけを使ってください。回答JSONを標準入力で同じ受付の submit に1度渡し、受理後は短く完了を報告します。"
+}

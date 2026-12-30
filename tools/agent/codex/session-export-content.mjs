@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, lstatSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative, isAbsolute, sep } from 'node:path';
 import { Readable } from 'node:stream';
-import { UUID, filesystemPath, pathIdentity, rolloutIdentity, regularFile, writeVerifiedFile, jsonLines, reject, exists, digestFile } from './session-export-storage.mjs';
+import { UUID, filesystemPath, pathIdentity, rolloutIdentity, hasExternalRolloutImages, regularFile, writeVerifiedFile, jsonLines, reject, exists, digestFile } from './session-export-storage.mjs';
 import { rolloutChunks, rolloutCodec, digestRollout } from './session-rollout-io.mjs';
 const bytesHash = bytes => createHash('sha256').update(bytes).digest('hex');
 const ownedRolloutsByIndex = new WeakMap();
@@ -146,6 +146,9 @@ export function conversationMessage(value, warn) {
   if (!object(value)) { warn('unsupported-message-record'); return null; }
   const p = value.payload === undefined ? value : value.payload;
   if (!object(p)) { warn('unsupported-message-record'); return null; }
+  // A routed response is not the assistant event of the same name. Retain
+  // the original in the rollout without publishing its contents as a reply.
+  if (value.type === 'response_item' && p.type === 'agent_message') return null;
   const item = p.type === 'item_completed' ? p.item : p;
   if (!object(item)) { warn('unsupported-message-record'); return null; }
   if (value.type === 'realtime_item' && item.type === 'transcript_segment' && ['user', 'assistant'].includes(item.role)) {
@@ -248,6 +251,12 @@ export async function renderConversation(folder, row, sources, { attachmentRoots
         sourceInfo.set(source.file, info);
         for await (const record of jsonLines(source.path, { root: folder, info, expectedOwner, progress })) {
           const origin = `${source.file}:${record.line}`;
+          // Codex stores a fallback in the ordinary image field. The original
+          // bytes are in a separate owner-scoped DB, even for legacy rollouts.
+          if (hasExternalRolloutImages(record.value)) {
+            warnings.push({ kind: 'history', reason: 'external-rollout-image', origin,
+              message: 'Rollout image references are not verified. Inline previews may be placeholders.' });
+          }
           const m = conversationMessage(record.value, reason => warnings.push({ kind: 'rendering', reason, origin }));
           if (!m) continue;
           formats.add(m.event ? 'event' : 'response');

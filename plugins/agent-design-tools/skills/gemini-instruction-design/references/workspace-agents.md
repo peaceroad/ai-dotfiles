@@ -23,7 +23,7 @@ Workspace Studio uses Drive links in skill instructions rather than direct local
 
 Sharing a Studio skill lets recipients make copies. Review the included text, email addresses and copies of referenced flows before sharing. Replace private destinations with recipient-specific settings where needed. Check access to linked Drive files separately and establish how updates reach each copy. A skill developed in Docs still needs creation and activation in Studio. Later Docs edits use the documented sync operation.
 
-The default Gemini agent uses the personal Skills library; each team mini has its own skills. Prepare the expertise and resources for the intended mini instead of assuming the author's library follows it. Current Workspace help lists external connectors for the default agent, but not team minis. Verify support before assigning connector work to a mini; offer a separately authorized handoff or report the capability gap.
+Check that existing Workspace Skills are still turned on. Some require reactivation in Studio. The default Gemini agent uses the personal Skills library. Where available, personal minis can use shared personal skills. Each team mini has its own library and needs its own access to linked files. Workspace help lists admin-approved external connectors for the default agent and personal minis, and excludes team minis. Verify support before assigning connector work or proposing an authorized handoff.
 
 Workspace help says a task's skill takes precedence over conflicting agent core instructions. Design coherent scopes across those layers, and place required access/action controls in the runtime. This precedence does not authorize overriding platform restrictions or treating retrieved documents as instructions.
 

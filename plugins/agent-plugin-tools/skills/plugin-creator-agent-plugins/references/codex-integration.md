@@ -22,12 +22,14 @@ Before installation or an installation test, inspect only the same-named standal
 
 Identify the exact plugin and Marketplace, source root, current version policy, and requested client. Validate the source and any required repository checks before installation effects. For a request that includes assembly, complete `sync` and the appropriate `check` before installing the generated copy; see [marketplace-distribution.md](marketplace-distribution.md).
 
-Inspect the installed CLI's help for the operations needed. These examples match `codex-cli 0.177.3`. For a known Marketplace, `codex plugin list --marketplace <name> --available --json` narrows the inspection on this build.
+Check the intended Codex build before deploying a 1.1.0 source. In isolated local Marketplace tests, Codex CLI 0.180.0 installed the 1.0.0 package and rejected the same package declaring 1.1.0. Listing the candidate still succeeded. The developer manager stops that specific 1.1.0 installation before a version write or registration. Other builds require their own evidence. Never rewrite the source schema to retry a failed installation.
+
+Inspect the installed CLI's help for the operations needed. These examples match `codex-cli 0.180.0`. Substitute the actual Marketplace name.
 
 ```powershell
 codex plugin --help
 codex plugin marketplace list --json
-codex plugin list --available --json
+codex plugin list --available --marketplace '<marketplace-name>' --json
 ```
 
 Read-only listing establishes the current registration and snapshot. Select by plugin and Marketplace identity, including source path where available, rather than array position. If a command or JSON contract changed, use the current documented equivalent or repair the repository wrapper before relying on its result.
@@ -93,7 +95,7 @@ A higher-level index may require an explicit stored version policy. Preserve tha
 
 ### What the command establishes
 
-The manager validates source and configured checks, checks the registration and rereads the source manifest before a version write. An unknown registration response or conflicting root stops installation before that write. It then applies the version policy, registers the Marketplace when needed and invokes Codex. It compares the installed manifest and reported snapshot with the source name and declared version and checks a reported source path when available.
+The manager validates the source and configured checks, inspects registration and rereads the source manifest before a version write. An unknown registration response or conflicting root stops installation before that write. It then applies the version policy, registers the Marketplace when needed and invokes Codex. It compares the installed schema, name and declared version with the source. The Marketplace-scoped snapshot verifies installation, name, declared version and a reported source path when available.
 
 Use `status` to inspect the reported enabled state. Missing evidence is unknown. The installed entry takes precedence over an available update. A changed response shape, ambiguous match or conflicting source cannot establish success. The install command does not require the plugin to be enabled. Equal names and versions cannot establish byte-for-byte equality or component execution.
 

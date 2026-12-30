@@ -122,11 +122,21 @@ const threadSettings = shape({ model: text, model_provider_id: text, approval_po
 }, { disabled_plugin_ids: strings });
 
 const imageFields = { image_url: text, file_id: text, detail };
-const content = tagged({ input_text: [{ text }], output_text: [{ text }], input_image: [{}, imageFields], input_audio: [{ audio_url: text }] });
+// rust-v0.180.0 protocol/src/models.rs preserves optional arrays of opaque JSON.
+const content = tagged({ input_text: [{ text }], output_text: [{ text }, { annotations: array(json), logprobs: array(json) }],
+  input_image: [{}, imageFields], input_audio: [{ audio_url: text }] });
 const checkedContent = (v, tokens) => content(v, tokens) && (v.type !== 'input_image' || text(v.image_url) || text(v.file_id));
 const outputPart = tagged({ input_text: [{ text }], input_image: [{}, imageFields], input_audio: [{ audio_url: text }], encrypted_content: [{ encrypted_content: text }] });
 const output = either(text, array((v, tokens) => outputPart(v, tokens) && (v.type !== 'input_image' || text(v.image_url) || text(v.file_id))));
+// protocol/src/models/item_metadata.rs. Attribution is data, never authority.
+const provenance = tagged({
+  user: [{}], agents_md: [{}], skills: [{}], unknown: [{}], user_configured: [{}],
+  harness: [{}, {}, { hook: bool }], developer_instructions: [{ from_additional_requirements: bool }],
+  tool: [{}, { namespace: text }],
+});
+const itemMetadata = shape({}, { provenance, harness_injected: bool, source_tool_namespace: text });
 const passthrough = shape({}, { turn_id: text, create_time: number, cell_id: text, tool_calls_complete: bool,
+  content_item_metadata: array(itemMetadata),
   // Officially default-on-error or skip_deserializing; these cannot establish tool authority.
   content_item_kinds: json, executed_tool_calls: json,
 });
@@ -183,7 +193,9 @@ const userInput = tagged({ text: [{ text }, {}, { text_elements: textElements }]
   local_image: [{ path: text }, { detail }], audio: [{ audio_url: text }], local_audio: [{ path: text }],
   skill: [{ name: text, path: text }], mention: [{ name: text, path: text }] });
 const memoryCitation = shape({ entries: array(shape({ path: text, line_start: uint32, line_end: uint32, note: text })), rollout_ids: strings });
-const agentOptional = { phase, memory_citation: memoryCitation, delivery: choice('async'), questions: array(shape({ title: text }, { options: strings })) };
+// rust-v0.180.0: these paths identify the sender's environment. Never resolve them.
+const fileEnvironment = shape({ environmentId: text, workspaceRoots: array(absolute) }, { cwd: absolute });
+const agentOptional = { phase, file_environment: fileEnvironment, memory_citation: memoryCitation, delivery: choice('async'), questions: array(shape({ title: text }, { options: strings })) };
 const duration = shape({ secs: uint, nanos: integer(0, 999999999) });
 // Codex's CallToolResult deliberately uses opaque JSON content, including future
 // MCP content kinds. Only its typed envelope is constrained; nothing is executed.
@@ -215,7 +227,8 @@ const turnItem = tagged({
   UserMessage: [{ id: text, content: array((v, tokens) => userInput(v, tokens) && (v.type !== 'image' || text(v.image_url) || text(v.file_id))) }, { client_id: text }],
   HookPrompt: [{ id: text, fragments: array(shape({ text, hookRunId: text })) }],
   AgentMessage: [{ id: text, content: array(tagged({ Text: [{ text }] })) }, agentOptional],
-  FunctionCallOutput: [{ id: text, name: text, output }, { namespace: text }],
+  FunctionCallOutput: [{ id: text, name: text, output },
+    { namespace: text, kind: choice('toolResult', 'delegation', 'automation') }, { is_steer: bool }],
   Plan: [{ id: text, text }], Reasoning: [{ id: text, summary_text: strings }, {}, { raw_content: strings }],
   CommandExecution: [{ id: text, command: strings, cwd: fileUri, parsed_cmd: array(parsedCommand),
     source: choice('agent', 'user_shell', 'unified_exec_startup', 'unified_exec_interaction'), status: choice('in_progress', 'completed', 'failed', 'declined') },
@@ -304,6 +317,9 @@ const errorEvent = shape({ message: text }, { codex_error_info: errorInfo });
 const terminal = { client_turn_id: text, root_turn_id: text, error: errorEvent, last_agent_message: text, started_at: int, completed_at: int, duration_ms: int, time_to_first_token_ms: int };
 const started = [{ turn_id: text }, { client_turn_id: text, root_turn_id: text, trace_id: text, turn_attribution: turnAttribution, started_at: int, model_context_window: int }, { collaboration_mode_kind: mode }];
 const events = tagged({
+  // rollout/src/policy.rs persists raw completions with Guardian attribution.
+  raw_response_completed: [{ response_id: text, guardian: shape({ parent_turn_id: text, model: text }, {}, { incomplete_error: bool }) },
+    { token_usage: usage, usage_metadata: shape({}, { amount: text, metadata: json }) }],
   thread_goal_updated: [{ threadId: uuid, goal: shape({ threadId: uuid, objective: text,
     status: choice('active', 'paused', 'blocked', 'usageLimited', 'budgetLimited', 'complete'),
     tokensUsed: int, timeUsedSeconds: int, createdAt: int, updatedAt: int }, { tokenBudget: int }) }, { turnId: text }],

@@ -10,7 +10,6 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
-  readdirSync,
   realpathSync,
   renameSync,
   statSync,
@@ -20,7 +19,7 @@ import {
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertDeveloperSource, readMarketplaceAtRoot } from "./manage-local-agent-plugin.mjs";
+import { assertDeveloperSource, listConfigFiles, readMarketplaceAtRoot } from "./manage-local-agent-plugin.mjs";
 import { validatePlugin } from "./validate-agent-plugin.mjs";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
@@ -388,22 +387,6 @@ function requireMissingRepositoryConfig(repositoryRoot, pluginName) {
   return { repositoryRoot, configPath, relativeConfigPath };
 }
 
-function listRepositoryConfigs(repositoryRoot) {
-  const configDirectory = join(repositoryRoot, CONFIG_DIRECTORY);
-  assertDestinationPath(repositoryRoot, configDirectory);
-  if (!existsSync(configDirectory) || !statSync(configDirectory).isDirectory()) {
-    return [];
-  }
-  return readdirSync(configDirectory, { withFileTypes: true })
-    .filter((entry) => (
-      entry.isFile()
-      && entry.name.endsWith(".json")
-      && entry.name !== CONFIG_SCHEMA_NAME
-    ))
-    .map((entry) => join(configDirectory, entry.name))
-    .sort((left, right) => left.localeCompare(right, "en"));
-}
-
 async function readPendingConfig(options) {
   if (
     !existsSync(options.pendingConfig)
@@ -561,7 +544,8 @@ async function runPrepare(options) {
 
 function runRefresh(options) {
   const repositoryRoot = resolveRepositoryRoot(options.repositoryRoot);
-  const configPaths = listRepositoryConfigs(repositoryRoot);
+  assertDestinationPath(repositoryRoot, join(repositoryRoot, CONFIG_DIRECTORY));
+  const configPaths = listConfigFiles(repositoryRoot);
   if (configPaths.length === 0) {
     fail(`No ${CONFIG_PATH_PATTERN} files exist.`);
   }

@@ -5,7 +5,6 @@
 import * as fs from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { createInterface } from "node:readline/promises";
 
@@ -87,9 +86,13 @@ export function parseCatalogJson(input) {
   const whitespace = () => { while (/\s/.test(source[at] || "") && at < source.length) at++; };
   function string(decode = true) {
     const start = at++;
-    while (source[at] !== '"') { if (source[at] === "\\") at++; at++; }
+    let escaped = false;
+    while (source[at] !== '"') {
+      if (source[at] === "\\") { escaped = true; at++; }
+      at++;
+    }
     at++;
-    return decode ? JSON.parse(source.slice(start, at)) : undefined;
+    if (decode) return escaped ? JSON.parse(source.slice(start, at)) : source.slice(start + 1, at - 1);
   }
   function value(depth = 0) {
     if (depth > 128) fail("Catalog nesting is too deep.");
@@ -115,7 +118,9 @@ export function parseCatalogJson(input) {
     const token = /^[^,}\]\s]+/.exec(source.slice(at))[0]; at += token.length;
     if (/^-?\d/.test(token)) {
       const number = Number(token);
-      if (!Number.isFinite(number) || Object.is(number, -0) || decimal(token) !== decimal(JSON.stringify(number))) fail("Catalog contains a number that cannot be preserved safely.");
+      const serialized = JSON.stringify(number);
+      if (!Number.isFinite(number) || Object.is(number, -0)
+        || (token !== serialized && decimal(token) !== decimal(serialized))) fail("Catalog contains a number that cannot be preserved safely.");
     }
   }
   value();
@@ -161,6 +166,16 @@ function sourceStatus(source, format) {
     return "supported";
   } catch { return "invalid"; }
 }
+function describeEntry({ name, source }, format) {
+  const status = sourceStatus(source, format);
+  const type = object(source) && ["url", "git-subdir"].includes(source.source) ? source.source : "unsupported";
+  const result = { name, status, type };
+  if (["supported", "ambiguous", "default-branch"].includes(status)) {
+    result.reference = Object.fromEntries(["url", "path", "ref", "sha"].filter((key) => own(source, key)).map((key) => [key, source[key]]));
+  }
+  result.tracking = status === "supported" ? (own(source, "sha") ? "pinned SHA" : "branch/tag ref") : status;
+  return result;
+}
 function validateDocument(document, format) {
   if (!object(document) || !Array.isArray(document.plugins)) fail("Catalog must be an object with a plugins array.");
   catalogName(document.name, format);
@@ -177,10 +192,7 @@ function validateDocument(document, format) {
     pluginName(entry.name, format);
     if (names.has(entry.name)) fail("Catalog contains duplicate plugin names.");
     names.add(entry.name);
-    const status = sourceStatus(entry.source, format);
-    return { name: entry.name, status, type: object(entry.source) && ["url", "git-subdir"].includes(entry.source.source) ? entry.source.source : "unsupported",
-      ...(["supported", "ambiguous", "default-branch"].includes(status) ? { reference: Object.fromEntries(["url", "path", "ref", "sha"].filter((key) => own(entry.source, key)).map((key) => [key, entry.source[key]])) } : {}),
-      tracking: status === "supported" ? (own(entry.source, "sha") ? "pinned SHA" : "branch/tag ref") : status };
+    return describeEntry(entry, format);
   });
 }
 function changedSource(previous, options) {
@@ -281,8 +293,10 @@ export async function runCatalog(options, { confirm, io = fs } = {}) {
     const result = { status: "read", action: options.action, format: options.format, path: relative, entries, warnings,
       summary: "Offline structure/reference checks only; no repository access, installation or safety verification." };
     if (!writing) return { ...result, valid: warnings.length === 0 };
+    // Only one entry can change. Its name was checked by validateOptions.
     const next = { ...document, plugins: [...document.plugins] };
-    const index = next.plugins.findIndex((entry) => entry.name === options.name);
+    const nextEntries = entries.slice();
+    const index = document.plugins.findIndex((entry) => entry.name === options.name);
     if (options.action === "add") {
       const entry = { name: options.name, source: changedSource(null, options),
         ...(options.format === "codex" ? { policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" }, category: options.category ?? "Productivity" } : {}),
@@ -292,13 +306,16 @@ export async function runCatalog(options, { confirm, io = fs } = {}) {
         fail("Plugin name already exists with different content; use update for explicit changes.");
       }
       next.plugins.push(entry);
+      nextEntries.push(describeEntry(entry, options.format));
     }
     if (["update", "remove"].includes(options.action)) {
       if (index < 0) fail("Plugin name is not listed.");
       const status = entries[index].status;
       if (options.action === "update" && ["unsupported", "invalid"].includes(status)) fail("Selected source is unsupported or invalid; no edit was made.");
-      if (options.action === "remove") next.plugins.splice(index, 1);
-      else {
+      if (options.action === "remove") {
+        next.plugins.splice(index, 1);
+        nextEntries.splice(index, 1);
+      } else {
         const sourceChange = ["repo", "subdir", "ref", "sha"].some((key) => own(options, key));
         if (status === "ambiguous" && sourceChange && !own(options, "ref") && !own(options, "sha")) fail("Existing ref and sha are ambiguous; explicitly select --ref or --sha.");
         const updated = { ...document.plugins[index] };
@@ -309,9 +326,9 @@ export async function runCatalog(options, { confirm, io = fs } = {}) {
           return { ...result, status: "unchanged", summary: "No changes; original bytes and modification time retained." };
         }
         next.plugins[index] = updated;
+        nextEntries[index] = describeEntry(updated, options.format);
       }
     }
-    const nextEntries = validateDocument(next, options.format);
     const bytes = Buffer.from(`${JSON.stringify(next, null, 2)}\n`);
     parseCatalogJson(bytes);
     const preview = { ...result, entries: nextEntries,
@@ -319,17 +336,16 @@ export async function runCatalog(options, { confirm, io = fs } = {}) {
       status: "preview", summary: `${options.action}: ${options.name}; only ${relative} will change.`,
       changes: { name: options.name, fields: Object.keys(options).filter((key) => ["repo", "subdir", "ref", "sha", "description", "category", "owner", "displayName"].includes(key)) } };
     // Project only known validated fields, never arbitrary source payloads or metadata.
-    const previewEntry = (entry) => {
+    const previewEntry = (entry, details) => {
       if (!entry) return null;
-      const status = sourceStatus(entry.source, options.format);
-      if (["unsupported", "invalid"].includes(status)) return { name: entry.name, status, source: "[not displayed]" };
-      return { name: entry.name, source: Object.fromEntries(
-        ["source", "url", "path", "ref", "sha"].filter((key) => own(entry.source, key)).map((key) => [key, entry.source[key]])),
+      if (!details.reference) return { name: entry.name, status: details.status, source: "[not displayed]" };
+      return { name: entry.name, source: { source: details.type, ...details.reference },
         ...(typeof entry.description === "string" && !/\p{Cc}/u.test(entry.description) ? { description: entry.description } : {}),
         ...(typeof entry.category === "string" && !/\p{Cc}/u.test(entry.category) ? { category: entry.category } : {}) };
     };
-    preview.changes.before = index >= 0 ? previewEntry(document.plugins[index]) : null;
-    preview.changes.after = previewEntry(next.plugins.find((entry) => entry.name === options.name));
+    preview.changes.before = index < 0 ? null : previewEntry(document.plugins[index], entries[index]);
+    const after = options.action === "add" ? next.plugins.length - 1 : index;
+    preview.changes.after = options.action === "remove" ? null : previewEntry(next.plugins[after], nextEntries[after]);
     if (options.action === "add" && options.format === "codex") preview.changes.after.policy = next.plugins.at(-1).policy;
     if (options.action === "init") preview.changes.catalog = options.format === "claude" ? { name: next.name, owner: next.owner } : { name: next.name, interface: next.interface };
     if (options.dryRun) return preview;
@@ -471,7 +487,8 @@ export async function runCatalogCli(argv, { command = "catalog" } = {}) {
   return result;
 }
 export const main = runCatalogCli;
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (import.meta.main === undefined) throw new Error("Update Node.js to a release with import.meta.main support.");
+if (import.meta.main) {
   runCatalogCli(process.argv.slice(2)).then((result) => { if (result.action === "check" && !result.valid) process.exitCode = 1; }).catch((error) => {
     console.error(error instanceof CatalogError ? error.message : "Catalog operation failed."); process.exitCode = 1;
   });

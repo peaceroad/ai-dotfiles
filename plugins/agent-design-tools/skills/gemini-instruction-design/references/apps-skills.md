@@ -1,6 +1,6 @@
 # Gemini Apps Skills
 
-Use for reusable Gemini Apps instructions. For Skills inside Gmail, Docs, or Workspace Studio, or for Gemini agent/minis instructions, use [Workspace guidance](workspace-agents.md); Apps packaging and attachment support do not establish Workspace support. An Apps Skill that authors prompts for another tool needs that tool's prompt guidance too; designing such a skill does not establish that Apps can execute the tool.
+Use for reusable Gemini Apps instructions, including the personal Apps agent chat. For Skills inside Gmail, Docs or Workspace Studio, or for Workspace agents and minis, use [Workspace guidance](workspace-agents.md). Apps packaging and attachments do not establish Workspace support. An Apps Skill that writes prompts for another tool needs that tool's prompt guidance too. Check execution support separately.
 
 ## Design selection and the recurring job
 
@@ -22,7 +22,11 @@ Use references for substantial criteria, terminology, examples, and background. 
 
 If the skill relies on another skill, establish its availability to the recipient and when it is needed; check enablement before relying on automatic selection. Otherwise include the necessary guidance in the deliverable. Naming a companion does not establish that it is imported, enabled, or read. Do not emit links to the author's `prompt-design` installation or Codex-specific tools. A reference filename is a reading instruction, not proof that the material was retrieved.
 
-Model and thinking-level selection belongs to the Apps UI, not the skill text. For personal accounts, the checked help lists Low, Medium, and High, with Low as the default when manually selecting a model without choosing a level. Verify the target account's options instead of copying API defaults or `xhigh` into an Apps setup promise.
+## Personal agent chat and controls
+
+Scope instructions to the matching task in the [ongoing agent chat](https://support.google.com/gemini/answer/19051148). Other tasks can run in the same thread. [Ending a Live conversation](https://gemini.google/release-notes/) can leave background work running. Use Activity to inspect or stop the intended task, and manage future scheduled runs separately.
+
+The Apps UI controls the model and thinking level. For personal accounts, Auto can choose Helium or a lightweight model and adjust reasoning per prompt. Manual selection offers Low, Medium and High, defaulting to Low when no level is chosen. Verify account options before promising a setting.
 
 ## Deliver the requested form
 

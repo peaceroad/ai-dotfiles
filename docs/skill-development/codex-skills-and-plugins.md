@@ -1,6 +1,6 @@
 # CodexのAgent SkillsとAgent Pluginsの構成と使い分け
 
-> 全体は2026年9月時点の調査です。2026年12月にプラグイン形式、OpenAI向けの設定、開発用コマンドと復旧手順を再確認しました。[Agent Skills仕様](https://agentskills.io/specification)、[Agent Plugins仕様](https://agent-plugins.org/specification)、[OpenAIのパッケージ作成ガイド](https://developers.openai.com/plugins/build/plugins)を参照しています。クライアントごとの対応状況は利用する版で確認してください。
+> 全体は2026年9月時点の調査です。2026年12月にスキルの初期一覧、プラグイン形式、OpenAI向けの設定、開発用コマンドと復旧手順を再確認しました。[Agent Skills仕様](https://agentskills.io/specification)、[Agent Plugins仕様](https://agent-plugins.org/specification)、[OpenAIのパッケージ作成ガイド](https://developers.openai.com/plugins/build/plugins)を参照しています。クライアントごとの対応状況は利用する版で確認してください。
 
 手順や判断基準だけを再利用したいときは、単体のスキルから始められます。複数のスキルをまとめる場合や、MCPサーバーと一緒に配る場合はプラグインが便利です。どちらを選んでも、スキル本体と一緒に参照文書やスクリプトを届けます。
 
@@ -24,7 +24,15 @@
 | Codex固有・任意の要素 | `agents/openai.yaml` | Marketplace定義、インストール設定、Codexが文書化したextensionや互換package |
 | 主な利用範囲 | ユーザー環境またはリポジトリへ直接配置 | Plugins Directory、ワークスペース、ローカルMarketplaceから導入 |
 
-Codexは最初にスキルの名前と`description`を読み、必要と判断したときに`SKILL.md`本文を読み込みます。スタンドアロンのスキルと、プラグイン内のスキルは、同じAgent Skills形式を使います。違うのはスキル自体の形式ではなく、発見経路、配布単位、version管理、同梱できるportable componentです。
+単体で配るスキルも、プラグインに同梱するスキルも、同じAgent Skills形式を使います。異なるのは、スキルを見つける経路、配布単位、バージョン管理、同梱できる構成要素です。
+
+### Codex CLIが最初にモデルに見せる情報
+
+[Codex CLI 0.176.0以降](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)の既定では、モデルが最初に見る一覧に載るのは**スキル名と場所だけ**です。概要を示す `description` はこの一覧には含まれません。モデルはスキルを選んだ後で `SKILL.md` の本文を読みます。[初期一覧の変更とテスト](https://github.com/openai/codex/pull/65812)
+
+たとえば、`prompt-design` と `agent-workflow-design` のように、名前だけでも依頼したい仕事を区別できるか確かめます。既定のままでは `description` だけを書き直しても初期一覧は変わりません。[改名を検討する前の確認事項](../prompt-design/skill-creator-prompt-design-agent-workflow-design.md#選ばれる条件を直すか構造を変えるか)も参照してください。
+
+`description` は引き続き必須です。CLIのスキル選択画面では、短い説明（`short_description`）がない場合に表示されます。モデルの初期一覧にも含めるには、`~/.codex/config.toml` の `[features]` で `omit_skill_descriptions = false` を設定し、Codexを再起動します。この設定でも、一覧の上限を超えると説明が短縮されることがあります。
 
 ### Agent Skillの仕様境界
 
@@ -364,7 +372,7 @@ my-plugin/
         └── SKILL.md
 ```
 
-最小manifestは次の形です。Agent Plugins v1.0.0の`plugin.json`はclosed schemaであり、component pathをmanifestへ列挙しません。スキルは`skills/`、MCPサーバーは`mcp.json`という固定位置から発見されます。
+新規作成の既定は、Codex CLI 0.180.0で導入を確認した[Agent Plugins 1.0.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)です。最小のマニフェストに必要なのは`$schema`と`name`です。スキルは`skills/`、MCPサーバーは`mcp.json`から検出されるため、マニフェストにパスは列挙しません。
 
 ```json
 {
@@ -373,7 +381,9 @@ my-plugin/
 }
 ```
 
-Agent Plugins v1で共通に扱う構成要素はスキルとMCPサーバーです。フックやUIなど、特定のクライアントで使う機能は、そのクライアントが定義する拡張として扱います。利用する機能の移行先がない場合は、元の機能を残した配布物を別に用意します。
+[Agent Plugins 1.1.0](https://agent-plugins.org/specification)では、ルートの`hooks.json`で標準フックも設定できます。使う場合は対象クライアントの対応を確かめ、`plugin.json`と各構成ファイルの`$schema`を1.1.0にそろえます。開発中のプラグインの版を示す`version`とは独立しています。
+
+Codex固有のフックと標準フックでは、呼び出し方や結果の扱いが異なります。移行時は同じ処理が二重に走らないかも確認します。移行先で必要な機能を保てない場合は、元の機能を残した配布物を別に用意します。[実際の導入と検出結果](../../evals/agent-plugin-tools/plugin-creator-agent-plugins/package-compatibility.md)も参照してください。
 
 ### OpenAI向けの設定を移すとき
 
@@ -381,7 +391,7 @@ Agent Plugins v1で共通に扱う構成要素はスキルとMCPサーバーで�
 
 移行前に有効な設定と参照ファイルを確認し、必要なものを一緒に移します。既にインライン設定がある場合は、使われていなかった古い設定まで戻さないようにします。フックを明示していない場合の既定ファイルも確認してください。
 
-`mcp.json`のサーバー定義には別の制約があります。[Agent Plugins 1.0.0の仕様](https://agent-plugins.org/specification)では通信方式ごとに使えるフィールドが決まっています。[OpenAIへの提出手順](https://developers.openai.com/plugins/build/plugins#configure-mcp-authentication)にあるサーバー単位の認証用拡張は、この共通形式の検査には通りません。必要な認証設定を維持し、提出先の要件に合わせた配布物を別に検証します。
+`mcp.json`のサーバー単位の`extensions`は、[1.0.0](https://agent-plugins.org/schemas/1.0.0/mcp.schema.json)では使えず、[1.1.0](https://agent-plugins.org/schemas/1.1.0/mcp.schema.json)では名前空間ごとにオブジェクトを指定できます。[OpenAIへの提出手順](https://developers.openai.com/plugins/build/plugins#configure-mcp-authentication)にある認証設定が実際に使えるかは、提出先の要件に沿って別途検証します。
 
 このリポジトリでは、共通形式の作成・更新・検証に`plugin-creator-agent-plugins`を使います。OpenAIの`plugin-creator`が生成する[互換形式の雛形](https://developers.openai.com/plugins/build/plugins#plugin-creator-output)を使う場合は、生成されたマニフェストと対象クライアントを確認します。個々のスキルを新規作成したり構成を変えたりするときは`skill-creator`を併用します。
 
@@ -391,7 +401,7 @@ Agent Plugins v1で共通に扱う構成要素はスキルとMCPサーバーで�
 
 パッケージ化や検証だけならモデルの選択は不要です。同梱する指示を書くときは、その利用先を優先します。`prompt-design`を使う場合は、そこで定める対象の選び方に従います。設計スキルを使わず、利用するモデルが決まっていない場合は、特定のモデルに依存しない指示を書けます。
 
-検証は依頼された成果と変更箇所に合わせます。ソースだけの編集に導入や実行確認を一律に追加せず、導入・配布も依頼された場合はその工程まで進めます。使いやすさの再監査、実行した検査、未検証の範囲は[Astra向け改訂の記録](../agent-plugin-tools/astra-review.md)を参照してください。
+検証は依頼された成果と変更箇所に合わせます。ソースだけの編集に導入や実行確認を一律に追加せず、導入・配布も依頼された場合はその工程まで進めます。使いやすさの再監査、実行した検査、未検証の範囲は[作成ツールの設計と検証](../agent-plugin-tools/astra-review.md)を参照してください。
 
 ローカルMarketplaceの公式な配置は次のとおりです。
 

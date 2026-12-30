@@ -2,11 +2,11 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { filesystemGuidance, treeDigest } from "./assemble-agent-marketplace.mjs";
 
 const scriptRoot = path.dirname(fileURLToPath(import.meta.url));
@@ -243,14 +243,22 @@ test("filesystem guidance distinguishes common local and network failures", () =
   assert.equal(filesystemGuidance({ code: "EINVAL", path: root }, options), undefined);
 });
 
-test("init, add, sync, and check assemble multiple plugins", async () => {
+test("init, add, sync, and check preserve different plugin schemas in one Marketplace", async () => {
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), "plugin-marketplace-"));
   const marketplaceRoot = path.join(tempRoot, "distribution");
   const first = path.join(tempRoot, "sources", "first-plugin");
   const second = path.join(tempRoot, "sources", "second-plugin");
   try {
     await createPlugin(first, "first-plugin");
-    await createPlugin(second, "second-plugin");
+    await writeJson(path.join(second, "plugin.json"), {
+      $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+      name: "second-plugin", displayName: "Second Plugin", version: "0.1.0",
+    });
+    const hooks = {
+      $schema: "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json",
+      hooks: { SessionStart: [{ command: "example-handler" }] },
+    };
+    await writeJson(path.join(second, "hooks.json"), hooks);
 
     const initialized = invoke([
       "init",
@@ -283,6 +291,9 @@ test("init, add, sync, and check assemble multiple plugins", async () => {
     assert.equal(catalog.name, "test-marketplace");
     assert.deepEqual(catalog.plugins.map((plugin) => plugin.name), ["first-plugin", "second-plugin"]);
     assert.equal(catalog.plugins[1].category, "Developer tools");
+    const published = path.join(marketplaceRoot, "plugins", "second-plugin", "hooks.json");
+    const original = await readFile(path.join(second, "hooks.json"), "utf8");
+    assert.equal(await readFile(published, "utf8"), original);
     assert.equal(
       await readFile(path.join(marketplaceRoot, "plugins", "first-plugin", "content.txt"), "utf8"),
       "first-plugin\n",
@@ -296,6 +307,12 @@ test("init, add, sync, and check assemble multiple plugins", async () => {
     assert.equal(repeated.status, 0, repeated.stderr);
     assert.match(repeated.stdout, /Plugin copies are current/u);
     assert.doesNotMatch(repeated.stdout, /Updated: \.agents\/marketplace-development\/state\.json/u);
+
+    await writeJson(path.join(second, "hooks.json"), { ...hooks, hooks: { SessionStart: [] } });
+    const rejected = invoke(["sync", marketplaceRoot, "--plugin", "second-plugin"], tempRoot);
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /SessionStart/);
+    assert.equal(await readFile(published, "utf8"), original);
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }
@@ -473,15 +490,28 @@ test("scoped plugin and Skill sync retain other Skills' published copies and dig
     };
     sync();
     const digest = await treeDigest(other);
-    for (const source of [plugin, first, other]) await writeFile(path.join(source, "content.txt"), "edited\n");
+    for (const source of [plugin, first]) await writeFile(path.join(source, "content.txt"), "edited\n");
+    await createSkill(other, "other-skill", "");
     for (const scope of [["--plugin", "widget"], ["--skill", "first-skill"]]) {
       sync(...scope);
+      const checked = invoke(["check", output, "--config", config, ...scope], root);
+      assert.equal(checked.status, 0, checked.stderr);
       const catalog = JSON.parse(await readFile(path.join(output, ".agents", "skills", "catalog.json"), "utf8"));
       const state = JSON.parse(await readFile(path.join(output, ".agents", "marketplace-development", "state.json"), "utf8"));
       assert.equal(catalog.skills.find(skill => skill.name === "other-skill").digest, digest);
       assert.equal(state.skills["other-skill"].digest, digest);
       assert.equal(await treeDigest(path.join(output, "skills", "other-skill")), digest);
     }
+    for (const scope of [[], ["--skill", "other-skill"]]) {
+      const invalid = invoke(["sync", output, "--config", config, ...scope], root);
+      assert.equal(invalid.status, 1);
+      assert.match(invalid.stderr, /description .* is empty/u);
+    }
+    await createSkill(other, "wrong-name");
+    const wrongName = invoke(["sync", output, "--config", config, "--plugin", "widget"], root);
+    assert.equal(wrongName.status, 1);
+    assert.match(wrongName.stderr, /does not match its parent directory/u);
+    await createSkill(other, "other-skill", "edited");
     const check = invoke(["check", output, "--config", config], root);
     assert.equal(check.status, 1);
     assert.match(check.stderr, /Changed: skills\/other-skill/u);
@@ -870,6 +900,9 @@ test("streamed tree digests match buffered vectors for empty, binary, nested and
     await mkdir(path.join(root, "nested"));
     await writeFile(path.join(root, "empty"), Buffer.alloc(0));
     await writeFile(path.join(root, "Z.bin"), Buffer.from(Array.from({ length: 700003 }, (_, i) => i % 251)));
+    for (let i = 0; i < 9; i++) {
+      await writeFile(path.join(root, `data-${i}`), Buffer.alloc(i % 2 ? i : 300000 + i, i));
+    }
     await writeFile(path.join(root, "nested", "é.txt"), "text\u0000tail\n");
     try { await symlink("Z.bin", path.join(root, "link"), "file"); }
     catch (error) {
@@ -898,6 +931,39 @@ test("streamed tree digests match buffered vectors for empty, binary, nested and
       }
       await buffered(root);
       assert.equal(await treeDigest(root, legacy), `${legacy ? "sha256" : "sha256-tree-v2"}:${hash.digest("hex")}`);
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("a failed file read drains its batch before the digest rejects", async (t) => {
+  const { default: fs } = await import("node:fs/promises");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const root = await mkdtemp(path.join(os.tmpdir(), "assembler-read-error-"));
+  const openFile = fs.open;
+  const opened = new Set();
+  const closed = new Set();
+  try {
+    for (const name of ["a", "b", "c", "d", "e"]) await writeFile(path.join(root, name), name);
+    const mocked = t.mock.method(fs, "open", async (target, flags) => {
+      const file = await openFile(target, flags);
+      const name = path.basename(target);
+      opened.add(name);
+      return {
+        async read(...args) {
+          if (name === "a") throw new Error("synthetic read error");
+          return file.read(...args);
+        },
+        async close() { await file.close(); closed.add(name); },
+      };
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(treeDigest(root), /synthetic read error/);
+      assert.deepEqual(opened, new Set(["a", "b", "c", "d"]));
+      assert.deepEqual(closed, opened);
+    } finally {
+      mocked.mock.restore();
+      syncBuiltinESMExports();
     }
   } finally { await rm(root, { recursive: true, force: true }); }
 });
@@ -936,8 +1002,70 @@ test("assembler errors and recovery paths hide a synthetic private home", async 
   } finally { await rm(home, { recursive: true, force: true }); }
 });
 
+test("sync preserves edits made during staging or immediately before a metadata write", async (t) => {
+  for (const scenario of ["existing package", "new destination", "catalog", "state", "late write"]) {
+    await t.test(scenario, async (t) => {
+      const root = await mkdtemp(path.join(os.tmpdir(), "marketplace-drift-"));
+      t.after(() => rm(root, { recursive: true, force: true }));
+      const output = path.join(root, "distribution");
+      const source = path.join(root, "sample");
+      const config = path.join(root, "config.json");
+      const args = ["sync", output, "--config", config];
+      const definition = { schemaVersion: 2, name: "sample", displayName: "Sample",
+        plugins: [{ source, category: "Tools" }], skills: [] };
+      await createPlugin(source, "sample", "previous");
+      await writeJson(config, definition);
+      const published = path.join(output, "plugins", "sample", "content.txt");
+      const catalog = path.join(output, ".agents", "plugins", "marketplace.json");
+      const state = path.join(output, ".agents", "marketplace-development", "state.json");
+      if (scenario !== "new destination") {
+        const initial = invoke(args, root);
+        assert.equal(initial.status, 0, initial.stderr);
+      }
+      if (scenario !== "late write") await createPlugin(source, "sample", "next");
+      definition.plugins[0].category = "Changed";
+      await writeJson(config, definition);
+      const target = {
+        "existing package": published, "new destination": published,
+        catalog, state, "late write": catalog,
+      }[scenario];
+      // Interpose at a deterministic point in the child, without timing a second process.
+      const hook = path.join(root, "edit.mjs");
+      await writeFile(hook, `import fs from "node:fs/promises";
+import path from "node:path";
+import { syncBuiltinESMExports } from "node:module";
+const target = ${JSON.stringify(target)};
+if (${scenario === "late write"}) {
+  const open = fs.open;
+  fs.open = async (file, ...args) => {
+    const handle = await open(file, ...args);
+    if (file.startsWith(target + ".tmp-")) {
+      const close = handle.close.bind(handle);
+      handle.close = async () => { await close(); await fs.writeFile(target, "manual"); };
+    }
+    return handle;
+  };
+} else {
+  const cp = fs.cp;
+  fs.cp = async (...args) => {
+    await cp(...args);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, "manual");
+  };
+}
+syncBuiltinESMExports();\n`);
+      const result = spawnSync(process.execPath, ["--import", pathToFileURL(hook).href, assembler, ...args],
+        { cwd: root, encoding: "utf8" });
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /changed during assembly/u);
+      assert.equal(await readFile(target, "utf8"), "manual");
+      if (target !== published) assert.equal(await readFile(published, "utf8"), "previous\n");
+      assert.deepEqual((await readdir(output, { recursive: true })).filter(file => /\.(?:staging|tmp|bak)-/u.test(file)), []);
+    });
+  }
+});
+
 test("assembler preserves temporary, staging and backup collisions", async (t) => {
-  const { pathToFileURL } = await import("node:url");
   for (const kind of ["temporary", "staging", "backup"]) await t.test(kind, async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "assembler-collision-"));
     try {

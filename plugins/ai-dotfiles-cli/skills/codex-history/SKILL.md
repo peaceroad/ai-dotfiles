@@ -25,7 +25,9 @@ If `agent` is unavailable, try a known `~/.agents/ai-dotfiles/runtime/agent.mjs`
 
 Commands below follow `agent codex`. Prefer `--json`. Search is literal and case-insensitive. Read around a hit with `session read <UUID> --from <line> --lines <count>`. Use the selected thread's `line` for this range. Cite the thread and line. For inherited evidence, distinguish the originating `sourceThreadId`, `rolloutId` and physical `sourceLine`. These are separate from saved Markdown lines.
 
-Local results cover recorded user and assistant text, including verified inherited prefixes. The same utterance can appear as an event and a response. A role alone does not prove authorship or acceptance. The view can lag a running client and excludes tool results, attachments and compaction summaries. Check `partial`, `skipped`, `warnings` and truncated lines. If a writer interrupted the read, retry the same scope once it settles. Never reconstruct a missing turn from a summary or a different session.
+Local results cover recorded user and assistant text, including verified inherited prefixes. The view can lag a running client and excludes routed agent messages, tool results, attachments and compaction summaries. Check `partial`, `skipped`, `warnings` and truncated lines. If a writer interrupted the read, retry the same scope once it settles. Never reconstruct a missing turn from a summary or a different session.
+
+`unsupported-inherited-history` means the reader could not verify the inherited records or their sequence. Local lookup reads the files without launching or version-checking Codex. Compare `agent --version` with a known checkout when available. If a newer reader is available, keep the exact selector and query. Report unresolved gaps without widening the search or inferring corruption.
 
 ## Verify saved evidence
 
@@ -41,5 +43,9 @@ Saved `list`, `search` and `check` default to the latest snapshot per captured i
 ## Answer the question
 
 Both searches default to 20 hits. Check `limitReached` on searches and `truncated` on lists or excerpts. Narrow the query or raise `--limit` up to 1000 as needed. Exit 3 indicates partial coverage or warnings, 2 invalid arguments and 1 failure. A missing hit cannot establish absence.
+
+For a saved search with exit 3, inspect relevant keys with `history check`. Warnings can also come from snapshots with no matching lines. If needed, check the same directory, project and version scope. A `multiple-record-representations` warning alone concerns possible duplicates.
+
+In either source, count an event and response for the same utterance once. A role label alone cannot establish authorship or acceptance. Older exports could display routed agent messages as replies.
 
 Separate proposals, acceptance, later reversals and current policy. State material limitations. Never invent links to deleted tasks. Open a saved attachment only within the requested scope and never execute it. Keep private history out of public output.

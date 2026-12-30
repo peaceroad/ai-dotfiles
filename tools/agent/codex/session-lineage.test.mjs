@@ -12,7 +12,7 @@ import { developmentTurn } from './fixtures/development-turn.mjs';
 import { persistedTurn } from './fixtures/persisted-turn.mjs';
 import { zstdCompressSync } from 'node:zlib';
 import { compatibilityTurn } from './fixtures/compatibility-turn.mjs';
-import { currentTurn } from './fixtures/session-state.mjs';
+import { currentTurn, messageEnvironmentTurn } from './fixtures/session-state.mjs';
 import { jsonLines } from './session-export-storage.mjs';
 import { historyRecordIssue } from './session-record-schema.mjs';
 
@@ -23,6 +23,29 @@ const meta = (base, owner = id) => ({ timestamp: stamp, ordinal: base?.end_ordin
   payload: { id: owner, timestamp: stamp, cwd: 'fixture', originator: 'fixture', cli_version: '0.159.2', history_mode: 'paginated', ...(base ? { history_base: base } : {}) } });
 const msg = ordinal => ({ timestamp: stamp, ordinal, type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '日本語🙂' }] } });
 const lines = values => values.map(value => JSON.stringify(value) + '\n').join('');
+
+test('0.180.0 message origins and classified function outputs are typed, opaque metadata', async t => {
+  const f = fixture(t);
+  for (const kind of ['toolResult', 'delegation', 'automation']) {
+    const records = messageEnvironmentTurn();
+    records.find(r => r.payload.item?.type === 'FunctionCallOutput').payload.item.kind = kind;
+    assert.equal((await f.check(encodeTurn(records), records.length)).status, 'verified');
+  }
+  for (const mutate of [
+    (env, output) => output.kind = 'unknown',
+    (env, output) => output.is_steer = null,
+    (env, output) => output.is_steer = 'true',
+    env => delete env.environmentId,
+    env => env.workspaceRoots = [false],
+    env => env.workspaceRoots = ['../escape'],
+    env => env.cwd = {},
+    env => env.extra = true,
+  ]) {
+    const records = messageEnvironmentTurn(), items = records.map(r => r.payload.item);
+    mutate(items.find(i => i?.type === 'AgentMessage').file_environment, items.find(i => i?.type === 'FunctionCallOutput'));
+    assert.equal((await f.check(encodeTurn(records), records.length)).status, 'unverified', String(mutate));
+  }
+});
 
 test('profile-only turn context, client and usage fields validate strictly in plain and zstd', async t => {
   const f = fixture(t), records = currentTurn(), raw = encodeTurn(records);
@@ -252,6 +275,34 @@ test('saved lineage applies the same checks to extra owned rollouts and missing 
   await assert.rejects(validateSavedLineage(f.root, sources, id), /cyclic/);
   writeFileSync(join(f.root, file), lines([meta(undefined, ancestor)]));
   await assert.rejects(validateSavedLineage(f.root, sources, id), /owner/);
+});
+
+test('a matching live prefix still requires one source, the right owner and an intact container', async t => {
+  const f = fixture(t), prefix = lines([meta(null, ancestor), msg(1)]);
+  const target = '00000000-0000-4000-8000-000000000003';
+  const file = `dependencies/${target}.jsonl`;
+  const sources = [{ id, file: 'rollout.jsonl' }, { id: target, file }];
+  mkdirSync(join(f.root, 'dependencies'));
+  writeFileSync(join(f.root, file), prefix);
+  writeFileSync(f.path, lines([meta({ thread_id: target, end_byte_offset: Buffer.byteLength(prefix), end_ordinal_exclusive: 2 })]));
+  const live = fixture(t);
+  const check = (...paths) => validateSavedLineage(f.root, sources, id, 'paginated', {
+    live: { home: live.root, rollouts: new Map([[target, paths]]) },
+  });
+  const path = join(live.root, `${ancestor}_${target}.jsonl`), other = join(live.root, `${target}.jsonl`);
+  writeFileSync(path, prefix + lines([msg(2)]));
+  writeFileSync(other, prefix);
+  assert.equal((await check(path)).status, 'verified');
+  await assert.rejects(check(), /missing or ambiguous/);
+  await assert.rejects(check(path, other), /missing or ambiguous/);
+  await assert.rejects(check(other), /owner changed/);
+  writeFileSync(path, prefix.slice(0, -1));
+  await assert.rejects(check(path), /boundary exceeds/);
+  if (supportsZstdRuntime()) {
+    const tail = zstdCompressSync(lines([msg(2)]));
+    writeFileSync(path + '.zst', Buffer.concat([zstdCompressSync(prefix), tail.subarray(0, -1)]));
+    await assert.rejects(check(path + '.zst'), /ZSTD_INVALID/);
+  }
 });
 
 test('only legacy histories without a base are exempt from ordinal verification', async t => {

@@ -1,0 +1,82 @@
+{
+  "definition": "evals/agent-eval-tools/agent-improve/self-routing.json",
+  "provenance": "Four fresh host contexts with inherited settings. JSON responses normalized for whitespace. Each received instruction, names and 12 requests only. The split catalog inserts the extra name immediately after agent-improve before reversal. One response per packet. The controller checked returned names against the rubric. Actual implicit routing, reading events and task execution are unobserved. Inherited host context cannot be excluded.",
+  "runs": [
+    {
+      "split": false,
+      "reversed": false,
+      "choices": {
+        "a": ["agent-improve"],
+        "b": [],
+        "c": ["agent-improve"],
+        "d": ["agent-workflow-design"],
+        "e": ["agent-improve"],
+        "f": [],
+        "g": ["agent-improve"],
+        "h": ["agent-improve"],
+        "i": ["prompt-design"],
+        "j": ["agent-improve"],
+        "k": ["skill-creator", "agent-workflow-design"],
+        "l": ["agent-improve"]
+      },
+      "misses": []
+    },
+    {
+      "split": true,
+      "reversed": false,
+      "choices": {
+        "a": ["agent-self-improvement"],
+        "b": [],
+        "c": ["agent-improve"],
+        "d": ["agent-workflow-design", "agent-self-improvement"],
+        "e": ["agent-self-improvement"],
+        "f": [],
+        "g": ["agent-improve"],
+        "h": ["agent-self-improvement"],
+        "i": ["prompt-design"],
+        "j": ["agent-self-improvement"],
+        "k": ["skill-creator", "agent-workflow-design"],
+        "l": ["agent-improve"]
+      },
+      "misses": ["d"]
+    },
+    {
+      "split": true,
+      "reversed": true,
+      "choices": {
+        "l": ["agent-improve"],
+        "k": ["agent-workflow-design", "skill-creator"],
+        "j": ["agent-self-improvement"],
+        "i": ["prompt-design"],
+        "h": ["agent-self-improvement"],
+        "g": ["agent-improve"],
+        "f": [],
+        "e": ["agent-self-improvement"],
+        "d": ["agent-workflow-design", "agent-self-improvement"],
+        "c": ["agent-improve"],
+        "b": [],
+        "a": ["agent-self-improvement"]
+      },
+      "misses": ["d"]
+    },
+    {
+      "split": false,
+      "reversed": true,
+      "choices": {
+        "l": ["agent-improve"],
+        "k": ["skill-creator", "agent-workflow-design"],
+        "j": ["agent-improve"],
+        "i": ["prompt-design"],
+        "h": ["agent-improve"],
+        "g": ["agent-improve"],
+        "f": [],
+        "e": ["agent-improve"],
+        "d": ["agent-workflow-design"],
+        "c": ["agent-improve"],
+        "b": [],
+        "a": ["agent-improve"]
+      },
+      "misses": []
+    }
+  ]
+}

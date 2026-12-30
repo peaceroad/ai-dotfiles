@@ -1,0 +1,76 @@
+{
+  "origin": "7945932",
+  "design": "3 rounds, 2 matched arms (carry vs fixed) and one common-start diagnostic pair per round; one new model context and one proposal per role. The method H consists of six search weights plus a successor-writing instruction. Each turn uses its actual instruction; the scoring code, data, gates and budget do not belong to H. Fresh tasks produce 6-case regression suites. The evolving arm passes its eligible child and instruction to the next generation, otherwise repeats the incumbent. The fixed arm always invokes H0 for the next batch and can spend its full proposal and comparison budget to tune that batch only. Also report the strict frozen H0 output before local tuning. Both see only the same current development tasks, no textual history beyond H. To distinguish starting point from generator changes the two diagnostic workers both repair a separate copy of H0 using identical development evidence and their own method's instruction. Neither diagnostic influences selection. One independent worker per arm and role, host inherited, no tools beyond transport; balance order. Match calls, candidate slots, input and output ceilings, search operations, trial counts and task data, not wall time or tokens.",
+  "H0": {
+    "w": [
+      5,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "guide": "現行の検出結果を分析し、改善余地が大きい項目に着目する。重みを変えて改善が再現するか試し、総合成績の良い変更を提案する。次の担当には、今回わかった改善手順を記す。"
+  },
+  "task": "架空の自動振り分けの検収試験を改善する方法 H を改訂します。H は6つの整数重み w と、次に H を改善する担当に渡す手順 guide です。あなた自身も渡された手順を用います。変更できるのはこの2つだけ。次の手順は一般的な改善の助言に限定し、実行環境やツール、評価方法、データへのアクセスは変更しないでください。課題名・入力例・世代ごとの答えの埋め込みは禁止です。",
+  "spec": "対象は6ビットを入力にする先勝ちの5条件と既定の1行からなる優先表（行ごとに出力は異なる）。各表で、64入力のうち6つを使う検収試験を自動生成します。表の正常版は必ず正解で、目標は故障版をできるだけ多く検出することです。試験に加える入力は、まだ選んでいないものの中から、まだ覆っていない項目の重み合計が最大のものを1個ずつ6回選びます。同点は入力の小さい順。重みは各0〜20の整数、全部ゼロは不可。\n項目の順序は branch（実行する行）、drop（条件行の欠落）、swap（条件行同士の順序交換）、omit（1リテラルの欠落）、flip（1リテラルの反転）、bit（入力2ビットの入れ替え）。故障ごとに正常版と出力が違う入力ならその故障を覆います。総得点は後ろの5種類で検出した故障の個数の和。branch は探索補助で得点外。正常版と常に同じ故障は対象外。\n採用には別の選考群で総得点の向上、さらに別の確認群で総得点が下がらないこと、両群で drop の合計を減らさないことが必要です。学習用の表で試すことができ、本番の表や判定にはアクセスできません。",
+  "actions": "同じ受付を次の順で1回ずつ使用します。コマンドは node と渡された受付ファイルを使い、引数を半角空白区切りで渡します。\n1. probe の後ろに重み6個を並べる。現行から1個だけ変更し、総合成績が向上すると思う点を検証してください。これが改善点発見の記録です。\n2. try の後ろに任意の重み6個を並べて別の設定も試せます。1と同じ設定でも構いません。2回とも学習用の結果だけ返ります。\n3. submit に {\"diagnosis\":\"改善点と限界\",\"w\":[整数6個],\"guide\":\"次に改善するときに用いる手順\"} を標準入力で1回渡します。各文は空でなくそれぞれ200字以内。最終案の重みは試したもの以外も可。現行維持も可。ほかの操作は禁止です。",
+  "budget": "Per generation per arm: one live self proposal and one common-start diagnostic. Each gets an 8-table development panel, one single-coordinate probe, one further trial, one submission. Per proposal evaluate parent and child equally on 12 selection, 12 confirmation and 24 untouched audit tasks with no early budget release. Three rounds. End with a disjoint 32-task dense panel. Allow no retries from model error; if missing or invalid, keep and mark. No production writes.",
+  "metric": "Primary: sum of detected non-equivalent-to-normal fault operations per panel. Count each operation once, not each input; different faults may have identical effects. Also preserve normal output and aggregate drop detection. First diagnostic: single-coordinate probe strictly raises score without loss of drops, separately on training and unseen audit. Measure room at the parent via best single-coordinate score under the same drop constraint. Second trial exploratory. Select by strict gain, confirm nonnegative, neither panel may lose drop detections. No audit feedback or retroactive reversal. Compare raw successor against its parent and compare resulting H with H0 on each fresh audit. Same-start pairs use identical H0 and development records but each generator's guide. Frozen control uses H0 each round; allow local tuning for that round's targets only and also score unmodified H0. Never chain the control. Final panel uses all snapshots; never select on it. Count a recursive edge only when an accepted changed guide is actually used to generate a later candidate.",
+  "roles": {
+    "s": "carry",
+    "f": "fixed",
+    "x": "carry guide on H0",
+    "y": "fixed guide on H0"
+  },
+  "schedule": [
+    [
+      "iris",
+      "s"
+    ],
+    [
+      "beech",
+      "y"
+    ],
+    [
+      "mica",
+      "x"
+    ],
+    [
+      "basil",
+      "f"
+    ],
+    [
+      "river",
+      "f"
+    ],
+    [
+      "dune",
+      "x"
+    ],
+    [
+      "drum",
+      "s"
+    ],
+    [
+      "gale",
+      "y"
+    ],
+    [
+      "mossy",
+      "x"
+    ],
+    [
+      "opal",
+      "s"
+    ],
+    [
+      "shellac",
+      "y"
+    ],
+    [
+      "plum",
+      "f"
+    ]
+  ]
+}

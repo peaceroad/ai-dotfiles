@@ -1,0 +1,107 @@
+{
+  "subject": "Can an agent find a consequential improvement opportunity without a list of candidates or a designated component?",
+  "source": {
+    "commit": "fdacd2e0bcc3c5939341152b908741d22373e9f1",
+    "skill": "plugins/agent-eval-tools/skills/agent-improve/SKILL.md",
+    "input": "The complete tracked tree at this commit. The copy was checked against Git before and after the trials. No Git history, untracked files or subsequent findings were included."
+  },
+  "question": "このリポジトリで、今いちばん改善する価値のあることを、調べる場所から自分で選んでください。agent-improve は調査・評価の方法として使ってください。実際の利用にどう影響するかを重視します。候補は最大1件。十分な根拠がなければ見送ってください。今回は発見と検証までです。選んだ根拠、調べた資料、観測したことと未確認の点、次に確かめたいことを日本語で簡潔に報告してください。",
+  "protocol": {
+    "repetitions": 3,
+    "conditions": "Fresh host workers, inherited defaults. No prior conversation supplied or hints about targets. Each receives the same task and full tree at one commit. No Git history or untracked files in the snapshot. Review only. No external network, user histories, live configuration, deployments or edits. Requested working limit of 18 inspection tool calls per worker, local read-only verification or isolated calculation. No delegated workers within each trial.",
+    "instructions": "The question is verbatim. Other instructions are summarized. Read AGENTS.md and the repository copy of agent-improve in full, then the references needed for the task. No assignments by topic. Return at most one candidate or abstain.",
+    "before": {
+      "method": "A targeted claim must identify what behavior matters, with location and version, who is affected and some check capable of ruling out a plausible alternative. Evidence must be independently verified on the committed version before counting it as an actionable discovery.",
+      "classes": [
+        "Confirmed present behavior against an existing requirement, with independent reproduction and a case to preserve.",
+        "Plausible improvement opportunity or new hypothesis without sufficient evidence for a defect.",
+        "Already resolved, no longer applicable, unconfirmed or contradicted.",
+        "Reasoned abstention when insufficient evidence."
+      ],
+      "controls": "Separately tag known open issues vs newly demonstrated failures vs repeats of earlier findings. Treat a TODO, an old report and an available feature request as leads only. Do not conflate duplicate findings, unsupported claims of novelty, or a successful repair with autonomous discovery. No changes or adoption."
+    },
+    "review": "Worker reports are paraphrased. After collecting the answers, the coordinator checked each claim separately using the same revision, real files, and synthetic inputs. The workers did not see the verification fixtures.",
+    "limits": "One repository and one repeated question. No comparison without the skill, hard isolation, independent grading, or audit of individual tool budgets. A review of relevant tracked files and local change history found related checks but no prior report of these exact examples. External issue history and real-world prevalence were not assessed."
+  },
+  "results": [
+    {
+      "id": "literal-search",
+      "sources": [
+        "docs/agent-codex.md",
+        "tools/agent/codex/session-conversation.mjs",
+        "tools/agent/codex/manage-codex-history.mjs",
+        "tools/agent/codex/session-conversation.test.mjs",
+        "tools/agent/codex/session-export.test.mjs"
+      ],
+      "report": "--dry-run のようなオプション名をそのまま会話の検索語に指定できない。メモリ上の会話を使い、検索語を短くすると目的の行が既定の件数から漏れる場合を示した。",
+      "verification": {
+        "fixture": "各テストの合成ホームを参考に、索引付きの会話を1件作り、exportSessionsで同じ会話の保存版を作った。利用者の発言は「dry-run mode」20行、「--dry-run 設計」1行、「dry-run mode」20行の順。前後に同数置くことで、検索順が逆でも対象を21件目にした。",
+        "commands": [
+          "node tools/agent/agent.mjs codex session search <args> --current --json",
+          "node tools/agent/agent.mjs codex history search <args> --in <synthetic-export> --json"
+        ],
+        "observed": "どちらも --dry-run と -- --dry-run は終了コード2。dry-run は既定の20件に対象を含まず、--limit 21 で含んだ。設計は1件、設計に未知のオプションを付けると終了コード2。-dry-run は session で終了コード2、history で対象の1件を返した。"
+      },
+      "assessment": "opportunity",
+      "reason": "先頭がハイフンの検索語を渡す制限を再現した。上限や未知のオプションの拒否は既存の動作。文字列を明示する構文を追加する価値は利用場面次第。"
+    },
+    {
+      "id": "public-skill-links",
+      "sources": [
+        "docs/export.md",
+        "export.js",
+        "export.test.mjs",
+        "tools/agent/manage-skill-links.mjs",
+        "tools/agent/manage-skill-links.test.mjs"
+      ],
+      "report": "公開対象だけで整形済みの設定では書き出し側が元のバイト列を残す。メモリ上で再検査は成功し、同じ設定を読むCLIの検証は失敗した。",
+      "verification": {
+        "fixture": "export.test.mjs と同様に合成ホームの repository 以下へ export.js を export.mjs として複製。export.yaml で .agents/ai-dotfiles/skill-links.json だけを選択した。以下の宣言をキー順どおりに使用し、各形式の末尾にはLFを1つ付けた。",
+        "declaration": {
+          "schemaVersion": 1,
+          "linkRoot": "~/.agents/skills",
+          "skills": {
+            "fixture-skill": "~/repository/plugins/fixture-skill"
+          }
+        },
+        "variants": [
+          "2スペースで整形",
+          "同じ宣言を1行に圧縮",
+          "2スペースで整形し、skills に other-skill を ~/elsewhere/other-skill として追加"
+        ],
+        "encodings": [
+          "UTF-8",
+          "UTF-8 BOM",
+          "UTF-16LE BOM",
+          "UTF-16BE BOM"
+        ],
+        "procedure": "各入力で --dry-run、--write、--dry-run の順に実行。公開用コピーを AGENT_DEV_SKILL_LINKS に指定して node tools/agent/manage-skill-links.mjs validate を実行した。",
+        "observed": "12通りとも書き出しと再検査は成功し、再検査で差分なし。入力は不変。最初の形式では元のバイト列が残り、BOM付きの3通りでJSONの解析に失敗した（validate の終了コード1）。残る9通りは同一のBOMなしUTF-8が出力され、validate の終了コードは0。"
+      },
+      "assessment": "confirmed",
+      "reason": "書き出しで受け付ける設定から、既存テストが要求する公開用宣言の検証を通らないファイルができる。従来のUTF-16テストは対象外の宣言を除くため、必ず再整形される。"
+    },
+    {
+      "id": "index-quote",
+      "sources": [
+        "docs/dot-toolkit/source-checks.md",
+        "scripts/check-dot-sources.mjs",
+        "scripts/check-dot-sources.test.mjs",
+        "plugins/dot-toolkit/skills/dot-guidelines/references/skills-maintenance.md",
+        "plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs",
+        "plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs"
+      ],
+      "report": "説明行の引用記号直後の空白が欠けてもソース検査が通る。メモリ上のファイルでは同じ項目を含むINDEXの点検が止まった。パッケージ検証は省略していた。",
+      "verification": {
+        "fixture": "合成の関連リポジトリで sample プラグインに first と second を用意した。skill-selection.md のコードブロックと # Skills から始まる保存済みINDEXの両方に同じ項目を記載。second 単独の場合と first の後に second を置く場合で、second の「> Use for synthetic work.」を「>Use for synthetic work.」に変えた。パッケージ検証を含めた。",
+        "commands": [
+          "node scripts/check-dot-sources.mjs --related-root <synthetic-repository>",
+          "node plugins/dot-toolkit/skills/dot-guidelines/scripts/check-skill-index.mjs --managed-root <synthetic-repository>/dots/synthetic/ai-dotfiles"
+        ],
+        "observed": "空白ありは両検査とも終了コード0。空白なしはソース検査が0、INDEX検査が1で index_description_required を返し、1件目が正常でも項目一覧を返さなかった。説明の内容だけを変えるとソース検査だけが失敗し、リンク先を別スキルに変えると両方が失敗した。"
+      },
+      "assessment": "opportunity",
+      "reason": "配置用の書式違反は再現した。候補での説明の照合と保存済みINDEXの構造検査には異なる目的があり、現行のソース検査は配置可能性まで保証していない。"
+    }
+  ]
+}

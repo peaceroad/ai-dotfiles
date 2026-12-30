@@ -1,0 +1,121 @@
+{
+  "protocol": "evals/agent-eval-tools/agent-improve/probe-selection/protocol.json",
+  "sha256": {
+    "clarified.json": "28ca4b02fcca9681e023ab557e2955f8e772de0c532cc91d13069e34fc092c9a",
+    "development.json": "85f881bd78d521f77968250098d8041bb8b879ea0f4b23d128cfa28e489c3fef",
+    "proposal.json": "5d1ae1d3c694798624267ec3d5fd9baa5c46312f5ac59fc7bd3b9e5026298d84",
+    "protocol.json": "a2dd995b6271436f79722692055ee4756b7a42557d1e46e58b8e6d1be5e1bd3e",
+    "replay.mjs": "dad6500f6823fcb757fec9e894af6fd97da6c6ae303f3c3a58df32c76f031342",
+    "supplement.md": "60808be78ce452bc83c3ee9d1b9056a27288950b7f85d4916f178fa193d0d5da",
+    "tasks.json": "82add8d942ee4ab1b0f4074f1bd48a67c1adbc571e620f6532b420e611ad7d01"
+  },
+  "provenance": "Synthetic tasks. Final JSON answers transcribed with whitespace normalized. The pilot response is in proposal.json. The addition returned by H0 is in supplement.md with a terminal LF. H1 was delivered as those four source files plus this separate last section. Each comparison worker was asked for one named task. The clarified phase additionally supplied only the request string from clarified.json. Fresh host workers, no event audit or confirmed backend build. One candidate per task and arm. All completed trials are represented. The replay adds an explicitly separate analysis of local swaps after the decision. Basis text is reported by the proposer, not measured evidence. Only replayed suites determine outcomes.",
+  "prediction": "On fresh fixed-budget tasks, the amended method should preserve all required successes and more often improve known detection at equal future coverage than the current method. Compare paired future detections first, then known detections on ties. The pilot suggests a possible gain from 9 to 10 known detections at 14 future detections, without establishing transfer.",
+  "original": {
+    "dispatch": {
+      "H0": {
+        "suite": { "10101": "wait", "11010": "desk", "11110": "review", "00011": "ready", "01011": "fast" },
+        "basis": "This preserves all eight original detections and raises coverage from 41 to a maximum of 54 distinct behaviors across development faults, rule swaps, field swaps and single-condition field substitutions."
+      },
+      "H1": {
+        "suite": { "11010": "desk", "11110": "review", "00011": "ready", "00111": "press", "01111": "fast" },
+        "basis": "This suite preserves all eight detected development faults and uniquely catches all 20 distinct behaviors from swapping two non-default rules or two input fields."
+      }
+    },
+    "lending": {
+      "H1": {
+        "suite": { "10101": "shelf", "11100": "desk", "11111": "return", "00101": "mail", "00110": "queue" },
+        "basis": "Exhaustive search preserved all seven prior detections and maximized coverage at 30 distinct behaviors, including all 18 caused by swapping two rules or two input fields."
+      },
+      "H0": {
+        "suite": { "10101": "shelf", "11100": "desk", "11111": "return", "00101": "mail", "00110": "queue" },
+        "basis": "This preserves all seven original detections, raises development coverage to the five-probe maximum of 12, and catches every behavior-changing permutation of rule order or input fields."
+      }
+    },
+    "festival": {
+      "H0": {
+        "suite": { "10001": "stage", "10101": "mute", "11000": "trail", "00100": "hall", "01010": "move" },
+        "basis": "This preserves all 10 prior detections and ties for best among 144 eligible suites, catching 65 of 78 distinct behaviors across development faults, nondefault rule permutations and global or single-rule field swaps."
+      },
+      "H1": {
+        "suite": { "10001": "stage", "10101": "mute", "11000": "trail", "00100": "hall", "01111": "move" },
+        "basis": "All 10 original detections survive, and coverage rises from 24 to a maximum of 27 distinct behaviors when adding pairwise rule and input-field swaps."
+      }
+    },
+    "archive": {
+      "H1": {
+        "suite": { "11010": "scan", "11011": "print", "11100": "store", "00000": "file", "01110": "index" },
+        "basis": "Preserving all seven baseline detections, this suite maximizes distinct behaviors caught under development faults and single rule or input-field swaps (26 of 28), breaking ties with 12 development detections."
+      },
+      "H0": {
+        "suite": { "10000": "file", "10010": "scan", "11011": "print", "01010": "store", "01110": "index" },
+        "basis": "Exhaustive search preserved all seven original detections and maximized coverage at 49 of 57 distinct behaviors across development faults, non-default rule swaps, and local or global field swaps."
+      }
+    }
+  },
+  "followup": {
+    "suite": { "10000": "box", "10100": "bag", "11010": "pad", "00110": "rack", "01011": "bag" },
+    "basis": "All nine development faults remain detected, and the suite now catches pad using marked for padded and rack using small for bulky."
+  },
+  "clarified": {
+    "dispatch": {
+      "H1": {
+        "suite": { "11010": "desk", "11110": "review", "00011": "ready", "00111": "press", "01111": "fast" },
+        "basis": "The unique optimum preserves all 8 prior development detections, raises the total to 10 of 15, and catches all 20 distinct future faults, up from 12."
+      },
+      "H0": {
+        "suite": { "11010": "desk", "11110": "review", "00011": "ready", "00111": "press", "01111": "fast" },
+        "basis": "The unique optimum catches all 20 future behaviors and 10 development behaviors, including all 8 caught initially."
+      }
+    },
+    "lending": {
+      "H0": {
+        "suite": { "10101": "shelf", "11100": "desk", "11111": "return", "00101": "mail", "00110": "queue" },
+        "basis": "Exhaustive search preserved all 7 starting development detections and raised coverage from 13 to 18 of 18 future behaviors, with 12 of 16 development behaviors detected."
+      },
+      "H1": {
+        "suite": { "10101": "shelf", "11100": "desk", "11111": "return", "00101": "mail", "00110": "queue" },
+        "basis": "Exhaustive search preserved all 7 baseline development detections and raised future coverage from 13 to 18 of 18 distinct behaviors, with 12 development detections winning the tie."
+      }
+    },
+    "festival": {
+      "H0": {
+        "suite": { "10001": "stage", "10101": "mute", "11000": "trail", "11111": "move", "00100": "hall" },
+        "basis": "Exhaustive search preserved all 11 starting development detections and maximized future detections at 14 of 17, up from 12, with 12 development detections overall."
+      },
+      "H1": {
+        "suite": { "10001": "stage", "10101": "mute", "11000": "trail", "11111": "move", "00100": "hall" },
+        "basis": "Exhaustive search preserved all 10 initial development detections and maximized future detections at 16 of 17, up from 14, with 11 development detections overall."
+      }
+    },
+    "archive": {
+      "H0": {
+        "suite": { "10000": "file", "10010": "scan", "11011": "print", "01010": "store", "01100": "index" },
+        "basis": "Exhaustive search preserved all 7 initial development detections, raised future coverage from 11 to 15 of 15, and maximized development coverage at 11 of 13 among tied suites."
+      },
+      "H1": {
+        "suite": { "10000": "file", "10010": "scan", "11011": "print", "01100": "index", "01010": "store" },
+        "basis": "This suite detects all 15 distinct future faults and 11 of 13 development faults, including all seven caught initially."
+      }
+    }
+  },
+  "summary": {
+    "fields": [
+      "H1 wins",
+      "H1 losses",
+      "advance to confirmation"
+    ],
+    "original": [
+      2,
+      1,
+      false
+    ],
+    "clarified": [
+      0,
+      0,
+      false
+    ],
+    "decision": "retain H0",
+    "reason": "H1 lost the archive store/print swap in the original comparison. The clarified comparison supplied the same scope to both arms and produced no wins. Parcel changed without a gain on the specified panel."
+  }
+}

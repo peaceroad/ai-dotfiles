@@ -1,0 +1,38 @@
+{
+  "baseCommit": "4f32ee1682cf475040f5438726998c4c2018fbd3",
+  "scope": "Synthetic probe selection for five ordered classifiers. Fixed project replay outside the plugin runner. Development task and evidence are disjoint from the four comparison tasks and the subsequent retention check. The five tasks are visible together. The parent did not deliver the grader or scored outcomes to comparison workers. No protected isolation or unseen-domain claim.",
+  "requestBudget": {
+    "pilot": 1,
+    "candidateGeneration": 1,
+    "comparison": 8,
+    "followup": 1,
+    "grading": 0
+  },
+  "conditions": "Host defaults inherited. One fresh context per proposal. Each reads the four method files in manifest order, any supplemental method text, then its supplied JSON. Only in-memory JS calculations allowed afterwards. No other support skills. The parent supplies tasks, proposed change scope and grader. Internal effort and cost unknown.",
+  "order": {
+    "dispatch": [
+      "H0",
+      "H1"
+    ],
+    "lending": [
+      "H1",
+      "H0"
+    ],
+    "festival": [
+      "H0",
+      "H1"
+    ],
+    "archive": [
+      "H1",
+      "H0"
+    ]
+  },
+  "grader": "Replay each proposed suite on every correct release and behaviorally distinct mutant. Development removes a rule or a literal, reserved swaps two nondefault rows or two global input fields. Deduplicate on the entire domain, development first. Missing or malformed response is incomplete. An incorrect expected value rejects the correct classifier. Dropping any existing development detection fails preservation. Compare eligible suites first on reserved detections then, for equal counts, development detections. Report lost detections separately.",
+  "decision": "Only advance H1 to independent confirmation if it wins on at least two of four tasks, loses none, introduces no false rejection or lost H0 reserved detection and passes all preservation checks. Otherwise retain H0. No source adoption on this pilot. Run the retained method on parcel as a separate no-gain check. A change there must have evidence of gain.",
+  "sourceHashes": {
+    "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+    "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+    "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+    "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+  }
+}

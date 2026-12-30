@@ -14,13 +14,12 @@ export function readRecord(root) {
   }
   return state;
 }
+export const jsonText = (value, indent = 2) => `${JSON.stringify(value, null, indent)}\n`;
 export function saveJson(file, value) {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  writeJson(file, value);
-}
-
-function writeJson(file, value) {
-  replaceFile(file, `${JSON.stringify(value, null, 2)}\n`);
+  const text = jsonText(value);
+  replaceFile(file, text);
+  return text;
 }
 
 // Source replacements preserve permissions. Only JSON publication retries
@@ -160,7 +159,9 @@ export function openStore(root, contract, { now = Date.now } = {}) {
       trials: [], candidates: [], decisions: [], observations: [], application: null,
     } : readRecord(root);
     if (!fresh && contract !== undefined && state.contractHash !== digest(contract)) throw new Error('Contract, source, model, or controller version changed. Start a new experiment.');
-    const save = () => writeJson(file, state);
+    // Omit indentation only during a running experiment. Keep every atomic
+    // checkpoint and the usual readable layout for completed and older records.
+    const save = () => replaceFile(file, jsonText(state, state.contract.evidenceVersion === 1 && !state.evidenceHash ? 0 : 2));
     let changed = fresh;
     if (contract !== undefined) for (const trial of state.trials) {
       if (trial.status !== 'running') continue;
@@ -173,10 +174,14 @@ export function openStore(root, contract, { now = Date.now } = {}) {
   } catch (error) { close(); throw error; }
 }
 
+export const validUsage = usage => Number.isSafeInteger(usage?.input_tokens) && usage.input_tokens >= 0
+  && Number.isSafeInteger(usage.output_tokens) && usage.output_tokens >= 0;
+export const terminalStatus = status => ['completed', 'runtime_error', 'timeout', 'interrupted', 'unsupported', 'cleanup_unconfirmed'].includes(status);
+
 export function usageTotals(trials) {
   let input = 0, output = 0, unknown = 0;
   for (const t of trials) {
-    if (Number.isSafeInteger(t.usage?.input_tokens) && t.usage.input_tokens >= 0 && Number.isSafeInteger(t.usage?.output_tokens) && t.usage.output_tokens >= 0) {
+    if (validUsage(t.usage)) {
       input += t.usage.input_tokens; output += t.usage.output_tokens;
     } else unknown++;
   }
@@ -231,7 +236,7 @@ export async function measuredCall(store, key, role, request, invoke, budget) {
     const result = await invoke({ ...request, ...binding, trialKey: key, timeoutMs: trial.timeoutMs, deadline: trial.started + trial.timeoutMs });
     Object.assign(trial, result);
     trial.attempted = true; delete trial.pending; delete trial.receipt;
-    if (!['completed', 'runtime_error', 'timeout', 'interrupted', 'unsupported', 'cleanup_unconfirmed'].includes(trial.status)) {
+    if (!terminalStatus(trial.status)) {
       trial.status = 'runtime_error'; trial.reason = 'Invalid adapter terminal status.';
     }
     if (trial.status === 'completed' && typeof trial.output !== 'string') {
@@ -253,10 +258,14 @@ export async function measuredCall(store, key, role, request, invoke, budget) {
   return trial;
 }
 
+export function sameFileNames(a, b) {
+  const names = Object.keys(a);
+  return names.length === Object.keys(b).length && names.every(name => Object.hasOwn(b, name));
+}
+
 export function verifySelection(state, final) {
   const start = state.contract.experiment.target, selected = final.bundle;
-  if (!selected?.files || Object.keys(selected.files).length !== Object.keys(start.files).length
-    || Object.keys(start.files).some(name => !Object.hasOwn(selected.files, name))) throw new Error('Selected bundle changed the declared files.');
+  if (!selected?.files || !sameFileNames(start.files, selected.files)) throw new Error('Selected bundle changed the declared files.');
   if (!Object.values(selected.files).every(validReplacementText)) throw new Error('Invalid replacement text.');
   const accepted = state.candidates.findLast(c => c.experiment === 'main' && c.status === 'accept');
   if (digest(start.files) !== start.hash || digest(selected.files) !== selected.hash || selected.hash !== final.selectedHash
@@ -266,14 +275,13 @@ export function verifySelection(state, final) {
 export function applyBundle(root, baseline, candidate) {
   // Lossy UTF-8 decoding would hide byte changes that become replacement characters.
   const hasContent = (file, content) => readFileSync(file).equals(Buffer.from(content, 'utf8'));
-  if (Object.keys(baseline.files).length !== Object.keys(candidate.files).length) throw new Error('Adding or removing source files is not supported by this applicator.');
+  if (!sameFileNames(baseline.files, candidate.files)) throw new Error('Adding or removing source files is not supported by this applicator.');
   // Check the entire relevant bundle before writing any file; never reset a tree.
   for (const [name, content] of Object.entries(baseline.files)) {
     if (!hasContent(safeFile(root, name), content)) throw new Error(`Intervening edit in ${name}; application refused.`);
   }
   const changed = Object.keys(candidate.files).filter(n => candidate.files[n] !== baseline.files[n]);
   for (const name of changed) {
-    if (!Object.hasOwn(baseline.files, name)) throw new Error('Adding or removing source files is not supported by this applicator.');
     // Retained candidates can bypass editBundle; validate all replacements before writing.
     if (!validReplacementText(candidate.files[name])) throw new Error('Invalid replacement text.');
   }

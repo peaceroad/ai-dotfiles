@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agent-plugin-tools",
-  "version": "0.8.0",
-  "description": "Build, validate, migrate and install portable Agent Plugins v1. Assemble filesystem Marketplaces or edit catalogs of GitHub references.",
+  "version": "0.9.0",
+  "description": "Build Codex plugins by default, validate Agent Plugins 1.0.0 and 1.1.0, manage local installs and assemble or edit Marketplaces.",
   "author": {
     "name": "k_taka",
     "url": "https://github.com/peaceroad"

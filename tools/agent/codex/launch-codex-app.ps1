@@ -2,16 +2,24 @@
 # Activate the registered application so Windows supplies its package identity.
 param([Parameter(Mandatory = $true)][string]$LaunchArguments)
 $ErrorActionPreference = 'Stop'
+
+function Get-CodexDesktopAppId([xml]$Manifest) {
+    # Alternate launch modes can share the executable and supply their own arguments.
+    $apps = @($Manifest.Package.Applications.Application | Where-Object {
+        ($_.Executable -replace '/', '\') -ieq 'app\ChatGPT.exe' -and
+        -not $_.SelectSingleNode('@*[local-name()="Parameters" and normalize-space(.)!=""]')
+    })
+    if ($apps.Count -eq 1) { return $apps[0].Id }
+}
+
 try {
     if (Get-Process -Name ChatGPT -ErrorAction SilentlyContinue) { exit 2 }
     $package = Get-AppxPackage -Name OpenAI.Codex |
         Sort-Object { [version]$_.Version } -Descending | Select-Object -First 1
     if (-not $package) { exit 3 }
     $manifest = Get-AppxPackageManifest -Package $package.PackageFullName
-    $apps = @($manifest.Package.Applications.Application | Where-Object {
-        ($_.Executable -replace '/', '\') -ieq 'app\ChatGPT.exe'
-    })
-    if ($apps.Count -ne 1) { exit 4 }
+    $desktopId = Get-CodexDesktopAppId $manifest
+    if (-not $desktopId) { exit 4 }
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -41,7 +49,7 @@ namespace CodexAppLaunch {
     }
 }
 '@
-    $appId = $package.PackageFamilyName + '!' + $apps[0].Id
+    $appId = $package.PackageFamilyName + '!' + $desktopId
     $processId = [CodexAppLaunch.Launcher]::Activate($appId, $LaunchArguments)
     if (-not $processId) { exit 5 }
     [Console]::Out.Write($processId)
