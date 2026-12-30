@@ -10,6 +10,17 @@ import { applyToCodexTarget, evaluate, launchCodex, parseOptions, waitForCodexRe
 
 const agent = fileURLToPath(new URL('../agent.mjs', import.meta.url));
 
+// Allow for cold shell startup and compilation under load. This is independent
+// of the launch deadline exercised below. Never retry a profile write.
+const shellTestTimeout = 60_000;
+function runTestShell(executable, args, env) {
+  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', ...args], {
+    env, encoding: 'utf8', windowsHide: true, timeout: shellTestTimeout,
+  });
+  assert.ifError(result.error);
+  return result;
+}
+
 test('packaged launch preserves arguments, hides only the helper and never falls back', () => {
   for (const debug of [undefined, true]) {
     launchCodex({ debug, port: 9333, run: (exe, args, options) => {
@@ -39,12 +50,26 @@ test('packaged launch preserves arguments, hides only the helper and never falls
   }
 });
 
+test('a timed-out activation reports uncertain startup without retrying or leaking paths', () => {
+  let calls = 0;
+  const run = () => {
+    calls++;
+    return { status: null, error: { code: 'ETIMEDOUT', message: 'PRIVATE PATH' } };
+  };
+  assert.throws(() => launchCodex({ run }), error => {
+    assert.match(error.message, /PowerShell.*timed out.*may already be opening.*before retrying/);
+    assert.doesNotMatch(error.message, /PRIVATE PATH/);
+    return true;
+  });
+  assert.equal(calls, 1);
+});
+
 test('package activation helper parses and its COM declaration compiles without launching', { skip: process.platform !== 'win32' }, () => {
   const script = fileURLToPath(new URL('launch-codex-app.ps1', import.meta.url));
   const content = fs.readFileSync(script, 'utf8');
   const csharp = content.match(/Add-Type -TypeDefinition @'\n([\s\S]*?)\n'@/)[1];
   const command = `$tokens = $null; $errors = $null; $null = [Management.Automation.Language.Parser]::ParseFile('${script.replaceAll("'", "''")}', [ref]$tokens, [ref]$errors); if ($errors.Count) { exit 1 }; Add-Type -TypeDefinition @'\n${csharp}\n'@\n`;
-  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', timeout: 15000 });
+  const result = runTestShell('powershell.exe', ['-Command', command]);
   assert.equal(result.status, 0, result.stderr);
 });
 
@@ -72,7 +97,7 @@ Test-Selection ($main + $other) $null
 Test-Selection $alternate $null
 Test-Selection $helper $null
 `;
-  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', timeout: 15000 });
+  const result = runTestShell('powershell.exe', ['-Command', command]);
   assert.equal(result.status, 0, result.stderr);
 });
 
@@ -209,33 +234,38 @@ test('profile registration previews, backs up, preserves content and refuses con
   const script = fileURLToPath(new URL('register-codex-app-profile.ps1', import.meta.url));
   const profile = join(root, 'space 日本語', 'profile.ps1');
   fs.writeFileSync(join(root, 'agent.cmd'), '@echo off\n');
-  const env = { ...process.env, PATH: root + ';' + process.env.PATH };
-  const run = (...args) => spawnSync('pwsh', ['-NoLogo', '-NoProfile', '-File', script, '-ProfilePath', profile, ...args], { env, encoding: 'utf8', timeout: 30000 });
+  // Resolve the shell before isolating Get-Command from user tools and modules.
+  const home = runTestShell('pwsh', ['-Command', '[Console]::Write($PSHOME)']);
+  assert.equal(home.status, 0, home.stderr);
+  const env = { ...process.env, PATH: root, PSModulePath: join(home.stdout, 'Modules') };
+  const shell = (...args) => runTestShell(join(home.stdout, 'pwsh.exe'), args, env);
+  const run = (...args) => shell('-File', script, '-ProfilePath', profile, ...args);
   let result = run();
-  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+  assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Preview only/);
   assert.equal(fs.existsSync(profile), false);
   result = run('-Register', '-WhatIf');
-  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+  assert.equal(result.status, 0, result.stderr);
   assert.equal(fs.existsSync(profile), false);
   fs.mkdirSync(join(root, 'space 日本語'));
   const original = Buffer.from('# unrelated\r\n$fixture = 1\r\n');
   fs.writeFileSync(profile, original);
   result = run('-Register');
-  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+  assert.equal(result.status, 0, result.stderr);
   const installed = fs.readFileSync(profile);
   assert.deepEqual(installed.subarray(0, original.length), original);
   const backup = fs.readdirSync(join(root, 'space 日本語')).find(x => x.endsWith('.bak'));
   assert.deepEqual(fs.readFileSync(join(root, 'space 日本語', backup)), original);
   result = run('-Register');
-  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+  assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /already present/);
   assert.deepEqual(fs.readFileSync(profile), installed);
   const command = `. '${profile.replaceAll("'", "''")}'\nfunction agent.cmd { ConvertTo-Json -InputObject ([string[]]$args) -Compress }\ncodexapp 'space value' --help`;
-  result = spawnSync('pwsh', ['-NoProfile', '-Command', command], { encoding: 'utf8', timeout: 30000 });
-  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+  result = shell('-Command', command);
+  assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout), ['codex', 'app', 'launch', 'space value', '--help']);
-  result = spawnSync('pwsh', ['-NoProfile', '-Command', `function codexapp { 'existing' }; . '${profile.replaceAll("'", "''")}'; codexapp`], { encoding: 'utf8', timeout: 30000 });
+  result = shell('-Command', `function codexapp { 'existing' }; . '${profile.replaceAll("'", "''")}'; codexapp`);
+  assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), 'existing');
   for (const content of ['function codexapp { "existing" }', '# >>> ai-dotfiles codexapp >>>', 'function broken {']) {
     fs.writeFileSync(profile, content);
@@ -253,8 +283,15 @@ test('profile registration previews, backs up, preserves content and refuses con
   assert.ok(!result.stderr.includes(root));
   assert.deepEqual(fs.readFileSync(profile), invalidUtf8);
   fs.unlinkSync(profile);
+  const conflict = join(root, 'codexapp.cmd');
+  fs.writeFileSync(conflict, '@exit /b 1\n');
   result = run('-Register');
-  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /existing codexapp command/);
+  assert.equal(fs.existsSync(profile), false);
+  fs.unlinkSync(conflict);
+  result = run('-Register');
+  assert.equal(result.status, 0, result.stderr);
   assert.match(fs.readFileSync(profile, 'utf8'), /function global:codexapp/);
 });
 
@@ -434,8 +471,11 @@ test('agent dispatch requires no development config and matches standalone scrip
     const ps = tool.file.endsWith('.ps1');
     if (ps && process.platform !== 'win32') continue;
     const script = fileURLToPath(new URL(tool.file, import.meta.url));
-    const direct = spawnSync(ps ? 'pwsh' : process.execPath, [...(ps ? ['-NoLogo', '-NoProfile', '-File'] : []), script, 'help'], common);
-    const routed = spawnSync(process.execPath, [agent, 'codex', tool.name, '--help'], common);
+    const direct = ps ? runTestShell('pwsh', ['-File', script, 'help'], env)
+      : spawnSync(process.execPath, [script, 'help'], common);
+    const routed = spawnSync(process.execPath, [agent, 'codex', tool.name, '--help'],
+      ps ? { ...common, timeout: shellTestTimeout } : common);
+    assert.ifError(routed.error);
     assert.equal(direct.status, 0, direct.stdout + direct.stderr);
     assert.equal(routed.status, 0, routed.stdout + routed.stderr);
     if (process.platform === 'win32' || !tool.windowsOnly) assert.equal(routed.stdout, direct.stdout);

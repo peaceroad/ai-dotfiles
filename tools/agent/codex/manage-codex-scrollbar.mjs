@@ -304,6 +304,9 @@ export function launchCodex({ debug = false, port = defaultPort, run = spawnSync
     join(dirname(fileURLToPath(import.meta.url)), "launch-codex-app.ps1"),
     "-LaunchArguments", flags.join(" "),
   ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], windowsHide: true, timeout: 30_000 });
+  if (result.error?.code === "ETIMEDOUT") {
+    throw new Error("The PowerShell launch helper timed out. Codex may already be opening. Check whether it started before retrying.");
+  }
   if (result.status === 2) throw new Error("Close Codex normally, then repeat the requested launch action from a separate terminal.");
   if (result.status === 3) throw new Error("The registered Codex app package was not found.");
   if (result.status === 4) throw new Error("The Codex app manifest has no unique supported desktop entry point.");
