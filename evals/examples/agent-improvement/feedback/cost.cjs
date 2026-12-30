@@ -86,4 +86,4 @@ function costs() {
   const accepted = Object.keys(selection).filter(k => selection[k].qualifies && confirmation[k].qualifies);
   return { selection, confirmation, accepted, audit:measure('audit',96) };
 }
-module.exports = { costs };
+module.exports = { costs, implementations };

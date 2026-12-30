@@ -31,3 +31,9 @@ if (process.argv.includes('--details')) {
   console.table(cost.confirmation);
 }
 console.table(cost.audit);
+
+const { exchange } = require('./exchange.cjs');
+console.log('Input exchange with protected drop detections');
+console.table(exchange());
+console.log('Post-hoc exchange preserving all known detections');
+console.table(exchange(true));
