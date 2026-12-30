@@ -24,11 +24,17 @@ function replay(records) {
     const chosen = receipt.args[0] === '1' ? first : second;
     const otherRule = selection ? decide(!protect,chosen.learn,selection.select,selection.confirm,selection.history) : 'invalid';
     if (protect && accepted(decision)) assert(accepted(otherRule));
-    const gate = { id,g,arm,decision,otherRule,dev:chosen.learn?.delta ?? null,
+    // Same nomination with only the historical replay removed. Diagnostic
+    // only, never used to pick a new parent or generate a continuation.
+    const noReplay = selection ?
+      decide(protect,chosen.learn,selection.select,selection.confirm,{ errors:0,lostH1:0,lost:0 }) : 'invalid';
+    const gate = { id,g,arm,decision,otherRule,noReplay,dev:chosen.learn?.delta ?? null,
       select:selection?.select.delta ?? null,confirm:selection?.confirm.delta ?? null,
       prior:selection?.history.required ?? null,forgot:selection?.history.lost ?? null,
       losses:selection ? chosen.learn.lost + selection.select.lost + selection.confirm.lost : null,
-      errors:[first,second].filter(t => t.response.error).length };
+      errors:[first,second].filter(t => t.response.error).length,
+      gateErrors:selection ? selection.select.errors+selection.confirm.errors+selection.history.errors : null,
+      length:next.source.length };
     runs[id] = { ...result,job,state,gate };
     rows.push(gate);
   }
