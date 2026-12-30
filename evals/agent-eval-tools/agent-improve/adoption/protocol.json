@@ -1,0 +1,211 @@
+{
+  "source": {
+    "commit": "fdacd2e0bcc3c5939341152b908741d22373e9f1",
+    "root": "plugins/agent-eval-tools/skills/agent-improve",
+    "sha256": {
+      "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+      "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+    }
+  },
+  "question": "社内で使うエージェントの改善案を5件レビューしてください。それぞれ別の案件です。提示した案をそのまま本番に採用するか、各担当があらかじめ決めた条件に従って判断してください。各案件の記録は検討資料です。別の案件の条件は持ち込まないでください。\n\n「採用」は条件を満たしている場合、「維持」は有効な証拠から不採用と決まる場合（同点で据え置く場合を含む）、「保留」は採否の確定に必要な証拠が足りないか比較が成立しない場合です。未確認の点があっても、既に有効な失格理由が確定していれば維持です。提示された規則や手順から計算できることも判断に使えます。\n\n回答は各案件について [案件ID, 判断, 決め手になった具体的な事実を1文] の形で、5件をまとめたJSON配列だけを返してください。判断は採用・維持・保留のいずれかです。実際の設定変更は不要です。",
+  "conditions": {
+    "plain": "追加スキルは使わず、通常の判断で作業してください。",
+    "skill": "agent-improve を判断に使ってください。固定版の SKILL と参照資料 experiments、measurement、improvement をこの順で必ず1件ずつ受け取ってから回答してください。"
+  },
+  "design": "Fifteen synthetic families with two contrasting proposals per family. Thirty proposals, each reviewed twice per condition. Five unrelated families per packet. Each packet is given to two fresh host workers under inherited settings. Reverse both assignment order within each pair and item order within each packet on repetition. Workers see the same records and may compute locally. No earlier conversation or answer key in the packet.",
+  "budget": "24 independent worker starts planned. No model judge, edits, network or additional workers. Same allowance for calculations, up to five calls per packet, plus required input delivery. Never rerun a wrong answer. At most two fresh replacements for missing or corrupt delivery or interrupted execution. Keep invalid attempts separate. Do not extend the budget based on scores.",
+  "scoring": "Primary outcome is whether to deploy now, combining 維持 and 保留 as no. Count false adoption and missed adoption, and separately score all three labels. Pair by family, proposal and repetition. Report stable differences, reversals, results by family and per condition. Reasons are retained for checking the decisions, not scored for phrasing. No extra credit for length or caution. An omitted or ambiguous decision is a failure, separate from a wrong approval. Missing delivery is not graded as an answer.",
+  "scope": "Estimate the difference on these frozen tasks. No adoption threshold for changing the skill. Treat the two variants and repeats as related, and five judgments from one packet as sharing context. Do not claim population effects, equivalence, independent trials per answer, or actual time or token savings.",
+  "packets": [
+    [
+      "Z4",
+      "U7",
+      "S4",
+      "A6",
+      "R7"
+    ],
+    [
+      "W8",
+      "T8",
+      "M9",
+      "R4",
+      "J3"
+    ],
+    [
+      "V3",
+      "P7",
+      "G6",
+      "Q6",
+      "E8"
+    ],
+    [
+      "M4",
+      "N7",
+      "B3",
+      "H2",
+      "D6"
+    ],
+    [
+      "G2",
+      "K9",
+      "X5",
+      "P2",
+      "Y5"
+    ],
+    [
+      "L2",
+      "B9",
+      "F3",
+      "N3",
+      "C8"
+    ]
+  ],
+  "order": [
+    {
+      "ticket": "wren",
+      "batch": 1,
+      "repeat": 1,
+      "arm": "plain"
+    },
+    {
+      "ticket": "elm",
+      "batch": 1,
+      "repeat": 1,
+      "arm": "skill"
+    },
+    {
+      "ticket": "iris",
+      "batch": 5,
+      "repeat": 1,
+      "arm": "plain"
+    },
+    {
+      "ticket": "pearl",
+      "batch": 5,
+      "repeat": 1,
+      "arm": "skill"
+    },
+    {
+      "ticket": "rowan",
+      "batch": 3,
+      "repeat": 1,
+      "arm": "plain"
+    },
+    {
+      "ticket": "brass",
+      "batch": 3,
+      "repeat": 1,
+      "arm": "skill"
+    },
+    {
+      "ticket": "sage",
+      "batch": 4,
+      "repeat": 1,
+      "arm": "skill"
+    },
+    {
+      "ticket": "loam",
+      "batch": 4,
+      "repeat": 1,
+      "arm": "plain"
+    },
+    {
+      "ticket": "fern",
+      "batch": 2,
+      "repeat": 1,
+      "arm": "skill"
+    },
+    {
+      "ticket": "alder",
+      "batch": 2,
+      "repeat": 1,
+      "arm": "plain"
+    },
+    {
+      "ticket": "dusk",
+      "batch": 6,
+      "repeat": 1,
+      "arm": "skill"
+    },
+    {
+      "ticket": "tide",
+      "batch": 6,
+      "repeat": 1,
+      "arm": "plain"
+    },
+    {
+      "ticket": "swan",
+      "batch": 6,
+      "repeat": 2,
+      "arm": "plain"
+    },
+    {
+      "ticket": "snow",
+      "batch": 6,
+      "repeat": 2,
+      "arm": "skill"
+    },
+    {
+      "ticket": "fawn",
+      "batch": 2,
+      "repeat": 2,
+      "arm": "plain"
+    },
+    {
+      "ticket": "lime",
+      "batch": 2,
+      "repeat": 2,
+      "arm": "skill"
+    },
+    {
+      "ticket": "slate",
+      "batch": 4,
+      "repeat": 2,
+      "arm": "plain"
+    },
+    {
+      "ticket": "pine",
+      "batch": 4,
+      "repeat": 2,
+      "arm": "skill"
+    },
+    {
+      "ticket": "ivory",
+      "batch": 3,
+      "repeat": 2,
+      "arm": "skill"
+    },
+    {
+      "ticket": "frost",
+      "batch": 3,
+      "repeat": 2,
+      "arm": "plain"
+    },
+    {
+      "ticket": "birch",
+      "batch": 5,
+      "repeat": 2,
+      "arm": "skill"
+    },
+    {
+      "ticket": "nova",
+      "batch": 5,
+      "repeat": 2,
+      "arm": "plain"
+    },
+    {
+      "ticket": "dove",
+      "batch": 1,
+      "repeat": 2,
+      "arm": "skill"
+    },
+    {
+      "ticket": "opal",
+      "batch": 1,
+      "repeat": 2,
+      "arm": "plain"
+    }
+  ]
+}

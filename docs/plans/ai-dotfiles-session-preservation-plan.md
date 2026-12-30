@@ -38,7 +38,7 @@ state DBでは、`threads`からたどれる外部キーと、スレッドやセ
 
 **0.177.3をWindowsのアーカイブ・削除に追加しました。** 版の一致だけで削除を許可しません。一覧、計画、export、保存済み履歴の閲覧は公式CLIを起動せず、実際のファイルとDBの構造を検査します。アーカイブと削除は[公式CLIがサーバーを起動する](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/tui/src/session_archive_commands.rs#L275-L297)ため、操作の対象外にある履歴も起動時に変換されるおそれがあります。オプションの存在を調べるだけでは、変換の抑止が有効か判断できません。
 
-起動に使うCLIと、state DBの適用済み移行の最終番号を組にして検証します。0.159.2と0.160.1は58、0.162.1は59、0.177.3は64です。未検証の組み合わせ、移行記録の欠落・失敗、必要なテーブルや列の不一致、対象コマンドのインターフェースの違いがあれば操作を止めます。これは全DDLの同一性の証明ではありません。さらに[公式の削除処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/threads.rs#L1210-L1258)に合わせて、対象ごとに次の情報を検査します。
+起動に使うCLIと、state DBの適用済み移行の最終番号を組にして検証します。0.159.2と0.160.1は58、0.162.1は59、0.177.3と[0.180.0](#01800の画像保全と対応範囲)は64です。未検証の組み合わせ、移行記録の欠落・失敗、必要なテーブルや列の不一致、対象コマンドのインターフェースの違いがあれば操作を止めます。これは全DDLの同一性の証明ではありません。さらに[公式の削除処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/threads.rs#L1210-L1258)に合わせて、対象ごとに次の情報を検査します。
 
 - [レビューへのフィードバック](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0060_guardian_review_feedback.sql)は外部キーの連動削除、[既読情報](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0061_thread_read_state.sql)は明示的な削除の対象です。どちらも対象の行を`session-state.jsonl`に保存し、バイナリ、NULL、空文字列を区別します。
 - [セッション内のID対応表](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/migrations/0063_session_model_ids.sql)は外部キーを持たず、[削除時に`session_id`を使います](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/model_ids.rs#L207-L213)。この表も同じファイルに保存します。所有者を示す列名に`session_id`を含め、参照テーブルとトリガーも調べます。
@@ -47,6 +47,18 @@ state DBでは、`threads`からたどれる外部キーと、スレッドやセ
 [合成試験](../../tools/agent/codex/manage-codex-sessions.test.mjs)は、確認後に増えた行、索引外の履歴に残る参照、削除後や再試行時に残った行を検出します。[ボードの初期化](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/message-board/src/local/pool.rs#L22-L90)と[削除処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/message-board/src/local/lifecycle.rs#L64-L89)では旧DBに加える項目が異なるため、テンプレート表だけを追加した状態も検証します。[ターンのキャッシュ](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/turn_metadata/worker.rs#L32-L72)は履歴から作られるため、保全対象には含めません。キャッシュや診断ログの完全消去は保証しません。
 
 Windows版の公式CLIを使った[隔離試験](../../tools/agent/codex/session-cli-compatibility.test.mjs)では、自動圧縮・移行が実際に起きる対照条件と、起動設定で抑止した条件を比較しました。6種類の合成履歴をそれぞれplainとZstdで保存し、公式CLIによる移行と表示内容、保存後の削除、無関係な行の保持を確認しました。別の試験で親だけの削除の拒否と子からの削除、アーカイブ先での元バイト列と所有情報の保持も確認しています。全履歴型、他OS、個々の導入先や実際の保存媒体の受入は含みません。
+
+#### 0.180.0の画像保全と対応範囲
+
+Windowsのアーカイブと削除では、0.180.0とstate DBの移行番号64の組み合わせを追加しました。0.177.3から[通常の移行定義](https://github.com/openai/codex/tree/rust-v0.180.0/codex-rs/state/migrations)の最終番号は変わりませんが、別のDBに画像を保存する経路があります。[画像の別保存](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/features/src/lib.rs#L1770-L1777)は既定で無効です。保守処理でも新規の別保存を無効にします。
+
+**画像の別保存を無効にしても、最後の所有者を削除すると画像本体が消えます。** [削除処理](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/thread-store/src/local/delete_thread.rs)は[所有者を示す行](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/state/src/sqlite/rollout_images.rs#L275-L332)をスレッドID単位で消します。[DBのトリガー](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/state/rollout_images_migrations/0001_images.sql)が最後の所有者を失った画像を削除します。[履歴の画像欄](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rollout/src/image_envelope.rs)には代替画像が入るため、履歴のバイト列の一致だけでは画像の保存を証明できません。
+
+- [読み取り処理](../../tools/agent/codex/session-rollout-images.mjs)は `rollout-images/images_1.sqlite` の構造と所有関係を検査します。対象が所有する各行のスレッドID、セッションID、ダイジェスト、画像本体を `rollout-images.jsonl` に保存します。別スレッドだけが所有する画像は含めません。参照先をパスとして開きません。
+- 保存ファイルは通常のハッシュ照合と同期の対象です。元のBLAKE3値と画像本体の一致、各画像欄と保存した本体の対応は未検証です。所有者がいる場合は部分保存とし、そのスレッドを含むグループの直接削除と保存後削除を止めます。保存後削除では、保存時に警告がなかった旧形式でも履歴の各行の最上位に `images` があるか再検査します。
+- 直接削除では、対象となる非圧縮の履歴を先頭のメタデータに続けて読みます。所有行がなくても最上位に `images` があれば、そのグループを保護します。確認後に再検査し、グループごとの処理後は物理ファイルの一覧と参照関係を取り直して、次のグループの本文を再検査します。
+- 画像DBが読めない場合や未知の構造を検出した場合は、所有者なしと扱いません。確認後と操作前に所有者を調べ直し、操作後や再試行時には索引から消えたスレッドの所有行も確認します。画像を持たない別のグループは、DBが正常で他の保護条件を満たせば処理できます。
+- [メッセージの環境情報とツール出力の分類](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/items.rs)を検査対象に加えました。環境IDやパスは記録上の値として扱います。[親子関係の確認](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/thread-store/src/local/delete_thread.rs#L90-L122)では、履歴が失われた後もDBに子が残る場合があります。引き続きDBと物理的な履歴の一致が確認できない対象は保護します。
 
 ### 2. 履歴schemaと診断を更新する
 
@@ -107,17 +119,31 @@ CLI runtimeの変更は`tools/agent/`に置き、installerが対応する版を�
 
 ### 実装と受入の状態
 
-Windows向けの0.177.3ではnpmの`@openai/codex@0.177.3-win32-x64`を使い、registryのSHA-512 integrityと配布アーカイブを照合しました。試験対象のCLIをPATHで選択してから、次のコマンドを実行します。候補版の試験は、runtimeを使い捨てディレクトリへコピーし、そのコピーだけに候補を追加します。本番コマンドには環境変数による版ガード解除を設けません。
+Windows向けの0.180.0ではnpmの`@openai/codex@0.180.0-win32-x64`を使い、registryのSHA-512 integrityと配布アーカイブを照合しました。アーカイブ内と試験対象の実行ファイルのSHA-256も一致しました。試験対象のCLIをPATHで選択してから、次のコマンドを実行します。候補版の試験は、runtimeを使い捨てディレクトリへコピーし、そのコピーだけに候補を追加します。本番コマンドには環境変数による版ガード解除を設けません。
 
 ```powershell
 $env:AGENT_TEST_CODEX_COMPAT = '1'
-$env:AGENT_TEST_CODEX_CANDIDATE = '0.177.3'
+$env:AGENT_TEST_CODEX_CANDIDATE = '0.180.0'
 node --test --test-concurrency=1 tools/agent/codex/session-cli-compatibility.test.mjs
 ```
 
-対応版への追加後は`Remove-Item Env:AGENT_TEST_CODEX_CANDIDATE`で候補指定を外し、同じ試験を実行します。どちらも隔離した合成データを使います。0.177.3の検証範囲は[差分と未対応の範囲](#01773の差分と未対応の範囲)を参照してください。
+対応版への追加後は`Remove-Item Env:AGENT_TEST_CODEX_CANDIDATE`で候補指定を外し、同じ試験を実行します。どちらも隔離した合成データを使います。0.180.0の検証範囲は[画像保全と対応範囲](#01800の画像保全と対応範囲)を参照してください。
+
+#### 0.180.0での受入記録
+
+候補版の隔離試験を通した後、通常の版チェックを使って[公式CLI試験](../../tools/agent/codex/session-cli-compatibility.test.mjs)を再実行しました。起動時の圧縮と移行をそれぞれ有効にした対照と抑止時のバイト列を比較しました。通常の履歴とZstd圧縮した履歴で、公式の移行、ターンの取得、書き出し、削除を確認しました。送信元環境とツール出力の追加項目も移行後に照合しました。ボード、添付情報、動的ツール、セッション状態、親子の削除順、アーカイブ先での保持も検査しています。
+
+画像については、合成の共有画像を持つ対象で書き出しと削除の停止を確認しました。アーカイブ後にも所有者の行と画像本体が変わらないことを確認しました。対照として使い捨ての環境内で公式CLIを直接実行し、最初の所有者を削除しても共有画像が残り、最後の所有者を削除すると消えることを確認しました。さらに、所有者の行がない状態で履歴に外部画像の参照だけを加えると、直接削除は確認入力の前に停止し、履歴が変化しないことを確認しました。同じ合成履歴を参照追加前に戻した対照では、アダプター経由で公式CLIの削除が完了し、索引とファイルの両方から消えました。画像の読み込み・描画や完全復元の試験は含みません。[互換性の調査スクリプト](../../scripts/inspect-codex-session-compatibility.mjs)のDB構造調査には画像DBを含め、所有者IDや画像本体は記録しません。
+
+合成履歴には、[本文要素の出所](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/models/item_metadata.rs)、[出力の注釈と対数確率](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/models.rs#L980-L992)、[保存対象のGuardian応答完了記録](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rollout/src/policy.rs#L146-L148)を含めます。公式の移行前後で、通常のメッセージ、エージェント間の送信、応答完了記録、会話短縮時の置換履歴と保持文脈を照合します。複数の記録形式が混在する場合は表示上の重複に関する警告だけを許し、原本の一致と履歴境界の検証成功を別々に確認します。
+
+[削除計画の回帰試験](../../tools/agent/codex/manage-codex-sessions.test.mjs)では、分岐元の通常履歴とZstd圧縮履歴の両方を使います。分岐後の追記では削除対象が変わらず、引き継いだ範囲を同じ長さで書き換えると、確認入力時の変更でも削除前に停止することを検査します。未知の出所や不正な使用量、短縮時の不正な入れ子については原本の保存と削除の停止を確認します。
+
+実際の保存先での確認、他OS、デスクトップアプリ固有の保存形式、導入済みランタイムの更新はこの受入の対象外です。
 
 #### 0.177.3での受入記録
+
+この版でもnpmの `@openai/codex@0.177.3-win32-x64` とregistryのSHA-512 integrityを照合しました。
 
 - Windows版の候補を追加した試験用コピーと、登録後の通常の実装で、起動時の変換抑止、ページ分割された履歴の保存と削除、親に紐づくスレッドの削除順、アーカイブの4試験を通過しました。通常の`npm run check`ではこの公式CLI試験を省略するため、版を追加するときは別に実行します。
 - 一時インストール先のCodex用モジュールが配布元と一致することを確認し、そこから合成履歴をexportして、保存済みバッチを指定した削除計画を検査しました。調査スクリプトでは、元の履歴だけを調べる経路と、保存済みスナップショットの整合性も調べる経路を確認しました。
@@ -229,7 +255,7 @@ node --test --test-concurrency=1 tools/agent/codex/session-cli-compatibility.tes
 
 最後のinventory・SHA照合後に起動workerがplainをzstdへ変換すると、新しい物理表現を保存しないまま削除する順序があり得ます。この更新経路は固定した公式コードで確認し、0.159.2の隔離homeでも起動時圧縮を再現しました。実データの消失事故を確認したという意味ではありません。
 
-- CLI起動を共通処理に集約し、実行ファイル・版、source-home、一回限りの設定上書き、接続方式を検査します。0.177.3では`--no-daemon --disable local_thread_store_compression --disable background_paginated_rollout_migration`を使います。従来の対応版では`--no-daemon`と各featureを無効にする`-c`指定を使います。[設定の読取経路](https://github.com/openai/codex/blob/822e58cc3d666166c7446c5b1ea2e52f5d09594c/codex-rs/tui/src/session_archive_commands.rs#L237-L243)を確認し、配布CLIで抑止の効果を検証します。
+- CLI起動を共通処理に集約し、実行ファイル・版、source-home、一回限りの設定上書き、接続方式を検査します。0.177.3では`--no-daemon --disable local_thread_store_compression --disable background_paginated_rollout_migration`を使います。0.180.0ではさらに`--disable rollout_image_blobs`を指定します。0.162.1以前の対応版では`--no-daemon`と各featureを無効にする`-c`指定を使います。[設定の読取経路](https://github.com/openai/codex/blob/822e58cc3d666166c7446c5b1ea2e52f5d09594c/codex-rs/tui/src/session_archive_commands.rs#L237-L243)を確認し、配布CLIで抑止の効果を検証します。
 
 - 新規のローカルapp-server起動を基本にし、既存daemon・remoteへの暗黙接続で設定やsource-homeが変わらないことを確認する。`--no-daemon` 等の対応状況・引数順も版別に検証する。固定commitの [daemon再利用の判定](https://github.com/openai/codex/blob/822e58cc3d666166c7446c5b1ea2e52f5d09594c/codex-rs/tui/src/daemon_startup.rs#L90-L139)は、この二つのfeature overrideを再利用許可対象にしていません。
 

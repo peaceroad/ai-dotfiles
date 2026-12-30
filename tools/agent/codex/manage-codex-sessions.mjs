@@ -7,13 +7,13 @@ import { homedir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { FORMAT, MAX_MANIFEST_BYTES, UUID, filesystemPath, rolloutIdentity, regularFile, exists, fingerprint as hash, snapshotDigest, indexedHistoryCoverage, verifyIndexedHistory, boardCoverage, attachmentMetadataCoverage, dynamicToolsCoverage, sessionStateCoverage, SESSION_STATE_TABLES, safeText as displayText, ExportError, digestFile, digestChunks, writeVerifiedFile, iterateBundles, readBundle, verifyBundle, syncExportBundle, syncExportFile, syncExportDirectory, readExportSettings, readExportDirectory, writeExportDirectory, jsonLines, pathIdentity } from './session-export-storage.mjs';
+import { FORMAT, MAX_MANIFEST_BYTES, UUID, filesystemPath, rolloutIdentity, hasExternalRolloutImages, regularFile, exists, fingerprint as hash, snapshotDigest, indexedHistoryCoverage, verifyIndexedHistory, boardCoverage, rolloutImageCoverage, attachmentMetadataCoverage, dynamicToolsCoverage, sessionStateCoverage, SESSION_STATE_TABLES, safeText as displayText, ExportError, digestFile, digestChunks, writeVerifiedFile, iterateBundles, readBundle, verifyBundle, syncExportBundle, syncExportFile, syncExportDirectory, readExportSettings, readExportDirectory, writeExportDirectory, jsonLines, pathIdentity } from './session-export-storage.mjs';
 import { collectDependencies, collectOwnedRollouts, ownedRollouts, ownedHistoryIds, checkDependencySources, checkAttachmentSources, createRolloutIndex, renderConversation } from './session-export-content.mjs';
 import { LINEAGE_POLICY, validateSavedLineage } from './session-lineage.mjs';
 import { ROLLOUT_POLICY, rolloutChunks, rolloutCodec, digestRollout, assertZstdRuntime, withRolloutBudget } from './session-rollout-io.mjs';
 import { openBoardReader } from './session-message-board.mjs';
 import { openAttachmentMetadataReader } from './session-attachment-metadata.mjs';
+import { openRolloutImages } from './session-rollout-images.mjs';
 import { openDynamicToolsReader, stateDeletionIssues } from './session-dynamic-tools.mjs';
 import { writeBatch, readBatch, listBatches, sourceIdentity, openHistoryReader } from './session-export-batches.mjs';
 import { ProcessError, assertClientsClosed as checkClientsClosed } from './manage-codex-processes.mjs';
@@ -36,6 +36,7 @@ const CLI_PROFILES = Object.freeze({
   '0.160.1': { migration: 58, overrides: configOverrides },
   '0.162.1': { migration: 59, overrides: configOverrides },
   '0.177.3': { migration: 64, overrides: featureOverrides },
+  '0.180.0': { migration: 64, overrides: [...featureOverrides, '--disable', 'rollout_image_blobs'] },
 });
 export const MAINTENANCE_CLI_VERSIONS = Object.freeze(Object.keys(CLI_PROFILES));
 const cliProfile = version => CLI_PROFILES[version.slice('codex-cli '.length)];
@@ -76,6 +77,8 @@ Root-owned agent message boards are saved separately as message-board.jsonl.
 Thread attachment metadata is saved as attachment-metadata.jsonl; linked payloads are not followed.
 Session state includes Guardian feedback, read receipts and model-facing ID mappings when present.
 Thread dynamic tool definitions are saved as dynamic-tools.jsonl without executing tools.
+Rollout image owners get a partial export with opaque rollout-images.jsonl payloads.
+External image references are not verified. Deletion of image owners is blocked.
 Saved files are flushed to the OS before publication/reuse and confirmed exported deletion.
 Flush failures block deletion. Windows directory sync and physical power-loss durability are not guaranteed.
 Compressed history requires Node.js 26.10.0 or later (stable release); old v2 snapshots remain readable.
@@ -100,6 +103,7 @@ For non-interactive use: review plan delete with the same selection, then pass i
 Requires Windows, PowerShell 7, compatible CLI/storage, and closed clients/background writers.
 Inspect blockers with agent codex process status from an external terminal.
 Deletion preflight scans active/archived rollout metadata, including unindexed history.
+Direct deletion also checks selected history bodies. External rollout image references or ownership block deletion.
 Eligible referencing forks are deleted before their ancestors within the same reviewed run.
 References outside the eligible deletion set retain the ancestor; referencing session IDs are shown.
 Unreadable/corrupt reference metadata or coexisting plain/zstd variants block deletion.
@@ -144,7 +148,7 @@ function help(log, action) {
   if (action) {
     log(`${actionHelp[action]}
 
-Requires Node.js 24.${['config', 'refresh-sidebar'].includes(action) ? ' This action does not inspect session history.' : ' Requires the supported local storage format; session mutation/export is experimental.'}
+Requires Node.js 24.2+.${['config', 'refresh-sidebar'].includes(action) ? ' This action does not inspect session history.' : ' Requires the supported local storage format; session mutation/export is experimental.'}
 ${['config', 'refresh-sidebar'].includes(action) ? 'Changes require their own confirmation.' : 'Dates use UTC midnight; Nw means N * 7 days before invocation, fixed for the run.'}
 Exit codes: 0 completed/cancelled, 1 blocked/failed, 2 invalid arguments${['delete', 'export'].includes(action) ? ', 3 warnings/exclusions' : ''}.
 Full requirements and safety boundaries: agent codex session help`);
@@ -186,12 +190,13 @@ Bulk archive/delete skip protected families or those containing newer descendant
 Bulk archive skips already archived roots. Export includes protected sessions but requires safe files.
 Archiving retains rollout bytes; the app may separately clean up associated managed worktrees.
 list and plan are read-only; no server is started. Delete plans scan rollout metadata for fork
-references. plan delete --exported also verifies saved files against live history bodies.
+references. Direct deletion checks selected history for external rollout image references.
+plan delete --exported also verifies saved files against live history bodies.
 Sizes cover indexed rollout files only, not shared databases, attachments, or guaranteed savings.
 Updated time is not last-viewed time. Use --limit 0 to list all matching sessions.
 Titles can contain private information; review output before sharing it.
 
-Requires Node.js 24 with node:sqlite and the reviewed state_5.sqlite layout.
+Requires Node.js 24.2+ with node:sqlite and the reviewed state_5.sqlite layout.
 Compressed reading/export/deletion requires Node.js 26.10.0 or later (stable release).
 Rollout reading is streamed: 8 GiB stored, 32 GiB decoded per file, 128 MiB window/record,
 10 minutes per read. Export/verification budgets: 64 GiB input, 256 GiB decoded,
@@ -522,37 +527,47 @@ export async function inspectSessions(home, { progress = () => {} } = {}) {
 }
 
 export const inspectDeletionReferences = (...args) => withRolloutBudget(() => inspectDeletionReferencesWithinBudget(...args));
-async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () => {} } = {}) {
+async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () => {}, direct = { before: Infinity } } = {}) {
   const references = [], issues = [];
-  let boardOwners, boardTemplates, attachmentMetadataOwners, dynamicToolOwners, sessionStateOwners;
-  try {
-    const reader = await openBoardReader(snapshot.home);
-    try { boardOwners = reader.owners(); boardTemplates = reader.templates; reader.check(); } finally { reader.close(); }
+  // Inspect stores independently so one unreadable source cannot hide another.
+  async function inspectOwners(label, open, collect) {
+    try {
+      const reader = await open(snapshot.home);
+      try {
+        const result = collect(reader);
+        reader.check();
+        return result;
+      } finally { reader.close(); }
+    } catch (error) {
+      const reason = error instanceof SessionError || error instanceof ExportError ? error.message : errorTag(error);
+      issues.push(`${label} could not be inspected: ${reason}; deletion is blocked.`);
+      return {};
+    }
   }
-  catch (error) {
-    const reason = error instanceof SessionError || error instanceof ExportError ? error.message : errorTag(error);
-    issues.push(`Agent message-board data could not be inspected: ${reason}; deletion is blocked.`);
-  }
-  try {
-    const reader = await openAttachmentMetadataReader(snapshot.home);
-    try { attachmentMetadataOwners = reader.owners(); reader.check(); } finally { reader.close(); }
-  } catch (error) {
-    const reason = error instanceof ExportError ? error.message : errorTag(error);
-    issues.push(`Attachment metadata could not be inspected: ${reason}; deletion is blocked.`);
-  }
-  try {
-    const reader = await openDynamicToolsReader(snapshot.home);
-    try { dynamicToolOwners = reader.owners(); sessionStateOwners = reader.sessionState.owners(); reader.check(); } finally { reader.close(); }
-  } catch (error) {
-    const reason = error instanceof ExportError ? error.message : errorTag(error);
-    issues.push(`Dynamic tools or session state could not be inspected: ${reason}; deletion is blocked.`);
-  }
+  const { boardOwners, boardTemplates } = await inspectOwners('Agent message-board data', openBoardReader,
+    reader => ({ boardOwners: reader.owners(), boardTemplates: reader.templates }));
+  const { imageOwners } = await inspectOwners('Rollout image storage', openRolloutImages,
+    reader => ({ imageOwners: reader.owners }));
+  const { attachmentMetadataOwners } = await inspectOwners('Attachment metadata', openAttachmentMetadataReader,
+    reader => ({ attachmentMetadataOwners: reader.owners() }));
+  const { dynamicToolOwners, sessionStateOwners } = await inspectOwners('Dynamic tools or session state', openDynamicToolsReader,
+    reader => ({ dynamicToolOwners: reader.owners(), sessionStateOwners: reader.sessionState.owners() }));
   const owners = new Map(snapshot.sessions.map(row => [rolloutIdentity(row.path)?.rollout ?? row.id, row.id]));
   const indexedPaths = new Map(snapshot.sessions.map(row => [row.id, row.path]));
   const deletionIssuesBySession = new Map();
   const attached = new Map(snapshot.attachedParents);
   const confirmed = new Set();
-  const paginatedOwners = new Set();
+  const paginatedOwners = new Set(), imageReferences = new Set();
+  // Exported deletion checks the saved records and compares the live bytes.
+  // Only direct deletion needs to inspect plain bodies during the metadata pass.
+  const checkImages = new Set();
+  if (direct && (!direct.id || indexedPaths.has(direct.id))) {
+    const rows = direct.id ? makePlan(snapshot, direct.id).sessions
+      : snapshot.sessions.filter(row => row.updated < direct.before);
+    for (const row of rows) {
+      if (row.historyMode !== 'paginated' && !imageOwners?.has(row.id)) checkImages.add(row.id);
+    }
+  }
   let inspectingId, deletionRollouts;
   try {
     // Scan both history directories, including rollouts absent from the state index.
@@ -566,44 +581,50 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
     progress('Inspect fork history references', 0, rollouts.size);
     for (const [rolloutId, paths] of rollouts) {
       inspectingId = rolloutId;
-      for (const path of paths) regularFile(path, snapshot.home);
-      if (paths.length !== 1) fail('ROLLOUT_VARIANTS_AMBIGUOUS: duplicate or coexisting plain/zstd history; deletion is blocked.');
-      for (const path of paths) {
-        // Process metadata once and drain compressed JSONL to its strict terminus.
-        const compressed = rolloutCodec(path) === 'zstd';
-        let first = true;
-        for await (const { value } of jsonLines(path, { root: snapshot.home })) {
-          if (!first) continue;
-          first = false;
-          const identity = rolloutIdentity(path);
-          if (compressed && value.type !== 'session_meta') fail('Compressed history has no session metadata; deletion is blocked.');
-          if (value.type === 'session_meta' && value.payload?.id?.toLowerCase() !== identity.thread) fail('Rollout metadata does not match its filename; deletion is blocked.');
-          if (identity.thread !== identity.rollout && (value.type !== 'session_meta' || value.payload?.id?.toLowerCase() !== identity.thread)) fail('Rollover metadata does not match its filename; deletion is blocked.');
-          const owner = value.type === 'session_meta' ? value.payload?.id?.toLowerCase() : null;
-          if (owner && value.payload.history_mode === 'paginated') paginatedOwners.add(owner);
-          const flag = value.type === 'session_meta' ? value.payload.attached_thread : undefined;
-          if (flag !== undefined && typeof flag !== 'boolean') fail('Invalid attached thread metadata.');
-          if (flag) {
-            const parent = value.payload.forked_from_id;
-            if (!UUID.test(parent) || parent !== parent.toLowerCase() || parent === owner) fail('Invalid attached thread reference.');
-            if (attached.has(owner) && attached.get(owner) !== parent) fail('Conflicting attached thread parents.');
-            attached.set(owner, parent);
-            if (snapshot.attachedParents?.get(owner) === parent && indexedPaths.has(owner)
-              && pathIdentity(indexedPaths.get(owner)) === pathIdentity(path)) confirmed.add(owner);
-          }
-          if (indexedPaths.has(owner) && resolve(indexedPaths.get(owner)).toLowerCase() !== resolve(path).toLowerCase()) {
-            if (!deletionIssuesBySession.has(owner)) deletionIssuesBySession.set(owner, []);
-            deletionIssuesBySession.get(owner).push(path);
-          }
-          if (value.type === 'session_meta' && value.payload?.history_base) {
-            const source = value.payload.id, target = value.payload.history_base.thread_id;
-            if (!UUID.test(source ?? '') || !UUID.test(target ?? '')) fail('Invalid fork history reference; deletion is blocked.');
-            if (target.toLowerCase() !== rolloutId) references.push({ source: source.toLowerCase(), rollout: owners.get(rolloutId) ?? rolloutId, target: owners.get(target.toLowerCase()) ?? target.toLowerCase() });
-          }
-          if (!compressed) break;
-        }
-        if (compressed && first) fail('Compressed history has no session metadata; deletion is blocked.');
+      if (paths.length !== 1) {
+        // The normal reader checks links on open. Ambiguous paths never reach it.
+        for (const path of paths) regularFile(path, snapshot.home);
+        fail('ROLLOUT_VARIANTS_AMBIGUOUS: duplicate or coexisting plain/zstd history');
       }
+      const [path] = paths;
+      // Process metadata once and drain compressed JSONL to its strict terminus.
+      const compressed = rolloutCodec(path) === 'zstd';
+      const identity = rolloutIdentity(path);
+      const scanImages = !compressed && checkImages.has(identity.thread);
+      let first = true, owner;
+      for await (const { value } of jsonLines(path, { root: snapshot.home, expectedOwner: identity.thread })) {
+        if (scanImages && hasExternalRolloutImages(value)) {
+          imageReferences.add(identity.thread);
+          if (!first) break;
+        }
+        if (!first) continue;
+        first = false;
+        // jsonLines checks the first metadata ID against the physical filename.
+        const meta = value.type === 'session_meta' ? value.payload : null;
+        if (meta) owner = identity.thread;
+        if (meta?.history_mode === 'paginated') paginatedOwners.add(owner);
+        const flag = meta?.attached_thread;
+        if (flag !== undefined && typeof flag !== 'boolean') fail('Invalid attached thread metadata.');
+        if (flag) {
+          const parent = meta.forked_from_id;
+          if (!UUID.test(parent) || parent !== parent.toLowerCase() || parent === owner) fail('Invalid attached thread reference.');
+          if (attached.has(owner) && attached.get(owner) !== parent) fail('Conflicting attached thread parents.');
+          attached.set(owner, parent);
+          if (snapshot.attachedParents?.get(owner) === parent && indexedPaths.has(owner)
+            && pathIdentity(indexedPaths.get(owner)) === pathIdentity(path)) confirmed.add(owner);
+        }
+        if (indexedPaths.has(owner) && resolve(indexedPaths.get(owner)).toLowerCase() !== resolve(path).toLowerCase()) {
+          if (!deletionIssuesBySession.has(owner)) deletionIssuesBySession.set(owner, []);
+          deletionIssuesBySession.get(owner).push(path);
+        }
+        if (meta?.history_base) {
+          const target = meta.history_base.thread_id?.toLowerCase();
+          if (!UUID.test(target ?? '')) fail('Invalid fork history reference');
+          if (target !== rolloutId) references.push({ source: owner, rollout: owners.get(rolloutId) ?? rolloutId, target: owners.get(target) ?? target });
+        }
+        if (!compressed && (!scanImages || paginatedOwners.has(owner) || imageReferences.has(identity.thread))) break;
+      }
+      if (!owner && identity.thread !== rolloutId) fail('Rollover history has no session metadata');
       progress('Inspect fork history references', ++checked, rollouts.size);
     }
   } catch (error) {
@@ -621,7 +642,7 @@ async function inspectDeletionReferencesWithinBudget(snapshot, { progress = () =
   }
   references.sort((a, b) => a.target.localeCompare(b.target) || a.rollout.localeCompare(b.rollout) || a.source.localeCompare(b.source));
   return { ...snapshot, deletionReferences: references, deletionIssues: issues, deletionIssuesBySession, deletionRollouts,
-    paginatedOwners, boardOwners, boardTemplates, attachmentMetadataOwners, dynamicToolOwners, sessionStateOwners, attachedIssues };
+    paginatedOwners, imageOwners, imageReferences, boardOwners, boardTemplates, attachmentMetadataOwners, dynamicToolOwners, sessionStateOwners, attachedIssues };
 }
 
 function indexSnapshot(snapshot) {
@@ -664,7 +685,9 @@ export function makePlan(snapshot, root, operation = 'delete', index = indexSnap
     problems.push(...snapshot.deletionIssues ?? []);
     for (const id of selected) {
       if (selected.has(snapshot.attachedParents?.get(id))) problems.push('Attached threads cannot be deleted as part of a spawn cascade.');
+      if (snapshot.imageOwners?.has(id)) problems.push(`Session ${id} owns rollout images. Image references cannot be verified for deletion.`);
       if (index.verifyOwnedRollouts) continue;
+      if (snapshot.imageReferences?.has(id)) problems.push(`Session ${id} has external rollout image references that cannot be verified for deletion.`);
       if (byId.get(id)?.historyMode === 'paginated' || snapshot.paginatedOwners?.has(id)) problems.push('Paginated history requires verified exported deletion.');
       if (snapshot.attachmentMetadataOwners?.has(id)) problems.push(`Session ${id} owns attachment metadata; use verified exported deletion.`);
       if (snapshot.dynamicToolOwners?.has(id)) problems.push(`Session ${id} owns dynamic tools; use verified exported deletion.`);
@@ -877,7 +900,7 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
   }
   const space = statfsSync(destination, { bigint: true });
   if (space.bavail * space.bsize < BigInt(plan.size) + 64n * 1024n ** 2n) fail('Insufficient export space for measured rollouts and 64 MiB headroom. Indexed history needs additional space.');
-  let reader, boards, attachmentMetadata, dynamicTools;
+  let reader, boards, attachmentMetadata, dynamicTools, images;
   const staged = [], folders = [], skipped = [], entries = [];
   const warningSessionsByReason = new Map();
   let warningSessions = 0;
@@ -921,6 +944,7 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
     attachmentMetadata = await openAttachmentMetadataReader(snapshot.home);
     context.phase = 'read dynamic tools';
     dynamicTools = await openDynamicToolsReader(snapshot.home);
+    images = await openRolloutImages(snapshot.home);
     const owned = ownedDataSources(boards, attachmentMetadata, dynamicTools);
     let prepared = 0;
     for (const row of plan.sessions) {
@@ -940,23 +964,28 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
       if (reader.present) {
         context.phase = 'copy indexed history';
         progress.phase('Copy and verify indexed history', prepared, plan.sessions.length);
-        history = await writeCountedLines(reader.lines(historyIds), join(folder, 'history.jsonl'), read => progress.bytes(read));
+        history = await writeCountedLines(reader.lines(historyIds), join(folder, 'history.jsonl'), progress.bytes);
       }
       const ownedFiles = [], ownedCoverage = {};
+      if (images.owners.has(row.id)) {
+        context.phase = 'copy rollout images';
+        const coverage = ownedCoverage.rolloutImages = rolloutImageCoverage(row.id);
+        ownedFiles.push(await writeCountedLines(images.lines(row.id), join(folder, coverage.member), progress.bytes));
+      }
       for (const { key, label, reader: source, coverage } of owned) {
         const current = ownedCoverage[key] = coverage(row.id);
         if (!current.member) continue;
         context.phase = `copy ${label.toLowerCase()}`;
         progress.phase(`Copy and verify ${label.toLowerCase()}`, prepared, plan.sessions.length);
-        ownedFiles.push(await writeCountedLines(source.lines(row.id), join(folder, current.member), read => progress.bytes(read)));
+        ownedFiles.push(await writeCountedLines(source.lines(row.id), join(folder, current.member), progress.bytes));
       }
       context.phase = 'collect inherited history';
       progress.phase('Collect inherited history', prepared, plan.sessions.length);
-      const inherited = await collectDependencies(folder, row, snapshot, getIndex, read => progress.bytes(read));
-      await collectOwnedRollouts(folder, row, snapshot, getIndex, inherited, read => progress.bytes(read));
+      const inherited = await collectDependencies(folder, row, snapshot, getIndex, progress.bytes);
+      await collectOwnedRollouts(folder, row, snapshot, getIndex, inherited, progress.bytes);
       context.phase = 'validate history boundaries';
       progress.phase('Validate history boundaries', prepared, plan.sessions.length);
-      const lineage = await validateSavedLineage(folder, inherited.sources, row.id, row.historyMode, (read, size) => progress.bytes(read, size));
+      const lineage = await validateSavedLineage(folder, inherited.sources, row.id, row.historyMode, { progress: progress.bytes });
       if (lineage.status !== 'verified') {
         const segment = lineage.rollouts.find(segment => segment.issues?.length)
           ?? lineage.boundaries.find(segment => segment.issues?.length);
@@ -965,11 +994,13 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
           ...(issue ? { origin: `${segment.file}:${issue.line}` } : {}),
           message: `Raw history is saved, but its schemas, ordinals or inherited dependencies could not be fully verified.${issue ? ` First issue: ${issue.reason}.` : ''} Exported deletion is blocked.` });
       }
+      if (ownedCoverage.rolloutImages) inherited.warnings.push({ kind: 'history', reason: 'rollout-images-unverified',
+        message: 'Owned rollout image bytes are saved. Image references are unverified. Deletion is blocked.' });
       stage.checks = inherited.checks;
       stage.rolloutIds = inherited.sources.map(source => source.id);
       context.phase = 'render conversation and attachments';
       progress.phase('Render conversation and attachments', prepared, plan.sessions.length);
-      const rendered = await renderConversation(folder, row, inherited.sources, { attachmentRoots, progress: read => progress.bytes(read) });
+      const rendered = await renderConversation(folder, row, inherited.sources, { attachmentRoots, progress: progress.bytes });
       for (const file of [rollout, ...inherited.files]) {
         const info = rendered.sourceInfo.get(file.file);
         if (info?.storedBytes !== file.bytes || info.storedSha256 !== file.sha256) fail('Staged history changed before rendering completed.');
@@ -1009,7 +1040,7 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
       sourceArtifacts.sort((a, b) => a.sourcePath < b.sourcePath ? -1 : a.sourcePath > b.sourcePath ? 1 : 0);
       stage.manifest = { format: FORMAT, schemaVersion: 3, complete: true, restorable: false,
         exportedAt: new Date().toISOString(), session, files,
-        coverage: { history: inherited.warnings.length ? 'partial' : 'collected', attachments: 'supported-inputs-only', conversation: 'record-view-not-exact-ui',
+        coverage: { history: inherited.warnings.length || rendered.warnings.some(w => w.kind === 'history') ? 'partial' : 'collected', attachments: 'supported-inputs-only', conversation: 'record-view-not-exact-ui',
           indexedHistory: indexedHistoryCoverage(historyIds, reader.present), ...ownedCoverage, lineage },
         sources: inherited.sources.map(({ path, ...source }) => source), attachments: rendered.attachments, warnings,
         spawnEdges, sourceArtifacts, artifactSetDigest: hash(sourceArtifacts),
@@ -1019,7 +1050,7 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
     }
     context.session = null; context.phase = 'revalidate source state';
     progress.phase('Reinspect source session metadata');
-    const fresh = await inspect(snapshot.home, { progress: (label, done, total) => progress.phase(label, done, total) });
+    const fresh = await inspect(snapshot.home, { progress: progress.phase });
     if ((fresh.exportIssues ?? fresh.issues).length) fail('Source state could not be revalidated; inspect storage configuration and protection diagnostics before exporting again.');
     const freshRollouts = createRolloutIndex(snapshot.home);
     reader.check();
@@ -1036,11 +1067,11 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
       for (const id of stage.rolloutIds) {
         if (hash((getIndex().get(id) ?? []).toSorted()) !== hash((freshRollouts().get(id) ?? []).toSorted())) fail('Inherited rollout candidates changed during export.');
       }
-      if (await digestRollout(stage.source.path, snapshot.home, read => progress.bytes(read)) !== stage.source.sha256) fail('Source rollout content changed during export.');
+      if (await digestRollout(stage.source.path, snapshot.home, progress.bytes) !== stage.source.sha256) fail('Source rollout content changed during export.');
       context.phase = 'verify inherited history';
-      await checkDependencySources(stage.checks, snapshot.home, read => progress.bytes(read));
+      await checkDependencySources(stage.checks, snapshot.home, progress.bytes);
       context.phase = 'verify local attachments';
-      await checkAttachmentSources(stage.attachments, read => progress.bytes(read));
+      await checkAttachmentSources(stage.attachments, progress.bytes);
       progress.phase('Reverify source exports', ++verified, staged.length);
     }
     context.session = null; context.phase = 'revalidate agent message boards';
@@ -1049,6 +1080,7 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
     attachmentMetadata.check();
     context.phase = 'revalidate dynamic tools';
     dynamicTools.check();
+    images.check();
     let published = 0;
     for (const stage of staged) {
       progress.phase('Publish verified exports', published, staged.length);
@@ -1058,7 +1090,7 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
         const duplicate = readBundle(destination, duplicateKey);
         if (!duplicate || duplicate.manifest.session.id !== stage.manifest.session.id
           || duplicate.manifest.contentDigest !== stage.manifest.contentDigest) fail('Saved export changed before reuse.');
-        await verifyBundle(duplicate, (read, size) => progress.bytes(read, size));
+        await verifyBundle(duplicate, progress.bytes);
         // Only the exact private staging directory created by this invocation is removed.
         if (relative(destination, stage.folder).includes(sep) || !basename(stage.folder).startsWith('.incomplete-')) fail('Invalid staging directory.');
         rmSync(stage.folder, { recursive: true }); stage.removed = true;
@@ -1103,7 +1135,7 @@ async function exportSessionsWithinBudget(snapshot, plan, output, { inspect = in
     const reason = error instanceof SessionError || error instanceof ExportError ? error.message
       : `Storage operation failed (${errorTag(error)}). ${hint}`;
     throw new ExportError(`Export failed (${context.session ? `session ${context.session}; ` : ''}phase ${context.phase}${error?.exportSource ? `; source ${error.exportSource}` : ''}): ${reason}`, { cause: error });
-  } finally { try { progress.clear(); reader?.close(); boards?.close(); attachmentMetadata?.close(); dynamicTools?.close(); } finally { releaseExport(); } }
+  } finally { try { progress.clear(); reader?.close(); boards?.close(); attachmentMetadata?.close(); dynamicTools?.close(); images?.close(); } finally { releaseExport(); } }
 }
 
 // Tokens bind the selected data and destination, not a moving relative cutoff.
@@ -1120,11 +1152,11 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
   if (batch.source !== sourceIdentity(snapshot.home)) fail('Export batch belongs to a different Codex home.');
   const entries = new Map(batch.entries.map(entry => [entry.id, entry]));
   const groups = [], skipped = [];
-  let reader, boards, attachmentMetadata, dynamicTools;
+  let reader, boards, attachmentMetadata, dynamicTools, images;
   const progress = createProgress(log);
   try {
     if (!snapshot.deletionReferences) snapshot = await inspectDeletionReferences(snapshot,
-      { progress: (label, done, total) => progress.phase(label, done, total) });
+      { direct: null, progress: progress.phase });
     const index = indexSnapshot(snapshot);
     // The reference scan just built this inventory. Reuse only within this fresh
     // snapshot; each inspection after confirmation or mutation rebuilds it.
@@ -1133,6 +1165,7 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
     boards = await openBoardReader(snapshot.home);
     attachmentMetadata = await openAttachmentMetadataReader(snapshot.home);
     dynamicTools = await openDynamicToolsReader(snapshot.home);
+    images = await openRolloutImages(snapshot.home);
     const owned = ownedDataSources(boards, attachmentMetadata, dynamicTools);
     const owners = Object.fromEntries(owned.map(({ key, reader }) => [key, reader.owners()]));
     index.checkExternalReferences = false;
@@ -1142,6 +1175,7 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
     for (const saved of selected) {
       const present = saved.ids.some(id => index.byId.has(id));
       try {
+        if (saved.ids.some(id => images.owners.has(id))) fail('Owned rollout images remain. Deletion cannot be verified.');
         if (!present) {
           if (saved.ids.some(id => snapshot.attachedIssues?.has(id))) fail('Absent from the local index, but an attached thread relationship remains.');
           if (saved.ids.some(id => owners.sessionState.has(id))) fail('Absent from the local index, but session state remains; deletion is not verified.');
@@ -1193,8 +1227,10 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
           // Missing/unsupported coverage can only reject a candidate. Eligible candidates
           // still require all file hashes and a fresh semantic boundary calculation.
           if (savedLineage?.policy !== LINEAGE_POLICY || savedLineage.status !== 'verified') fail('Export lacks verified history boundary coverage; export again with supported history records before deletion.');
-          await verifyBundle(bundle, (read, size) => progress.bytes(read, size));
-          const lineage = await validateSavedLineage(bundle.folder, bundle.manifest.sources, row.id, row.historyMode, (read, size) => progress.bytes(read, size));
+          await verifyBundle(bundle, progress.bytes, undefined, { forDeletion: true });
+          const lineage = await validateSavedLineage(bundle.folder, bundle.manifest.sources, row.id, row.historyMode, {
+            progress: progress.bytes, live: { home: snapshot.home, rollouts: getIndex() },
+          });
           if (hash(lineage) !== hash(savedLineage)) fail('Saved history boundary coverage does not match the saved records; export again before deletion.');
           if (bundle.manifest.schemaVersion === 3) {
             if (batch.schemaVersion !== 2 || entry.policy !== ROLLOUT_POLICY || entry.artifactSetDigest !== bundle.manifest.artifactSetDigest) fail('Export batch lacks physical rollout coverage; export again before deletion.');
@@ -1205,7 +1241,7 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
             for (const artifact of artifacts) {
               const source = join(snapshot.home, artifact.sourcePath);
               if (rolloutIdentity(source)?.rollout !== artifact.rolloutId || regularFile(source, snapshot.home).size !== artifact.storedBytes
-                || await digestRollout(source, snapshot.home, read => progress.bytes(read)) !== artifact.storedSha256) fail('Source physical rollout content changed after export.');
+                || await digestRollout(source, snapshot.home, progress.bytes) !== artifact.storedSha256) fail('Source physical rollout content changed after export.');
             }
           } else {
             if (ownedRollouts(getIndex(), row.id).some(path => rolloutCodec(path) === 'zstd')) fail('Compressed deletion requires a v3 export.');
@@ -1224,14 +1260,14 @@ async function planExportedDeletionWithinBudget(snapshot, directory, batchId, on
         skipped.push({ root: saved.root, problems: [error instanceof SessionError || error instanceof ExportError ? error.message : 'Export verification failed; inspect saved files and source state.'] });
       } finally { progress.phase('Verify exported deletion families', ++checked, selected.length); }
     }
-    reader?.check(); boards.check(); attachmentMetadata.check(); dynamicTools.check();
+    reader?.check(); boards.check(); attachmentMetadata.check(); dynamicTools.check(); images.check();
     groups.splice(0, groups.length, ...orderDeletionGroups(snapshot, groups, skipped));
     const sessions = groups.flatMap(group => group.sessions), problems = [...snapshot.issues, ...(snapshot.deletionIssues ?? [])];
     if (new Set(sessions.map(row => row.id)).size !== sessions.length) problems.push('Overlapping descendant groups.');
     return { operation: 'delete', groups, sessions, problems, skipped, batchDigest: batch.digest,
       size: groups.reduce((sum, group) => sum + group.size, 0),
       fingerprint: hash({ batch: batch.digest, groups: groups.map(group => group.fingerprint), skipped, problems }) };
-  } finally { reader?.close(); boards?.close(); attachmentMetadata?.close(); dynamicTools?.close(); progress.clear(); }
+  } finally { reader?.close(); boards?.close(); attachmentMetadata?.close(); dynamicTools?.close(); images?.close(); progress.clear(); }
 }
 
 // Only the reviewed Windows process check and CLI invocation are enabled for archive/delete.
@@ -1449,14 +1485,14 @@ export async function runSessions(args, {
       inspectedCliVersion = inspectCliCompatibility(options.action, home, cli, log);
     }
     progress.phase('Inspect local session metadata');
-    const inspectState = async () => {
-      const state = await inspect(home, { progress: (label, done, total) => progress.phase(label, done, total) });
+    const inspectState = async (direct = options) => {
+      const state = await inspect(home, { progress: progress.phase });
       if (mutation && state.migration !== cliProfile(inspectedCliVersion).migration) {
         fail(`State migration ${state.migration ?? 'unknown or incomplete'} does not match ${inspectedCliVersion} (requires ${cliProfile(inspectedCliVersion).migration}). Check agent codex session help for reviewed combinations. Do not edit migration records.`);
       }
       if (options.operation !== 'delete') return state;
       const scanned = await inspectDeletionReferences(state,
-        { progress: (label, done, total) => progress.phase(label, done, total) });
+        { direct: options.batch ? null : direct, progress: progress.phase });
       if (mutation && scanned.boardTemplates && state.migration !== 64) {
         fail('This CLI cannot clean up the current message-board templates. Use a matching reviewed CLI.');
       }
@@ -1531,7 +1567,7 @@ export async function runSessions(args, {
       }
       return result.partial ? 3 : 0;
     }
-    for (const group of plan.groups) {
+    for (const [position, group] of plan.groups.entries()) {
       let check;
       if (options.batch) {
         const exported = await planExportedDeletion(current, options.directory, options.batch, group.root, { log });
@@ -1575,13 +1611,15 @@ export async function runSessions(args, {
         fail(`Official operation failed (${officialFailureReason(result)})${diagnostic ? `; sanitized Codex CLI stderr: ${diagnostic}` : ''}. Some sessions may already be changed. No retry was attempted.`);
       }
       progress.phase('Verify session state after official operation');
-      current = await inspectState();
+      // Rebuild the entire inventory, but only rescan plain bodies for the next family.
+      const next = plan.groups[position + 1];
+      current = await inspectState(next ? { id: next.root } : null);
       if (current.issues.length) fail('Official operation returned success but session state could not be verified. Inspect storage and protection diagnostics; no retry was attempted.');
       const byId = new Map(current.sessions.map(row => [row.id, row]));
       if (options.action === 'delete' && (!current.deletionRollouts || current.deletionIssues.length)) fail(`Deletion returned success but remaining storage could not be verified. ${current.deletionIssues.join(' ')} No retry was attempted.`);
       const incomplete = group.sessions.find(row => options.action === 'delete'
         ? byId.has(row.id) || exists(row.path) || ownedRollouts(current.deletionRollouts, row.id).length
-          || current.boardOwners?.has(row.id) || current.attachmentMetadataOwners?.has(row.id)
+          || current.imageOwners?.has(row.id) || current.boardOwners?.has(row.id) || current.attachmentMetadataOwners?.has(row.id)
           || current.dynamicToolOwners?.has(row.id) || current.sessionStateOwners?.has(row.id) || current.attachedIssues?.has(row.id)
         : !byId.get(row.id)?.archived || byId.get(row.id)?.size !== row.size || byId.get(row.id)?.size === null ||
           relative(snapshot.home, byId.get(row.id).path).split(sep)[0] !== 'archived_sessions' || (!row.archived && exists(row.path)));
@@ -1622,6 +1660,7 @@ export async function runSessions(args, {
   } finally { try { releaseExports?.(); } finally { progress.clear(); } }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   process.exitCode = await runSessions(process.argv.slice(2));
 }

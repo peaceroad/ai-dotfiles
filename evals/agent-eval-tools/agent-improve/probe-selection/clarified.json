@@ -1,0 +1,4 @@
+{
+  "purpose": "Separate exploratory comparison after the first decision. Keep both methods and the same four tasks, expose the exact intended fault family and ordering to both arms. Do not use these results for promotion. Compare each response with its own arm in the earlier round and with the other arm in this round. One new worker for each of eight proposals. Reverse the order of the two arms within each task. All other conditions and grading as in protocol.json.",
+  "request": "Clarification of the request. The future panel consists of every single swap of two non-default rule positions and every single swap of two input fields globally. Exclude correct behaviors and any behavior already in development. Preserve all starting development detections, then maximize distinct future detections. Break ties by more distinct development detections. No other fault families count. Retain the initial suite if no gain is available."
+}

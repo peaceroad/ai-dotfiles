@@ -29,13 +29,20 @@ Text candidates are supported; generated code and interactive tool tasks are not
 See references/runtime.md for the contract, examples, and limitations.
 `;
 
-const publicMessage = value => String(value).replaceAll(homedir(), '~').replaceAll(homedir().replaceAll('\\', '/'), '~');
+function publicMessage(value) {
+  const home = homedir();
+  return String(value).replaceAll(home, '~').replaceAll(home.replaceAll('\\', '/'), '~');
+}
 
 function developmentSummary(spec, final) {
   if (!spec.cases || !final?.baseline || !final.selected) return {};
   const counts = rows => {
-    const graded = rows.filter(row => row.status === 'graded');
-    return { graded: graded.length, passed: graded.filter(row => row.score === 1).length };
+    let graded = 0, passed = 0;
+    for (const row of rows) if (row.status === 'graded') {
+      graded++;
+      if (row.score === 1) passed++;
+    }
+    return { graded, passed };
   };
   return { development: {
     plannedPerVersion: spec.cases.filter(c => c.split !== 'confirm').length * spec.repeats,
@@ -54,6 +61,7 @@ export function report(state) {
     reservedCalls: reservedCalls(state.trials), pending: pending ? { ...pending.pending, executionId: pending.executionId ?? null } : null,
     attempted: attempted.length, outcomes: counts, usage: usageTotals(attempted),
     ...developmentSummary(state.contract.experiment, final),
+    ...(final?.sourceReduction ? { sourceReduction: final.sourceReduction } : {}),
     ...(final?.comparison ? { comparison: final.comparison, qualityGain: final.qualityGain } : {}),
     ...(final?.stopReason ? { stopReason: final.stopReason } : {}),
     ...(final?.reason ? { reason: final.reason } : {}),

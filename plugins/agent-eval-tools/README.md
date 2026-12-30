@@ -1,10 +1,10 @@
 # Agent Eval Tools
 
-An experimental Agent Plugins v1 package for evaluating and improving agent skills and plugins across their subject areas. Its single entry point, [`agent-improve`](skills/agent-improve/SKILL.md), covers evaluation, comparisons, bounded improvement search, and applying that process to the improvement method itself.
+Use [`agent-improve`](skills/agent-improve/SKILL.md) to evaluate a skill or plugin, compare versions, or search for a better version within a budget. The same skill can [test changes to its own improvement method](#improving-the-method-itself). This experimental Agent Plugins v1 package includes a Node.js runner for text experiments.
 
 ## When to use it
 
-- Diagnose a recurring skill failure and compare a repair with preservation cases.
+- Diagnose a recurring failure and check that the repair preserves working behavior.
 - Test whether simplifying instructions preserves quality.
 - Explore a capability goal even when no failure log exists.
 - Remeasure a skill after a model change.
@@ -12,11 +12,24 @@ An experimental Agent Plugins v1 package for evaluating and improving agent skil
 
 Before comparing versions, define the gain that would justify a change and the behavior both versions must preserve. For a skill that produces prompts or procedures, use the generated artifact on representative tasks and check the results. Keep the current version when the evidence for the intended gain is inconclusive.
 
-Ordinary edits and design reviews can continue with existing design skills. This package adds experiment execution and evidence; it does not require a separate design plugin. Useful observations are retained selectively, and self-improvement is a separately scoped run rather than mandatory overhead after every task.
+You can ask for a comparison alone.
 
-For Codex skills, `skill-creator` remains the authoring workflow, including instruction quality and validation appropriate to the change. Use `agent-improve` when the decision needs measured evaluation, version comparison, or bounded improvement search. During an experiment, available authoring skills can help construct candidates; structural and package checks still apply before adoption. Reuse checks that cover the same candidate and conditions instead of running parallel validation workflows. These are optional integrations, not dependencies on Codex's built-in skills or a requirement to evaluate every skill edit. See [authoring within an experiment](skills/agent-improve/references/improvement.md#authoring-within-an-experiment) for the role and trial boundaries.
+> Compare the current skill with the shorter draft. Does the draft ask fewer unnecessary questions while still asking for missing information that changes the answer? Report the evidence and leave both files unchanged.
 
-The subject area of the target skill or plugin is unrestricted. The target supplies its purpose and domain requirements; this method organizes the experiment and checks whether the evidence supports an improvement. Domain references, expertise and verification tools remain necessary where the claim requires them. The [measurement guide](skills/agent-improve/references/measurement.md) gives illustrative evidence choices and explains how to reuse a suitable harness, including for cooperating plugin components. Intended breadth is distinct from the bundled text runner's supported execution capabilities.
+Ordinary edits and design reviews can stay with the relevant authoring skills, including `skill-creator` for Codex skills. During an experiment, available design skills can help build candidates. Reuse checks that cover the same candidate and conditions, and complete applicable structural and package checks before adoption. These integrations are optional. See [authoring within an experiment](skills/agent-improve/references/improvement.md#authoring-within-an-experiment).
+
+Targets can come from any domain. Use the domain references, expertise and verification tools appropriate to the claim. The [measurement guide](skills/agent-improve/references/measurement.md) explains how to select evidence and reuse an existing harness, including for cooperating plugin components.
+
+## Improving the method itself
+
+In an ordinary experiment, `agent-improve` keeps its own method fixed. If you find a useful lesson, retain the observation and a reference to the evidence. A note does not change active instructions or start another experiment.
+
+For [self-application](skills/agent-improve/references/improvement.md#self-application), give the skill a separate goal, scope and budget. For example, if earlier repairs repeatedly broke existing behavior, ask it to test a different way of choosing regression checks.
+
+- **Within the experiment**, the current method proposes a change to a copy of itself. Give both methods the same starting skills, goals, evidence and budgets. Compare the behavior of the skills they produce. In the bundled runner, each method can propose text edits or stop the search. The controller keeps the test cases, grading rules and trial allocation fixed.
+- **Across experiments**, you or a surrounding workflow decide which observations warrant another run, when to start it and how much to spend overall. The plugin provides no background scheduler. After adoption, verify which version runs on a fresh task.
+
+To investigate recursive self-improvement (RSI), test whether the revised method can produce better successors. Give both methods the same copy to revise, then compare what their successors achieve on unused improvement tasks. A single successful repair leaves that question open.
 
 ## Included implementation
 
@@ -47,9 +60,13 @@ node --test skills/agent-improve/scripts/agent-eval.test.mjs skills/agent-improv
 - `inconclusive` leaves the comparison unresolved. Read `reason` and `stopReason` when present. An interrupted judgment can block an earlier winner, and an invalid proposal cannot count as a decision to stop. Inspect individual attempts in `record.json`.
 - For `evaluation-invalid`, inspect the evaluation itself before trusting scores. An `unsupported` requirement needs an execution route that can observe it.
 
+**When shortening instructions**, use [`sourceReductionPercent`](skills/agent-improve/references/runtime.md#shortening-a-bundle-without-changing-answers) only if responses must stay identical. For example, `40` requires the declared files to shrink by at least 40% while both versions pass every check and return the same text. The default rule still retains a tie.
+
+**When comparing improvement methods**, the runner checks what each method ultimately delivered. With absolute grading, a method must gain more passing cases and finish ahead on the same selection task and repeat. It must also preserve every previously passing check across tasks. A lower starting observation can inflate the gain even when both methods finish at the same level. The runner checks these conditions again before applying a saved result, including an older one. See [how method scores work](skills/agent-improve/references/runtime.md#comparing-improvement-methods).
+
 ## Package structure
 
-There is one public skill, `agent-improve`. Evaluation, ordinary skill improvement and self-application are uses of that same entry point. The `agent-eval.mjs` command is its runner, not a second skill.
+The package exposes one skill, `agent-improve`. The `agent-eval.mjs` command runs experiments. Target workers, generators and judges are roles within a run.
 
 ```text
 agent-eval-tools/
@@ -75,11 +92,7 @@ agent-eval-tools/
       comparison.test.mjs             # Synthetic grading and adoption tests
 ```
 
-In an ordinary improvement experiment, a frozen method proposes and compares changes to a target skill. In self-application, the target is a copy of the improvement method; the executing version stays frozen while its successor is compared on downstream improvement tasks. Target workers, generators and judges are runtime roles, not separately installed skills.
-
-The current automated method comparison measures text proposals and stopping decisions under a fixed controller. Case generation, judge configuration and trial allocation are not candidate-controlled runtime actions in this implementation. Extending those abilities requires an explicit interface and an outer evaluation, not just a rewritten method file. Consult the runtime contract for supported execution, and the repository plan for future scope.
-
-This README owns the current package map and setup guidance. The skill and its references own execution instructions. Repository notes explain the design and use cases; the plan owns future work and completion criteria. Those documents link to the implementation contracts instead of maintaining parallel command or configuration specifications.
+See the [runtime contract](skills/agent-improve/references/runtime.md) for supported operations. The repository's [use cases](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-eval-tools/agent-eval-tools-use-cases.md) and [development plan](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/plans/agent-eval-tools.md) cover workflows and future capabilities. Letting a candidate change how the runner generates cases, configures judges or allocates trials would require an explicit interface and independent evaluation.
 
 ## Setup
 
@@ -102,6 +115,8 @@ This package is independently implemented. The following sources informed the de
 - [Anthropic: Building strong safety evaluations](https://www.anthropic.com/research/building-strong-safety-evaluations) — checking reference solutions and preserving individual requirements.
 - [Google Research: Verifiable Social Reasoning for LLM Assistants](https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/) — separating the evidence available to the assistant from the underlying state used to judge it.
 - [STOP](https://arxiv.org/abs/2310.02304v3) and [Hyperagents](https://arxiv.org/abs/2603.19461v1) — self-application, mutable improvement methods, and evaluating downstream improvement.
+- [Waiting for Gödel](https://arxiv.org/abs/2612.06167v1) and [Improving the Improver](https://arxiv.org/abs/2612.14010v2) — comparing generations as editors of the same target under matched conditions.
+- [RSI-Compass](https://arxiv.org/abs/2612.18769v1) and [RSIBench](https://arxiv.org/abs/2612.41450v1) — testing a second round of improvement, transfer across tasks and sensitivity to baseline measurements.
 - [Inspect scorers](https://inspect.aisi.org.uk/scorers.html), [metrics](https://inspect.aisi.org.uk/metrics.html) and [scoring workflow](https://inspect.aisi.org.uk/scoring-workflow.html) — task-appropriate evidence, grouped observations and reusing outputs for grader work.
 - [Judging the Judges](https://arxiv.org/abs/2406.07791v9) — task-dependent position bias and the distinction between repetition stability and order consistency.
 - [GEPA](https://arxiv.org/abs/2507.19457v2) — learning from execution feedback and retaining alternative candidate lineages.
@@ -113,11 +128,17 @@ The [research note](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agen
 
 ## Compatibility and recovery
 
-**Upgrading to 0.3.0.** Finish pending requests with the controller that created them. Start new experiments in fresh directories. Requests now have experiment-specific IDs, and the runner stores each receipt with its reservation. Submit a bound response once with `receive` or `run --response`. If a command fails, check `status` before retrying. A missing input or request file leaves the reservation and any received response in place. Follow the [host instructions](skills/agent-improve/references/host-execution.md#deliver-one-reserved-request) to resume the existing execution.
+### Upgrading from 0.3.0 to 0.3.1
 
-Use `status` to inspect the recorded outcome. Before any new `apply`, the runner [rechecks the saved evidence](skills/agent-improve/references/runtime.md#commands) for lost gains, incomplete comparisons, contradictory stopping decisions and missing confirmation. Records created by 0.3.0 also include a hash of the completed evidence. If a required check fails, the recorded decision stays intact. Remeasure before adopting that change.
+Version 0.3.1 fixes a false win when [comparing improvement methods](#reading-a-result). Suppose the current method goes from 2 to 3 passing cases and the candidate goes from 0 to 2. The candidate gains more cases but finishes behind. Under absolute grading, the runner now keeps the current method in this example.
 
-Application and rollback verify the selected files against the accepted candidate and recorded hashes. You can restore a matching earlier application even if a new comparison would be required to adopt it today. Rollback checks the source and versions in the application receipt.
+`status` still shows the original decision. A new `apply` rechecks the final results even for older experiments. If the evidence is incomplete or fails the new checks, rerun the comparison before adopting the change. You can still roll back a matching earlier application.
+
+### Pending requests and saved experiments
+
+Finish pending requests with the controller that created them. Start new experiments in fresh directories. Since 0.3.0, requests have experiment-specific IDs and the runner stores each receipt with its reservation. Submit a bound response once with `receive` or `run --response`. If a command fails, check `status` before retrying. A missing input or request file leaves the reservation and any received response in place. Follow the [host instructions](skills/agent-improve/references/host-execution.md#deliver-one-reserved-request) to resume the existing execution.
+
+Before any new `apply`, the runner [rechecks the saved evidence](skills/agent-improve/references/runtime.md#commands) for lost gains, incomplete comparisons, contradictory stopping decisions and missing confirmation. Experiments started with 0.3.0 or later also include a hash of the completed evidence. Application and rollback verify the selected files against the accepted candidate and recorded hashes. Rollback checks the source and versions in the application receipt.
 
 `json-equals` treats numeric `-0` and `0` as equal, including inside arrays and objects. The runner checks numeric limits on the value selected by each JSON pointer. For experiments that need to distinguish signed zeros, choose a grader that preserves that distinction. [Grading configuration](skills/agent-improve/references/runtime.md#experiment-configuration)
 

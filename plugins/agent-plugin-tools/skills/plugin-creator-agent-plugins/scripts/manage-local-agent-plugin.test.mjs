@@ -91,7 +91,9 @@ const state = JSON.parse(readFileSync(statePath, "utf8"));
 const args = process.argv.slice(2);
 const save = () => writeFileSync(statePath, JSON.stringify(state, null, 2) + "\\n", "utf8");
 
-if (args.join(" ") === "plugin marketplace list --json") {
+if (args.join(" ") === "--version" && state.cliVersion) {
+  console.log("codex-cli " + state.cliVersion);
+} else if (args.join(" ") === "plugin marketplace list --json") {
   if (state.concurrentEdit) writeFileSync(state.concurrentEdit, "independent edit");
   console.log(JSON.stringify(state.registrationResponse ?? { marketplaces: state.marketplaces }));
 } else if (args[0] === "plugin" && args[1] === "marketplace" && args[2] === "add") {
@@ -100,7 +102,8 @@ if (args.join(" ") === "plugin marketplace list --json") {
   state.marketplaces.push({ name: marketplace.name, root });
   save();
   console.log(JSON.stringify({ name: marketplace.name }));
-} else if (args.join(" ") === "plugin list --available --json") {
+} else if (args.length === 6 && args.slice(0, 4).join(" ") === "plugin list --available --marketplace"
+  && args[4] && args[5] === "--json") {
   console.log(JSON.stringify(state.listResponse ?? { installed: state.installed, available: [] }));
 } else if (args[0] === "plugin" && args[1] === "add") {
   const [pluginName, marketplaceName] = args[2].split("@");
@@ -113,6 +116,7 @@ if (args.join(" ") === "plugin marketplace list --json") {
   const installedPath = join(dirname(statePath), "cache", pluginName, manifest.version ?? "no-version");
   mkdirSync(installedPath, { recursive: true });
   copyFileSync(join(pluginRoot, "plugin.json"), join(installedPath, "plugin.json"));
+  if (state.overrideSchema) writeFileSync(join(installedPath, "plugin.json"), JSON.stringify({ ...manifest, $schema: state.overrideSchema }));
   state.installed = [{
     pluginId: pluginName + "@" + marketplaceName,
     name: pluginName,
@@ -156,6 +160,31 @@ try {
 
   const validate = runManager(["validate", repository.pluginRoot], fakeCodex, statePath);
   check("validate accepts a portable package", validate.status === 0, validate.stderr);
+
+  const modern = await createRepository("modern-plugin");
+  const manifestPath = path.join(modern.pluginRoot, "plugin.json");
+  const modernState = path.join(tempRoot, "modern-state.json");
+  await writeJson(manifestPath, {
+    $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+    name: "modern-plugin", displayName: "Modern", version: "0.1.0",
+  });
+  const initial = await readFile(manifestPath, "utf8");
+  await writeJson(modernState, { marketplaces: [], installed: [], cliVersion: "0.180.0" });
+  const emptyState = await readFile(modernState, "utf8");
+  const portable = runManager(["validate", modern.pluginRoot], fakeCodex, modernState);
+  const blocked = runManager(["install", modern.pluginRoot, "--bump-version"], fakeCodex, modernState);
+  check("1.1.0 validates offline but a known incompatible CLI cannot mutate the source or client",
+    portable.status === 0 && blocked.status === 1 && blocked.stderr.includes("0.180.0 rejects Agent Plugins 1.1.0")
+      && await readFile(manifestPath, "utf8") === initial && await readFile(modernState, "utf8") === emptyState,
+    blocked.stderr);
+  for (const overrideSchema of [undefined, pluginSchema]) {
+    await writeJson(modernState, { marketplaces: [], installed: [], cliVersion: "test-client", overrideSchema });
+    const candidate = runManager(["install", modern.pluginRoot, "--keep-version"], fakeCodex, modernState);
+    check("a simulated 1.1.0 installation must preserve the schema: " + (overrideSchema ? "mismatch" : "match"),
+      overrideSchema ? candidate.status === 1 && candidate.stderr.includes("different Agent Plugins schema")
+        : candidate.status === 0 && candidate.stdout.includes("Verified installed root"),
+      candidate.stderr);
+  }
 
   for (const [marker, file] of [
     ["marketplace-development", "config.json"],

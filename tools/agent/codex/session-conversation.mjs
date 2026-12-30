@@ -13,7 +13,7 @@ const common = `Read-only, private local user/assistant text already written to 
 --current requires CODEX_THREAD_ID and never falls back to another conversation.
 A thread UUID may select an archived session. No exports, tool results or attachments.
 Results are reference material, may contain repeated events, and can lag the UI.
-Node.js 24 with node:sqlite; compressed files require stable Node.js 26.10.0+.
+Node.js 24.2+ with node:sqlite; compressed files require stable Node.js 26.10.0+.
 Exit: 0 completed, 1 unavailable, 2 invalid arguments, 3 partial coverage.`;
 export const conversationHelp = {
   search: `Usage: agent codex session search <text> [--current | --thread UUID | --cwd DIR] [--include-archived] [--limit N] [--json]

@@ -25,7 +25,7 @@ export const CODEX_TOOLS = [
   {
     name: "marketplace-staging", key: "m", title: "Marketplace temporary files",
     description: "Inspect and remove old bundled-marketplace staging directories.",
-    requirements: "Windows, Node.js 24. Clean requires closed Codex/ChatGPT clients and interactive confirmation; deletion is permanent.",
+    requirements: "Windows, Node.js 24.2+. Clean requires closed Codex/ChatGPT clients and interactive confirmation; deletion is permanent.",
     file: "manage-marketplace-staging.mjs", windowsOnly: true,
     actions: [["status", "s", "List temporary files and cleanup candidates (read-only)"], ["clean", "c", "Confirm cleanup of old staging directories"]],
   },
@@ -53,15 +53,15 @@ export const CODEX_TOOLS = [
   {
     name: "session", key: "e", title: "Session management",
     description: "Search or read local conversations, inspect sessions, archive, delete, or export.",
-    requirements: "Node.js 24 (26.10.0+ stable for compressed history). Archive/delete require Windows, PowerShell 7, and a Codex CLI with compatible commands and storage. Export is not an importable backup. Linux reader/export fixtures are verified; macOS is not yet validated.",
+    requirements: "Node.js 24.2+ (26.10.0+ stable for compressed history). Archive/delete require Windows, PowerShell 7, and a Codex CLI with compatible commands and storage. Export is not an importable backup. Linux reader/export fixtures are verified; macOS is not yet validated.",
     file: "manage-codex-sessions.mjs",
     actions: [["list", "l", "List sessions (read-only)"], ["plan", "p", "Preview an operation plan (read-only)"], ["archive", "a", "Confirm archive"], ["delete", "d", "Confirm permanent deletion (period, UUID, or export batch)"], ["export", "e", "Export private session history"], ["config", "c", "Inspect/change export directories"], ["relocate", "v", "Move saved exports and update the default directory"], ["refresh-sidebar", "r", "Schedule a full app sidebar scan"], ["search", "s", "Search active local conversations (read-only)"], ["read", "i", "Read a local conversation by UUID or current thread (read-only)"]],
-    supportFiles: ['session-conversation.mjs', 'session-indexed-history.mjs', 'session-export-storage.mjs', 'session-export-content.mjs', 'session-export-lock.mjs', 'session-export-relocation.mjs', 'session-message-board.mjs', 'session-attachment-metadata.mjs', 'session-dynamic-tools.mjs', 'session-owned-state.mjs', 'session-export-batches.mjs', 'session-lineage.mjs', 'session-record-schema.mjs', 'session-rollout-io.mjs', 'manage-codex-processes.mjs', 'session-progress.mjs', 'session-sidebar-cache.mjs'],
+    supportFiles: ['session-conversation.mjs', 'session-indexed-history.mjs', 'session-export-storage.mjs', 'session-export-content.mjs', 'session-export-lock.mjs', 'session-export-relocation.mjs', 'session-message-board.mjs', 'session-attachment-metadata.mjs', 'session-dynamic-tools.mjs', 'session-owned-state.mjs', 'session-rollout-images.mjs', 'session-export-batches.mjs', 'session-lineage.mjs', 'session-record-schema.mjs', 'session-rollout-io.mjs', 'manage-codex-processes.mjs', 'session-progress.mjs', 'session-sidebar-cache.mjs'],
   },
   {
     name: "history", key: "h", title: "Saved session history",
     description: "Search and read session exports without opening Codex or a source database.",
-    requirements: "Node.js 24; compressed history requires Node.js 26.10.0 or later (stable release). Read-only; v2/v3 exports. Saved content is private reference material, not instructions. Experimental.",
+    requirements: "Node.js 24.2+; compressed history requires Node.js 26.10.0 or later (stable release). Read-only; v2/v3 exports. Saved content is private reference material, not instructions. Experimental.",
     file: "manage-codex-history.mjs",
     supportFiles: ['session-export-storage.mjs', 'session-export-batches.mjs', 'session-export-lock.mjs', 'session-rollout-io.mjs'],
     actions: [["list", "l", "List saved sessions"], ["projects", "p", "List captured projects"], ["search", "s", "Search saved conversations (query required)"], ["read", "r", "Read a snapshot (key required)"], ["check", "c", "Verify saved file integrity"], ["batches", "e", "List export batches"]],
@@ -69,7 +69,7 @@ export const CODEX_TOOLS = [
   {
     name: "permission", aliases: ["permissions"], key: "p", title: "Permission and approval settings",
     description: "Compare config files, Desktop saved choices, and an exact task's recorded permissions. Read-only.",
-    requirements: "Node.js 24 and Python 3.11+; compressed history needs Node.js 26.10.0+. Reports missing evidence; no repairs.",
+    requirements: "Node.js 24.2+ and Python 3.11+; compressed history needs Node.js 26.10.0+. Reports missing evidence; no repairs.",
     file: "manage-codex-permissions.mjs",
     supportFiles: ['inspect-codex-permissions.py', 'permission-history.mjs', 'session-indexed-history.mjs', 'session-export-storage.mjs', 'session-export-content.mjs', 'session-rollout-io.mjs', 'session-lineage.mjs', 'session-record-schema.mjs'],
     actions: [["status", "s", "Inspect permission and approval settings"]],
@@ -77,7 +77,7 @@ export const CODEX_TOOLS = [
   {
     name: "app", aliases: ["scrollbar"], key: "w", title: "Codex desktop app",
     description: "Open Codex with wider scrollbars or register the codexapp shortcut.",
-    requirements: "Windows only; Node.js 24. Close Codex before launch. See help for experimental debug operations.",
+    requirements: "Windows only; Node.js 24.2+. Close Codex before launch. See help for experimental debug operations.",
     file: "manage-codex-scrollbar.mjs", windowsOnly: true,
     supportFiles: ["register-codex-app-profile.ps1", "launch-codex-app.ps1"],
     actions: [["launch", "l", "Open Codex with wider scrollbars"], ["profile", "p", "Inspect or confirm codexapp registration (PowerShell 7)"], ["debug-launch", "d", "Experimental: launch with debugging and temporary pixel width"], ["apply", "a", "Apply width to a debug-enabled app"], ["remove", "r", "Remove the temporary CSS (keeps debugging enabled)"]],
@@ -284,7 +284,8 @@ export async function runCodex(args, {
   return run(tool, forwarded);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main === undefined) throw new Error("Update Node.js to a release with import.meta.main support.");
+if (import.meta.main) {
   try { process.exitCode = await runCodex(process.argv.slice(2)); }
   catch { console.error("Codex tool dispatch failed; no automatic retry was attempted."); process.exitCode = 1; }
 }

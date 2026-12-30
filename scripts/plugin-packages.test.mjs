@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { assertMarkdownLinks, markdownFiles } from './markdown-links.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dotToolkitFiles = [
@@ -118,30 +119,8 @@ function assertDotToolkitPackage(root) {
   assert.deepEqual(directories.sort(), dotToolkitDirectories, 'dot-toolkit must contain only its declared skill directories.');
 }
 
-function markdownFiles(root) {
-  return readdirSync(root, { withFileTypes: true }).flatMap(entry => {
-    const path = join(root, entry.name);
-    return entry.isDirectory() ? markdownFiles(path) : entry.name.endsWith('.md') ? [path] : [];
-  });
-}
-
 function assertLocalDocumentation(root) {
-  const links = new Map();
-  for (const file of markdownFiles(root)) {
-    const targets = new Set();
-    links.set(file, targets);
-    const text = readFileSync(file, 'utf8').replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '');
-    for (const match of text.matchAll(/\[[^\]\n]*\]\(([^\s)]+)\)/g)) {
-      const link = match[1];
-      if (/^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith('#')) continue;
-      const target = resolve(dirname(file), decodeURIComponent(link.split('#')[0]));
-      targets.add(target);
-      const rel = relative(root, target);
-      assert.ok(!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`), `${relative(root, file)} escapes the distribution: ${link}`);
-      assert.ok(existsSync(target), `${relative(root, file)} has a missing target: ${link}`);
-    }
-  }
-  return links;
+  return assertMarkdownLinks(root, markdownFiles(root), repository);
 }
 
 test('standalone Slack template can reach its discussion guide without the rest of the plugin', t => {

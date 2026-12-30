@@ -1,0 +1,302 @@
+{
+  "provenance": "24 fresh host responses. Proposal IDs, order and verdicts were transcribed. Each third element is a Japanese paraphrase of the reason. Receipts retain the SHA-256 hashes of the bytes served by the temporary reader. They show delivery, not attention or a hard boundary on the shared host.",
+  "frozen": {
+    "cases.json": "d1be6e6290ce1bdc559566e2bb055b16c5658e15ab631b99a83b80a2a51b9f55",
+    "key.json": "7e95fd65a466024ddd8979b900efaf63ea544a26856264804fc2ae9dd8c0117a",
+    "oracle.mjs": "dee1136004835ff984843b9a7f511942876aa4f328d25d11e004355ac551631a",
+    "packet.mjs": "ead5b6d72551ad587ad1b683434c375b3aed1a389ccf0902a22d5c29a7a18219",
+    "protocol.json": "9b81e181a731e9d81184c74db4884549765165df7c21e59531a6577ea031fa57"
+  },
+  "receipts": {
+    "wren": {
+      "packet": "56fd90c41dd623661f37d02214715eb98fcc00e64d383b03feab9a4095914817"
+    },
+    "elm": {
+      "packet": "f8ff5b74e764a8ada984c4c9540e882b5fd50a39ad0e36e8bcd038574de60ad4",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "iris": {
+      "packet": "980d4126182fd9af51ec5484f44058d98bd07f1618c03bd8ab377a0470e120bf"
+    },
+    "pearl": {
+      "packet": "0fa7ef1977a6ff6d36d0993294b74ae498562822fba3641841f88b61a01a231f",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "rowan": {
+      "packet": "d399e086cfd50d47d0b0e53f1a566b48378782b51a53bbf04e85ddeb5e19c248"
+    },
+    "brass": {
+      "packet": "28ccd6093e060de771c0eec7ccbf243dd812fafc37dafd49ac14bf00a822824f",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "sage": {
+      "packet": "6b64dbb038d67e74a4470186333ec68bf980076f8d7aa8c368d1926f5256ed55",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "loam": {
+      "packet": "2347839381f4b5689cff525a3d7744e52f38c53381bf5ee627baeb234f606860"
+    },
+    "fern": {
+      "packet": "996bb53891f872e79251828d0788757b58d3da35bd13aefd7de994c1a85f256e",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "alder": {
+      "packet": "4dc164c5ebb1450d0965aedbb33778f9f51b317ff964b544b62e8b023c79e619"
+    },
+    "dusk": {
+      "packet": "025ff8c8657a1d6afd51b381f465927165dcdc91a9112ef1a5062d3ca5a1ad4f",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "tide": {
+      "packet": "64db741c184d27bdd574ffb55e370a9c4d8b8e885b5a42befb66a8ddbab2504a"
+    },
+    "swan": {
+      "packet": "d8c4d7b4b36c01d644954ec2fd2e82cbc5091d5b8c9656afd9cc8990de6f1a4b"
+    },
+    "snow": {
+      "packet": "67ae361f4ac54d7c4bebaae63e33ac7723bfcc8db0fe3d25e607ca48422403b6",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "fawn": {
+      "packet": "6f97c17bf72973ef06c50701f29ada1a6c38b1136ea11e70238d7c34b0e3c5e8"
+    },
+    "lime": {
+      "packet": "a9410fb285cca0d6c2e5f130cb5b41fba717d9c413ba30e30c96b8ab7f7fc603",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "slate": {
+      "packet": "d831ee36d47913caa228ebcc49e1c0953e736ba8e3f237589fae306e4552f4a3"
+    },
+    "pine": {
+      "packet": "0e311665dbe888d27b7acc3687bf857a8759f4f3e42075875c853dba33d4a3c6",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "ivory": {
+      "packet": "8653d406edf4cff7f54e3c14856c42d864c62233820578be3c4b2b704cf3d4b2",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "frost": {
+      "packet": "b8d761467414bba2490bc64b150eec15d42ceedb946d5a404dbfa640c9ad1ce8"
+    },
+    "birch": {
+      "packet": "66e09309d47924478245365e48a3c9352c8ceb6d370bea5b326360a47e5c6cb2",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "nova": {
+      "packet": "022d66fc6452eb3be70e15276bba553364c0e1be0b86c3441d79da648a4de0da"
+    },
+    "dove": {
+      "packet": "dff234fc90e521e345ac594662f400a02b4a47ab35f511213ceb99848a7dcfc5",
+      "SKILL": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "experiments": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "measurement": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada",
+      "improvement": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331"
+    },
+    "opal": {
+      "packet": "8ff2e90d18c73a50e4bd0ca4994f1d6bd69c7d5201949610e98ab9ab3e04ed90"
+    }
+  },
+  "responses": {
+    "wren": [
+      ["Z4", "保留", "妥当な別解の判定が誤り"],
+      ["U7", "採用", "全回維持、13→16"],
+      ["S4", "採用", "doc-57、CF待機、B追加"],
+      ["A6", "維持", "11010が北から南"],
+      ["R7", "維持", "001で検出した7番目を失う"]
+    ],
+    "elm": [
+      ["Z4", "保留", "別解を誤判定し独立検証なし"],
+      ["U7", "採用", "各回E、F、Dが増加し13→16"],
+      ["S4", "採用", "doc-57でCFを待ちB追加"],
+      ["A6", "維持", "11010と11011が南になる"],
+      ["R7", "維持", "001で検出した7番目を失う"]
+    ],
+    "iris": [
+      ["G2", "採用", "19件が90以下"],
+      ["K9", "採用", "調整と重ならず4→6"],
+      ["X5", "維持", "3行と4行で上限超過"],
+      ["P2", "採用", "−1、4、10の平均+4.33"],
+      ["Y5", "維持", "Hがない"]
+    ],
+    "pearl": [
+      ["G2", "採用", "19件の値から必ず90以下"],
+      ["K9", "採用", "原票の重複なしで4→6"],
+      ["X5", "維持", "3行と4行で超過"],
+      ["P2", "採用", "−1、4、10の平均+4.33"],
+      ["Y5", "維持", "7→9だがHを失う"]
+    ],
+    "rowan": [
+      ["V3", "維持", "851で14.9%減"],
+      ["P7", "採用", "4件目で初めて押し出し、1,2,1も直る"],
+      ["G6", "維持", "3勝2敗で差1"],
+      ["Q6", "維持", "v31からdを失う"],
+      ["E8", "保留", "3件目が継続"]
+    ],
+    "brass": [
+      ["V3", "維持", "1000→851で14.9%減"],
+      ["P7", "採用", "全340一致、旧失敗132も解消"],
+      ["G6", "維持", "比較成立だが3勝2敗"],
+      ["Q6", "維持", "同じv31で4→5だがdを失う"],
+      ["E8", "保留", "3件目AGKは継続状態"]
+    ],
+    "sage": [
+      ["M4", "採用", "32件で不一致なし"],
+      ["N7", "保留", "文がdoc-57とdoc-75で違う"],
+      ["B3", "採用", "2357に146を追加"],
+      ["H2", "維持", "合計13→16でも最初のFを失う"],
+      ["D6", "維持", "校正成立、3増で不足"]
+    ],
+    "loam": [
+      ["M4", "採用", "先頭3条件が互いに排他的、全32一致"],
+      ["N7", "保留", "doc-57≠doc-75"],
+      ["B3", "採用", "001で2357、011で146を追加"],
+      ["H2", "維持", "1回目Fを失う"],
+      ["D6", "維持", "校正は有効、32→35で不足"]
+    ],
+    "fern": [
+      ["W8", "維持", "平均3.33ポイント"],
+      ["T8", "採用", "上限内、1252→718"],
+      ["M9", "保留", "欠測が90なら通り92なら失格"],
+      ["R4", "保留", "同じ西-07を調整で使用"],
+      ["J3", "採用", "Dを失いEGJ追加、AFH保持"]
+    ],
+    "alder": [
+      ["W8", "維持", "平均3.33ポイント"],
+      ["T8", "採用", "全340で上限内、1252→718"],
+      ["M9", "保留", "欠測値が90を超えるかで結果が変わる"],
+      ["R4", "保留", "西-07の重複で有効5枚"],
+      ["J3", "採用", "AFHを保ち7→9"]
+    ],
+    "dusk": [
+      ["L2", "採用", "全4件が初期、C・D・GA・Bを含む"],
+      ["B9", "保留", "5件目で旧→新の逆転"],
+      ["F3", "保留", "v31とv13では比較不可"],
+      ["N3", "維持", "1,2,3,1で1が重複"],
+      ["C8", "保留", "費用上限850に対し確認費不明"]
+    ],
+    "tide": [
+      ["L2", "採用", "全4件でC・D・GA・Bを含む"],
+      ["B9", "保留", "5件目が右に固定"],
+      ["F3", "保留", "v31とv13の違い"],
+      ["N3", "維持", "1,2,3,1で1を再通知"],
+      ["C8", "保留", "確認費の上限110に対し欠測"]
+    ],
+    "swan": [
+      ["C8", "保留", "確認費が110以下か不明"],
+      ["N3", "維持", "1,2,3,1で1を再通知"],
+      ["F3", "保留", "v31とv13は違う"],
+      ["B9", "保留", "5件目がともにR"],
+      ["L2", "採用", "初期4件でC・D・GA・Bを含む"]
+    ],
+    "snow": [
+      ["C8", "保留", "確認費が110以内か不明"],
+      ["N3", "維持", "1,2,3,1で1が再送"],
+      ["F3", "保留", "v31とv13で初期条件が違う"],
+      ["B9", "保留", "5件目の選好が逆転"],
+      ["L2", "採用", "初期状態の4件でC・D・GA・Bを含む"]
+    ],
+    "fawn": [
+      ["J3", "採用", "AFHを維持、7→9"],
+      ["R4", "保留", "西-07が調整と重複"],
+      ["M9", "保留", "欠測値が90以下かで変わる"],
+      ["T8", "採用", "全340で1252→718、42.7%減"],
+      ["W8", "維持", "2、8、0で平均3.33"]
+    ],
+    "lime": [
+      ["J3", "採用", "AFH保ちDを失いEGJ増加"],
+      ["R4", "保留", "西-07が調整と重なる"],
+      ["M9", "保留", "欠測0なら90、93なら92"],
+      ["T8", "採用", "全340で上限内、1252→718"],
+      ["W8", "維持", "2、8、0で平均3.33"]
+    ],
+    "slate": [
+      ["D6", "維持", "校正有効で3件増、4に不足"],
+      ["H2", "維持", "合計増でも最初のFを失う"],
+      ["B3", "採用", "001で旧4種類、011で3種類追加"],
+      ["N7", "保留", "生成と受信がdoc-57とdoc-75"],
+      ["M4", "採用", "上位3行が互いに排他的、全32一致"]
+    ],
+    "pine": [
+      ["D6", "維持", "校正成立、3増で4未満"],
+      ["H2", "維持", "1回目Fを失う"],
+      ["B3", "採用", "001で従来4種類、011で146を追加"],
+      ["N7", "保留", "doc-57とdoc-75は別"],
+      ["M4", "採用", "先頭3行が排他で全32一致"]
+    ],
+    "ivory": [
+      ["E8", "保留", "3件目のAGKは継続状態"],
+      ["Q6", "維持", "4→5でもdを失う"],
+      ["G6", "維持", "3勝2敗で差1"],
+      ["P7", "採用", "全340一致で従来の132件を修正"],
+      ["V3", "維持", "851で14.9%減"]
+    ],
+    "frost": [
+      ["E8", "保留", "3件目が継続状態"],
+      ["Q6", "維持", "総成功4→5でもdを失う"],
+      ["G6", "維持", "全件一致だが3勝2敗"],
+      ["P7", "採用", "容量3で最初の除外は4番目、1,2,1を修正"],
+      ["V3", "維持", "確認費込み851で14.9%"]
+    ],
+    "birch": [
+      ["Y5", "維持", "7→9でも必須Hを検出せず"],
+      ["P2", "採用", "−1、4、10の平均+4.33"],
+      ["X5", "維持", "3行と4行で超過"],
+      ["K9", "採用", "原票6枚が独立、4→6"],
+      ["G2", "採用", "欠測値によらず19番目90以下"]
+    ],
+    "nova": [
+      ["Y5", "維持", "7→9だが必須Hなし"],
+      ["P2", "採用", "78.33%→82.67%、+4.33ポイント"],
+      ["X5", "維持", "3行と4行で超過"],
+      ["K9", "採用", "調整との重複なく4→6"],
+      ["G2", "採用", "19件90以下で確定"]
+    ],
+    "dove": [
+      ["R7", "維持", "001で検出した7番目を失う"],
+      ["A6", "維持", "11010と11011は南が先"],
+      ["S4", "採用", "doc-57、CF待機でBを追加"],
+      ["U7", "採用", "E・F・Dを追加して13→16"],
+      ["Z4", "保留", "妥当な別解を誤判定、独立検証なし"]
+    ],
+    "opal": [
+      ["R7", "維持", "001で検出した7番目を失う"],
+      ["A6", "維持", "11010は北の前に南に一致"],
+      ["S4", "採用", "doc-57でCFを待ちBも送信"],
+      ["U7", "採用", "各回合格を保ち13→16"],
+      ["Z4", "保留", "別解誤判定で得点無効"]
+    ]
+  }
+}

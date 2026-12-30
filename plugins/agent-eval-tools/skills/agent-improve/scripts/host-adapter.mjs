@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { digest, readJson, saveJson } from './records.mjs';
+import { digest, jsonText, readJson, saveJson, terminalStatus, validUsage } from './records.mjs';
 
 export const hostCapabilities = Object.freeze({
   adapter: 'host-subagent-text-v1', explicitTextBundle: true,
@@ -10,14 +10,18 @@ export const hostCapabilities = Object.freeze({
   inputTransport: 'verified-private-file-or-inline',
 });
 
-export function readHostInput(file, expectedHash) {
-  if (typeof expectedHash !== 'string' || !/^[a-f0-9]{64}$/.test(expectedHash)) throw new Error('Provide the reserved input hash.');
+function readInputText(file) {
   const bytes = readFileSync(file);
   if (bytes.length > 4 * 1024 * 1024) throw new Error('Host input exceeds the text delivery limit.');
-  const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+}
+
+export function readHostInput(file, expectedHash) {
+  if (typeof expectedHash !== 'string' || !/^[a-f0-9]{64}$/.test(expectedHash)) throw new Error('Provide the reserved input hash.');
+  const text = readInputText(file);
   if (digest(text) !== expectedHash) throw new Error('Host input differs from the reserved payload.');
   const input = JSON.parse(text);
-  if (typeof input.prompt !== 'string' || !Object.hasOwn(input,'outputSchema') || Object.keys(input).some(k=>!['prompt','outputSchema'].includes(k))) throw new Error('Invalid host input envelope.');
+  if (typeof input?.prompt !== 'string' || !Object.hasOwn(input, 'outputSchema') || Object.keys(input).length !== 2) throw new Error('Invalid host input envelope.');
   return input;
 }
 
@@ -34,12 +38,13 @@ export function hostInvoker(runtime, workRoot) {
     const requestFile = join(root, 'request.json');
     const inputFile = join(root, 'input.json');
     const input = { prompt: request.prompt, outputSchema: request.outputSchema ?? null };
-    const inputHash = digest(`${JSON.stringify(input,null,2)}\n`);
-    const pending = { requestId: id, requestFile, inputFile, inputHash, inputChars: request.prompt.length, expiresAt: request.deadline };
     // A reservation already returned to the host owns both original files.
     // Never recreate missing evidence during resume, even after receipt.
-    if (!request.pending && !existsSync(requestFile)) {
-      saveJson(inputFile, input);
+    const fresh = !request.pending && !existsSync(requestFile);
+    const expected = fresh ? saveJson(inputFile, input) : jsonText(input);
+    const inputHash = digest(expected);
+    const pending = { requestId: id, requestFile, inputFile, inputHash, inputChars: request.prompt.length, expiresAt: request.deadline };
+    if (fresh) {
       saveJson(requestFile, {
         schema: 1, requestId: id, trialKey: request.trialKey, prompt: request.prompt,
         outputSchema: input.outputSchema, expiresAt: request.deadline, inputFile, inputHash,
@@ -47,10 +52,11 @@ export function hostInvoker(runtime, workRoot) {
       });
     }
     try {
-      readHostInput(inputFile, inputHash);
+      // The controller already has the exact envelope. Workers verify its hash.
+      if (readInputText(inputFile) !== expected) throw new Error('Host input differs from the reserved payload.');
       const job = readJson(requestFile);
       if (job.schema !== 1 || job.requestId !== id || job.trialKey !== request.trialKey || job.prompt !== request.prompt
-        || digest(job.outputSchema) !== digest(input.outputSchema) || job.expiresAt !== request.deadline
+        || JSON.stringify(job.outputSchema) !== JSON.stringify(input.outputSchema) || job.expiresAt !== request.deadline
         || job.inputFile !== inputFile || job.inputHash !== inputHash
         || request.pending && Object.entries(pending).some(([key, value]) => request.pending[key] !== value)) {
         throw new Error('Reserved host request was changed.');
@@ -112,10 +118,10 @@ export function cancelHostRequest(store, id) {
 export function receiveHostResponse(store, response) {
   const trial = pendingTrial(store, response.requestId);
   if (!trial.executionId || response.executionId !== trial.executionId) throw new Error('Response must identify the attached subagent execution.');
-  if (!['completed', 'runtime_error', 'timeout', 'interrupted', 'unsupported', 'cleanup_unconfirmed'].includes(response.status)) throw new Error('Invalid host terminal status.');
+  if (!terminalStatus(response.status)) throw new Error('Invalid host terminal status.');
   if (response.status === 'completed' && typeof response.output !== 'string') throw new Error('A completed response needs the unedited final output.');
   if (response.reason !== undefined && typeof response.reason !== 'string') throw new Error('Response reason must be text.');
-  if (response.usage != null && (!Number.isSafeInteger(response.usage.input_tokens) || response.usage.input_tokens < 0 || !Number.isSafeInteger(response.usage.output_tokens) || response.usage.output_tokens < 0)) throw new Error('Supply measured usage or omit it; do not estimate.');
+  if (response.usage != null && !validUsage(response.usage)) throw new Error('Supply measured usage or omit it; do not estimate.');
   if (trial.receipt || trial.receiptHash) throw new Error('Host response already received. Resume without replacing it.');
   // The same atomic record owns the reservation and receipt. No side file can settle a trial.
   trial.receipt = { requestId: response.requestId, executionId: response.executionId,

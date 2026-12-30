@@ -12,7 +12,7 @@ For creating a portable plugin, start with [Agent Plugin Tools](https://github.c
 
 ## Install the runtime and instructions separately
 
-**Runtime.** Use Node.js 24 or later. Compressed Codex history requires stable Node.js 26.10.0 or later. From an ai-dotfiles checkout, preview the installer and review its destinations before installing.
+**Runtime.** Use the latest stable Node.js 26.x (recommended) or 24.x. Compressed Codex history requires stable Node.js 26.10.0 or later. From an ai-dotfiles checkout, preview the installer and review its destinations before installing.
 
 ```sh
 node scripts/install-agent.mjs --dry-run
@@ -23,6 +23,8 @@ agent info
 ```
 
 Follow the [installation guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md#配置とインストール) for Windows PATH registration or Unix launchers. The installed copy in `~/.agents/ai-dotfiles/runtime/` runs without the checkout. The two version IDs should match after installation. They identify the runtime and schemas independently of the plugin version. After a checkout update, linked skills follow the source files, but you must rerun the installer to update the runtime.
+
+On Windows, if the PowerShell installer reports that `USERPROFILE` differs from the account profile, locate the intended installation with `Get-Command agent.cmd`. Pass the same explicit `-AgentsRoot` (the parent of `scripts/`) to the preview with `-WhatIf` and the installation. Use `-SkipPathRegistration` to keep PATH unchanged.
 
 **Instructions.** Install `ai-dotfiles-cli` from a Marketplace that offers it, or use a [local developer-source entry](https://github.com/peaceroad/ai-dotfiles/blob/main/plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/references/codex-integration.md#provide-the-developer-source-catalog-entry). A checkout by itself does not register a Marketplace. To use a single skill, install or [link](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/skill-links.md) its entire directory under `skills/`, including its references.
 
@@ -67,7 +69,7 @@ agent codex session search "design decision" --cwd . --limit 10
 
 Keep `--current` for this conversation. It requires a valid `CODEX_THREAD_ID` and stops if the thread cannot be identified. For a known thread use `session search "phrase" --thread <UUID>` and `session read <UUID> --from <line> --lines 20`. Without a selector, search covers **all active local sessions**. Use `--cwd` for an exact working directory and `--include-archived` to include archives. `session list` shows metadata, ordered by size.
 
-Local line numbers refer to recorded user and assistant text, including verified inherited prefixes. A message may appear as both an event and a response. A running client may have newer text. Review `skipped` and `warnings` on exit 3. If a writer interrupted the read, retry the same selection after it settles.
+Local line numbers refer to recorded user and assistant text, including verified inherited prefixes. A message may appear as both an event and a response. A running client may have newer text. Review `skipped` and `warnings` on exit 3. If a writer interrupted the read, retry the same selection after it settles. For `unsupported-inherited-history`, check the ai-dotfiles runtime first. Local lookup reads the records directly and does not check the Codex CLI version.
 
 **Saved conversations.** Use `history` to search or verify an export as it was captured. The following commands preview an export and inspect existing copies. They make no changes.
 
@@ -81,6 +83,8 @@ Use `history read <snapshot-key> --from <line> --lines 20` with the key and Mark
 
 An export retains private reference files, including original plain or compressed history. Keep the originals for conversations you want to resume. The tools can read v2 and v3 snapshots but cannot restore a session. Check coverage before drawing conclusions from missing hits.
 
+If a saved search or export exits with code 3, inspect `agent codex history check <snapshot-key> --in <directory> --json`. A `multiple-record-representations` warning means a message may appear twice. A `lineage-boundary-unverified` warning blocks deletion even if the file hashes match. Updating the CLI preserves old snapshots and their warnings. After a fresh export, use the new batch ID for review.
+
 **Changing storage.** `--output` overrides a single export. `session config --output` changes future defaults. `history check --in <directory>` checks a different location for one run. To move existing exports on one filesystem and change the default, preview `agent codex session relocate --from <old> --to <new> --dry-run`. Stop other export and history operations first. For an interrupted relocation, keep both locations intact and use the same paths with `--resume --dry-run`. See [session operations](skills/ai-dotfiles-cli/references/codex-sessions.md).
 
 ### What does “compress a session” mean?
@@ -93,6 +97,10 @@ An export retains private reference files, including original plain or compresse
 Listing, searching, reading, planning and exporting work locally without starting Codex. After confirmation, `agent codex session archive` and `agent codex session delete` call the [official Codex CLI](https://learn.chatgpt.com/docs/developer-commands?surface=cli) and verify the outcome. These two operations require Windows, PowerShell 7, closed clients and a tested CLI and database combination. Check `agent codex session help` for supported combinations.
 
 Archiving keeps the files and uses the same disk space. Use `codex unarchive` to restore an archived session to the active list. Deletion is permanent. For compressed sessions and attached forks, the wrapper blocks direct archive and delete. Deleting these or paginated sessions requires a verified export. Review `agent codex session plan delete --exported <batch-id> --in <directory>` before authorizing deletion. The CLI also compares the originals with the saved batch. See [coverage and protection](skills/ai-dotfiles-cli/references/session-coverage.md).
+
+## Windows app launch
+
+The PowerShell 7 shortcut `codexapp` runs `agent codex app launch`. Close Codex and run it from an external terminal. If the shortcut is missing or the launcher reports an ambiguous desktop entry, see [Windows app launch diagnostics](skills/ai-dotfiles-cli/references/codex-maintenance.md#windows-app-launch).
 
 ## Permission and approval diagnostics
 

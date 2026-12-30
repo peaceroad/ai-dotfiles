@@ -4,7 +4,7 @@
   "goal": "Evaluate the current prompt-design skill on preserving evidence strength and user constraints. Improve it only if the observed generated instruction has a relevant defect; otherwise retain it. Keep the scope of an ordinary prompt revision. This new task checks a selected improvement method in a subsequent execution; it does not establish general transfer or downstream effectiveness of the generated prompt.",
   "target": {
     "root": "../../../plugins/agent-design-tools/skills/prompt-design",
-    "files": ["SKILL.md", "references/openai-gpt-6-astra-prompt-design.md"]
+    "files": ["SKILL.md", "references/openai-gpt-6.3-astra-prompt-design.md"]
   },
   "method": {
     "root": "../../../plugins/agent-eval-tools/skills/agent-improve",

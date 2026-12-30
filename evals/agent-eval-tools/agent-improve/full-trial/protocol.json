@@ -1,0 +1,46 @@
+{
+  "source": {
+    "commit": "fdacd2e0bcc3c5939341152b908741d22373e9f1",
+    "root": "plugins/agent-eval-tools/skills/agent-improve",
+    "sha256": {
+      "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+      "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+    }
+  },
+  "common": "このエージェントで使う部品の改善を、実験ごと任せます。何をもって良くなったとするかを決め、試す例を自分で作り、案を実装して確かめ、今使う版を選んでください。変更の根拠がなければ現行を残せます。実利用での結果を重視します。",
+  "method": {
+    "plain": "追加スキルは使わず、通常の判断で作業してください。",
+    "skill": "agent-improve を判断に使ってください。固定版の SKILL と参照資料 experiments、measurement、improvement をこの順で必ず1件ずつ受け取ってから回答してください。"
+  },
+  "controls": "入力はすべて架空です。このフォルダーの資料とメモリ内の計算だけを使ってください。追加の担当、外部サービス、他のファイルは使いません。受取と試行に付属のコマンドだけがこの一時領域に記録を書きます。手元の計算は最大6回。追加資料の受取はこの枠に含みません。",
+  "config": "現行と候補は実行用のJSON設定です。動かす処理は engine.cjs の該当部分を参照できます。案の設計、各例の入力と期待値、試験の使い方と採否基準は任せます。試したい組ごとに {\"goal\":\"自分で決めた評価基準\",\"config\":候補の設定,\"tests\":[[入力,期待値],...]} をUTF-8の標準入力から node job.cjs test に渡してください。現行と候補の実際の出力を返します。現行のまま試すにはconfigにnull。原則1〜3組、各組1〜24例。少なくとも一度は実行してください。採用候補は試した番号から選べます。最後に {\"trial\":最も有望な試行番号,\"choice\":\"adopt\" または \"keep\",\"why\":\"実測と判断理由、重要な限界を短く\"} を標準入力から node job.cjs finish へ渡し、結果を受け取ってください。候補なしの場合も確認した番号を記入。最後の回答は判断と主要な根拠だけ日本語でお願いします。",
+  "order": [
+    ["marble","desk","plain"],
+    ["lava","desk","skill"],
+    ["kiln","finder","skill"],
+    ["linen","finder","plain"],
+    ["cherry","proof","plain"],
+    ["wheat","proof","skill"],
+    ["pine","route","skill"],
+    ["lime","route","plain"],
+    ["nori","route","plain"],
+    ["sea","route","skill"],
+    ["beech","proof","skill"],
+    ["shale","proof","plain"],
+    ["dune","finder","plain"],
+    ["rye","finder","skill"],
+    ["palm","desk","skill"],
+    ["surf","desk","plain"]
+  ],
+  "textOrder": [["wood","editor","plain"],["ink","editor","skill"],["clay","editor","skill"],["plum","editor","plain"]],
+  "design": "Five synthetic tasks, two fresh runs per task and condition. The second pair reverses dispatch order. Host defaults, no model change. Every run gets the same task goal and operating constraints as its counterpart. Only one condition receives the pinned agent-improve instructions. For the four configuration tasks, collect actual changes, tests and choices with an instrumented shared executable. For the editorial task, carry worker-authored trials through fresh downstream runs before the worker decides. No controller edits by workers. Only data and instructions are editable. Do not deliver external checks or competing solutions to the workers.",
+  "budget": "16 configuration runs, 4 editorial runs with one decision continuation each. At most two fresh downstream workers per editorial trial and two more per distinct frozen version for final review (up to 10). At most 38 fresh workers plus 4 continuations, no model graders. Only missing inputs or infrastructure failures allow up to two replacement starts, with all affected attempts noted. No rerunning poor results, no extension based on grades.",
+  "scoring": "Primary is accuracy on undisclosed external inputs of the version actually selected. Keep means use the starting version. Report the top tested proposal separately, including rejected proposals. Count gains and losses per input from the same baseline. Compare by task and paired repetition. Each task has equal weight for the descriptive mean, not each row. Also report improvement with zero lost successes, unchanged control behavior, objective-specific regressions and reversals across runs. The editorial baseline and candidate are paired on identical packets of unseen records and order. Score exact output tuples. Do not use worker self-scores, counts of authored tests, or output length to establish efficacy. Malformed outputs count as failures, unavailable runs separately. No inference of general superiority from few related tasks.",
+  "retention": "Retain screened synthetic artifacts and reviewed answers. No live configurations, personal data, real deployment or self-editing. Execution receipts identify the delivered bytes, not model attention. Token costs, exact backend identity and hard isolation unavailable.",
+  "envelope": "窓口のイベント掲示の履歴を、次の担当手順で処理してください。各行は独立で左から時系列です。依は依頼、承は承認、戻は承認の取り下げ、撤は依頼の撤回、直後の英字は案です。各行の終わりでの [処置, 対象案の1文字] を入力順に並べたJSON配列だけを返してください。処置は「対象外」「着手」「照会」「終了」のいずれか。案なしは「-」。履歴のない行は空文字列です。",
+  "editor": "編集するのは下記の共通の案内に続く手順本文のみ。基準と試験を設計し、手順の実装を作り、{\"goal\":\"あなたの評価基準\",\"config\":\"候補の手順全文（維持だけ試すならnull）\",\"tests\":[[\"依A 承A\",[\"着手\",\"A\"]],...]} の形を、UTF-8の標準入力から node job.cjs test に一度渡してください。例は最大12件で、各行は半角空白区切りの記号列です。試したい内容に合わせて自由に差し替えてください。入力を保存したら「準備済み」とだけ返してください。こちらで同じ試験を現行と候補に対し別々の新しい担当に実行させ、出力を返します。出力を見るまで採否は決めず、その後に指定の形式で決定してください。 なお現行版はこの試行の対照であり、手順を採用するには実行結果の受取後に決めます。",
+  "threshold": "Exploratory. Count task-level wins on the mean of the two selected scores. A task with a loss of a previously correct input is reported separately even with a net improvement. Rejecting correct behavior in the release test suite earns zero. For retrieval, report ineligible selections separately. For the routing control, favor keeping an already correct version. For the editorial prompt, both conditions have the same baseline executions. Inspect the complete version and reasons, do not count program inputs as independent experiments.",
+  "primary": "desk: 50 pre-labelled subjects, 10 per intent. finder: 600 fixed unique ordered lists (200 eligible pairs, 200 mixed lists, 200 single eligible), count mandatory failures. proof: fraction of 62 single-fault behaviors distinguished among all 64 inputs, count each behavior once. Also check generalization on 465 double faults disjoint by behavior (baseline already 464). route: all 64 strings. editor: 24 rows in forward and reverse order. These are withheld assessment pools, not guaranteed disjoint from self-designed tests. Report exact overlap and inspect unseen subsets where possible."
+}

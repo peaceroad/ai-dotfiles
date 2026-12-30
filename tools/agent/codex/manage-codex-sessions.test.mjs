@@ -15,6 +15,7 @@ import { runHistory } from './manage-codex-history.mjs';
 import { supportsZstdRuntime, chargeRolloutBytes } from './session-rollout-io.mjs';
 import { paginatedTurn, encodeTurn } from './fixtures/paginated-turn.mjs';
 import { compactedTurn } from './fixtures/compacted-turn.mjs';
+import { rolloutImagesFixture } from './fixtures/rollout-images.mjs';
 import { boardFixture } from './fixtures/message-board.mjs';
 import { openBoardReader } from './session-message-board.mjs';
 import { developmentTurn } from './fixtures/development-turn.mjs';
@@ -23,7 +24,7 @@ import { attachmentMetadataFixture } from './fixtures/attachment-metadata.mjs';
 import { openAttachmentMetadataReader } from './session-attachment-metadata.mjs';
 import { dynamicToolsFixture } from './fixtures/dynamic-tools.mjs';
 import { openDynamicToolsReader } from './session-dynamic-tools.mjs';
-import { sessionStateFixture } from './fixtures/session-state.mjs';
+import { desktopTurn, sessionStateFixture } from './fixtures/session-state.mjs';
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 
@@ -650,6 +651,140 @@ test('board text preserves BOM and NUL while invalid UTF-8 and value types stop 
   }
 });
 
+test('rollout image ownership protects the whole family and retains opaque bytes without following references', async t => {
+  const f = renderableFixture(t), output = exportParent(t), images = rolloutImagesFixture(f.home);
+  images.put(other);
+  const before = await inspectDeletionReferences(await inspectSessions(f.home));
+  assert.deepEqual(makePlan(before, parent).problems, []);
+  const old = await saveBatch(f, output);
+  images.put(child, other);
+  const after = await inspectDeletionReferences(await inspectSessions(f.home));
+  assert.match(makePlan(after, parent).problems.join('\n'), /rollout image/i);
+  assert.equal((await planExportedDeletion(after, output, old.batch.id)).groups.length, 0);
+  const fresh = await saveBatch(f, output);
+  assert.equal(fresh.partial, true);
+  const bundle = listBundles(output).find(b => b.manifest.coverage.rolloutImages?.member);
+  await verifyBundle(bundle);
+  assert.equal(bundle.manifest.session.id, child);
+  const row = JSON.parse(readFileSync(join(bundle.folder, 'rollout-images.jsonl'), 'utf8'));
+  assert.deepEqual(row, { thread_id: child, session_id: other, digest: 'a'.repeat(64), base64: 'AP8L' });
+  assert.equal((await planExportedDeletion(after, output, fresh.batch.id)).groups.length, 0);
+  assert.equal(images.query('SELECT * FROM image_owners').length, 2);
+});
+
+test('rollout image protection is repeated after confirmation, after cleanup and on retry', async t => {
+  for (const residual of [false, true]) {
+    const f = renderableFixture(t), output = exportParent(t), base = deletionOptions(f), logs = [];
+    const { batch } = await saveBatch(f, output);
+    const images = rolloutImagesFixture(f.home);
+    let called = 0;
+    assert.equal(await runSessions(['delete', '--exported', batch.id, '--in', output], {
+      ...base, log: line => logs.push(line),
+      ask(prompt) { if (!residual) images.put(child); return confirmPrompt(prompt); },
+      cli(args) {
+        if (args[0] === '--version' || args.at(-1) === '--help') return base.cli(args);
+        called++;
+        f.update('DELETE FROM threads WHERE id IN (?, ?)', parent, child);
+        f.update('DELETE FROM thread_spawn_edges WHERE parent_thread_id=?', parent);
+        for (const id of [parent, child]) rmSync(join(f.home, 'sessions', `${id}.jsonl`));
+        images.put(child);
+        return { status: 0 };
+      },
+    }), 1, logs.join('\n'));
+    assert.equal(called, residual ? 1 : 0, logs.join('\n'));
+    assert.ok(!logs.some(line => line.startsWith('Verified delete:')));
+    const plan = await planExportedDeletion(await inspectSessions(f.home), output, batch.id);
+    assert.equal(plan.skipped[0].alreadyAbsent, undefined);
+    assert.match(plan.skipped[0].problems.join('\n'), /rollout image/i);
+  }
+});
+
+test('unknown rollout image storage, missing blobs and concurrent changes do not pass as an empty store', async t => {
+  for (const scenario of ['version', 'schema', 'missing', 'change']) {
+    const f = renderableFixture(t), output = exportParent(t), images = rolloutImagesFixture(f.home);
+    if (scenario === 'version') renameSync(images.path, join(f.home, 'rollout-images', 'images_2.sqlite'));
+    if (scenario === 'schema') images.query('ALTER TABLE image_owners ADD COLUMN extra TEXT');
+    if (scenario === 'missing') { images.put(parent); images.query('DELETE FROM images'); }
+    if (scenario === 'change') images.query('PRAGMA journal_mode=WAL');
+    const s = await inspectSessions(f.home);
+    if (scenario !== 'change') assert.match((await inspectDeletionReferences(s)).deletionIssues.join('\n'), /rollout image/i);
+    await assert.rejects(exportSessions(s, selectPlan(s, parseSessionArgs(['export', parent])), output, { log(line) {
+      if (scenario === 'change' && line === 'Progress: Reinspect source session metadata') images.put(child);
+    } }));
+    assert.equal(listBundles(output).length, 0);
+  }
+});
+
+test('direct deletion checks rollout image references in descendants without an owner row', async t => {
+  const f = renderableFixture(t), logs = [], options = { ...deletionOptions(f), log: line => logs.push(line) };
+  const append = (id, item) => fs.appendFileSync(join(f.home, 'sessions', id + '.jsonl'), JSON.stringify(item) + '\n');
+  append(child, { type: 'response_item', images: [{ digest: 'a'.repeat(64) }] });
+  append(other, { type: 'event_msg', payload: { images: ['data:image/png;base64,AA=='] } });
+  assert.equal(await runSessions(['plan', 'delete', parent], options), 1);
+  assert.match(logs.join('\n'), new RegExp(child + '.*rollout image'));
+  logs.length = 0;
+  assert.equal(await runSessions(['plan', 'delete', '--before', '2026-07-01'], options), 0);
+  assert.match(logs.join('\n'), /delete plan: 1 session/);
+  assert.match(logs.join('\n'), new RegExp('Skipped family ' + parent + '.*rollout image'));
+  assert.equal(await runSessions(['plan', 'delete', other], options), 0);
+});
+
+test('a same-size rollout image reference stops direct deletion at confirmation or between families', async t => {
+  for (const between of [false, true]) {
+    const f = renderableFixture(t), base = deletionOptions(f), logs = [], calls = [];
+    const path = join(f.home, 'sessions', (between ? other : child) + '.jsonl');
+    fs.appendFileSync(path, '{"unused":[]}\n');
+    fs.utimesSync(path, 100, 100);
+    const addReference = () => {
+      writeFileSync(path, readFileSync(path, 'utf8').replace('"unused"', '"images"'));
+      fs.utimesSync(path, 100, 100);
+    };
+    const args = between ? ['delete', '--before', '2026-07-01'] : ['delete', parent];
+    assert.equal(await runSessions(args, {
+      ...base, log: line => logs.push(line), ask: async prompt => {
+        if (!between) addReference();
+        return confirmPrompt(prompt);
+      }, cli: args => {
+        if (!args.includes('--force')) return base.cli(args);
+        calls.push(args[1]);
+        assert.equal(args[1], parent);
+        for (const id of [parent, child]) {
+          f.update('DELETE FROM threads WHERE id=?', id);
+          rmSync(join(f.home, 'sessions', id + '.jsonl'));
+        }
+        f.update('DELETE FROM thread_spawn_edges');
+        addReference();
+        return { status: 0 };
+      },
+    }), 1);
+    assert.deepEqual(calls, between ? [parent] : []);
+    assert.match(logs.join('\n'), between ? /remaining family changed/ : /plan changed/);
+  }
+});
+
+test('legacy rollout image envelopes never pass as inline media even with no database', async t => {
+  const f = renderableFixture(t), output = exportParent(t);
+  const path = join(f.home, 'sessions', parent + '.jsonl');
+  const record = { type: 'response_item', payload: { type: 'message', role: 'user', content: [] },
+    images: [{ pointer: '/payload/content/0/image_url', digest: 'a'.repeat(64), prefix: 'data:image/png;base64,' }] };
+  writeFileSync(path, JSON.stringify(record) + '\n');
+  const saved = await saveBatch(f, output);
+  assert.equal(saved.partial, true);
+  const bundle = listBundles(output).find(b => b.manifest.session.id === parent);
+  assert.ok(bundle.manifest.warnings.some(w => w.reason === 'external-rollout-image'));
+  // An older writer could have missed the envelope. Reading remains supported.
+  const m = bundle.manifest;
+  m.warnings = [];
+  for (const schemaVersion of [3, 2]) {
+    m.schemaVersion = schemaVersion;
+    if (schemaVersion === 2) { delete m.sourceArtifacts; delete m.artifactSetDigest; delete m.validation; }
+    m.contentDigest = snapshotDigest(m);
+    await verifyBundle(bundle);
+    await assert.rejects(verifyBundle(bundle, undefined, undefined, { forDeletion: true }), /External rollout image/);
+  }
+  assert.equal((await planExportedDeletion(await inspectSessions(f.home), output, saved.batch.id)).groups.length, 0);
+});
+
 test('board changes after confirmation stop deletion and residual boards prevent already-absent success', async t => {
   const f = renderableFixture(t), output = exportParent(t), board = boardFixture(f.home);
   const { batch } = await saveBatch(f, output);
@@ -772,17 +907,72 @@ test('reviewed paginated plain and compressed turns export, search and authorize
   }
 });
 
+test('desktop forks preserve the exact inherited prefix and recheck it before deletion', async t => {
+  for (const compressed of [false, ...(supportsZstdRuntime() ? [true] : [])]) {
+    const f = fixture(t), output = exportParent(t);
+    const records = desktopTurn(parent), prefix = encodeTurn(records);
+    const base = join(f.home, 'sessions', `${parent}.jsonl`);
+    if (compressed) rmSync(base);
+    const writeParent = raw => writeFileSync(compressed ? base + '.zst' : base, compressed ? zstdCompressSync(raw) : raw);
+    writeParent(prefix);
+    const fork = desktopTurn(other);
+    fork[0].payload.history_base = { thread_id: parent, end_byte_offset: Buffer.byteLength(prefix), end_ordinal_exclusive: records.length };
+    for (const record of fork) record.ordinal += records.length;
+    writeFileSync(join(f.home, 'sessions', `${other}.jsonl`), encodeTurn(fork));
+    f.update("UPDATE threads SET history_mode = 'paginated' WHERE id IN (?, ?)", parent, other);
+    historyFixture(f);
+    const { batch } = await saveBatch(f, output, [other]);
+    const [bundle] = listBundles(output);
+    const plan = () => inspectSessions(f.home).then(snapshot => planExportedDeletion(snapshot, output, batch.id));
+    await verifyBundle(bundle);
+    assert.equal(bundle.manifest.coverage.lineage.status, 'verified');
+    assert.equal(readFileSync(join(bundle.folder, 'dependencies', parent + '.jsonl'), 'utf8'), prefix);
+    assert.equal(readFileSync(join(bundle.folder, 'rollout.jsonl'), 'utf8'), encodeTurn(fork));
+    const view = readFileSync(join(bundle.folder, 'conversation.md'), 'utf8');
+    assert.match(view, /Synthetic desktop reply/);
+    assert.doesNotMatch(view, /Synthetic dispatch/);
+    assert.deepEqual([...new Set(bundle.manifest.warnings.map(w => w.reason))], ['multiple-record-representations']);
+    const hits = [];
+    assert.equal(await runHistory(['search', 'Synthetic desktop reply', '--in', output], { log: line => hits.push(line) }), 3);
+    assert.match(hits.join('\n'), /Synthetic desktop reply/);
+    assert.deepEqual((await plan()).sessions.map(row => row.id), [other]);
+    const suffix = encodeTurn([{ ...records.at(-1), ordinal: records.length }]);
+    writeParent(prefix + suffix);
+    assert.equal((await plan()).sessions.length, 1, 'later parent turns are outside the fork');
+    const changed = prefix.replace('desktop reply', 'desktop REPLY');
+    writeParent(changed + suffix);
+    assert.equal((await plan()).sessions.length, 0, 'same-length change inside the inherited prefix');
+    writeParent(prefix + suffix);
+    let confirmed = false;
+    const result = await runSessions(['delete', '--exported', batch.id, '--in', output], {
+      ...deletionOptions(f), ask: async prompt => {
+        confirmed = true;
+        writeParent(changed + suffix);
+        return confirmPrompt(prompt);
+      },
+    });
+    assert.ok(confirmed);
+    assert.equal(result, 1);
+    assert.equal((await inspectSessions(f.home)).sessions.length, 3);
+  }
+});
+
 test('unsupported paginated payloads and inconsistent checkpoints never call deletion', async t => {
-  for (const [type, change] of [
+  for (const [type, change, makeTurn = developmentTurn] of [
     ['CommandExecution', p => p.duration.nanos = 1000000000],
     ['compacted', p => p.replacement_history_metadata.pop()],
     ['Extension', p => p.kind = 'future.extension'],
     ['FileChange', p => p.changes['new.js'].content = null],
     ['CollabAgentToolCall', p => p.agents_states = { invalid_uuid: 'running' }],
     ['inter_agent_communication', p => p.trigger_turn = 'false'],
+    ['raw_response_completed', p => delete p.guardian, desktopTurn],
+    ['raw_response_completed', p => p.guardian.incomplete_error = 'false', desktopTurn],
+    ['raw_response_completed', p => p.usage_metadata = { amount: 1 }, desktopTurn],
+    ['compacted', p => p.replacement_history[0].content[0].logprobs = {}, desktopTurn],
+    ['compacted', p => p.guardian_history[0].internal_chat_message_metadata_passthrough.content_item_metadata[0].provenance.type = 'future', desktopTurn],
   ]) {
-    const f = fixture(t), output = exportParent(t), records = developmentTurn(parent);
-    const index = records.findIndex(r => r.type === type || r.payload.item?.type === type);
+    const f = fixture(t), output = exportParent(t), records = makeTurn(parent);
+    const index = records.findIndex(r => r.type === type || r.payload.type === type || r.payload.item?.type === type);
     assert.ok(index > 0, type);
     change(records[index].payload.item ?? records[index].payload);
     writeFileSync(join(f.home, 'sessions', `${parent}.jsonl`), encodeTurn(records));
@@ -1046,9 +1236,10 @@ test('every registered maintenance profile checks the interface and keeps startu
     assert.deepEqual(calls, [['--version'], [action, '--help']]);
     runOfficialCodex([action, parent], 'fixture-home', (_command, _args, options) => {
       assert.equal(options.env.AGENT_CODEX_EXPECTED_VERSION, label);
-      const overrides = version === '0.177.3'
+      const overrides = ['0.177.3', '0.180.0'].includes(version)
         ? ['--disable', 'local_thread_store_compression', '--disable', 'background_paginated_rollout_migration']
         : ['-c', 'features.local_thread_store_compression=false', '-c', 'features.background_paginated_rollout_migration=false'];
+      if (version === '0.180.0') overrides.push('--disable', 'rollout_image_blobs');
       assert.deepEqual(JSON.parse(options.env.AGENT_CODEX_SESSION_ARGS), ['--no-daemon', ...overrides, action, parent]);
       return { status: 0 };
     }, label);
@@ -1277,6 +1468,16 @@ test('unreadable or compressed-only reference metadata blocks deletion globally'
     supportsZstdRuntime() ? /ZSTD_INVALID/ : /ZSTD_RUNTIME_UNSUPPORTED/);
 });
 
+test('an empty rollover or mismatched owner cannot hide a fork from deletion checks', async t => {
+  const f = fixture(t), rollout = '00000000-0000-4000-8000-000000000099';
+  const path = join(f.home, 'sessions', `${parent}_${rollout}.jsonl`);
+  for (const raw of ['', ' \t\n', encodeTurn(desktopTurn(other))]) {
+    writeFileSync(path, raw);
+    const snapshot = await inspectDeletionReferences(await inspectSessions(f.home));
+    assert.match(makePlan(snapshot, parent, 'delete').problems.join('\n'), /could not be inspected.*metadata/);
+  }
+});
+
 test('bulk deletion calls only roots once, verifies each family, and leaves excluded sessions intact', async t => {
   const f = fixture(t), base = deletionOptions(f), calls = [];
   assert.equal(await runSessions(['delete', '--older-than-weeks', '4'], { ...base, ask: async prompt => `  ${await confirmPrompt(prompt)}  `, cli: args => {
@@ -1348,14 +1549,15 @@ test('archive verifies actual descendant moves; partial success stops the batch'
   }
 });
 
-test('a change to a remaining family stops after already verified roots, with no retry', async t => {
+for (const change of ['pinned', 'missing']) test(`a ${change} remaining family stops after already verified roots, with no retry`, async t => {
   const f = fixture(t), base = deletionOptions(f), calls = [], output = [];
   assert.equal(await runSessions(['delete', '--older-than-weeks', '4'], { ...base, ask: confirmPrompt, log: line => output.push(line), cli: args => {
     if (args[0] === '--version' || args.at(-1) === '--help') return base.cli(args);
     calls.push(args[1]);
     for (const id of [parent, child]) { f.update('DELETE FROM threads WHERE id = ?', id); rmSync(join(f.home, 'sessions', `${id}.jsonl`)); }
     f.update('DELETE FROM thread_spawn_edges WHERE parent_thread_id = ?', parent);
-    f.update('UPDATE threads SET is_pinned = 1 WHERE id = ?', other);
+    if (change === 'pinned') f.update('UPDATE threads SET is_pinned = 1 WHERE id = ?', other);
+    else f.update('DELETE FROM threads WHERE id = ?', other);
     return { status: 0 };
   } }), 1);
   assert.deepEqual(calls, [parent]);

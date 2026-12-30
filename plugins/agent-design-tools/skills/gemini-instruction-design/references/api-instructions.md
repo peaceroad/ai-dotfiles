@@ -1,12 +1,31 @@
-# Gemini 4 API instructions
+# Gemini API instructions
 
-Identify the API, model and SDK from the integration. The model settings and token limits below apply to Gemini 4 Carbon, Neon and Hydrogen in the Gemini Developer API. Use the selected operation's contract for media generation, Live sessions and managed agents.
+Identify the API, model and SDK from the integration. The general model settings and token limits below apply to Carbon, Neon, Hydrogen and Helium in the Gemini Developer API. Use the selected operation's contract for specialized models and agents.
 
 ## Identify what receives the instructions
 
-- The [Gemini API CLI](https://aistudio.google.com/docs/cli) (`gemini-api`) keeps no local conversation state between commands. Bind files and prior interaction IDs explicitly as needed. Project instructions for the interactive [Gemini CLI](cli-instructions.md) belong to a different client.
-- For an [API-managed Antigravity agent](https://aistudio.google.com/docs/custom-agents), check the deployed configuration and mounted files. Inline `system_instruction` and mounted `AGENTS.md` both apply. Supply reusable skills in the agent environment under `.agents/skills/<name>/SKILL.md`. A local installation alone cannot supply them.
-- For [Gemini 4 Live](https://aistudio.google.com/docs/live-api/session-management#context-updates), a session context update replaces the instruction or tool list it supplies. Preserve any rules and tools still needed. With [background reasoning](https://aistudio.google.com/docs/live-api/thinking), `turn_complete` can end an interim spoken update. Keep the UI busy until `interaction_status` reaches `IDLE`.
+The [Gemini API CLI](https://aistudio.google.com/docs/cli) (`gemini-api`) keeps no local conversation state between commands. Bind files and prior interaction IDs explicitly as needed. Project instructions for the interactive [Gemini CLI](cli-instructions.md) belong to a different client.
+
+### Managed Antigravity agents
+
+For [API-managed agents](https://aistudio.google.com/docs/custom-agents), inline `system_instruction` and mounted `AGENTS.md` both apply. Supply reusable skills inside the deployed environment under `.agents/skills/<name>/SKILL.md`. Check the files the agent actually sees.
+
+- **Isolation.** The deprecated [`base_environment`](https://aistudio.google.com/docs/custom-agents#migrating-from-base-environment) forked a sandbox per invocation. On `v1beta`, creating an on-demand agent with `environment` binds a persistent sandbox. Separate conversation IDs can still share files. For multiple users or tenants, instantiate a separate agent per isolation boundary from a template. Omit `environment` when invoking it to resume the bound sandbox.
+- **Updates.** A [template update](https://aistudio.google.com/docs/custom-agents#update-template) can change the system instruction and tools on the next interaction for `@latest`. Pinned versions require an explicit upgrade. Neither path refreshes mounted sources or environment variables in an existing sandbox. Verify the loaded skill version even when the configuration looks current. To replace those sources, preserve required work separately and provision a new agent.
+- **Retention.** [On-demand environments](https://aistudio.google.com/docs/custom-agents#save-agent) expire after seven days of inactivity. The agent cannot automatically rebind an expired environment. Keep durable outputs elsewhere and plan for agent recreation. Deleting an agent removes its owned environment and triggers.
+
+### Live sessions
+
+Identify the transport, model and authorization before promising a mid-session change.
+
+- [Live Interactions](https://aistudio.google.com/docs/live-api/live-interactions) requires `store=false`. Sessions using ephemeral `auth_tokens` reject `interaction.update`. Supply standing instructions at setup.
+- With an API key, [Live 1 can replace instructions or tools](https://aistudio.google.com/docs/live-api/live-interactions#interaction-update). Preserve the parts still needed. At `low`, `medium` or `high` thinking, declare at least one custom function at setup or later additions are ignored. Duplex 1 allows custom-function tool updates only, excluding system instruction and Google Search changes.
+- For [Duplex 1](https://aistudio.google.com/docs/live-api/duplex#prompting), write short spoken responses that allow overlap and interruption. Avoid a rigid sequence of complete turns. Unlike Live 1, Duplex 1 streams continuously without an `output.interrupted` event.
+- On [Gemini 4 Live via BidiGenerateContent](https://aistudio.google.com/docs/live-api/session-management#context-updates), a context update replaces the supplied instruction or tool list. With [background reasoning](https://aistudio.google.com/docs/live-api/thinking), `turn_complete` can end an interim spoken update. Keep the UI busy until `interaction_status` reaches `IDLE`.
+
+### Decisions
+
+Use the [Decisions API](https://aistudio.google.com/docs/decisions-api) for a yes/no probability, a fixed choice or a rubric score. Request any prose explanation separately from a generative model. When [migrating to Decision 2](https://aistudio.google.com/docs/decisions-api#calibration-migration), accept the full [0, 1] range for `noul`. Score confidence accounts for the spread of the distribution. Recalibrate cutoffs on labeled cases using the production question grouping.
 
 ## Separate the prompt from the application contract
 
@@ -25,12 +44,13 @@ Use these tradeoffs as starting points when model selection or migration is in s
 | `gemini-4-carbon` | Difficult problems requiring deep reasoning and verification | `low`, `medium`, `high` | `medium` |
 | `gemini-4-neon` | Complex coding, analysis and knowledge work | `low`, `medium`, `high`, `xhigh` | `high` |
 | `gemini-4-hydrogen` | Everyday coding and frequent tool calls | `low`, `medium`, `high`, `xhigh` | `high` |
+| `gemini-helium` | High-volume tasks, focused execution and parallel workers | `minimal`, `low`, `medium`, `high`, `xhigh` | `high` |
 
-Moving from Carbon to Neon can change the effective level even if the request body only changes the model ID. Check implicit defaults and tier access. None of these three accepts `minimal`.
+Moving from Carbon to Neon can change the effective level even if the request body only changes the model ID. Check implicit defaults and tier access. Only Helium in this table accepts `minimal`. On a [Helium migration](https://aistudio.google.com/docs/whats-new-gemini-helium#migrate-from-gemini-4-hydrogen), check [PDF layers and video processing](multimodal-inputs.md#diagnose-perception-and-coverage) when those inputs matter.
 
 For tuning, compare representative tasks and choose the lowest setting that meets the quality requirement. Reserve `xhigh` for cases where the benefit justifies its latency and token use. Verify settings in the actual request. Prompt wording cannot set the level. Skip this comparison for ordinary wording edits.
 
-When migrating these models, use `thinking_level` for reasoning depth and remove custom `temperature`, `top_p` and `top_k`. Neon and Hydrogen ignore in-range sampling values and reject out-of-range values. Diagnose missing evidence or ambiguous requirements separately.
+When migrating these models, use `thinking_level` for reasoning depth and remove custom `temperature`, `top_p` and `top_k`. Neon and Hydrogen ignore in-range sampling values and reject out-of-range values. Helium on Interactions rejects `top_k` at any value. Diagnose missing evidence or ambiguous requirements separately.
 
 ## Context, continuation, and state
 
@@ -50,7 +70,7 @@ For supported `v1beta` model interactions, [`system_input`](https://aistudio.goo
 
 ### Continue a single response
 
-On Carbon, Neon and Hydrogen, input, thinking and output share a 1,048,576-token context window. In Interactions, `max_output_tokens` counts thinking, tool calls and the final answer. A small cap can leave no room for the answer. Specify brevity in the output contract and tune thinking separately within the spending constraint.
+On the four general models above, input, thinking and output share a 1,048,576-token context window. In Interactions, `max_output_tokens` counts thinking, tool calls and the final answer. A small cap can leave no room for the answer. Specify brevity in the output contract and tune thinking separately within the spending constraint.
 
 The default combined output budget is 65,536 tokens. Each hop also has a limit that depends on the model and streaming mode. Longer decoding needs remaining context, a higher budget and a supported continuation path. In Interactions, background execution requires `store=true` and leaves the default budget unchanged. For stateless long decode, use foreground client-side continuation.
 
@@ -76,7 +96,7 @@ Check output meaning, tool results, unavailable evidence and completion. For aut
 
 Recheck exact parameter names, supported features, state handling, and limits for a migration or implementation. These are API contracts, not universal prompt requirements.
 
-- [Carbon](https://aistudio.google.com/docs/whats-new-gemini-4-carbon), [Neon](https://aistudio.google.com/docs/whats-new-gemini-4-neon), and [Hydrogen](https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen): roles, settings, migration.
+- [Carbon](https://aistudio.google.com/docs/whats-new-gemini-4-carbon), [Neon](https://aistudio.google.com/docs/whats-new-gemini-4-neon), [Hydrogen](https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen) and [Helium](https://aistudio.google.com/docs/whats-new-gemini-helium) cover model roles, settings and migration.
 - [Thinking](https://aistudio.google.com/docs/thinking): API-specific signatures and controls.
 - [Tool retrieval](https://aistudio.google.com/docs/tool-retrieval): deferred declarations and API availability.
 - [Long decode](https://aistudio.google.com/docs/long-decode): limits and continuation.

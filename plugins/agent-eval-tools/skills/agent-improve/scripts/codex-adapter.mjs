@@ -19,28 +19,24 @@ export function findCodex(explicit) {
     return explicit;
   }
   const native = process.platform === 'win32' ? 'codex.exe' : 'codex';
-  const directories = (process.env.PATH || '').split(delimiter).filter(Boolean);
-  for (const dir of directories) {
-    const file = join(dir, native);
-    if (existsSync(file)) return file;
-  }
-  // npm Windows shims require a shell. Resolve their installed native dependency
-  // instead so prompts never pass through shell interpolation or another launcher.
-  if (process.platform === 'win32') {
+  // Check the shim in its PATH position, before a later app-bundled executable.
+  // Run the native dependency directly so prompts never pass through a shell.
+  for (const dir of (process.env.PATH || '').split(delimiter).filter(isAbsolute)) {
+    const direct = join(dir, native);
+    if (existsSync(direct)) return direct;
+    if (process.platform !== 'win32' || !['codex.cmd', 'codex.ps1'].some(f => existsSync(join(dir, f)))) continue;
     const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
     const triple = arch === 'arm64' ? 'aarch64-pc-windows-msvc' : 'x86_64-pc-windows-msvc';
-    for (const dir of directories) {
-      const packageFile = join(dir, 'node_modules', '@openai', 'codex', 'package.json');
-      if (!existsSync(packageFile)) continue;
-      const require = createRequire(resolve(packageFile));
-      try {
-        const platformPackage = require.resolve(`@openai/codex-win32-${arch}/package.json`);
-        const file = join(dirname(platformPackage), 'vendor', triple, 'bin', native);
-        if (existsSync(file)) return file;
-      } catch { /* This installation may use the older in-package vendor layout. */ }
-      const file = join(dirname(packageFile), 'vendor', triple, 'bin', native);
+    const packageFile = join(dir, 'node_modules', '@openai', 'codex', 'package.json');
+    if (!existsSync(packageFile)) continue;
+    const require = createRequire(resolve(packageFile));
+    try {
+      const platformPackage = require.resolve(`@openai/codex-win32-${arch}/package.json`);
+      const file = join(dirname(platformPackage), 'vendor', triple, 'bin', native);
       if (existsSync(file)) return file;
-    }
+    } catch { /* This installation may use the older in-package vendor layout. */ }
+    const file = join(dirname(packageFile), 'vendor', triple, 'bin', native);
+    if (existsSync(file)) return file;
   }
   throw new Error('Native Codex executable not found; set runtime.binary to the installed executable.');
 }
@@ -51,16 +47,29 @@ export function validateCodexRuntime(runtime) {
   if (runtime.ignoreUserConfig !== undefined && typeof runtime.ignoreUserConfig !== 'boolean') throw new Error('ignoreUserConfig must be a boolean.');
 }
 
-export function codexArguments(runtime, cwd, schemaFile) {
+export function codexArguments(runtime, cwd, schemaFile, execHelp = '') {
   validateCodexRuntime(runtime);
+  const flags = new Set(execHelp.match(/--[a-z][a-z0-9-]*/g));
   const args = ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '-c', 'approval_policy="never"', '-m', runtime.model, '-C', cwd];
-  if (runtime.reasoningEffort) args.push('-c', `model_reasoning_effort=${JSON.stringify(runtime.reasoningEffort)}`);
+  if (runtime.reasoningEffort) {
+    if (flags.has('--effort')) args.push('--effort', runtime.reasoningEffort);
+    else args.push('-c', `model_reasoning_effort=${JSON.stringify(runtime.reasoningEffort)}`);
+  }
+  if (flags.has('--web-search')) args.push('--web-search', 'disabled');
+  if (flags.has('--no-read-memories')) args.push('--no-read-memories');
+  // multi_agent_v2 takes precedence over the thread's subagent preference.
+  if (flags.has('--no-subagents')) args.push('--no-subagents', '--disable', 'multi_agent_v2');
   if (runtime.ignoreUserConfig === true) args.push('--ignore-user-config');
   for (const name of ['shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks', 'multi_agent', 'browser_use', 'computer_use', 'image_generation', 'daemon_auto_start']) args.push('--disable', name);
   if (schemaFile) args.push('--output-schema', schemaFile);
   args.push('-');
   return args;
 }
+
+const externalItems = new Set([
+  'command_execution', 'file_change', 'mcp_tool_call', 'web_search', 'tool_call',
+  'collab_tool_call', 'sub_agent_activity', 'function_call_output', 'hook_prompt', 'todo_list',
+]);
 
 export function createEventReader() {
   let pending = '', invalid = 0, failed = false;
@@ -75,12 +84,13 @@ export function createEventReader() {
     if (e.type === 'thread.started') result.threadId = e.thread_id ?? null;
     if (e.type === 'turn.completed') { result.completed = true; result.usage = e.usage ?? null; }
     if (e.type === 'turn.failed') { failed = true; result.errors.push(e.error?.message || 'Turn failed.'); }
-    if (e.type === 'error') result.errors.push(e.message || 'Runtime error.');
+    if (e.type === 'error') { failed = true; result.errors.push(e.message || 'Runtime error.'); }
     if (e.type === 'item.completed' && e.item?.type === 'agent_message') {
       if (typeof e.item.text !== 'string') invalid++;
-      else result.output = e.item.text;
+      else if (e.item.phase == null || e.item.phase === 'final_answer') result.output = e.item.text;
+      else if (!['commentary', 'partial_answer'].includes(e.item.phase)) invalid++;
     }
-    if (e.item && ['command_execution', 'file_change', 'mcp_tool_call', 'web_search'].includes(e.item.type)) result.toolActivity = true;
+    if (externalItems.has(e.item?.type)) result.toolActivity = true;
     // Reasoning items and full tool transcripts are deliberately not retained.
   }
   return {
@@ -114,6 +124,8 @@ export function codexInvoker(runtime, workRoot) {
   const versionResult = spawnSync(binary, ['--version'], { windowsHide: true, encoding: 'utf8', timeout: 10000 });
   if (versionResult.status !== 0) throw new Error('Cannot identify the installed Codex executable.');
   const version = versionResult.stdout.trim();
+  const help = spawnSync(binary, ['exec', '--help'], { windowsHide: true, encoding: 'utf8', timeout: 10000 });
+  if (help.status !== 0) throw new Error('Cannot inspect the installed Codex exec options.');
   return {
     identity: { capabilities, version, runtime, inheritedInstructions: 'Host/global instructions may remain; not audited by this adapter.', isolation: 'Fresh cwd and read-only sandbox; no protected holdout guarantee.' },
     invoke(request) {
@@ -122,7 +134,7 @@ export function codexInvoker(runtime, workRoot) {
         mkdirSync(cwd, { recursive: true, mode: 0o700 });
         const schemaFile = request.outputSchema ? join(cwd, 'response-schema.json') : null;
         if (schemaFile) writeFileSync(schemaFile, `${JSON.stringify(request.outputSchema)}\n`, { mode: 0o600, flag: 'wx' });
-        const args = codexArguments(runtime, cwd, schemaFile);
+        const args = codexArguments(runtime, cwd, schemaFile, help.stdout);
         const reader = createEventReader();
         const decoder = new StringDecoder('utf8');
         const child = spawn(binary, args, { cwd, windowsHide: true, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'] });

@@ -18,15 +18,14 @@ For a review, diagnosis or plan, deliver findings without editing. If asked to c
 Read the applicable bundled model notes even for a wording edit. For migration, start with the destination and consult the source notes only to explain or compare inherited instructions.
 
 - [GPT-6.3 Astra](references/openai-gpt-6.3-astra-prompt-design.md) applies to this model and the default above.
-- [GPT-6.2 Astra and Sol](references/openai-gpt-6.2-prompt-design.md) share a guide. Keep observations about Astra scoped to Astra.
-- [GPT-6 Astra](references/openai-gpt-6-astra-prompt-design.md) covers the original model.
+- [GPT-6.2 Sol](references/openai-gpt-6.2-sol-prompt-design.md) applies when Sol is a target.
 - For other destinations, use the relevant model-specific skill or official guidance. Skip unrelated GPT notes. For a shared deployment, cover each target.
 
 Add only the guidance the task needs.
 
 - For OpenAI API tool routing, state, caching, media integration, persistent reasoning or API migration, read [tools and runtime boundaries](references/openai-tools-and-runtime.md). For Codex or another managed product, use its own exposed controls and documentation.
 - For a deeper diagnosis across instruction layers, tools, research, production behavior or evaluations, use the [review checklist](references/prompt-review-checklist.md). Skip it for a self-contained wording edit.
-- For skill descriptions or selection boundaries, read [skill description review](references/skill-description-review.md). Start with `skill-creator` for new or structurally changed Codex skills.
+- For skill names, descriptions or selection problems, read [skill discovery review](references/skill-description-review.md). Start with `skill-creator` for new or structurally changed Codex skills.
 - If the deliverable includes control over delegation, waiting, retries or recovery, use `agent-workflow-design` when available for that part. A worker prompt or acceptance criterion alone does not require it.
 
 Verify current official guidance for migrations, requests for current advice, durable instructions that depend on model behavior, tool routing or long-running state, and specific product capabilities, parameters or limits. Reuse sufficient current evidence. For routine wording or model-independent work, the source links document provenance.

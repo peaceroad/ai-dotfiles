@@ -85,7 +85,7 @@
 
 このリポジトリの`permission`コマンドは、再発の判定と操作後の確認に使う読み取り専用ツールとして残します。修復機能はありません。メニュー操作だけで解決しても、表示に出ない承認設定を比較する用途があります。
 
-Node.js 24以降と、PATHから実行できるPython 3.11以降が必要です。未導入でも、ai-dotfilesのリポジトリルートで次を実行できます。
+Node.js 24.2.0以上と、PATHから実行できるPython 3.11以降が必要です。未導入でも、ai-dotfilesのリポジトリルートで次を実行できます。
 
 ```powershell
 node tools/agent/agent.mjs codex permission status

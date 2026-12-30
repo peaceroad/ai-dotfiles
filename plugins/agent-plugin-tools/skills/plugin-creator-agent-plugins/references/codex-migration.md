@@ -16,7 +16,8 @@ For a source-only request, finish portable conversion and source validation, and
 | `skills/<name>/SKILL.md` and its resources | Preserve as contained Agent Skills after validation. |
 | `.codex-plugin/plugin.json` | Inspect the effective fallback and any existing inline OpenAI object. Remove the fallback from a portable-only target after accounting for required settings. |
 | `.mcp.json` | Convert supported configuration to root `mcp.json`; validate fields and semantics rather than only renaming. |
-| `.app.json`, hooks, onboarding or presentation | Check [OpenAI settings and fallback](authoring.md#openai-settings-and-fallback). Inventory referenced files, default hook discovery and existing inline settings. Preserve the effective configuration without reviving inactive fallback fields. |
+| `.app.json`, onboarding or presentation | Check [OpenAI settings and fallback](authoring.md#openai-settings-and-fallback). Inventory referenced files and existing inline settings. Preserve the effective configuration without reviving inactive fallback fields. |
+| Native hooks | Identify explicit paths and implicit discovery. Preserve required Codex behavior by default. For a requested [portable 1.1.0 hook](authoring.md#portable-hooks), map the event, invocation, result and error behavior. Prevent duplicate dispatch. |
 | Commands, custom agents, submission-specific server fields and other native features | Use a documented extension or a separate derived client package. Ask only if omission or separation changes the requested result and intent remains unclear. |
 | Skill-local `agents/openai.yaml` | Optional client metadata may remain inside its skill; it is not a portable root component or invented extension. |
 | Repository Marketplace and development configuration | Remain outside the portable package contract. |
@@ -26,7 +27,7 @@ Use [authoring.md](authoring.md) for portable metadata and component rules. A ro
 
 ## Construct and verify the candidate
 
-Build root `plugin.json`, contained skills, and `mcp.json` when needed. Keep development and distribution data in their owning locations. Validate the portable source while the original package remains recoverable.
+For a new Codex target start with Agent Plugins 1.0.0. Keep an existing portable schema unless a version migration is requested. Build root `plugin.json` and the selected components with matching schemas. Preserve development and distribution settings in their owning locations. Validate the portable source while the original package remains recoverable.
 
 Before a portable-only client test, remove `.codex-plugin/plugin.json` and any obsolete native fallback configuration from the candidate. Keep the recoverable baseline outside that package; renaming a manifest inside the root can leave the test ambiguous. Maintain a still-required native distribution separately from the portable source.
 

@@ -27,6 +27,22 @@ try {
   [void][System.Management.Automation.Language.Parser]::ParseFile($PSCommandPath, [ref]$tokens, [ref]$parseErrors)
   Assert-AgentTest ($parseErrors.Count -eq 0) 'Installer test has a PowerShell parser error.'
 
+  $originalProfile = $env:USERPROFILE
+  try {
+    $env:USERPROFILE = Join-Path $tempRoot 'different home'
+    $mismatchRejected = $false
+    try {
+      & $installer -SkipPathRegistration -WhatIf
+    } catch {
+      $mismatchRejected = $_.Exception.Message -like '*USERPROFILE differs*AgentsRoot*'
+    }
+    Assert-AgentTest $mismatchRejected 'Ambiguous default home did not require an explicit destination.'
+    & $installer -AgentsRoot $agentsRoot -SkipPathRegistration -WhatIf | Out-Null
+    Assert-AgentTest (-not (Test-Path -LiteralPath $agentsRoot)) 'Explicit preview wrote to the destination.'
+  } finally {
+    $env:USERPROFILE = $originalProfile
+  }
+
   $conflictingOptionsRoot = Join-Path $tempRoot '.agents-conflicting-options'
   $conflictingOptionsRejected = $false
   try {
@@ -60,6 +76,33 @@ try {
   Assert-AgentTest (
     [Environment]::GetEnvironmentVariable('Path', 'User') -eq $userPathBefore
   ) 'Non-interactive install changed the user Path without consent.'
+
+  # Use a private wrapper copy so a silent Node process cannot pass by finding an old install.
+  $stubRoot = Join-Path $tempRoot 'stub'
+  New-Item -ItemType Directory -Path $stubRoot | Out-Null
+  $wrapper = Join-Path $stubRoot 'install-agent.ps1'
+  Copy-Item -LiteralPath $installer -Destination $wrapper
+  $stub = Join-Path $stubRoot 'install-agent.mjs'
+  Set-Content -LiteralPath $stub -Value 'process.exitCode = 0' -Encoding utf8NoBOM
+  foreach ($preview in @($false, $true)) {
+    $rejected = $false
+    try {
+      & $wrapper -AgentsRoot $nonInteractiveRoot -SkipPathRegistration -WhatIf:$preview | Out-Null
+    } catch {
+      if ($_.Exception.Message -notmatch 'no installation report') { throw }
+      $rejected = $true
+    }
+    Assert-AgentTest $rejected 'An empty success from Node was accepted for a previous installation.'
+  }
+  Set-Content -LiteralPath $stub -Value 'console.log("incomplete")' -Encoding utf8NoBOM
+  $incomplete = $false
+  try {
+    & $wrapper -AgentsRoot (Join-Path $tempRoot 'missing') -SkipPathRegistration | Out-Null
+  } catch {
+    if ($_.Exception.Message -notmatch 'agent\.cmd') { throw }
+    $incomplete = $true
+  }
+  Assert-AgentTest $incomplete 'Installer accepted success with a missing launcher.'
 
   $whatIfRoot = Join-Path $tempRoot '.agents-whatif'
   & $installer -AgentsRoot $whatIfRoot -SkipPathRegistration -WhatIf

@@ -66,8 +66,8 @@ In Responses from GPT-6.2 onward, put reusable developer instructions in the fir
 Keep model, effort/mode, verbosity, and output schemas in supported runtime controls. Preserve task-specific requirements in the prompt. For an API migration, consult the destination model's guide and model page:
 
 - For a controlled comparison, preserve the effective effort where supported. Keep product and harness settings separate. Check the [GPT-6.3 Astra model page](https://developers.openai.com/api/docs/models/gpt-6.3-astra) for supported controls.
-- [Moving from GPT-6.2 Astra to GPT-6.3 Astra](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra) rules out Pro and Ultrafast. Remove `reasoning.mode: "pro"`. In Responses, replace `service_tier: "ultrafast"` with `"fast"` or omit the tier. In Agents, change a saved Ultrafast tier in the same request as the model. Use `service_tier` (`"fast"` or `"auto"`) for future sessions or `agent.service_tier` (`"fast"` or `null`) for an existing session.
-- GPT-6 Astra and GPT-6.2 Astra/Sol require Responses for tool calling. Remove unsupported sampling/log-probability parameters as documented for the selected endpoint.
+- [GPT-6.3 Astra](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra) does not support Pro or Ultrafast. Remove `reasoning.mode: "pro"`. In Responses, replace `service_tier: "ultrafast"` with `"fast"` or omit the tier. In Agents, change a saved Ultrafast tier in the same request as the model. Use `service_tier` (`"fast"` or `"auto"`) for future sessions or `agent.service_tier` (`"fast"` or `null`) for an existing session.
+- [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) requires Responses for tool calling. The API rejects reasoning effort `none`. Remove unsupported sampling/log-probability parameters as documented for the selected endpoint.
 - Evaluate prompt, model, and effort changes separately. Explore other supported efforts when measured quality, latency, or cost justifies it; do not mandate an effort sweep for a wording edit.
 - Verify processing-mode and data-residency compatibility when relevant. Keep current pricing, availability, and latency claims out of durable instructions.
 
@@ -90,8 +90,6 @@ Misalignment monitoring can flag or stop consequential workflows asynchronously.
 - [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
 - [Compaction](https://developers.openai.com/api/docs/guides/compaction)
 - [Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)
-- [GPT-6.2 migration guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra), [Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra), and [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
-- [GPT-6 Astra guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra) and [model page](https://developers.openai.com/api/docs/models/gpt-6-astra)
 - [Keep the prefix unchanged](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged)
 - [Configuration updates](https://developers.openai.com/api/docs/guides/reasoning#change-reasoning-mid-conversation)
 - [Misalignment monitoring](https://developers.openai.com/api/docs/guides/safety-checks/misalignment-monitoring)

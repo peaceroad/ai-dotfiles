@@ -2,6 +2,8 @@
 
 ここには、`agent-improve` の保守に使う公開可能な評価入力、検証手順、確認済みの応答・判定の記録を置きます。生の実行記録から保守に必要な証拠を選び、個人情報、秘密情報、非公開の案件資料、実環境の情報を含めないことを確認します。保存対象と配置の基準は[評価記録の案内](../../README.md)に従います。
 
+[改善役と採用判定の評価](improver-evaluation.md)では、自己改善専用の入口を加えた場合の選択、現行版が作った自己改訂案の比較、入れ子の採用判定を個別に確認しました。保存した検査の再計算手順と、同じ6例を使った採用判定の修正前後の結果を含みます。
+
 ## 小さな比較から始める
 
 [compare.json](compare.json) は、明確な編集依頼、対象が曖昧な依頼、レビューだけの依頼に対する次の行動を比較します。対象は評価基盤の確認用に作った短い指示であり、完成した実用スキルの改善能力を代表する課題ではありません。実際の編集や途中指示を処理する試験でもありません。
@@ -44,7 +46,7 @@ node plugins/agent-eval-tools/skills/agent-improve/scripts/agent-eval.mjs run ev
 
 [ホスト経由の手順](../../../plugins/agent-eval-tools/skills/agent-improve/references/host-execution.md)に従い、各応答を受領して再開します。候補を置かず現行版だけを測るので、最終表示の `retain` からは成績が分かりません。`development.baseline` で採点済み件数と合格件数を確かめ、項目別の判定は `record.json` で確認します。
 
-[保存した応答と判定](evidence/evidence-scope-results.json)は、終了判断と再開処理の追加修正前に得たものです。対象の指示と評価入力が同じでも、再実行時にはコントローラーのハッシュを区別してください。[検証の狙いと限界](../../../docs/agent-eval-tools/agent-rsi-research.md#11-評価プラグインの再検証)も参照してください。
+[保存した応答と判定](evidence/evidence-scope-results.json)は、終了判断と再開処理の追加修正前に得たものです。対象の指示と評価入力が同じでも、再実行時にはコントローラーのハッシュを区別してください。[検証の狙いと限界](../../../docs/agent-eval-tools/rsi/skill-reviews.md#判断材料と採用根拠を検証する)も参照してください。
 
 ## 改善と現行維持を確かめる
 
@@ -90,9 +92,41 @@ node evals/agent-eval-tools/agent-improve/prepare-coexistence.mjs /private/agent
 
 [短縮候補の追試](evidence/reference-consolidation-followup.json)では、採点順や証跡の条件を補った版で軽い3件を再評価し、ルールの実修正と提示順を入れ替えた選好判定も確認しました。その後の原文照合を踏まえて、配布元には圧縮前の版を維持しています。[選定理由](../../../docs/agent-eval-tools/measurement-review.md#配布元には圧縮前の版を維持)
 
-過去の改善履歴を「なし」「原因のみ」「変更と検証結果まで」の3条件に分けた[比較課題](history-transfer-trial.json)と[実行結果](evidence/history-transfer-comparison.json)を収録しています。採用・現状維持の判断を固定してから、別担当が選んだ手引きで入力を処理しました。[調査と第2段階への判断](../../../docs/agent-eval-tools/agent-rsi-research.md#履歴3条件を比較した結果)
+過去の改善履歴を「なし」「原因のみ」「変更と検証結果まで」の3条件に分けた[比較課題](history-transfer-trial.json)と[実行結果](evidence/history-transfer-comparison.json)を収録しています。採用・現状維持の判断を固定してから、別担当が選んだ手引きで入力を処理しました。[履歴を使った比較の結果と限界](../../../docs/agent-eval-tools/rsi/skill-reviews.md#履歴3条件を比較した結果)
 
-症状だけを渡す[診断・変更案作成の比較課題](symptom-history-trial.json)では、各担当が1件につき2回の照会先を選び、修正する手引きの全文を書きました。[診断・変更案・下流出力の記録](evidence/symptom-history-comparison.json)には、照会順、変更せずに維持したケース、全件現行版の実行結果も含みます。[第2段階に進むかの判断](../../../docs/agent-eval-tools/agent-rsi-research.md#兆候から診断し修正案を書く比較)
+症状だけを渡す[診断・変更案作成の比較課題](symptom-history-trial.json)では、各担当が1件につき2回の照会先を選び、修正する手引きの全文を書きました。[診断・変更案・下流出力の記録](evidence/symptom-history-comparison.json)には、照会順、変更せずに維持したケース、全件現行版の実行結果も含みます。[後継の生成を見送った理由](../../../docs/agent-eval-tools/rsi/skill-reviews.md#兆候から診断し修正案を書く比較)
+
+## agent-improve の有無で結果を比べる
+
+[採否だけを任せた比較](adoption/protocol.json)と、[試験の設計から採否まで任せた比較](full-trial/protocol.json)があります。リポジトリのルートから次を実行すると、保存した回答をモデルの呼び出しなしで検算できます。結果の読み方は[改善案の採否の比較](../../../docs/agent-eval-tools/rsi/skill-comparisons.md#改善案の採否にスキルが効くか)と[改善実験全体の比較](../../../docs/agent-eval-tools/rsi/skill-comparisons.md#改善実験を任せると結果は変わるか)を参照してください。
+
+```sh
+node evals/agent-eval-tools/agent-improve/adoption/check.mjs --details
+node evals/agent-eval-tools/agent-improve/full-trial/check.cjs --details
+```
+
+後者の [results.json](full-trial/results.json) では、`runs` のキーが手順の `order` と `textOrder` にある担当IDです。`trials` は提出時の評価基準・設定・試験、`decision.trial` は担当が選んだ試行の番号（1始まり）です。`choice` が `keep` なら現行版を採点します。`relays` では `d0` と `d1` が自作試験の現行と候補、`x0` と `x1` が共通試験の正順と逆順です。共通試験の現行は `base` で始まる2件です。
+
+[試行の受付スクリプト](full-trial/job.cjs)は当時の入力と処理を確認するための資料です。実験時は担当ごとに別の一時ディレクトリを作り、受付スクリプトと実行器、その担当の課題だけを含む `task.json` と `brief.txt` を置きました。追加資料はスキルありの場合に限って同じ場所に置きました。依頼文の組み立てと照合方法は[検算処理](full-trial/check.cjs)にあります。再実験では正解、共通試験、他の担当の提出物を改善担当から分離してください。
+
+改善対象を探すときや5世代にわたって改善を繰り返すときのスキルの効果は、[改善ワークフローの評価](../../examples/agent-improvement/README.md)で確認できます。5世代の比較とその後の申し送りの実験でも、ここの `full-trial/` にある書店の課題、外部試験、実行器を使います。
+
+### 短い指示、スキルの資料、付属ランナーの効果を分ける
+
+[第1段階の比較](stage-one/protocol.json)では、[架空の4課題](stage-one/tasks.json)を各4条件で1回ずつ改善しました。Aは共通の依頼のみ、Bは短い注意書き付き、Cはスキル本文と資料付き、DはCに付属ランナーの比較を加えた条件です。A〜Dはこの実験内の記号です。結果と限界は[第1段階の分析](../../../docs/agent-eval-tools/rsi/skill-comparisons.md#第1段階-改善手順と付属ランナーはどこで効くか)にまとめています。
+
+```sh
+node evals/agent-eval-tools/agent-improve/stage-one/check.cjs --details
+node --test evals/agent-eval-tools/agent-improve/stage-one/source-reduction.test.mjs
+```
+
+[短縮条件の回帰試験](stage-one/source-reduction.test.mjs)は、Dの問い合わせ課題で公開した2つの入力のハッシュを照合し、表記をそろえた記録済みの回答で採否を再計算します。通常の基準では現行維持、40%短縮を指定した場合は採用、55%短縮では現行維持です。後から条件を変えた検算であり、元の採否の変更、新しいモデル実験、候補の適用は行いません。
+
+[検算処理](stage-one/check.cjs)は、[事前に固定したファイルのハッシュ](stage-one/seals.json)、配布内容と入力の対応、[共通試験](stage-one/audit.json)の正順・逆順の結果を照合し、[採点規則](stage-one/key.cjs)で再集計します。モデルは呼び出しません。詳細表示の `compare` は同梱の `compareRows` を保存済みの応答に適用した結果です。候補がない場合は現行維持とします。実験中にランナーを使ったDだけは、当時の自動判定との一致も確認します。`detected` と `missed` は[事後に用意した規則の誤り](stage-one/variants.cjs)を自作試験が見分けられるかの検査です。
+
+[公開用の記録](stage-one/observations.json)では、`attempts` のキーが手順の `order` にある改善担当のIDです。`submission` と `decision` は担当の提出内容、`reads` は[受付処理](stage-one/job.cjs)が返した文書名と内容のハッシュ、`probe` は現行・候補の順の自作試験、`runner` はDの設定と結果の抜粋です。`artifacts` は共通試験の実行ごとの記録で、`id` が本文の提出者または `base`、`flip` が1なら逆順です。応答は記号列を転記してJSON配列の表記にそろえました。実行環境の識別子や生のログは含めていません。
+
+再実験では担当ごとに別の作業場所を使い、`job.cjs` とその担当の `brief.txt` を置きます。C・Dにだけ `protocol.json` の `version` にある `SKILL.md` と `references/` の3資料を同名の `.txt` として渡します。提出後に各版を別の新しい文脈で試し、同じ担当に `feedback.txt` を返します。依頼文、実行用の入力、結果の組み立て方は検算処理の `pilot` と `response` にあります。共通試験と正解は担当に渡さず、全員が判断を終えてから別に実行してください。
 
 ## 複数条件を保った変更を確かめる
 

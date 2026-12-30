@@ -6,7 +6,7 @@ Windows版Codexでファイルは編集できるのに、ブランチ作成な�
 
 ## 対象と前提
 
-Windows、PowerShell 7、`git`コマンドと、ローカルのNTFS上にあるリポジトリが必要です。`.git`が通常のフォルダーである構成を対象とします。[`agent`のインストール手順](../../agent-development.md#配置とインストール)に従うと、`agent codex git-acl`から利用できます。共通コマンドにはNode.js 24以降も必要です。
+Windows、PowerShell 7、`git`コマンドと、ローカルのNTFS上にあるリポジトリが必要です。`.git`が通常のフォルダーである構成を対象とします。[`agent`のインストール手順](../../agent-development.md#配置とインストール)に従うと、`agent codex git-acl`から利用できます。共通コマンドにはNode.js 24.2.0以上も必要です。
 
 `agent`を使わない場合は、[単体スクリプトのガイド](../../agent-codex.md)に従い、PowerShell 7から直接実行できます。この場合、Node.jsは不要です。導入先は`~/.agents/ai-dotfiles/runtime/codex/`で、`~`はユーザーのホームフォルダーを表します。
 

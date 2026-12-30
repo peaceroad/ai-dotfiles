@@ -7,7 +7,6 @@ import path from "node:path";
 import { lstat, mkdir, readFile, readlink, stat, symlink, open, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
-import { fileURLToPath } from "node:url";
 
 const HOME = path.resolve(process.env.AGENT_DEV_HOME || homedir());
 const DEFAULT_MANIFEST = path.resolve(
@@ -429,7 +428,8 @@ export async function runLinks(argv, { interactive = Boolean(process.stdin.isTTY
   } finally { input?.close(); }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main === undefined) throw new Error("Update Node.js to a release with import.meta.main support.");
+if (import.meta.main) {
   try { process.exitCode = await runLinks(process.argv.slice(2)); }
   catch (error) { console.error(`error: ${displayError(error)}`); process.exitCode = 1; }
 }

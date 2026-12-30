@@ -20,7 +20,7 @@ Execution compares SHA-256 before/after moving every regular file, including unf
 Interrupted moves retain a journal. Review the same --from/--to with --resume --dry-run, then confirm its fresh token.
 Existing export coverage warnings are preserved; relocation does not improve completeness or restore support.
 Links, hard-linked files, Git checkouts, CODEX_HOME, and device roots are refused.
-Node.js 24+. Exit 0: completed/cancelled/preview; 1: blocked or partial; 2: invalid arguments.`;
+Node.js 24.2+. Exit 0: completed/cancelled/preview; 1: blocked or partial; 2: invalid arguments.`;
 
 const FORMAT = 'ai-dotfiles/export-relocation-v1';
 const LIMIT = 100000, MAX_JOURNAL = 32 * 1024 * 1024;

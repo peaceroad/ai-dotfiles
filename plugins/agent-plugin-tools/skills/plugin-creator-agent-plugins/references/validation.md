@@ -10,6 +10,7 @@ Select evidence for the requested outcome and affected behavior. Portable valida
 | Instruction structure or behavior | Representative activation and task cases where useful; distinguish manual review, simulated decisions, and real execution. |
 | Helper script or generated runner change | Related script tests and the affected generated behavior. |
 | MCP or client-extension change | Configuration and resource checks plus packaged startup, affected transports, or representative calls in the required client. |
+| Portable hook | Validate event and handler configuration, then test reviewed code with synthetic stdin in isolation. Check the event-specific result, no-op output and failure behavior. Verify client dispatch separately when required. |
 | Shared Marketplace assembly | Source checks owned by the repository, then assembler `sync` and a scoped or full `check` appropriate to the handoff. |
 | Client installation or refresh, including when part of a migration | Intended source and version, install result and snapshot, enabled state, and discovery or representative use in a new task. |
 
@@ -26,9 +27,13 @@ node scripts/validate-agent-plugin.mjs 'C:\path\to\plugin-root'
 node scripts/validate-agent-plugin.mjs 'C:\path\to\plugin-root' --json
 ```
 
-Choose the normal or JSON form for the consumer; running both is unnecessary. The validator targets Agent Plugins 1.0.0 and rejects other schema identifiers. Check the normative specification before adding version support.
+Choose the normal or JSON form for the consumer. The validator selects local rules from the exact root `$schema` for 1.0.0 or 1.1.0. It rejects unrecognized manifest identifiers and mismatched portable component schemas without fetching anything. JSON reports `specVersion` (`null` if unrecognized), `skills`, `hasMcp` and `hasHooks`. Inspect `ok` and `errors` before relying on the component flags.
 
-It checks root manifest syntax, allowed keys and basic types; plugin names; immediate skill directories and basic frontmatter; optional MCP configuration including command, cwd, and URL rules; extension namespace syntax; and links escaping the package.
+Common checks cover manifest keys, types and names, immediate skill directories and basic frontmatter, optional MCP configuration, extension namespaces and links escaping the package. Both versions support manifest extensions. Only 1.1.0 supports per-server extensions and [portable hooks](authoring.md#portable-hooks).
+
+For 1.1.0, the validator checks root `hooks.json`, event names and handler arrays, command and argument shape, handler extensions and root icon paths. For 1.0.0, a root `hooks.json` declaring an Agent Plugins schema is a version conflict. Other files at that path produce a warning and remain outside portable validation. Check native hook paths and settings with the target client.
+
+Validation never invokes a handler or server, resolves a bare executable on `PATH`, decodes an icon or proves that a client implements a component. Review bundled executables, dependencies and permissions before any runtime test.
 
 Contained and standalone Skill checks share the same basic `name`/`description` validation. These fields support single-line plain and quoted strings, including doubled single quotes and JSON-style double-quote escapes. Multiline scalars, YAML-specific escapes, tags, and aliases are explicitly unsupported; normalize these fields to a supported form or use a full YAML validator before adapting the package. A pass does not validate other YAML fields.
 

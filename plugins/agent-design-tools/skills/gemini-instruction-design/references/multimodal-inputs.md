@@ -26,10 +26,15 @@ When only part of a large file matters, use Gemini 4 API processing controls to 
 
 Keep range and resolution settings in the API request. In a prompt-only surface, ask for the relevant evidence by location or use a supplied excerpt with its original source label. Prompt wording does not set processing bounds. If a detail is unreadable, use a clearer source or report the gap. Lowering the sampling temperature cannot recover missing evidence.
 
-For recorded video in the Gemini 4 API, choose processing to match the claim.
+For [PDFs](https://aistudio.google.com/docs/document-processing#page-options), distinguish reading text on a rendered page from accessing embedded text. Helium defaults to rendered pages alone even when processing is omitted. To compare the two representations, request `content_layers: ["page_image", "page_text"]` and ask for each value separately on the same page. Text alone drops the page image. Report missing or unreadable values without filling one from the other.
 
+For [Gemini Transcribe 1](https://aistudio.google.com/docs/transcribe#limitations), preserve quotations in a verbatim pass. Smart mode can apply spoken editing commands and cannot return word timestamps or speaker labels. Use a separate copy for editing. Word timing supports up to eight hours, but speaker labeling supports up to eight speakers in at most 15 minutes per request. If splitting, preserve original time offsets and verify speaker identity across segments.
+
+For recorded video in the Gemini API, choose processing to match the claim.
+
+- In [Interactions](https://aistudio.google.com/docs/video-understanding#set-processing-mode), Helium defaults to `auto` on supported Google GenAI SDK versions. Short clips use static processing and long recordings use agentic processing. Direct REST and older clients default to static, as do earlier models. Set `processing` on each video part when a particular mode matters.
 - Static processing defaults to one frame per second plus audio. A brief warning can fall between frames. Inspect the relevant interval at a suitable sampling rate or request the source frames. Report any coverage gap before claiming an event never occurred.
-- Agentic processing is opt-in and can locate relevant moments in long recordings. Check which segments and layers support the answer. A timestamp in a transcript can locate a passage without establishing what appeared on screen or which sounds accompanied it.
+- Agentic processing can locate relevant moments in long recordings. Check which segments and layers support the answer. A timestamp in a transcript can locate a passage without establishing what appeared on screen or which sounds accompanied it.
 - For stateless Interactions, replay all returned steps, including `processing_call` and `processing_result`. Omitting them can silently lose video context. Use the processing controls for the selected API.
 
 Check whether the final instruction preserves uncertainty, source boundaries, and the user's intended degree of interpretation. Actual extraction accuracy requires testing against supplied media; reviewing the prompt alone cannot establish it.

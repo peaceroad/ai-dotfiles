@@ -3,8 +3,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
-import { join, resolve } from 'node:path';
-import { existsSync, lstatSync } from 'node:fs';
+import { join } from 'node:path';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export class ProcessError extends Error {}
@@ -264,4 +264,7 @@ export async function runProcesses(args, {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await runProcesses(process.argv.slice(2));
+// The standalone disk-pressure tool also imports this module on Node.js 18.15.
+const isMain = import.meta.main ?? (process.argv[1] && process.argv[1] !== '-' &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)));
+if (isMain) process.exitCode = await runProcesses(process.argv.slice(2));

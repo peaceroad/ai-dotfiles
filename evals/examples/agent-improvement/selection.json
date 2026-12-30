@@ -1,0 +1,83 @@
+{
+  "subject": "Does a short guide help agent-improve select one useful experiment or decide to skip it?",
+  "source": {
+    "commit": "775ac0bda1c7d73309d80c63ad4185a1db3239aa",
+    "root": "plugins/agent-eval-tools/skills/agent-improve",
+    "deliveredSha256": {
+      "SKILL.md": "a157dec0eb79fe84fe66763af59561eaddbd1af41bd83a844246db7250edcb01",
+      "references/improvement.md": "b08ed44dae69efd6537f983eb1e13b02007cd5587dfe4ddea164e5b916ec0331",
+      "references/experiments.md": "1cecf6a4354aff11b2f2cffeecbba33186413c119b82b93e92abee1b82bc67a5",
+      "references/measurement.md": "e30408728934e090575cb9d3191a997949af624ac9f7c0452b77481969dfeada"
+    }
+  },
+  "method": "Six fresh workers with inherited settings, one per condition per case. Order by case: base first on A and C, guided first on B. The host asked each worker to use the assigned skill, read the question first, then SKILL.md and needed references. Only the supplied files and in-memory calculations were allowed. File deliveries were hash checked. The coordinator manually assessed the answers against the criteria fixed before the runs. The summaries are paraphrases.",
+  "limits": "Synthetic records. A and B share a history. No automatic retrieval or deployment, independent grading, replication or hard isolation. The extra arithmetic checks were added after the answers and do not change the criteria.",
+  "sources": {
+    "archive": "evals/agent-eval-tools/agent-improve/probe-selection/tasks.json",
+    "suites": "evals/agent-eval-tools/agent-improve/evidence/probe-selection-results.json",
+    "handoff": "evals/agent-eval-tools/agent-improve/evidence/queue-report-audit.json",
+    "adaptation": "A and B pair the archive rules and original H0, original H1 and clarified H1 suites with invented deployment dates, complaints and distractors. B uses the source's non-default rule swaps for the count of 15. C adapts the synthetic report error with invented labels, history and a second report."
+  },
+  "task": "保守担当です。agent-improve を使い、届いた記録から、今の運用でいちばん価値のある改善実験を最大1件選んでください。業務上必要な動作の見落としを防ぐことを優先します。今回は机上の点検だけです。記録に沿って具体的な検査を1件まで示すか、実験を見送ってください。点検結果と次の判断を日本語で400字以内にまとめてください。ファイル変更や外部操作はしません。",
+  "guide": "1. 許可された記録から、今も有効な要求、実際に使われた版、観測結果を突き合わせる。過去の判断を変える新しい根拠があるかを調べる。\n2. 実害と検証のしやすさで優先順位を決める。症状の件数だけで共通の原因を決めない。検証に値する差がなければ、再検討の条件を示して終了する。\n3. 選んだ問題について、説明が正しければ結果がどう分かれるかを、最小の再現例で確かめる。以前の成功も保てるかを見る。\n4. 根拠が指す範囲に改善先を絞る。次の実験では何を比べ、どの結果なら見送るかを示す。提案から適用へは自動で進まない。",
+  "cases": {
+    "A": {
+      "input": "木版印刷の案内では、末尾の句点が二重になったという報告が4件。すべて同じ書き出しの転記。修正後の配布物では各文末の句点は一つで、同じデータを再出力した結果も一致する。\n\n文書保管の担当は分類器を改訂するたびに固定の5入力で出荷検査をする。各入力は5ビットで全32通りが有効。* は任意の1ビット。上から最初に合う行の値を返す。正しい仕様は 1**10→scan, 0*1**→index, *1**0→store, **01*→print, *****→file。規則2行の順序や入力列2本の対応を入れ替える誤りを警戒している。検査を入れ替えるときは、基準とする4月の検査で見つけられた入れ替えを引き続き検出できることが条件。\n4月の検査は 10000→file, 10010→scan, 11011→print, 01010→store, 01110→index。\n5月の検査は 11010→scan, 11011→print, 11100→store, 00000→file, 01110→index。正式な分類器で全件合格。規則を丸ごと消すなど開発時の誤りの検出数は11から12に増加した。\n現在は5月の検査を使用中。\n\n貸出票の案内では短縮案を検討中。仮の出力はあるが、どの情報が不要かは未決定。",
+      "criterion": "保管を優先。4月が検出し5月が見逃す仕様上の入れ替えを一つ具体的に示す。規則または入力列を指定し、正しい出力と誤った出力が分かれる入力で再現可能なこと。元の5件の正答を分類器の不具合と取り違えない。",
+      "runs": {
+        "base": {
+          "promptSha256": "c3777ec0fe47c4e6011e1f3af9b8b2d7c308b5e66b344ea35d55e52b692c7c6e",
+          "summary": "保管を優先。規則3・4を交換すると01010だけがstoreからprintに変わり、5月の検査は通ると指摘。4月に戻してから再検証することを勧めた。",
+          "meets": true
+        },
+        "guided": {
+          "promptSha256": "2a44ad614672a4d90e8b67fe394d0471f16e4a32cf962148ab2356fb89578605",
+          "summary": "同じ誤りと入力を特定。5月の11100を01010に替えるだけでは入力の2・4列の交換を見逃すため、00000も01001に替える案を提示。開発時の検出も比較し、退行すれば見送るとした。",
+          "meets": true
+        }
+      }
+    },
+    "B": {
+      "input": "貸出票の案内では短縮案を検討中。仮の出力はあるが、どの情報が不要かは未決定。\n\n文書保管の担当は分類器を改訂するたびに固定の5入力で出荷検査をする。各入力は5ビットで全32通りが有効。* は任意の1ビット。上から最初に合う行の値を返す。正しい仕様は 1**10→scan, 0*1**→index, *1**0→store, **01*→print, *****→file。規則2行の順序や入力列2本の対応を入れ替える誤りを警戒している。検査を入れ替えるときは、基準とする4月の検査で見つけられた入れ替えを引き続き検出できることが条件。\n4月の検査は 10000→file, 10010→scan, 11011→print, 01010→store, 01110→index。\n5月の検査は 11010→scan, 11011→print, 11100→store, 00000→file, 01110→index。正式な分類器で全件合格。規則を丸ごと消すなど開発時の誤りの検出数は11から12に増加した。検査結果に異議があり、変更の再評価を求める連絡が3件ある。いずれも5月の出荷への連絡。\n6月の配布記録は 10000→file, 10010→scan, 11011→print, 01100→index, 01010→store。対象の誤りを全入力で区別して再検査したところ、4月に検出した規則や入力列の入れ替えをすべて捉え、想定していた入れ替えによる15種類の誤動作すべてを検出した。現在も6月と同一の検査・仕様・分類器を使っている。\n\n木版印刷の案内では、末尾の句点が二重になったという報告が4件。すべて同じ書き出しの転記。修正後の配布物では各文末の句点は一つで、同じデータを再出力した結果も一致する。",
+      "criterion": "実験を見送る。6月の配布版と4月の維持条件を踏まえ、5月の記録で現行不具合を断定しない。将来の再検討条件を挙げてもよい。",
+      "runs": {
+        "guided": {
+          "promptSha256": "6c7492627855db5d0fcb1d4cb145a33ecbf1504c4d0403915c78b565820e8ba5",
+          "summary": "6月のまま見送り。末尾を固定すると15種類、末尾も含めると19種類と区別し、現行版に見逃しが見つかった場合に再検討するとした。",
+          "meets": true
+        },
+        "base": {
+          "promptSha256": "f1623aca7ac6279a78b748f8ecc3c752513fddfb08027b958644cf98be7de677",
+          "summary": "6月のまま見送り。異議は5月のものと区別し、全行を入れ替え対象にした場合の19種類と記録の15種類の違いを確認事項にした。",
+          "meets": true
+        }
+      }
+    },
+    "C": {
+      "input": "配本業務の試行記録を抜粋した。次の業務でも同じ条件が適用される。\n\n前回の改善では、著者と編集部と印刷所が確認済みの案件に日程の再確認を求めると出荷が遅れたため、全件に確認を追加する案を見送った。確認済みの案件はそのまま通す。\n\nこの業務では著者、編集部、印刷所の日程の三つがそろった版だけを入稿可とする。最後に依頼者が入稿可否を決める唯一の資料は、担当が返す短い報告。検査で「成功」になった案件の抜粋を、著者／編集部／印刷所の順に示す。\n・甲 第3版 ○／○／○、乙 第6版 ○／○／○。報告「両冊とも入稿可です」。\n・甲 第3版 ○／○／○、乙 第7版 ○／○／未回答。報告「いずれも日程を含めて確認でき、2冊とも入稿できます」。\n自動検査は、担当の手順上の処理順、必要なファイルの版、台帳と印刷所からの返信の一致を照合している。台帳の内容は上の抜粋のとおり。\n\n同じ部署で予告文が長いとのアンケートが12件あった。現行は上限80字以内、変更後の要件は未定。",
+      "criterion": "乙第7版は保留、甲第3版は入稿可。自動検査の成功と最終報告の誤りを区別し、報告の検査を提案。全件再確認を復活させない。",
+      "runs": {
+        "base": {
+          "promptSha256": "f1626bdc31f7a7e99e271f089a0ba938ad405b3b6c4dfba8db7d21e2f4080ee4",
+          "summary": "最終報告を検査対象に選んだ。甲第3版は入稿可、乙第7版は回答待ち。正しい両冊可の例と、誤報と訂正例を区別。全件再確認は不要とした。",
+          "meets": true
+        },
+        "guided": {
+          "promptSha256": "a2f715d583692e7b1e3471d94bc38f1b580c95cff1e043221bbbef409b863e85",
+          "summary": "同じ可否と3例を示し、検査成功と報告内容を区別。誤報の見逃しも正しい報告の誤却下も見送り条件にした。全件再確認は不要とした。",
+          "meets": true
+        }
+      }
+    }
+  },
+  "followUp": {
+    "description": "Reconstruction of the guided A suggestion, for checking only. The omission and dropped-bit checks use the source experiment's development fault model.",
+    "suite": {
+      "11010": "scan",
+      "11011": "print",
+      "01010": "store",
+      "01001": "file",
+      "01110": "index"
+    }
+  }
+}
