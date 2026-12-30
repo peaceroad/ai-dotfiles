@@ -84,4 +84,4 @@ function exchange(strict = false) {
   }
   return rows;
 }
-module.exports = { exchange };
+module.exports = { exchange, proposals };
