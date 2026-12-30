@@ -46,6 +46,12 @@
 
 `check.cjs` の末尾では、第2・3回でH1の重みを1個だけ変えた合成候補を各120通り調べます。手順は固定し、診断欄には事後検算を示す文字列を入れます。`settings` は当時の選考と確認を通る設定数です。外部試験の改善・同点・悪化ごとに、学習用8表でH1と総得点が一致した数（`sameScore`）、行の実行数を含む6項目の合計がそれぞれ一致した数（`sameCounts`）、表ごとに検出した故障の集合が一致した数（`sameFaults`）を集計します。[結果と限界](../../../docs/agent-eval-tools/agent-rsi-research.md#事後検算で見つかった学習用試験の限界)を参照してください。
 
+## 試験の選択と不採用経験の検証
+
+[第4段階の条件](feedback/protocol.md)で、学習用の試験を誰がどう選ぶかを比べました。[担当者別の記録](feedback/four.json)のキーは `p`、組番号、[配布順](feedback/four.cjs)の位置を連結したものです。番号は1から始まります。[検算](feedback/screen.cjs)は共通の重み変更、合成の改悪、実際の提案を分けます。`found` は外部でも改善する案を学習用試験で有望とした数、`misled` は外部で後退する案を有望とした数です。`caught` は外部で得点増と保護違反が両立する案のうち学習用でも違反を検出した数です。[第22節](../../../docs/agent-eval-tools/agent-rsi-research.md#22-試験を選び直すと改善と改悪を見分けられるか)に結果をまとめました。
+
+[受付](feedback/trial.cjs)は担当に届いた課題のハッシュ、試験担当や本人が選んだ表、試行と提出の公開可能な部分を記録します。[作業場所の準備](feedback/workspace.cjs)で担当ごとに外部の一時領域を用意し、新しい文脈で受付の `read` とそこに記載された操作だけを依頼しました。Cの配布には先に試験担当の `pick` を使います。これは手順上の分離で、実行権限による隔離は保証しません。モデル設定はホストから継承し、消費トークン、時間、金額は照合していません。
+
 ## 保存した結果を検算する
 
 リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送り、別課題への移転、後継の生成を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
@@ -62,6 +68,7 @@ node evals/examples/agent-improvement/generations/check.cjs --details
 node evals/examples/agent-improvement/handoff/check.cjs --details
 node evals/examples/agent-improvement/transfer/check.cjs --details
 node evals/examples/agent-improvement/successors/check.cjs --details
+node evals/examples/agent-improvement/feedback/check.cjs --details
 ```
 
 5世代の比較と申し送りの検算では、スキル側の[書店の初期設定](../../agent-eval-tools/agent-improve/full-trial/tasks.json)、[外部試験](../../agent-eval-tools/agent-improve/full-trial/external.json)、[実行器](../../agent-eval-tools/agent-improve/full-trial/engine.cjs)を参照します。[照合処理](generations/recorded-source.cjs)は `lineage.cjs` のハッシュを計算するときだけ、2つのJSONファイルへの相対パスを当時の表記に戻します。
