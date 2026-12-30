@@ -80,11 +80,26 @@ agent codex app launch
 
 起動にはWindowsの[パッケージ起動API](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-iapplicationactivationmanager-activateapplication)を使います。実行ファイルの直接起動では、必要なパッケージIDが付かず起動に失敗する場合があるためです。補助スクリプト`launch-codex-app.ps1`はWindows PowerShellで動作します。`Opening Codex with wider scrollbars.`は、Windowsが起動要求を受け付けた時点で表示します。画面が開かない場合は、スタートメニューから通常起動できるか確認してください。
 
-短い起動コマンド`codexapp`は、`agent codex app profile`で登録できます。PowerShell 7のコンソール用ユーザープロファイルが対象です。登録先と追加内容を表示し、対話端末で確認した場合だけ追記します。既存ファイルは隣にバックアップし、登録済みなら追記しません。同名コマンドや変更済みの登録ブロックを検出した場合は上書きせず停止します。別ファイルで定義されたコマンドは読み込み時にも確認し、既存の定義を優先します。非対話実行では表示だけで終わります。
+#### `codexapp`を登録する
 
-登録後は新しいPowerShell 7のコンソールで`codexapp`を実行します。現在のコンソールで使う場合は、プロンプトに直接`. $PROFILE`を入力してください。関数はデバッグなしの`launch`を呼び、幅やポートの指定は受け付けません。解除する場合は、プロファイル内の`# >>> ai-dotfiles codexapp >>>`から対応する終了マーカーまでを削除します。
+`codexapp`は、`agent codex app launch`を呼び出すPowerShell 7用の短縮コマンドです。デバッグ接続は有効にせず、幅やポートの指定も受け付けません。
 
-ピクセル幅を指定する従来の方式は、明示的な実験用操作として残しています。
+1. 外部のPowerShell 7で `agent codex app profile` を実行します。
+2. コンソール用ユーザープロファイルの場所と追加内容を確認し、登録する場合は `y` を入力します。非対話実行では内容の表示だけで終わります。
+3. 新しいPowerShell 7のコンソールを開き、`Get-Command codexapp` で登録を確認します。今のコンソールで使う場合は、プロンプトに直接 `. $PROFILE` を入力します。
+4. Codexを完全に終了してから `codexapp` を実行します。
+
+既存のプロファイルは同じフォルダーにバックアップします。登録済みなら追記せず、同名コマンドや変更済みの登録ブロックを検出した場合は上書きせず停止します。読み込み時にも別ファイルなどで定義された既存のコマンドを優先します。登録を解除するには、プロファイル内の `# >>> ai-dotfiles codexapp >>>` から対応する終了マーカーまでを削除します。
+
+#### `codexapp`で起動できないとき
+
+- **コマンドが見つからない場合**は、使っているPowerShell 7で `Get-Command agent.cmd` と `Get-Command codexapp` を確認します。`agent.cmd` が見つからなければ[CLIの導入先とPATH](agent-development.md#windowsへの導入)を確認し、`codexapp` だけが見つからなければ[登録手順](#codexappを登録する)に戻ります。
+- **`no unique supported desktop entry point`** は、アプリの起動先を一つに絞れなかったことを示します。最新版のリポジトリのルートで `node tools/agent/agent.mjs --version` と `agent --version` を比較します。[ランタイムID](agent-development.md#実行中のcliを確認する)が異なる場合は、`agent info` で実行中のCLIの場所を確認してから[CLIを更新](../README.md#導入と更新)してください。短縮コマンドを再登録しても起動処理は更新されません。最新版でも同じエラーが出る場合は、スタートメニューから通常起動できるか確認します。
+- **`The PowerShell launch helper timed out.`** は、起動処理の結果を30秒以内に確認できなかったことを示します。すでに起動している可能性があるため、再実行する前にCodexのウィンドウやタスクマネージャーを確認してください。自動で再試行はしません。
+
+#### スクロールバーの幅を指定する（実験用）
+
+`debug-launch` はローカルのデバッグ接続を有効にします。接続中はほかのローカルプロセスもアプリを操作できるため、使用後はCodexを終了して通常起動し直してください。
 
 ```powershell
 agent codex app debug-launch --width 24
@@ -92,7 +107,7 @@ agent codex app apply --width 24
 agent codex app remove
 ```
 
-`debug-launch`はローカルのデバッグ接続を有効にして起動し、一時的なCSSを挿入します。幅の既定値は24pxです。`apply`と`remove`はデバッグ接続があるアプリ専用で、通常起動への後付け適用はできません。`remove`はCSSだけを解除します。接続口が開いている間はほかのローカルプロセスもアプリを操作できるため、使用後はCodexを終了して通常起動し直してください。成功表示はCSSの挿入確認で、表示幅の検証ではありません。再読み込みや追加ウィンドウでは再適用が必要になる場合があります。常駐監視は行いません。
+`debug-launch` は起動時に一時的なCSSを挿入します。幅の既定値は24pxです。`apply` と `remove` はデバッグ接続があるアプリ専用で、通常起動への後付け適用はできません。`remove` でCSSを解除してもデバッグ接続は残ります。成功表示で確認できるのはCSSの挿入までです。実際の表示幅は画面で確認してください。常駐監視は行わないため、再読み込みや追加ウィンドウでは再適用が必要になる場合があります。
 
 関連する要望：[Custom scrollbar width / DevTools access in Codex Desktop #36270](https://github.com/openai/codex/discussions/36270)。公式の対応予定を示すものではありません。
 

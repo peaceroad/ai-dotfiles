@@ -76,6 +76,7 @@ AIエージェント向けのスキル、Codexの設定例、管理用の `agent
 
 - 開発中のスキルやプラグインは、[初回設定](docs/agent-development.md#初回設定と更新)で開発対象に登録し、`agent dev status` で登録内容を確認します。[開発ガイド](docs/agent-development.md)では共有Marketplaceへの同期や、GitHub上のプラグインを参照するカタログの編集も説明しています。
 - 配布された単体スキルを使うには、[Marketplaceへの接続を設定](docs/agent-development.md#初回設定と更新)し、`agent marketplace skill list` で一覧を確認します。接続先が複数ある場合は末尾に対象名を付けます。[単体スキルの導入と更新](docs/agent-development.md#別マシンで単体skillを利用する)
+- WindowsでCodexのスクロールバーをつかみやすくするには、Codexを終了して外部のPowerShellから `agent codex app launch` を実行します。[起動用の短縮コマンド `codexapp` の登録方法](docs/agent-codex.md#codexappを登録する)も参照してください。
 - Codexの保守機能は `agent codex --help` で確認できます。実験的な `session` は[ローカルの会話の検索・参照](docs/agent-codex.md#ローカルの会話を検索する)と整理・書き出し、`history` は[書き出した履歴の検索・検査](docs/agent-codex.md#manage-codex-historymjs)に使います。
 
 **書き出した会話は閲覧用です。** 元のセッションを復元する機能はありません。別のドライブにコピーした場合は、コピー元とコピー先のファイル一覧と内容を照合し、[保存した履歴を検査](docs/agent-codex.md#manage-codex-historymjs)してください。アーカイブや削除の前に、[対象と履歴の保護条件](docs/codex/codex-session-management.md)を確認してください。

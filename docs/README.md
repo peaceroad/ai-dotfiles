@@ -21,6 +21,7 @@
 
 ## Codexの設定とトラブル対応
 
+- **Windowsで `codexapp` を使う。** [短縮コマンドを登録する](agent-codex.md#codexappを登録する) · [起動できないときの確認手順](agent-codex.md#codexappで起動できないとき)
 - **指示や設定がどう適用されるか調べる。** [共通AGENTS.mdの設計理由](codex/settings/codex-agents-md-instruction-rationale.md) · [ユーザー設定とプロジェクト設定](codex/settings/codex-config-toml.md) · [サブエージェントの委任と待機](codex/settings/codex-subagent-runtime.md)
 - **モデルや承認設定が反映されない。** [新規チャットのモデル選択](codex/troubleshooting/codex-new-chat-model-selection.md) · [承認設定の診断](codex/troubleshooting/codex-desktop-permission-diagnostics.md)
 - **ブラウザーやGitの権限を確認する。** [ブラウザー設定](codex/settings/codex-browser-config-and-security.md) · [Git操作の設定](codex/settings/git-operations.md) · [WindowsでGitの書き込みが拒否された場合](codex/troubleshooting/codex-windows-git-write-acl-recovery.md)
