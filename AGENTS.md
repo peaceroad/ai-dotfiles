@@ -4,7 +4,8 @@ Edit this file for repository-wide instructions. The [root README](README.md) gu
 
 ## CLI and plugin ownership
 
-- Edit plugin source under `plugins/<plugin>/`. For a requested version bump, edit `version` in that plugin's `plugin.json`. Installation and publication are separate operations. Use the existing manager for installation tests and updates. Leave installed copies, Codex caches, and assembled Marketplace packages to their managers.
+- Edit plugin source under `plugins/<plugin>/`. For a requested release bump, change `version` in `plugin.json`. Preserve `$schema` unless migrating the format. For new plugins, use the [Codex default](plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/references/authoring.md#pluginjson) unless the target requires another format.
+- Installation and publication are separate operations. Use the existing manager for installation tests and updates. Leave installed copies, Codex caches, and assembled Marketplace packages to their managers.
 - Keep the CLI runtime in [tools/agent/](tools/agent/). Put reusable validators, local installation helpers, and Marketplace authoring tools in [agent-plugin-tools](plugins/agent-plugin-tools/). These tools must work without the CLI and respect any existing manager.
 - Keep ai-dotfiles-specific operating instructions and the `codex-history` skill in [ai-dotfiles-cli](plugins/ai-dotfiles-cli/). Link to those procedures from generic tools as needed.
 - [The installer](scripts/install-agent.mjs) copies a matching set of runtime files, helpers, and schemas. Keep the installed CLI independent of plugin caches and skill discovery paths. Preserve settings, standalone skills, and local edits. Switching between standalone and plugin discovery requires a separate, explicit migration.
@@ -47,9 +48,10 @@ When exporting real settings, follow the [export guide](docs/export.md).
 
 Use the [package scripts](package.json) from the repository root with Node.js 24 or later.
 
-- **Documentation** — Run `node --test scripts/project-docs.test.mjs` for relative links and heading anchors in the root guides and non-dot guides under `docs/`. Check affected commands and incoming links from outside that scope.
-- **Plugin packages** — `npm run check:plugins` validates manifests, packaged contents, and bundled file paths. Check changed heading links and GitHub links to this repository in plugin READMEs against the checkout. The package tests skip URL targets and heading fragments.
+- **Documentation** — Run `node --test scripts/project-docs.test.mjs` for root guides, non-dot guides under `docs/`, and the agent improvement guides. Check affected commands and incoming links from outside that scope.
+- **Plugin packages** — `npm run check:plugins` validates manifests and isolated package contents. Both checks resolve relative links and Markdown heading fragments within the tested tree. They also check GitHub links to files and directories on this repository's `main` branch against the checkout. Verify other URLs separately when relevant.
 - **CLI and shared tools** — `npm run check` covers the CLI, skill links, plugin helpers, package tests, and exports from synthetic inputs. For the narrower [maintenance workflow](.github/workflows/maintenance.yml), run `npm run check:maintenance`. Windows installer tests require PowerShell 7 (`pwsh`).
+- **Shared plugin helpers** — Run `npm run check:plugin-tools` for focused tests. Exercise affected standalone, generated, and installed entry points in disposable directories. For writes, test that changes after inspection are detected before replacement and that cleanup or rollback preserves unrelated work.
 - **Export code or selection** — After changing `export.js` or `export.yaml`, run `node --check export.js` and `npm run check`.
 - **Skill behavior** — Compare results on the same inputs before and after the change. Choose relevant [evaluation cases](evals/README.md) and an environment where the behavior is observable.
 - **Skill selection** — Before testing, use the request, each skill's scope, and the test objective to decide which skills or combinations are required, optional, or excluded in each case. Note which metadata fields the model could see and what remains unknown. Evaluate skill selection separately from task success.

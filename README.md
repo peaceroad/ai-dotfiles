@@ -12,6 +12,7 @@ AIエージェント向けのスキル、Codexの設定例、管理用の `agent
 
 - **プロンプトや作業手順を設計する** — [agent-design-tools](plugins/agent-design-tools/README.md) で、モデルに渡す指示や、複数の担当者が仕事を引き継ぐ手順を作れます。Gemini向けの指示にも対応しています。
 - **スキルの変更を評価する** — [agent-eval-tools](plugins/agent-eval-tools/README.md) の [agent-improve](plugins/agent-eval-tools/skills/agent-improve/SKILL.md) を使って、同じ課題で変更前後の結果を比べます。テキストの応答を比較するツールも入っています。
+- **改善を繰り返す** — [自己改善ワークフロー](examples/agent-improvement/WORKFLOW.md)で、改善候補を探し、検証結果を次の試行に引き継ぎます。`agent-improve` の指定だけでは始まらないため、[依頼例](docs/agent-eval-tools/agent-eval-tools-use-cases.md#自己改善を依頼する)のようにワークフローのファイルも指定します。
 - **スキルやMCPサーバーをプラグインにまとめる** — [agent-plugin-tools](plugins/agent-plugin-tools/README.md)の新規作成はCodex向けのAgent Plugins 1.0.0が既定です。1.1.0対応のクライアント向けにも作成・検証できます。単独で使え、移行、ローカルへの導入、配布用コピーやGitHub参照型カタログの作成にも対応しています。
 - **CLIの操作をエージェントに頼む** — [ai-dotfiles-cli](plugins/ai-dotfiles-cli/README.md)と[agentコマンド](#agentコマンド)を別々に導入します。開発対象の管理やCodexの診断・書き出しには[ai-dotfiles-cliスキル](plugins/ai-dotfiles-cli/skills/ai-dotfiles-cli/SKILL.md)、今の会話や過去の判断の検索、書き出した履歴の検査には[codex-history](plugins/ai-dotfiles-cli/skills/codex-history/SKILL.md)を使います。
 - **dotで作業を続ける** — [dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) は、会話の合間も作業を進められるChatGPTのアシスタントです。[dot-toolkit](plugins/dot-toolkit/README.md) は、dotの初期設定、クラウドでのスキル管理、[複数のdotでの分担](docs/dot-toolkit/collaboration/README.md)、WorkやCodexへの引き継ぎ、フロントエンド開発に使える非公式・実験的なプラグインです。[0.8の初期設定](docs/dot-toolkit/setup.md) · [0.7系からの移行](docs/dot-toolkit/migration.md#080) · [6つのスキルと使い方](docs/dot-toolkit/README.md)
@@ -87,10 +88,12 @@ AIエージェント向けのスキル、Codexの設定例、管理用の `agent
 
 Node.js 24以降を使い、リポジトリのルートで実行します。WindowsでインストーラーをテストするにはPowerShell 7（`pwsh`）も必要です。
 
-- `npm run check` は、合成データを使った設定のエクスポート、ガイドのリンク、CLI、スキルリンク、プラグイン用ツールと配布パッケージをまとめて検証します。パッケージの構成や同梱ファイルを重点的に調べるには `npm run check:plugins` を使えます。
+- `npm run check` は、合成データを使った設定のエクスポート、ガイドのリンク、CLI、スキルリンク、プラグイン用ツールと配布パッケージをまとめて検証します。
+- プラグインの作成・管理ツールを変更した場合は `npm run check:plugin-tools` を使います。配布パッケージの構成、同梱ファイル、文書のリンクや見出しは `npm run check:plugins` で確認できます。
 - `npm run check:maintenance` は合成データを使ったエクスポート、インストーラー、履歴ファイルの読み取り、ガイドのリンクを検査します。[保守用の自動チェック](.github/workflows/maintenance.yml)と同じ範囲を手元でも試せます。
 - スキルの指示を変更した場合は、[評価ケースと実行記録](evals/README.md)から目的にあう課題を選び、変更前後の結果を比べます。ツールの呼び出しや待機中の動作を評価するには、その動作を観測できる環境を使います。
 - 評価ツール自体やそのテストを変更した場合は `npm run check:eval-tools` を実行します。
+- 自己改善ワークフローやその評価記録を変更した場合は `npm run check:agent-improvement` で[手順の動作と保存済みの結果](evals/examples/agent-improvement/README.md#保存した結果を検算する)を確認します。
 - dotの指示や初期設定、評価ケースを変更した場合は `npm run check:dot-toolkit` を実行します。関連パッケージをまたぐリンクや構成の検査には [`npm run check:dot-sources`](docs/dot-toolkit/source-checks.md) を使います。
 - [dot-toolkit専用の自動チェック](.github/workflows/dot-toolkit.yml)は、関連するPRで公開ソース、Debian 13での一般ユーザー権限、Windowsでの配布ZIPを検査します。[検査範囲と再現手順](docs/dot-toolkit/source-checks.md#github-actionsでの検査)も参照してください。
 
