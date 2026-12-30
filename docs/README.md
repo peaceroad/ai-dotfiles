@@ -10,7 +10,7 @@
 - **モデルを指定するには**、[指示を受け取るモデルの選び方](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#対象モデルと参照の分担)と[Codexの実行設定](codex/settings/codex-config-toml.md)を確認します。Codex向けの指示を書く際、利用先のモデルが決まっていない場合はGPT-6.3 Astraを想定します。
 - **スキルをプラグインにまとめる。** [スキルとプラグインの使い分け](skill-development/codex-skills-and-plugins.md)を確認し、[作成・検証・移行の手順](../plugins/agent-plugin-tools/README.md)へ進みます。
 - **変更前後を比べる。** [評価が役立つ場面](agent-eval-tools/agent-eval-tools-use-cases.md)と [agent-improve の使い方](../plugins/agent-eval-tools/README.md)を参照してください。[評価ケースと応答](../evals/README.md)から、実際の判定根拠もたどれます。
-- **改善方法を見直す。** 複数の仕事で似た見落としが続いたら、[日常の経験を次の実験に生かす手順](agent-eval-tools/agent-eval-tools-use-cases.md#日常の経験を次の実験に生かす)を参照してください。
+- **改善方法を見直す。** 複数の仕事で似た見落としが続いたら、[日常の経験を次の実験に生かす手順](agent-eval-tools/agent-eval-tools-use-cases.md#日常の経験を次の実験に生かす)を参照してください。[改善実験を選ぶ例](../examples/agent-improvement/README.md)と[ワークフローの検算](../evals/examples/agent-improvement/README.md#保存した結果を検算する)もあります。
 
 ## 開発環境を整える・配布する
 
@@ -33,7 +33,7 @@
 ## 設計判断・検証結果を調べる
 
 - **設計スキル** — [GPT-6.3 Astraへの移行と検証](prompt-design/gpt-6.3-design-review.md) · [Gemini向けの指示の再評価](prompt-design/gemini-instruction-review.md) · [モデル別の評価記録](prompt-design/README.md#評価記録を読む) · [共用PCで並行作業の判断を試した結果](agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)
-- **プラグイン作成・評価ツール** — [パッケージ作成スキルの改訂記録](agent-plugin-tools/astra-review.md) · [評価方法の見直し](agent-eval-tools/measurement-review.md) · [評価ランナーの公開前確認](agent-eval-tools/prepublication-review.md) · [改善役と再帰的自己改善の検証](agent-eval-tools/agent-rsi-research.md#12-改善役を同じ開始条件で比べる)
+- **プラグイン作成・評価ツール** — [パッケージ作成スキルの改訂記録](agent-plugin-tools/astra-review.md) · [評価方法の見直し](agent-eval-tools/measurement-review.md) · [評価ランナーの公開前確認](agent-eval-tools/prepublication-review.md) · [自己改善の検証結果と運用判断](agent-eval-tools/agent-rsi-research.md)
 - **実装計画と検証の経緯** — [セッション保存・削除](plans/ai-dotfiles-session-preservation-plan.md) · [圧縮履歴](plans/ai-dotfiles-compressed-session-plan.md) · [評価ツール](plans/agent-eval-tools.md) · [Gemini 4対応時の計画](plans/gemini-4-skills-update-plan.md)
 
 評価記録のモデル名・版・件数は、その試行の条件です。利用手順は対応するガイドで、検証済みの範囲は各記録の結果と未確認事項で確認できます。

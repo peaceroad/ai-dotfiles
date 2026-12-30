@@ -6,7 +6,7 @@
 
 ## 本文の短縮を採用条件にする
 
-[第1段階の問い合わせ課題](agent-rsi-research.md#19-改善手順と付属ランナーはどこで効くか)では、現行と候補が全問正解だったため、合格数を比較する通常の判定では短縮を評価できませんでした。そこで、出力を変えずに本文を短くしたい場合に限り、[短縮率を事前指定できるようにしました](../../plugins/agent-eval-tools/skills/agent-improve/references/runtime.md#shortening-a-bundle-without-changing-answers)。
+[第1段階の問い合わせ課題](rsi/skill-comparisons.md#第1段階-改善手順と付属ランナーはどこで効くか)では、現行と候補が全問正解だったため、合格数を比較する通常の判定では短縮を評価できませんでした。そこで、出力を変えずに本文を短くしたい場合に限り、[短縮率を事前指定できるようにしました](../../plugins/agent-eval-tools/skills/agent-improve/references/runtime.md#shortening-a-bundle-without-changing-answers)。
 
 [当時の応答を使った検算](../../evals/agent-eval-tools/agent-improve/stage-one/source-reduction.test.mjs)では、533文字から244文字への変更は40%短縮の条件を満たし、55%では届きません。通常の基準では今も現行維持です。全ケースの合格に加え、同じ試行における回答文字列の完全一致を求めます。表記ゆれを許す課題や、トークン数・処理時間を減らす実験にはこの判定を使いません。
 
@@ -39,7 +39,7 @@
 
 [履歴を渡す比較](../../evals/agent-eval-tools/agent-improve/evidence/history-transfer-comparison.json)と[症状から診断する比較](../../evals/agent-eval-tools/agent-improve/evidence/symptom-history-comparison.json)は、採否を担当が判断しました。保存された下流の回答を正解と突き合わせると、前者は3条件とも33件中33件、後者も3条件とも36件中36件で、履歴を加えた効果は観測できないという結論が維持されました。
 
-[新しい合成課題でのホスト試行](../../evals/agent-eval-tools/agent-improve/evidence/evidence-scope-results.json)では、受領後に状態を確認して再開する経路と、受領と再開を一度に行う経路を通しました。どちらも担当の応答と記録した文字列が一致しました。採点済みと合格の件数を分けたので、現行版だけの測定で `retain` と表示されても成績を確認できます。[資料を踏まえた評価設計の判断](agent-rsi-research.md#11-評価プラグインの再検証)も参照してください。
+[新しい合成課題でのホスト試行](../../evals/agent-eval-tools/agent-improve/evidence/evidence-scope-results.json)では、受領後に状態を確認して再開する経路と、受領と再開を一度に行う経路を通しました。どちらも担当の応答と記録した文字列が一致しました。採点済みと合格の件数を分けたので、現行版だけの測定で `retain` と表示されても成績を確認できます。[資料を踏まえた評価設計の判断](rsi/skill-reviews.md#判断材料と採用根拠を検証する)も参照してください。
 
 この課題と[終了判断の試行](../../evals/agent-eval-tools/agent-improve/evidence/host-stop.json)で保存した応答を、さらに修正を加えた実行スクリプトに渡しました。前者は2件とも合格し、後者は `stop` で現行版を維持しました。いずれも公開記録と一致し、モデルへの再依頼はありません。
 

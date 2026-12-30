@@ -1,6 +1,6 @@
 # 改善役と採用判定の評価
 
-対象は [agent-eval-tools 0.3.0 の agent-improve](https://github.com/peaceroad/ai-dotfiles/tree/e8eda4e2a6d757265c6ccf158b49c7c5045cbcdb/plugins/agent-eval-tools/skills/agent-improve)。評価時の基点 `4f32ee1` までプラグインに差分はない。すべて合成課題を使った。スキルの選択、検査を作る能力、ランナーが採用を決める挙動は別々に確かめた。[経緯と判断](../../../docs/agent-eval-tools/agent-rsi-research.md#12-改善役を同じ開始条件で比べる)
+対象は [agent-eval-tools 0.3.0 の agent-improve](https://github.com/peaceroad/ai-dotfiles/tree/e8eda4e2a6d757265c6ccf158b49c7c5045cbcdb/plugins/agent-eval-tools/skills/agent-improve)。評価時の基点 `4f32ee1` までプラグインに差分はない。すべて合成課題を使った。スキルの選択、検査を作る能力、ランナーが採用を決める挙動は別々に確かめた。[経緯と判断](../../../docs/agent-eval-tools/rsi/skill-reviews.md#改善役を同じ開始条件で比べる)
 
 ## 入口を増やすと選び方が変わるか
 
