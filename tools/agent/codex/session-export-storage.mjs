@@ -267,7 +267,8 @@ function parseHistoryRecord(text, numberTokens, line, end) {
 
 // Bounded line parsing preserves byte offsets; never silently drop malformed records.
 export async function* jsonLines(path, { maxLine = 128 * 1024 * 1024, progress, endByte, numberTokens = false, onChunk, expectedOwner, ...io } = {}) {
-  let pieces = [], length = 0, offset = 0, line = 0;
+  const pieces = [];
+  let length = 0, offset = 0, line = 0;
   let first = true;
   const compressedOwner = expectedOwner && rolloutCodec(path) === 'zstd';
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -278,8 +279,12 @@ export async function* jsonLines(path, { maxLine = 128 * 1024 * 1024, progress, 
     let start = 0, end;
     while ((end = chunk.indexOf(10, start)) !== -1) {
       if (length + end - start > maxLine) reject(`A history record exceeds the supported size at line ${line + 1}.`);
-      const tail = chunk.subarray(start, end + 1);
-      const bytes = pieces.length ? Buffer.concat([...pieces, tail], length + tail.length) : tail;
+      let bytes = chunk.subarray(start, end + 1);
+      if (pieces.length) {
+        pieces.push(bytes);
+        bytes = Buffer.concat(pieces, length + bytes.length);
+        pieces.length = length = 0;
+      }
       offset += bytes.length; line++;
       let text, record;
       try { text = decoder.decode(bytes); }
@@ -298,7 +303,6 @@ export async function* jsonLines(path, { maxLine = 128 * 1024 * 1024, progress, 
         first = false;
         yield record;
       }
-      pieces = []; length = 0;
       start = end + 1;
     }
     if (start < chunk.length) { pieces.push(chunk.subarray(start)); length += chunk.length - start; }

@@ -40,7 +40,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$destinationScripts = Join-Path $AgentsRoot 'scripts'
 $homeRoot = [Environment]::GetFolderPath('UserProfile')
 
 function ConvertTo-AgentDisplayPath {

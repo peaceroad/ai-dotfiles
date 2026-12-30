@@ -1468,6 +1468,16 @@ test('unreadable or compressed-only reference metadata blocks deletion globally'
     supportsZstdRuntime() ? /ZSTD_INVALID/ : /ZSTD_RUNTIME_UNSUPPORTED/);
 });
 
+test('an empty rollover or mismatched owner cannot hide a fork from deletion checks', async t => {
+  const f = fixture(t), rollout = '00000000-0000-4000-8000-000000000099';
+  const path = join(f.home, 'sessions', `${parent}_${rollout}.jsonl`);
+  for (const raw of ['', ' \t\n', encodeTurn(desktopTurn(other))]) {
+    writeFileSync(path, raw);
+    const snapshot = await inspectDeletionReferences(await inspectSessions(f.home));
+    assert.match(makePlan(snapshot, parent, 'delete').problems.join('\n'), /could not be inspected.*metadata/);
+  }
+});
+
 test('bulk deletion calls only roots once, verifies each family, and leaves excluded sessions intact', async t => {
   const f = fixture(t), base = deletionOptions(f), calls = [];
   assert.equal(await runSessions(['delete', '--older-than-weeks', '4'], { ...base, ask: async prompt => `  ${await confirmPrompt(prompt)}  `, cli: args => {

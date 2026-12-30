@@ -1,7 +1,8 @@
 // @ai-dotfiles agent-dev-runtime managed
 // Byte/ordinal proof, independent of codec. Payload schemas live in one module.
 // Unknown schemas are retained but cannot establish an ordinal boundary.
-import { jsonLines, reject, UUID, bundleFile } from './session-export-storage.mjs';
+import { jsonLines, reject, UUID, bundleFile, digestChunks, rolloutIdentity } from './session-export-storage.mjs';
+import { rolloutChunks } from './session-rollout-io.mjs';
 import { createHash } from 'node:crypto';
 import { historyRecordIssue } from './session-record-schema.mjs';
 
@@ -86,7 +87,20 @@ export async function validateHistoryPrefix(path, { owner, endByte, endOrdinal, 
     sha256: digest.digest('hex'), status: verified ? 'verified' : 'unverified', ...(issues.size ? { issues: [...issues.values()] } : {}) };
 }
 
-export async function validateSavedLineage(folder, sources, owner, historyMode = 'legacy', progress) {
+// The saved prefix has just passed schema, ordinal and byte-boundary checks.
+// Match the live owner and decoded bytes without parsing those records twice.
+// rolloutChunks still drains the container and checks file identity at EOF.
+async function compareLivePrefix(live, target, owner, { endByte, sha256 }, progress) {
+  const paths = live.rollouts.get(target);
+  if (paths?.length !== 1) reject('Inherited history source is missing or ambiguous.');
+  const [path] = paths;
+  const identity = rolloutIdentity(path);
+  if (identity?.rollout !== target || identity.thread !== owner.toLowerCase()) reject('Inherited history owner changed after export.');
+  const chunks = rolloutChunks(path, { root: live.home, endByte });
+  if (await digestChunks(chunks, read => progress?.(read, endByte)) !== sha256) reject('Inherited history changed after export.');
+}
+
+export async function validateSavedLineage(folder, sources, owner, historyMode = 'legacy', { progress, live } = {}) {
   const byId = new Map(), metadata = new Map(), boundaries = [], rollouts = [];
   let currentFile;
   try {
@@ -124,10 +138,14 @@ export async function validateSavedLineage(folder, sources, owner, historyMode =
       const target = byId.get(base.thread_id.toLowerCase());
       if (!target) { boundaries.push({ source: id, target: base.thread_id.toLowerCase(), status: 'unverified' }); continue; }
       currentFile = target.file;
-      if (!metadata.has(target.id)) reject('Inherited history has no session metadata.');
+      const targetOwner = metadata.get(target.id)?.id;
+      if (!targetOwner) reject('Inherited history has no session metadata.');
       const boundary = await validateHistoryPrefix(bundleFile(folder, target.file), {
-        owner: metadata.get(target.id)?.id, endByte: base.end_byte_offset, endOrdinal: base.end_ordinal_exclusive, progress,
+        owner: targetOwner, endByte: base.end_byte_offset, endOrdinal: base.end_ordinal_exclusive, progress,
       });
+      if (live && boundary.status === 'verified' && target.file.startsWith('dependencies/')) {
+        await compareLivePrefix(live, target.id, targetOwner, boundary, progress);
+      }
       boundaries.push({ source: id, target: target.id, file: target.file, ...boundary });
     }
     return { policy: LINEAGE_POLICY, rollouts, boundaries,
