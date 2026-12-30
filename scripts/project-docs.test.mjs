@@ -23,7 +23,8 @@ test('relative links and heading anchors in project guides resolve in the checko
   const files = [
     join(root, 'README.md'), join(root, 'AGENTS.md'), ...guides(join(root, 'docs')),
     ...guides(join(root, 'examples', 'agent-improvement')),
-    join(root, 'evals', 'examples', 'agent-improvement', 'README.md')
+    join(root, 'evals', 'examples', 'agent-improvement', 'README.md'),
+    ...guides(join(root, 'evals', 'examples', 'agent-improvement', 'workflow'))
   ];
   for (const file of files) {
     for (const [, link] of markdown(file).matchAll(/\]\(([^\s)]+)\)/g)) {

@@ -17,7 +17,7 @@ examples/agent-improvement/WORKFLOW.md に従って、このリポジトリの
 必要なら改善方法も検証し、採用した対象の変更だけを反映して。
 ```
 
-To work on another project, open it and give the agent the accessible path to this checkout's `WORKFLOW.md`. Identify the target project separately. Keep `METHOD.md` and `templates/` next to the workflow if you copy it. The workflow looks for [`agent-improve`](../../plugins/agent-eval-tools/skills/agent-improve/SKILL.md) explicitly. Calling the skill alone does not load these instructions.
+To work on another project, open it and give the agent the accessible path to this checkout's `WORKFLOW.md`. Identify the target project separately. If you copy the workflow, include `METHOD.md` and `templates/` alongside it. Include `check-preservation.mjs` if you want the optional checker. The workflow looks for [`agent-improve`](../../plugins/agent-eval-tools/skills/agent-improve/SKILL.md) explicitly. Calling the skill alone does not load these instructions.
 
 ## Carry a change into the next round
 
@@ -44,7 +44,7 @@ Existing project records can serve all three purposes below. Otherwise use the t
 
 For example, suppose a [booking rule](../../docs/agent-eval-tools/agent-eval-tools-use-cases.md#何を引き継ぐか) now lets an authorized emergency meeting take over a tentative reservation with the original organizer’s consent. Keep a case where the request qualifies. Change only the room’s status to closed and check that the same request is denied. A shorter rule must preserve both outcomes.
 
-See the [Japanese usage guide](../../docs/agent-eval-tools/agent-eval-tools-use-cases.md#日常の経験を次の実験に生かす) and [results and limits](../../docs/agent-eval-tools/agent-rsi-research.md). The [recorded comparisons](../../evals/examples/agent-improvement/README.md) use separate protocols. Running their checks replays saved evidence.
+See the [Japanese usage guide](../../docs/agent-eval-tools/agent-eval-tools-use-cases.md#自己改善を依頼する), [workflow checks](../../evals/examples/agent-improvement/workflow/README.md) and [research findings](../../docs/agent-eval-tools/agent-rsi-research.md). The [recorded comparisons](../../evals/examples/agent-improvement/README.md) use separate protocols. Running their checks replays saved evidence.
 
 ## Try a case
 
