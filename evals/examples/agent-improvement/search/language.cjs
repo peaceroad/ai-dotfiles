@@ -13,8 +13,8 @@ class Invalid extends Error {}
 function check(ok, msg) {
   if (!ok) throw new Invalid(msg);
 }
-function parse(source, flexible) {
-  check(typeof source === 'string' && source.length <= 2200 && /^[a-z0-9(), ]+$/.test(source),'syntax');
+function parse(source, flexible, maxLength = 2200) {
+  check(typeof source === 'string' && source.length <= maxLength && /^[a-z0-9(), ]+$/.test(source),'syntax');
   if (/^\d+(,\d+){5}$/.test(source)) {
     const w = source.split(',').map(Number);
     check(w.every(x => x <= 20),'weight range');
