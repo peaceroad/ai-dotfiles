@@ -22,3 +22,12 @@ console.table(generations.rows.map(({ round,arm,probe,select,confirm,protected:l
   ({ round,arm,probe,select,confirm,lost,accept,raw,rawLost,vsH1,vsH1Lost,changed })));
 console.table(generations.final);
 if (process.argv.includes('--details')) console.table(generations.rows);
+
+const { costs } = require('./cost.cjs');
+const cost = costs();
+console.log('Cost comparison. Eligible after selection and confirmation:', cost.accepted);
+if (process.argv.includes('--details')) {
+  console.table(cost.selection);
+  console.table(cost.confirmation);
+}
+console.table(cost.audit);
