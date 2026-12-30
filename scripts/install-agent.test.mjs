@@ -51,6 +51,44 @@ test('dry run creates nothing for each supported platform', t => {
   assert.equal(fs.existsSync(options.binDir), false);
 });
 
+test('the installer runs through a checkout alias and stays inert when imported', t => {
+  const { agentsRoot, binDir } = fixture(t);
+  const alias = join(binDir, '..', 'checkout alias');
+  const win = process.platform === 'win32';
+  try { fs.symlinkSync(fileURLToPath(new URL('../', import.meta.url)), alias, win ? 'junction' : 'dir'); }
+  catch (error) {
+    if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) return t.skip('Directory links not supported');
+    throw error;
+  }
+  try {
+    const entry = join(alias, 'scripts', 'install-agent.mjs');
+    const args = ['--agents-root', agentsRoot, ...(win ? [] : ['--bin-dir', binDir])];
+    const run = (...argv) => spawnSync(process.execPath, argv, {
+      encoding: 'utf8', cwd: alias, env: { ...process.env, HOME: agentsRoot, USERPROFILE: agentsRoot, PATH: '' },
+    });
+    const imported = run('--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(entry).href)})`);
+    assert.equal(imported.status, 0, imported.stderr);
+    assert.equal(imported.stdout, '');
+    const preview = run(entry, ...args, '--dry-run');
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.match(preview.stdout, /Would install\/update:/);
+    assert.equal(fs.existsSync(agentsRoot), false);
+    assert.equal(fs.existsSync(binDir), false);
+    const installed = run(entry, ...args);
+    assert.equal(installed.status, 0, installed.stderr);
+    const receipt = JSON.parse(fs.readFileSync(join(agentsRoot, 'ai-dotfiles', 'state', 'agent-install.json')));
+    assert.equal(receipt.managedBy, 'ai-dotfiles/install-agent');
+    if (win) {
+      assert.deepEqual(fs.readFileSync(join(agentsRoot, 'scripts', 'agent.cmd')),
+        fs.readFileSync(new URL('../tools/agent/agent.cmd', import.meta.url)));
+    } else {
+      assert.equal(fs.realpathSync(join(binDir, 'agent')), fs.realpathSync(join(agentsRoot, 'ai-dotfiles/runtime/agent.mjs')));
+    }
+  } finally {
+    fs.unlinkSync(alias);
+  }
+});
+
 test('installed catalog runtime works alone with no checkout, settings, or plugin cache', t => {
   const options = { ...fixture(t), platform: process.platform };
   installAgent(options);

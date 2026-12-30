@@ -8,7 +8,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { runtimePayload } from '../tools/agent/agent-info.mjs';
 import { CODEX_TOOLS } from '../tools/agent/codex/codex.mjs';
 
-const repository = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const installer = fileURLToPath(import.meta.url);
+const repository = resolve(dirname(installer), '..');
 const marker = '@ai-dotfiles agent-dev-runtime managed';
 const coreMarkers = [marker, '@ai-dotfiles agent-command v1'];
 const stat = path => { try { return fs.lstatSync(path); } catch (error) { if (error.code === 'ENOENT') return null; throw error; } };
@@ -250,7 +251,19 @@ function main(args) {
   if (process.platform === 'win32' && options.binDir) throw new Error('--bin-dir is only available on Linux and macOS.');
   installAgent(options);
 }
-if (process.argv[1] && same(process.argv[1], fileURLToPath(import.meta.url))) {
+
+// Node 24.0 and 24.1 lack import.meta.main. The entry path can still contain
+// a junction or symlink that Node already resolved in the module URL.
+function isInstallerEntry() {
+  if (import.meta.main !== undefined) return import.meta.main;
+  const entry = process.argv[1];
+  if (!entry) return false;
+  if (same(entry, installer)) return true;
+  try { return same(fs.realpathSync(entry), installer); }
+  catch { return false; } // Imports from stdin or eval may have no file entry.
+}
+
+if (isInstallerEntry()) {
   try { main(process.argv.slice(2)); } catch (error) {
     // Node filesystem errors embed absolute paths. Do not expose local paths.
     console.error(error.code ? `Installation failed (${error.code}); check destination permissions and file types.` : error.message);

@@ -168,14 +168,30 @@ try {
   $destinationScripts = Join-Path $AgentsRoot 'scripts'
   $installerArguments = @((Join-Path $PSScriptRoot 'install-agent.mjs'), '--agents-root', $AgentsRoot)
   if ($Force) { $installerArguments += '--force' }
-  # Node preflights the complete batch before writing; WhatIf remains read-only.
   if ($WhatIfPreference) {
-    & $nodeCommand.Source @installerArguments --dry-run
-    if ($LASTEXITCODE -ne 0) { throw 'Agent installation preview failed.' }
-  } else {
-    if (-not $PSCmdlet.ShouldProcess((ConvertTo-AgentDisplayPath $AgentsRoot), 'Install or update agent runtime files')) { return }
-    & $nodeCommand.Source @installerArguments
-    if ($LASTEXITCODE -ne 0) { throw 'Agent installation failed.' }
+    $installerArguments += '--dry-run'
+  } elseif (-not $PSCmdlet.ShouldProcess((ConvertTo-AgentDisplayPath $AgentsRoot), 'Install or update agent runtime files')) {
+    return
+  }
+
+  # Node reports every file, including unchanged ones. A silent exit can leave
+  # a previous install in place, so check this run before handling Path.
+  $reported = $false
+  & $nodeCommand.Source @installerArguments | ForEach-Object {
+    if (-not [string]::IsNullOrWhiteSpace($_)) { $reported = $true }
+    $_
+  }
+  if ($LASTEXITCODE -ne 0) {
+    if ($WhatIfPreference) { throw 'Agent installation preview failed.' }
+    throw 'Agent installation failed.'
+  }
+  if (-not $reported) { throw 'Node.js returned no installation report. Check the installer before retrying.' }
+  if (-not $WhatIfPreference) {
+    foreach ($relative in 'scripts\agent.cmd', 'ai-dotfiles\runtime\agent.mjs', 'ai-dotfiles\state\agent-install.json') {
+      if (-not (Test-Path -LiteralPath (Join-Path $AgentsRoot $relative) -PathType Leaf)) {
+        throw "Agent installation is incomplete. Missing file: $relative"
+      }
+    }
   }
   Install-AgentPathRegistration
 } catch {
