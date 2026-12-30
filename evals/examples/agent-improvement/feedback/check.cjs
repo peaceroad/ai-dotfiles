@@ -14,3 +14,11 @@ const { five } = require('./memory.cjs');
 const fifth = five(records('five'));
 console.log('History effects on H1 by block');
 console.table(fifth);
+
+const { six } = require('./lineage.cjs');
+const generations = six(records('six'));
+console.log('Generation and common-start diagnostics');
+console.table(generations.rows.map(({ round,arm,probe,select,confirm,protected:lost,accept,raw,lost:rawLost,vsH1,vsH1Lost,changed }) =>
+  ({ round,arm,probe,select,confirm,lost,accept,raw,rawLost,vsH1,vsH1Lost,changed })));
+console.table(generations.final);
+if (process.argv.includes('--details')) console.table(generations.rows);
