@@ -48,6 +48,34 @@ test('package activation helper parses and its COM declaration compiles without 
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('desktop selection excludes parameterized modes and rejects ambiguous or missing defaults', { skip: process.platform !== 'win32' }, () => {
+  const script = fileURLToPath(new URL('launch-codex-app.ps1', import.meta.url));
+  // Load just the selector. No package inspection, process checks or COM activation.
+  const command = String.raw`
+$ErrorActionPreference = 'Stop'
+$ast = [Management.Automation.Language.Parser]::ParseFile('${script.replaceAll("'", "''")}', [ref]$null, [ref]$null)
+$selector = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-CodexDesktopAppId' }, $true)
+. ([scriptblock]::Create($selector.Extent.Text))
+function Test-Selection($entries, $expected) {
+    $xml = [xml]('<Package xmlns:x="urn:fixture"><Applications>' + $entries + '</Applications></Package>')
+    $selected = Get-CodexDesktopAppId $xml
+    if ($selected -cne $expected) { throw "Expected '$expected', got '$selected'" }
+}
+$main = '<Application Id="Main" Executable="app/ChatGPT.exe"/>'
+$alternate = '<Application Id="Special" Executable="app/ChatGPT.exe" x:Parameters="--special"/>'
+$other = '<Application Id="Other" Executable="app\ChatGPT.exe"/>'
+$helper = '<Application Id="Helper" Executable="app/tool.exe"/>'
+Test-Selection $main 'Main'
+Test-Selection ($alternate + $helper + $main) 'Main'
+Test-Selection ($other + $alternate) 'Other'
+Test-Selection ($main + $other) $null
+Test-Selection $alternate $null
+Test-Selection $helper $null
+`;
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', timeout: 15000 });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('scrollbar startup applies once per target and shares one deadline across retries', async () => {
   const options = { action: 'debug-launch', width: 24, port: 9222 };
   const targets = [{ webSocketDebuggerUrl: 'fixture' }];
