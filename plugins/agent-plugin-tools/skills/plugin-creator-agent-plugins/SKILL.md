@@ -2,7 +2,7 @@
 name: plugin-creator-agent-plugins
 description: "Use to build, review, validate or migrate portable Agent Plugins v1, set up developer installations, assemble filesystem Marketplaces or edit GitHub-reference catalogs. Use skill-creator for a standalone skill and the target client's tools for an existing plugin's settings."
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # Create and maintain Agent Plugins
@@ -11,7 +11,8 @@ Identify the requested result and the editable source. A review or plan ends wit
 
 ## Identify the format and owner
 
-- Use root `plugin.json` for portable Agent Plugins v1. Preserve the existing format unless conversion is requested. For a new portable package, start with the minimum manifest. Resolve material uncertainty from repository evidence before asking.
+- **New package** — Default to Codex with the [minimal Agent Plugins 1.0.0 manifest](references/authoring.md#pluginjson) at the root. Use 1.1.0 for an explicit target or a required feature such as portable hooks. If Codex is also required, check that build's support before choosing a 1.1.0 solution. Resolve a conflict with the user if it changes required behavior.
+- **Existing package** — Preserve its format and `$schema` unless migration is requested. Match each portable component's schema to `plugin.json`. Changing the plugin's own `version` never implies a schema change.
 - A root manifest can contain OpenAI settings under `extensions["com.openai"]`. Check for an existing compatibility manifest before adding that object. When the requested source is specifically `.codex-plugin/plugin.json`, use the client's compatible authoring workflow, such as `plugin-creator` when available.
 - Edit the designated repository. Installed copies, caches and `${PLUGIN_ROOT}` are derived resources. Distribution can snapshot an explicitly selected installed standalone Skill without scanning the installed root.
 - Before changing managed links, installations or Marketplace files, identify the owner using [management boundaries](references/management-boundaries.md). Preserve its checks, version policy, locks and overwrite refusals. Use `ai-dotfiles-cli` when available for operations it manages. Standalone work needs no ai-dotfiles installation.
@@ -22,7 +23,7 @@ Read the references for the requested stages. Resolve bundled `scripts/` and `as
 
 | Outcome | Reference and tool |
 | --- | --- |
-| Author or revise a portable package, contained skill, MCP configuration or client extension | [Authoring](references/authoring.md). Use `skill-creator` for new or structurally changed skills and the appropriate engineering workflow for server behavior. |
+| Author or revise a portable package, contained skill, MCP server, [hook](references/authoring.md#portable-hooks) or client extension | [Authoring](references/authoring.md). Use `skill-creator` for new or structurally changed skills and the appropriate engineering workflow for server behavior. |
 | Convert a Codex compatibility package | [Migration](references/codex-migration.md). Verify a separate mapping for other source formats. |
 | Validate a source or choose checks | [Validation](references/validation.md) and `scripts/validate-agent-plugin.mjs` |
 | Register, install or refresh a local source or assembled copy | [Codex integration](references/codex-integration.md). A developer source needs its own local catalog entry. |

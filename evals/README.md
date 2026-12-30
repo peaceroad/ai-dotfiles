@@ -74,6 +74,8 @@ Gemini製品での保存、自動選択、実行結果は、これらの記録�
 
 [ai-dotfiles-cliとcodex-historyの操作選択](ai-dotfiles-cli/ai-dotfiles-cli/operation-routing.md)と、[プラグイン作成・導入・配布の判断](agent-plugin-tools/plugin-creator-agent-plugins/operation-routing.md)は、変更前後の別々の担当に合成依頼を渡した試行です。実際のインストール検証とは区別しています。[変更理由と検証範囲](../docs/agent-plugin-tools/astra-review.md)も参照してください。
 
+[Agent Plugins 1.0.0と1.1.0の互換性](agent-plugin-tools/plugin-creator-agent-plugins/package-compatibility.md)には、旧版と新版の検証結果、配布用コピーの保全、隔離したCodex CLIでの導入とスキル検出の結果をまとめています。
+
 ## agent-eval-tools / agent-improve
 
 [検証用素材](agent-eval-tools/agent-improve/README.md)には、小さな比較、候補生成を伴う改善、変更不要の対象、不整合な採点器、自己適用の入力を準備するスクリプトがあります。ランナーの合成応答による自動テストと、実モデルによる行動評価は区別します。生の実験記録は原則としてリポジトリ外へ保存します。ここには評価定義や検証方法に加え、内容を確認した公開可能な課題・応答・判定を、保守上必要な範囲で残せます。[現行維持の例](agent-eval-tools/agent-improve/evidence/prompt-design-retain.json)は、そのように選んだ証拠の抜粋です。

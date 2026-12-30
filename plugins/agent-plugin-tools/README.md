@@ -4,7 +4,11 @@ Build a plugin from a skill or MCP server, check a package before sharing it, or
 
 ## Choose the package format
 
-For a new portable Agent Plugins v1 package, put `plugin.json` at the root. Include skills in `skills/<name>/` and bundled server definitions in `mcp.json`. Each skill needs its own `SKILL.md`. Package creation and validation have no model prerequisite. When designing a skill, preserve its intended runtime. Use `skill-creator` for its structure and, when available, `prompt-design` or `agent-workflow-design` for instructions and workflow controls.
+**New plugins target Codex by default.** Ask the skill to “Package this skill and validate it” to start with [Agent Plugins 1.0.0](skills/plugin-creator-agent-plugins/references/authoring.md#pluginjson). The package uses root `plugin.json`, `skills/<name>/SKILL.md` for each skill and `mcp.json` for optional servers. Existing packages keep their declared format.
+
+For a compatible target, ask for Agent Plugins 1.1.0 explicitly. It adds [portable hooks](skills/plugin-creator-agent-plugins/references/authoring.md#portable-hooks), presentation and policy fields, an icon convention and server-level extensions. The package release number is independent of the schema. Codex CLI 0.180.0 accepted the 1.0.0 sample and rejected the same sample declaring 1.1.0. Check the intended client before deployment.
+
+Package creation and validation have no model prerequisite. When designing a skill, preserve its intended runtime. Use `skill-creator` for its structure and, when available, `prompt-design` or `agent-workflow-design` for instructions and workflow controls.
 
 OpenAI clients also document `extensions["com.openai"]` in the root manifest. Before adding it, check whether the package already uses `.codex-plugin/plugin.json`. An inline object replaces the full compatibility overlay, even if you set only one field. The [authoring guide](skills/plugin-creator-agent-plugins/references/authoring.md#openai-settings-and-fallback) covers the distinction between portable features and client settings. Use the [migration guide](skills/plugin-creator-agent-plugins/references/codex-migration.md) for an intentional conversion. For a requested compatibility-format source, use the client's creator when available.
 
@@ -18,9 +22,7 @@ Run the examples from `skills/plugin-creator-agent-plugins/`. Substitute your pa
 node scripts/validate-agent-plugin.mjs ../..
 ```
 
-This example checks Agent Plugin Tools itself. Replace `../..` with another plugin root as needed. The [validator](skills/plugin-creator-agent-plugins/references/validation.md) checks portable structure, basic skill frontmatter, supported MCP fields and package links. It does not start bundled code or interpret client-specific settings. If a repository has its own validation command, use that to include its checks.
-
-A request such as “Package this skill and validate the source” can finish here. Ask explicitly for local installation or shared distribution when you need it.
+This example checks Agent Plugin Tools itself. Replace `../..` with another plugin root as needed. The [validator](skills/plugin-creator-agent-plugins/references/validation.md) selects 1.0.0 or 1.1.0 offline and checks component schemas, basic skill frontmatter, MCP and hook configuration, icon paths and package links. It never runs handlers or servers. Use a repository's own validation command for additional checks. Ask explicitly for local installation or shared distribution when needed.
 
 ### Try a developer source in Codex
 
