@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -10,10 +10,12 @@ import { fileURLToPath } from 'node:url';
 import { scanHistory, databaseSchemas, inspectExports, validateReportPath } from './inspect-codex-session-compatibility.mjs';
 import { rolloutImagesFixture } from '../tools/agent/codex/fixtures/rollout-images.mjs';
 import { paginatedTurn, encodeTurn } from '../tools/agent/codex/fixtures/paginated-turn.mjs';
+import { supportsZstdRuntime } from '../tools/agent/codex/session-rollout-io.mjs';
 
+const zstdSupported = supportsZstdRuntime();
 const id = '00000000-0000-4000-8000-000000000001';
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'agent-compatibility-audit-'));
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'agent-compatibility-audit-'));
   // Cleanup stays within the exact disposable directory created above.
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = join(root, 'home'), exports = join(root, 'exports');
@@ -21,7 +23,7 @@ function fixture(t) {
   return { root, home, exports };
 }
 
-test('schema scan reads plain and compressed records without retaining scalar content', async t => {
+test('schema scan counts only readable files in mixed history and omits scalar content', async t => {
   const f = fixture(t), records = paginatedTurn();
   const secret = 'PRIVATE_BODY_SHOULD_NEVER_APPEAR';
   const orphan = structuredClone(records.find(r => r.payload.item?.type === 'CommandExecution'));
@@ -33,10 +35,12 @@ test('schema scan reads plain and compressed records without retaining scalar co
   writeFileSync(plain, bytes); writeFileSync(plain + '.zst', zstdCompressSync(bytes));
   const before = readFileSync(plain);
   const result = await scanHistory(f.home);
-  assert.equal(result.discovered, 2); assert.equal(result.completed, 2);
-  assert.equal(result.compressed, 1); assert.equal(result.complete, true);
-  assert.deepEqual(result.projectionHints, { itemsWithoutPriorTurnStart: 2, files: 2, limitedFiles: 0 });
-  assert.equal(result.unsupportedRecords, 2);
+  const readable = zstdSupported ? 2 : 1;
+  assert.equal(result.discovered, 2); assert.equal(result.completed, readable);
+  assert.equal(result.compressed, 1); assert.equal(result.complete, zstdSupported);
+  assert.deepEqual(result.errors, zstdSupported ? [] : [{ fileNumber: 2, code: 'ZSTD_RUNTIME_UNSUPPORTED' }]);
+  assert.deepEqual(result.projectionHints, { itemsWithoutPriorTurnStart: readable, files: readable, limitedFiles: 0 });
+  assert.equal(result.unsupportedRecords, readable);
   assert.equal(result.signatures[0].payloadFields.text, 'string');
   assert.equal(JSON.stringify(result).includes(secret), false);
   assert.deepEqual(readFileSync(plain), before);
@@ -47,7 +51,8 @@ test('broken compressed input is incomplete, not an empty successful inventory',
   writeFileSync(join(f.home, 'sessions', `rollout-${id}.jsonl.zst`), Buffer.from('broken'));
   const result = await scanHistory(f.home);
   assert.equal(result.discovered, 1); assert.equal(result.completed, 0);
-  assert.equal(result.complete, false); assert.equal(result.errors.length, 1);
+  assert.equal(result.complete, false);
+  assert.deepEqual(result.errors, [{ fileNumber: 1, code: zstdSupported ? 'ZSTD_INVALID' : 'ZSTD_RUNTIME_UNSUPPORTED' }]);
 });
 
 test('database inspection includes cascade edges but never reads row values', t => {
@@ -121,7 +126,10 @@ test('source-only CLI scans history without an export destination and refuses ex
   const saved = readFileSync(reportPath, 'utf8'), report = JSON.parse(saved);
   assert.equal(report.scope, 'source-only');
   assert.deepEqual(report.exports, { status: 'not-requested', reason: 'source-only' });
-  assert.equal(report.history.completed, 1);
+  assert.equal(report.history.discovered, 1);
+  assert.equal(report.history.completed, zstdSupported ? 1 : 0);
+  assert.equal(report.history.complete, zstdSupported);
+  assert.deepEqual(report.history.errors, zstdSupported ? [] : [{ fileNumber: 1, code: 'ZSTD_RUNTIME_UNSUPPORTED' }]);
   assert.equal(report.history.unsupportedRecords, 0);
   assert.equal(report.deletionAuthorized, false);
   assert.throws(() => validateReportPath(join(f.home, 'report.json'), f.home));
