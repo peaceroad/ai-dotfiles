@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ai-dotfiles-cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Use the ai-dotfiles agent CLI for managed development, Codex maintenance, and conversation lookup in current sessions and saved exports.",
   "homepage": "https://github.com/peaceroad/ai-dotfiles",
   "repository": "https://github.com/peaceroad/ai-dotfiles",

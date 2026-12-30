@@ -14,8 +14,8 @@ Choose the command for the requested effect. A status check or preview leaves ma
 | Link a source Skill, validate a developer plugin or refresh it locally | [Development targets](references/development.md) |
 | Check or publish shared copies, install a published standalone Skill | [Marketplace management](references/marketplace.md) |
 | Edit a human-owned GitHub-reference catalog without copying packages | [Reference catalogs](references/marketplace-catalog.md) |
-| Inspect permissions, processes, diagnostic logs, staging files or workarounds | [Codex diagnostics](references/codex-maintenance.md) |
-| List sessions, explain compression, manage exports and destinations, archive or delete | [Session operations](references/codex-sessions.md) |
+| Inspect permissions, processes, logs, staging files, workarounds or the Windows `codexapp` launcher | [Codex diagnostics](references/codex-maintenance.md) |
+| List sessions, explain compression, manage exports and destinations, archive or delete | [Session operations](references/codex-sessions.md). For warnings or deletion eligibility also read [coverage and protection](references/session-coverage.md). |
 | Find a conversation or decision, or check saved files | Use `codex-history`. For local text see `agent codex session search --help` and `session read --help`. For exports see `agent codex history help`. Keep the requested source and scope. |
 
 For mixed requests, select each relevant route. Use an authoring workflow for source edits. Publishing, installing and destructive maintenance have distinct effects. Do not start maintenance to answer a history question.

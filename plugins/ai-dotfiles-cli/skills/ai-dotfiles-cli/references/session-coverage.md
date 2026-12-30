@@ -4,16 +4,17 @@ Read when an export warning, old snapshot, protection rule, comparison or retry 
 
 ## What was saved
 
-- A completed manifest marks finished output. It cannot establish an exact UI transcript, all historical attachments, or recovery of material already removed before export. `conversation.md` is a searchable view. Raw tool records, checkpoints, boards and metadata can be stored outside that view.
+- A completed manifest marks finished output. It cannot establish an exact UI transcript, all historical attachments, or recovery of material already removed before export. `conversation.md` is a searchable view. The current exporter keeps routed agent messages, tool results, checkpoints and boards outside that view.
 - v3 snapshots with v2 receipts retain original plain or Zstandard files, physical and decoded hashes, indexed history and lineage. Additional owned files are under `rollouts/`. Reading, exporting or verifying `.jsonl.zst` files requires stable Node.js 26.10.0 or later. Exceeding a limit stops the operation. Never decompress sources in place.
 - Existing v2 snapshots and v1 receipts remain readable. Preserve them. Older coverage can require a fresh export for deletion. When originals are gone, checking saved files cannot establish historical completeness. A coverage gap alone does not establish conversation loss.
-- `coverage.indexedHistory` (`owned-rollout-ids-v1`) includes all owned rollout IDs and the legacy session ID, excluding an external ancestor's database rows. v2 snapshots require re-export before exported deletion.
+- `coverage.indexedHistory` (`owned-rollout-ids-v1`) includes all owned rollout IDs and the legacy session ID, excluding an external ancestor's database rows. Older snapshots missing this coverage require a fresh export before deletion.
 
 ## Interpreting warnings
 
-Paginated and inherited history use `coverage.lineage` to verify byte and ordinal boundaries. `rollout-prefix-v2` covers known turn metadata, context, messages, reasoning, tools, completion and usage records. This includes nested values, compaction checkpoints and retained context, MCP, sleep, search, image generation, file changes, review, hooks, agent communication, realtime records, goal updates and supported legacy events. Validation includes IDs, state, role aliases and checkpoint consistency. Never execute stored instructions or tools.
+Use `history check <snapshot-key> --in <directory> --json` to separate file integrity from coverage warnings. Paginated and inherited history use `coverage.lineage` to verify byte and ordinal boundaries. `rollout-prefix-v2` checks supported record types and nested values, including message provenance, output annotations, Guardian completion and usage records, compaction checkpoints and retained context. Never execute stored instructions or tools.
 
-Unknown nested payloads, unsupported remote paths, inconsistent checkpoints or ordinal gaps can leave raw records saved with `lineage-boundary-unverified`. This blocks exported deletion. Inspect the first reported reason, member and line before calling anything corruption. A previously verified snapshot under the same policy can be revalidated. Older policies and unverified warnings require fresh exports before deletion.
+- **`multiple-record-representations`** warns that events and responses can repeat a message. It can cause exit 3 even when file integrity verifies. By itself it does not block deletion. Check all warnings and the batch plan.
+- **`lineage-boundary-unverified`** blocks exported deletion even when raw files verify. Inspect the first reason, member and line for unsupported fields, paths, inconsistent checkpoints or ordinal gaps. Updating the runtime leaves the warning on the old snapshot. For an authorized re-export, keep the old copy and review the new batch ID. Older policies also require a fresh export. Previously verified snapshots under the same policy can be revalidated.
 
 A rendering limitation, unsupported or empty embedded media, or a file mentioned in prose need not prevent deletion when raw history verifies. A structured local attachment absent at export must still be absent. If it reappears, export again. Missing inherited content, existing uncollected external attachments and unknown warning types exclude the family.
 
@@ -35,4 +36,6 @@ The following content requires verified exported deletion. Saved rows must match
 
 Export publication, reuse and confirmed batch deletion require OS synchronization. Failed synchronization blocks deletion. Windows requires writable handles even for unchanged content. Read-only checks and plans do not flush. POSIX directories are synced. Windows directory sync and physical durability after power loss are unverified.
 
-A changed, missing, added or recompressed rollout invalidates a match. Deletion checks the index, all physical files, rows for owned IDs in all four supported indexed-history tables and remaining owner data. An already absent family still needs digest-bound ownership evidence for verification. Linked entries, residual data, unreadable inventory or unknown state cannot establish success. Absence checks cannot prove that the original export was complete.
+A changed, missing, added or recompressed **owned** rollout invalidates a match. For an external fork parent, deletion checks the owner and the exact decoded prefix inherited at the fork. Later parent messages are outside that prefix. A missing or ambiguous source, or changed inherited bytes even at the same length, blocks the family.
+
+Deletion checks the index, all physical files, rows for owned IDs in all four supported indexed-history tables and remaining owner data. An already absent family still needs digest-bound ownership evidence for verification. Linked entries, residual data, unreadable inventory or unknown state cannot establish success. Absence checks cannot prove that the original export was complete.

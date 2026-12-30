@@ -58,13 +58,13 @@ agent codex history batches --in <directory>
 agent codex session plan delete --exported <batch-id> --in <directory>
 ```
 
-The receipt selects the saved set. Never repeat the original date filter as a substitute. Inspect excluded families and warnings even on a successful preview. Read [coverage and protection](session-coverage.md) to interpret warnings, old exports, deletion eligibility or residual data. A failed integrity check, changed live data or uncertain ownership cannot prove safe deletion. Keep the originals and investigate.
+The receipt selects the saved set. Never repeat the original date filter as a substitute. **Check the eligible count and each `Skipped family` reason.** The preview can exit 0 and print a confirmation token even when every family is excluded. Read [coverage and protection](session-coverage.md) to interpret warnings, old exports, deletion eligibility or residual data. Keep the originals and investigate any failed integrity check, changed live data or uncertain ownership.
 
 For compressed sessions and attached forks, direct archive and delete are blocked. Deleting either kind or paginated history requires a verified batch and `session delete --exported`. Attached forks are separate conversations. A remaining fork protects its parent. When both are independently selected and eligible, let the CLI process the child first.
 
 Listing, search, reading, plans, export and saved-history access do not launch Codex. For archive and delete, the adapter calls `codex archive` or `codex delete` by UUID and checks the result. To bring an archived session back to the active list, use the official `codex unarchive` command. There is no `session unarchive`.
 
-Archive and delete through the adapter require Windows, PowerShell 7, closed clients, a verified local CLI startup profile and matching storage migration. The adapter checks the command and version and suppresses daemon reuse, background migration and compression for the invocation. Keep clients closed until completion. If blocked, use [process diagnostics](codex-maintenance.md#running-clients) and give the external-terminal command. Do not stop the active host or bypass a refusal.
+Archive and delete through the adapter require Windows, PowerShell 7, closed clients, a verified local CLI startup profile and matching storage migration. Check `session help` for the installed runtime's supported combinations. A successful search or export cannot establish compatibility. The adapter suppresses daemon reuse, background migration, compression and, where supported, new external image writes for that invocation. Keep clients closed until completion. For a running-client refusal use [process diagnostics](codex-maintenance.md#running-clients) and give the external-terminal command. Do not stop the active host or bypass a refusal.
 
 ## After an interruption or warning
 

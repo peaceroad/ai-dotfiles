@@ -8,9 +8,15 @@ Use `agent codex <tool> help` for supported platforms and confirmation requireme
 - `marketplace-staging status` lists temporary bundled Marketplace directories on Windows. This is separate from Marketplace sync. `clean` permanently removes eligible staging trees after at least 24 hours without changes, checks for links and locks, and requires an external interactive terminal with clients closed. Skips or interruption can leave candidates. Never infer permission to clean from a size report.
 - `skill-validator-utf8 status` identifies legacy validator versions. A recognized upstream UTF-8 fix needs no patch or restoration. Leave unknown files untouched.
 - `log-policy status` distinguishes occupied and reusable SQLite pages. Repeated replays can produce many unknown-turn warnings without establishing source record loss. Custom log or SQLite routing needs separate inspection. Suppression affects future diagnostic rows and preserves existing ones. Session exports do not include this diagnostic log.
-- For the Windows scrollbar workaround, inspect `app help`. Ordinary launch requires a closed app and external terminal. Debug launch exposes app control to local processes until exit. Use it only when that effect is requested and understood. Removing CSS leaves debugging enabled. `profile` can offer to register a shortcut.
+- For the Windows scrollbar workaround, use `app help`. Both launch modes require a closed app and an external terminal. Debug launch exposes app control to local processes until exit. Use it only when that effect is requested and understood. Removing CSS leaves debugging enabled.
 
 For an authorized change, preserve version, hash, schema and confirmation checks. If an external terminal is required, give the exact command and conditions. A zero exit can include cancellation. Verify the actual outcome.
+
+## Windows app launch
+
+The PowerShell 7 shortcut `codexapp` calls `agent.cmd codex app launch`. If the shortcut is missing, inspect `Get-Command codexapp` and `Get-Command agent.cmd` in the affected console. Use `agent codex app profile` to preview registration.
+
+If launch reports “no unique supported desktop entry point”, the launcher could not select a single default entry in the package manifest. Alternate modes can share the executable. Check the resolved runtime against the checkout with `--version`. Re-registering the shortcut cannot update the launcher. If the current runtime still reports ambiguity, leave the package intact and report the failure. Never select an arbitrary entry or enable debugging to bypass it.
 
 ## Running clients
 
