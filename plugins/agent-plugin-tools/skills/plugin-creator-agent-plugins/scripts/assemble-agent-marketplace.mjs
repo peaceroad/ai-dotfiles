@@ -21,8 +21,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validatePlugin, validateSkillFrontmatter } from "./validate-agent-plugin.mjs";
 
-const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
+const SCRIPT_DIR = path.dirname(SCRIPT_PATH);
 const SKILL_ROOT = path.dirname(SCRIPT_DIR);
 const SCHEMA_TEMPLATE = path.join(
   SKILL_ROOT,
@@ -256,14 +256,13 @@ async function assertOutputBoundary(root) {
 }
 
 async function assertSourceBoundary(root, source, kind, name, allowGeneratedSource) {
-  const canonical = await realpath(source);
+  const canonical = pathKey(await realpath(source));
   for (const output of ["plugins", "skills", ".agents"]) {
-    const destination = path.join(root, output);
-    if (!isWithin(pathKey(canonical), pathKey(destination))
-      && !isWithin(pathKey(destination), pathKey(canonical))) continue;
+    const destination = pathKey(path.join(root, output));
+    if (!isWithin(canonical, destination) && !isWithin(destination, canonical)) continue;
     // A scoped merge may use exactly an unselected generated package as context.
     if (allowGeneratedSource && output === kind
-      && pathKey(canonical) === pathKey(path.join(destination, name))) return;
+      && canonical === pathKey(path.join(destination, name))) return;
     fail(`Package source overlaps managed Marketplace output: ${displayPath(source)}`);
   }
 }
@@ -481,16 +480,17 @@ async function inspectPlugin(root, entry, {
   return plugin;
 }
 
-async function inspectPlugins(config, root, inspectionOptions) {
-  const plugins = [];
+async function inspectPackages(config, root, kind, inspectionOptions) {
+  const [inspect, label] = kind === "plugins" ? [inspectPlugin, "plugin"] : [inspectSkill, "Skill"];
+  const items = [];
   const names = new Set();
-  for (const entry of config.plugins) {
-    const plugin = await inspectPlugin(root, entry, inspectionOptions);
-    if (names.has(plugin.name)) fail(`Multiple configured sources use the plugin name ${plugin.name}.`);
-    names.add(plugin.name);
-    plugins.push(plugin);
+  for (const entry of config[kind]) {
+    const item = await inspect(root, entry, inspectionOptions);
+    if (names.has(item.name)) fail(`Multiple configured sources use the ${label} name ${item.name}.`);
+    names.add(item.name);
+    items.push(item);
   }
-  return plugins;
+  return items;
 }
 
 async function inspectSkill(root, entry, {
@@ -513,18 +513,6 @@ async function inspectSkill(root, entry, {
   return skill;
 }
 
-async function inspectSkills(config, root, inspectionOptions) {
-  const skills = [];
-  const names = new Set();
-  for (const entry of config.skills) {
-    const skill = await inspectSkill(root, entry, inspectionOptions);
-    if (names.has(skill.name)) fail(`Multiple configured sources use the Skill name ${skill.name}.`);
-    names.add(skill.name);
-    skills.push(skill);
-  }
-  return skills;
-}
-
 async function distributionEntries(directory, root) {
   const entries = await readdir(directory, { withFileTypes: true });
   if (entries.some((entry) => entry.name.toLowerCase() === ".git")) {
@@ -542,7 +530,25 @@ async function assertDistributionTree(root, directory = root) {
 export async function treeDigest(root, legacy = false) {
   const hash = createHash("sha256");
   const realRoot = await realpath(root);
-  const buffer = Buffer.allocUnsafe(256 * 1024);
+  // Modern files are hashed independently. Bound memory and open handles,
+  // and keep legacy bytes in the single shared hash in traversal order.
+  const buffers = [];
+  async function fileDigest(target, relative, slot) {
+    const stats = await lstat(target);
+    if (!stats.isFile()) fail(`File changed during inspection: ${relative}`);
+    if (legacy) hash.update(`f\0${relative}\0${stats.mode & 0o777}\0`);
+    const content = legacy ? hash : createHash("sha256");
+    const buffer = buffers[slot] ??= Buffer.allocUnsafe(256 * 1024);
+    const file = await open(target, "r");
+    try {
+      while (true) {
+        const { bytesRead } = await file.read(buffer, 0, buffer.length, null);
+        if (!bytesRead) break;
+        content.update(buffer.subarray(0, bytesRead));
+      }
+    } finally { await file.close(); }
+    return legacy ? "\0" : `f\0${relative}\0${content.digest("hex")}\0`;
+  }
   async function visit(directory, relativeDirectory) {
     const entries = await distributionEntries(directory, root);
     // Encode each name once, preserving byte order and the legacy collation.
@@ -551,26 +557,32 @@ export async function treeDigest(root, legacy = false) {
       const keys = new Map(entries.map(entry => [entry, Buffer.from(entry.name)]));
       entries.sort((a, b) => Buffer.compare(keys.get(a), keys.get(b)));
     }
-    for (const entry of entries) {
-      const relative = relativeDirectory ? `${relativeDirectory}/${entry.name}` : entry.name;
+    const prefix = relativeDirectory ? relativeDirectory + "/" : "";
+    for (let index = 0; index < entries.length;) {
+      const entry = entries[index++];
+      const relative = prefix + entry.name;
       const target = path.join(directory, entry.name);
+      if (entry.isFile()) {
+        if (legacy || !entries[index]?.isFile()) {
+          hash.update(await fileDigest(target, relative, 0));
+          continue;
+        }
+        const files = [fileDigest(target, relative, 0)];
+        while (files.length < 4 && entries[index]?.isFile()) {
+          const { name } = entries[index++];
+          files.push(fileDigest(path.join(directory, name), prefix + name, files.length));
+        }
+        // Drain every opened file even on failure. Fold in sorted order.
+        for (const result of await Promise.allSettled(files)) {
+          if (result.status === "rejected") throw result.reason;
+          hash.update(result.value);
+        }
+        continue;
+      }
       const stats = await lstat(target);
       if (stats.isDirectory()) {
         hash.update(legacy ? `d\0${relative}\0${stats.mode & 0o777}\0` : `d\0${relative}\0`);
         await visit(target, relative);
-      } else if (stats.isFile()) {
-        hash.update(legacy ? `f\0${relative}\0${stats.mode & 0o777}\0` : `f\0${relative}\0`);
-        const contentHash = legacy ? hash : createHash("sha256");
-        const file = await open(target, "r");
-        try {
-          while (true) {
-            const { bytesRead } = await file.read(buffer, 0, buffer.length, null);
-            if (bytesRead === 0) break;
-            contentHash.update(buffer.subarray(0, bytesRead));
-          }
-        } finally { await file.close(); }
-        if (!legacy) hash.update(contentHash.digest("hex"));
-        hash.update("\0");
       } else if (stats.isSymbolicLink()) {
         const linkTarget = await readlink(target);
         let resolvedTarget;
@@ -770,7 +782,7 @@ async function runInit(options) {
     plugins: entries,
     skills: [],
   }, options.root);
-  await inspectPlugins(config, options.root, { includeDigest: false });
+  await inspectPackages(config, options.root, "plugins", { includeDigest: false });
   const schemaText = await readFile(SCHEMA_TEMPLATE, "utf8");
   const schemaCurrent = await assertSchemaManaged(options.root, schemaText);
   await assertDestinationPath(options.root, configPath);
@@ -802,7 +814,7 @@ async function runAdd(options) {
     category: options.category,
   };
   const inspected = await inspectPlugin(options.root, entry, { includeDigest: false });
-  const existing = await inspectPlugins(config, options.root, {
+  const existing = await inspectPackages(config, options.root, "plugins", {
     validate: false,
     includeDigest: false,
   });
@@ -818,10 +830,10 @@ async function evaluate({ root, config: configurationPath, selectedPlugin, selec
   const scoped = Boolean(selectedPlugin || selectedSkill);
   const state = await loadState(root);
   const [catalogPlugins, inspectedSkills] = await Promise.all([
-    inspectPlugins(config, root, scoped
+    inspectPackages(config, root, "plugins", scoped
       ? { validate: false, includeDigest: false, allowGeneratedSource: true }
       : undefined),
-    inspectSkills(config, root, {
+    inspectPackages(config, root, "skills", {
       includeDigest: !scoped,
       allowGeneratedSource: scoped,
     }),
@@ -928,6 +940,28 @@ async function assertScopedBaseline({ root, merge, selectedPlugin, selectedSkill
   });
 }
 
+async function writeIfChanged(root, relative, text) {
+  const file = path.join(root, relative);
+  if (await pathType(file) === "file" && await readFile(file, "utf8") === text) return;
+  await writeAtomic(root, file, text);
+  console.log(`Updated: ${relative.replaceAll(path.sep, "/")}`);
+}
+
+async function packageState(root, state, kind, items, scoped) {
+  const entries = { ...state?.[kind] };
+  const retained = [];
+  for (const item of items) entries[item.name] = { digest: item.digest };
+  if (!scoped) {
+    const configured = new Set(items.map((item) => item.name));
+    for (const name of Object.keys(entries).sort()) {
+      if (configured.has(name)) continue;
+      if (await pathType(path.join(root, kind, name)) === null) delete entries[name];
+      else retained.push(name);
+    }
+  }
+  return { entries, retained };
+}
+
 async function runSync(options) {
   const inspection = await evaluate(options);
   const { plugins, skills, catalogText, catalogDigest, skillCatalogText, skillCatalogDigest, schemaText, state } = inspection;
@@ -990,62 +1024,25 @@ async function runSync(options) {
       }
     }
     if (!selected || options.merge) {
-      const catalogPath = path.join(options.root, CATALOG_RELATIVE_PATH);
-      if ((await pathType(catalogPath)) !== "file" || await readFile(catalogPath, "utf8") !== catalogText) {
-        await writeAtomic(options.root, catalogPath, catalogText);
-        console.log(`Updated: ${CATALOG_RELATIVE_PATH.replaceAll(path.sep, "/")}`);
-      }
+      await writeIfChanged(options.root, CATALOG_RELATIVE_PATH, catalogText);
     }
     if (!selected || options.merge || options.selectedSkill) {
-      const skillCatalogPath = path.join(options.root, SKILL_CATALOG_RELATIVE_PATH);
-      if ((await pathType(skillCatalogPath)) !== "file" || await readFile(skillCatalogPath, "utf8") !== skillCatalogText) {
-        await writeAtomic(options.root, skillCatalogPath, skillCatalogText);
-        console.log(`Updated: ${SKILL_CATALOG_RELATIVE_PATH.replaceAll(path.sep, "/")}`);
-      }
+      await writeIfChanged(options.root, SKILL_CATALOG_RELATIVE_PATH, skillCatalogText);
     }
 
-    const statePlugins = { ...(state?.plugins ?? {}) };
-    for (const plugin of plugins) statePlugins[plugin.name] = { digest: plugin.digest };
-    const stateSkills = { ...(state?.skills ?? {}) };
-    for (const skill of skills) stateSkills[skill.name] = { digest: skill.digest };
-    const retainedPlugins = [];
-    const retainedSkills = [];
-    if (!selected) {
-      const configuredNames = new Set(plugins.map((plugin) => plugin.name));
-      for (const name of Object.keys(statePlugins).sort()) {
-        if (configuredNames.has(name)) continue;
-        if ((await pathType(path.join(options.root, PLUGINS_RELATIVE_PATH, name))) === null) {
-          delete statePlugins[name];
-        } else {
-          retainedPlugins.push(name);
-        }
-      }
-      const configuredSkillNames = new Set(skills.map((skill) => skill.name));
-      for (const name of Object.keys(stateSkills).sort()) {
-        if (configuredSkillNames.has(name)) continue;
-        if ((await pathType(path.join(options.root, SKILLS_RELATIVE_PATH, name))) === null) {
-          delete stateSkills[name];
-        } else {
-          retainedSkills.push(name);
-        }
-      }
-    }
+    const pluginState = await packageState(options.root, state, PLUGINS_RELATIVE_PATH, plugins, selected);
+    const skillState = await packageState(options.root, state, SKILLS_RELATIVE_PATH, skills, selected);
     const stateDocument = {
       $comment: STATE_MARKER,
       schemaVersion: 1,
       marketplaceDigest: catalogDigest,
       skillCatalogDigest,
-      plugins: statePlugins,
-      skills: stateSkills,
+      plugins: pluginState.entries,
+      skills: skillState.entries,
     };
-    const statePath = path.join(options.root, STATE_RELATIVE_PATH);
-    const stateText = jsonText(stateDocument);
-    if ((await pathType(statePath)) !== "file" || await readFile(statePath, "utf8") !== stateText) {
-      await writeAtomic(options.root, statePath, stateText);
-      console.log(`Updated: ${STATE_RELATIVE_PATH.replaceAll(path.sep, "/")}`);
-    }
-    for (const name of retainedPlugins) console.log(`WARNING: Retained unreferenced generated plugin: plugins/${name}`);
-    for (const name of retainedSkills) console.log(`WARNING: Retained unreferenced generated Skill: skills/${name}`);
+    await writeIfChanged(options.root, STATE_RELATIVE_PATH, jsonText(stateDocument));
+    for (const name of pluginState.retained) console.log(`WARNING: Retained unreferenced generated plugin: plugins/${name}`);
+    for (const name of skillState.retained) console.log(`WARNING: Retained unreferenced generated Skill: skills/${name}`);
     if (!changed.length && !selected) console.log("Plugin copies are current; Skill copies are current.");
     console.log(options.selectedPlugin
       ? `Marketplace plugin sync complete: ${options.selectedPlugin}. Other plugin copies were not checked; Skill copies were not checked.`

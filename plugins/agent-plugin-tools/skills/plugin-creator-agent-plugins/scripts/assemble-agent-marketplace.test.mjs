@@ -887,6 +887,9 @@ test("streamed tree digests match buffered vectors for empty, binary, nested and
     await mkdir(path.join(root, "nested"));
     await writeFile(path.join(root, "empty"), Buffer.alloc(0));
     await writeFile(path.join(root, "Z.bin"), Buffer.from(Array.from({ length: 700003 }, (_, i) => i % 251)));
+    for (let i = 0; i < 9; i++) {
+      await writeFile(path.join(root, `data-${i}`), Buffer.alloc(i % 2 ? i : 300000 + i, i));
+    }
     await writeFile(path.join(root, "nested", "é.txt"), "text\u0000tail\n");
     try { await symlink("Z.bin", path.join(root, "link"), "file"); }
     catch (error) {
@@ -915,6 +918,39 @@ test("streamed tree digests match buffered vectors for empty, binary, nested and
       }
       await buffered(root);
       assert.equal(await treeDigest(root, legacy), `${legacy ? "sha256" : "sha256-tree-v2"}:${hash.digest("hex")}`);
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("a failed file read drains its batch before the digest rejects", async (t) => {
+  const { default: fs } = await import("node:fs/promises");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const root = await mkdtemp(path.join(os.tmpdir(), "assembler-read-error-"));
+  const openFile = fs.open;
+  const opened = new Set();
+  const closed = new Set();
+  try {
+    for (const name of ["a", "b", "c", "d", "e"]) await writeFile(path.join(root, name), name);
+    const mocked = t.mock.method(fs, "open", async (target, flags) => {
+      const file = await openFile(target, flags);
+      const name = path.basename(target);
+      opened.add(name);
+      return {
+        async read(...args) {
+          if (name === "a") throw new Error("synthetic read error");
+          return file.read(...args);
+        },
+        async close() { await file.close(); closed.add(name); },
+      };
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(treeDigest(root), /synthetic read error/);
+      assert.deepEqual(opened, new Set(["a", "b", "c", "d"]));
+      assert.deepEqual(closed, opened);
+    } finally {
+      mocked.mock.restore();
+      syncBuiltinESMExports();
     }
   } finally { await rm(root, { recursive: true, force: true }); }
 });

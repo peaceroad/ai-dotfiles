@@ -157,12 +157,18 @@ function trimYamlWhitespace(value) {
 
 function frontmatterValue(lines, key) {
   const pattern = new RegExp(`^${key}:(?:[ \t]+([^\r\n]*)|)$`, "u");
-  const matches = lines.map((line, index) => ({ match: pattern.exec(line), index }))
-    .filter(({ match }) => match);
-  if (matches.length === 0) return null;
-  if (matches.length > 1) throw new Error(`${key} must not be repeated.`);
-  const { match, index } = matches[0];
-  const continuation = lines.slice(index + 1).find((line) => trimYamlWhitespace(line) && !trimYamlWhitespace(line).startsWith("#"));
+  let match;
+  let continuation;
+  for (const line of lines) {
+    const field = pattern.exec(line);
+    if (field) {
+      if (match) throw new Error(`${key} must not be repeated.`);
+      match = field;
+    } else if (match && !continuation && !/^[ \t]*(?:#|$)/u.test(line)) {
+      continuation = line;
+    }
+  }
+  if (!match) return null;
   if (continuation && /^[ \t]/u.test(continuation)) {
     throw new Error(`${key} uses unsupported multiline YAML; use a single-line string or a full YAML validator.`);
   }
@@ -192,14 +198,13 @@ export function validateSkillFrontmatter(text, directoryName, label = "SKILL.md"
   if (directoryName.length > 64 || !SKILL_NAME.test(directoryName)) {
     errors.push(`Skill directory name does not satisfy the Agent Skills rules: ${directoryName}`);
   }
-  const lines = text.split(/\r?\n/u);
-  if (lines[0] !== "---") return { errors: [...errors, `${label} has no YAML frontmatter.`] };
-  const end = lines.findIndex((line, index) => index > 0 && line === "---");
-  if (end < 0) return { errors: [...errors, `The YAML frontmatter in ${label} is not closed.`] };
+  if (!/^---(?:\r?\n|$)/u.test(text)) return { errors: [...errors, `${label} has no YAML frontmatter.`] };
+  const end = /\r?\n---(?=\r?\n|$)/u.exec(text);
+  if (!end) return { errors: [...errors, `The YAML frontmatter in ${label} is not closed.`] };
   let name;
   let description;
   try {
-    const frontmatter = lines.slice(1, end);
+    const frontmatter = text.slice(0, end.index).split(/\r?\n/u).slice(1);
     name = frontmatterValue(frontmatter, "name");
     description = frontmatterValue(frontmatter, "description");
   } catch (error) {

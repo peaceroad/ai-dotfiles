@@ -336,9 +336,9 @@ function parseJson(text, label) {
   }
 }
 
-function listConfigFiles(repositoryRoot) {
+export function listConfigFiles(repositoryRoot) {
   const configDirectory = join(repositoryRoot, CONFIG_DIRECTORY);
-  if (!existsSync(configDirectory) || !statSync(configDirectory).isDirectory()) {
+  if (!statSync(configDirectory, { throwIfNoEntry: false })?.isDirectory()) {
     return [];
   }
   return readdirSync(configDirectory, { withFileTypes: true })
@@ -367,13 +367,15 @@ function findConfigsFrom(startPath) {
 }
 
 function discoverConfigPath() {
-  const candidates = [
-    ...findConfigsFrom(process.cwd()),
-    ...findConfigsFrom(dirname(SCRIPT_DIR)),
-  ];
-  const unique = candidates.filter(
-    (candidate, index) => candidates.findIndex((other) => samePath(candidate, other)) === index,
-  );
+  // Resolve each candidate once, preserving the first spelling of any alias.
+  const paths = new Map();
+  for (const start of new Set([process.cwd(), dirname(SCRIPT_DIR)])) {
+    for (const candidate of findConfigsFrom(start)) {
+      const key = normalizedPath(candidate);
+      if (!paths.has(key)) paths.set(key, candidate);
+    }
+  }
+  const unique = [...paths.values()];
   if (unique.length === 0) {
     fail(
       `No <plugin-root> was given and no ${CONFIG_PATH_PATTERN} file could be found.`,

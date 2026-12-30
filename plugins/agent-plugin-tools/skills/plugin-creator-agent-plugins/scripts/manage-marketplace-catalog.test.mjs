@@ -157,6 +157,31 @@ test("ambiguous existing selectors preserve on description edit, explicit select
   assert.equal(resolved.entries[0].status, "supported");
   assert.equal(Object.hasOwn((await f.read()).plugins[0].source, "sha"), false);
 });
+test("single-entry edits report the same entries and warnings as a fresh inspection", async (t) => {
+  const f = await fixture(t);
+  await f.run("init", { name: "example" });
+  const catalog = await f.read();
+  catalog.plugins = ["first", "middle", "last"].map((name) => ({
+    name, source: { source: "url", url: `https://github.com/example/${name}` },
+  }));
+  await f.write(catalog);
+  for (const [action, options] of [
+    ["update", { name: "middle", sha }],
+    ["remove", { name: "middle" }],
+    ["add", { name: "another", repo: "example/another", ref: "main" }],
+  ]) {
+    const preview = await f.run(action, { ...options, dryRun: true });
+    const written = await f.run(action, options);
+    const fresh = await f.run("list");
+    for (const result of [preview, written]) {
+      assert.deepEqual(result.entries, fresh.entries);
+      assert.deepEqual(result.warnings, fresh.warnings);
+      assert.equal(result.changes.before?.name, action === "add" ? undefined : options.name);
+      assert.equal(result.changes.after?.name, action === "remove" ? undefined : options.name);
+    }
+  }
+});
+
 test("JSON duplicate decoded keys, malformed input and numeric rounding are refused", () => {
   for (const raw of ['{"x":1,"x":2}', '{"x":1,"\\u0078":2}', '{"a":{"b":1,"b":2}}', '{', '{"n":9007199254740993}', '{"n":0.10000000000000001}', '{"n":1e999}', '{"n":1e-999}', '{"n":-0}']) assert.throws(() => parseCatalogJson(Buffer.from(raw)), CatalogError);
   assert.deepEqual(parseCatalogJson(Buffer.from('{"n":1.25,"a":[null,true,false,"escaped \\\" key",1e3]}')), { n: 1.25, a: [null, true, false, 'escaped " key', 1000] });

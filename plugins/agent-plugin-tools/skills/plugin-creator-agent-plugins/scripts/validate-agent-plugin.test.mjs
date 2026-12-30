@@ -12,37 +12,29 @@ const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "validate
 const tempRoot = await mkdtemp(path.join(os.tmpdir(), "validate-agent-plugin-"));
 const pluginSchema = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
 const mcpSchema = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
-let failed = false;
+// Package cases exercise the exported validator. Keep process boundaries for
+// exit codes, JSON serialization, diagnostic redaction and alternate homes.
+async function checkPackage(name, pluginRoot, expected) {
+  const { result } = await validatePlugin(pluginRoot);
+  checkResult(name, result, expected);
+}
 
-function run(name, pluginRoot, expected, env = process.env) {
-  const result = spawnSync(process.execPath, [script, pluginRoot, "--json"], { encoding: "utf8", env });
-  let output;
-  try {
-    output = JSON.parse(result.stdout);
-  } catch {
-    output = { stdout: result.stdout, stderr: result.stderr };
+function checkCli(name, pluginRoot, expected, env = process.env) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [script, pluginRoot, "--json"], { encoding: "utf8", env });
+  if (expected.forbiddenText) assert.ok(!(stdout + stderr).includes(expected.forbiddenText), name);
+  assert.equal(status, expected.status, name);
+  checkResult(name, JSON.parse(stdout), expected);
+}
+
+function checkResult(name, result, expected) {
+  assert.equal(result.ok, expected.status === 0, name);
+  if (expected.errorIncludes) assert.ok(result.errors.join("\n").includes(expected.errorIncludes), name);
+  if (expected.warningIncludes) assert.ok(result.warnings.join("\n").includes(expected.warningIncludes), name);
+  if (expected.errorCount !== undefined) assert.equal(result.errors.length, expected.errorCount, name);
+  for (const key of ["skills", "hasMcp", "hasHooks", "specVersion"]) {
+    if (key in expected) assert.equal(result[key], expected[key], name);
   }
-  const actualStatus = result.status ?? 1;
-  const errorText = Array.isArray(output.errors) ? output.errors.join("\n") : "";
-  const warningText = Array.isArray(output.warnings) ? output.warnings.join("\n") : "";
-  const problems = [];
-  if (actualStatus !== expected.status) problems.push(`expected status ${expected.status}, got ${actualStatus}`);
-  if (output.ok !== (expected.status === 0)) problems.push(`expected ok ${expected.status === 0}, got ${output.ok}`);
-  if (expected.errorIncludes && !errorText.includes(expected.errorIncludes)) problems.push(`missing error: ${expected.errorIncludes}`);
-  if (expected.errorCount !== undefined && output.errors?.length !== expected.errorCount) problems.push(`expected ${expected.errorCount} errors, got ${output.errors?.length}`);
-  if (expected.skills !== undefined && output.skills !== expected.skills) problems.push(`expected ${expected.skills} skills, got ${output.skills}`);
-  if (expected.forbiddenText && `${result.stdout}${result.stderr}`.includes(expected.forbiddenText)) problems.push("output contains a private diagnostic path");
-  if (expected.hasMcp !== undefined && output.hasMcp !== expected.hasMcp) problems.push(`expected hasMcp ${expected.hasMcp}, got ${output.hasMcp}`);
-  if (expected.hasHooks !== undefined && output.hasHooks !== expected.hasHooks) problems.push(`expected hasHooks ${expected.hasHooks}, got ${output.hasHooks}`);
-  if (expected.warningIncludes && !warningText.includes(expected.warningIncludes)) problems.push(`missing warning: ${expected.warningIncludes}`);
-  if (expected.specVersion && output.specVersion !== expected.specVersion) problems.push(`expected specVersion ${expected.specVersion}, got ${output.specVersion}`);
-  if (problems.length > 0) {
-    failed = true;
-    console.error(`FAIL ${name}: ${problems.join("; ")}`);
-    console.error(JSON.stringify(output, null, 2));
-  } else {
-    console.log(`PASS ${name}`);
-  }
+  console.log("PASS " + name);
 }
 
 async function writeJson(file, value) {
@@ -100,7 +92,7 @@ async function checkVersions() {
   await save("mcp.json", { $schema: mcpSchema, mcpServers: {} });
   await reject("hooks.json", hooks, /requires.*1\.1\.0/);
   await save("hooks.json", { hooks: { custom: [] } });
-  run("legacy client hooks stay outside portable validation", root,
+  checkCli("legacy client hooks stay outside portable validation", root,
     { status: 0, specVersion: "1.0.0", hasHooks: false, warningIncludes: "client-specific" });
   await save("plugin.json", manifest);
   await save("hooks.json", { ...hooks, hooks: {} });
@@ -128,9 +120,9 @@ async function checkVersions() {
     ...["", "node script.js", "node|sh", "/bin/sh", "../run", "./../run", "./", "C:run", "${PLUGIN_ROOT}"].map((command) => [{ command }, /\.command/]),
   ]) await reject("hooks.json", { ...hooks, hooks: { Stop: [handler, invalid] } }, expected);
   await writeFile(path.join(root, "hooks.json"), "synthetic-private-token");
-  run("hook syntax errors omit input", root, { status: 1, errorIncludes: "not valid JSON", forbiddenText: "synthetic-private-token" });
+  checkCli("hook syntax errors omit input", root, { status: 1, errorIncludes: "not valid JSON", forbiddenText: "synthetic-private-token" });
   await save("hooks.json", hooks);
-  run("1.1.0 with all events and MCP transports", root,
+  checkCli("1.1.0 with all events and MCP transports", root,
     { status: 0, hasMcp: true, hasHooks: true, specVersion: "1.1.0", warningIncludes: "legacy HTTP+SSE" });
   await assert.rejects(readFile(marker), { code: "ENOENT" });
   await mkdir(path.join(root, "assets"));
@@ -152,10 +144,19 @@ async function checkVersions() {
 
 try {
   await checkVersions();
+  for (const newline of ["\n", "\r\n"]) {
+    const header = ["---", "name: demo", "description: A test", "---"].join(newline);
+    const expected = { name: "demo", description: "A test", errors: [] };
+    assert.deepEqual(validateSkillFrontmatter(header, "demo"), expected);
+    const body = ["name: unrelated", "description: other", "---"].join(newline);
+    assert.deepEqual(validateSkillFrontmatter(header + newline + body, "demo"), expected);
+    assert.match(validateSkillFrontmatter(header + "suffix", "demo").errors[0], /not closed/);
+  }
+  console.log("PASS frontmatter stops at the first exact LF or CRLF delimiter");
   for (const file of ["plugin.json", "mcp.json"]) {
     const root = await createPlugin(`private-json-${file}`);
     await writeFile(path.join(root, file), 'synthetic-private-token: invalid JSON');
-    run(`${file} parse errors do not quote input`, root, { status: 1, errorIncludes: "is not valid JSON", forbiddenText: "synthetic-private-token" });
+    checkCli(`${file} parse errors do not quote input`, root, { status: 1, errorIncludes: "is not valid JSON", forbiddenText: "synthetic-private-token" });
     const result = spawnSync(process.execPath, [script, root], { encoding: "utf8" });
     assert.equal(result.status, 1);
     assert.doesNotMatch(result.stdout + result.stderr, /synthetic-private-token/);
@@ -178,7 +179,7 @@ try {
     for (const [name, value] of invalidRoots) {
       const root = await createPlugin(`${file}-${name}`);
       await writeJson(path.join(root, file), value);
-      run(`${file} rejects ${name} root`, root, {
+      await checkPackage(`${file} rejects ${name} root`, root, {
         status: 1,
         errorIncludes: `The root of ${file} must be an object.`,
         errorCount: 1,
@@ -188,7 +189,7 @@ try {
 
     const emptyObject = await createPlugin(`${file}-empty-object`);
     await writeJson(path.join(emptyObject, file), {});
-    run(`${file} validates required object properties`, emptyObject, {
+    await checkPackage(`${file} validates required object properties`, emptyObject, {
       status: 1,
       errorIncludes: `${file}.$schema must be`,
       errorCount: 2,
@@ -197,7 +198,7 @@ try {
 
     const malformed = await createPlugin(`${file}-malformed`);
     await writeFile(path.join(malformed, file), "{", "utf8");
-    run(`${file} reports only its parse error`, malformed, {
+    await checkPackage(`${file} reports only its parse error`, malformed, {
       status: 1,
       errorIncludes: `${file} is not valid JSON:`,
       errorCount: 1,
@@ -207,7 +208,7 @@ try {
     const nonRegular = await createPlugin(`${file}-non-regular`);
     await rm(path.join(nonRegular, file), { force: true });
     await mkdir(path.join(nonRegular, file));
-    run(`${file} rejects a non-regular file without a root-type error`, nonRegular, {
+    await checkPackage(`${file} rejects a non-regular file without a root-type error`, nonRegular, {
       status: 1,
       errorIncludes: `${file} must be a regular file.`,
       errorCount: 1,
@@ -216,7 +217,7 @@ try {
 
     const missing = await createPlugin(`${file}-missing`);
     await rm(path.join(missing, file), { force: true });
-    run(`${file} ${hasMcp ? "is optional" : "is required"}`, missing, {
+    await checkPackage(`${file} ${hasMcp ? "is optional" : "is required"}`, missing, {
       status: hasMcp ? 0 : 1,
       errorIncludes: hasMcp ? undefined : "Cannot read plugin.json:",
       errorCount: hasMcp ? 0 : 1,
@@ -225,7 +226,7 @@ try {
   }
 
   const emptyMcp = await createPlugin("empty-mcp", { mcp: {} });
-  run("valid empty MCP server object", emptyMcp, { status: 0, errorCount: 0, hasMcp: true });
+  await checkPackage("valid empty MCP server object", emptyMcp, { status: 0, errorCount: 0, hasMcp: true });
 
   const valid = await createPlugin("valid.plugin", {
     manifest: { $schema: pluginSchema, name: "valid.plugin", extensions: { "com.example.client": {} } },
@@ -237,45 +238,45 @@ try {
   await mkdir(path.join(valid, "skills", "greet", "support", "nested"), { recursive: true });
   await writeFile(path.join(valid, "skills", "greet", "SKILL.md"), "---\nname: greet\ndescription: Greet users when they request a greeting.\n---\n\nGreet the user.\n", "utf8");
   await writeFile(path.join(valid, "skills", "greet", "support", "nested", "SKILL.md"), "---\nname: ignored\ndescription: This nested file is not a discovered plugin skill.\n---\n", "utf8");
-  run("valid skills and MCP package", valid, { status: 0, specVersion: "1.0.0" });
+  checkCli("valid skills and MCP package", valid, { status: 0, specVersion: "1.0.0" });
 
   const unknownKey = await createPlugin("unknown-key", { manifest: { $schema: pluginSchema, name: "unknown-key", skills: "./skills" } });
-  run("unknown manifest key", unknownKey, { status: 1, errorIncludes: "Unsupported top-level key" });
+  await checkPackage("unknown manifest key", unknownKey, { status: 1, errorIncludes: "Unsupported top-level key" });
 
   const legacyOnly = path.join(tempRoot, "legacy-only");
   await mkdir(path.join(legacyOnly, ".codex-plugin"), { recursive: true });
   await writeJson(path.join(legacyOnly, ".codex-plugin", "plugin.json"), { name: "legacy-only" });
-  run("missing root manifest", legacyOnly, { status: 1, errorIncludes: "Cannot read plugin.json" });
+  await checkPackage("missing root manifest", legacyOnly, { status: 1, errorIncludes: "Cannot read plugin.json" });
 
   const insecureMcp = await createPlugin("insecure-mcp", { mcp: { remote: { type: "streamable-http", url: "http://example.com/mcp" } } });
-  run("non-loopback HTTP MCP", insecureMcp, { status: 1, errorIncludes: "must use HTTPS" });
+  await checkPackage("non-loopback HTTP MCP", insecureMcp, { status: 1, errorIncludes: "must use HTTPS" });
 
   const ipv4LoopbackMcp = await createPlugin("ipv4-loopback-mcp", { mcp: { remote: { type: "streamable-http", url: "http://127.0.0.2/mcp" } } });
-  run("IPv4 loopback range HTTP MCP", ipv4LoopbackMcp, { status: 0 });
+  await checkPackage("IPv4 loopback range HTTP MCP", ipv4LoopbackMcp, { status: 0 });
 
   const ipv6LoopbackMcp = await createPlugin("ipv6-loopback-mcp", { mcp: { remote: { type: "streamable-http", url: "http://[::1]/mcp" } } });
-  run("IPv6 loopback HTTP MCP", ipv6LoopbackMcp, { status: 0 });
+  await checkPackage("IPv6 loopback HTTP MCP", ipv6LoopbackMcp, { status: 0 });
 
   const nonLoopbackMcp = await createPlugin("non-loopback-mcp", { mcp: { remote: { type: "streamable-http", url: "http://128.0.0.1/mcp" } } });
-  run("non-loopback IPv4 HTTP MCP", nonLoopbackMcp, { status: 1, errorIncludes: "must use HTTPS" });
+  await checkPackage("non-loopback IPv4 HTTP MCP", nonLoopbackMcp, { status: 1, errorIncludes: "must use HTTPS" });
 
   const badNamespace = await createPlugin("bad-namespace", { manifest: { $schema: pluginSchema, name: "bad-namespace", extensions: { codex: {} } } });
-  run("invalid extension namespace", badNamespace, { status: 1, errorIncludes: "reverse-domain notation" });
+  await checkPackage("invalid extension namespace", badNamespace, { status: 1, errorIncludes: "reverse-domain notation" });
 
   const absoluteCommand = await createPlugin("absolute-command", { mcp: { local: { type: "stdio", command: "C:\\tools\\server.exe" } } });
-  run("absolute stdio command", absoluteCommand, { status: 1, errorIncludes: "bare executable name" });
+  await checkPackage("absolute stdio command", absoluteCommand, { status: 1, errorIncludes: "bare executable name" });
 
   const escapingCommand = await createPlugin("escaping-command", { mcp: { local: { type: "stdio", command: "./../server" } } });
-  run("escaping plugin-relative command", escapingCommand, { status: 1, errorIncludes: "inside the plugin root" });
+  await checkPackage("escaping plugin-relative command", escapingCommand, { status: 1, errorIncludes: "inside the plugin root" });
 
   const escapingCwd = await createPlugin("escaping-cwd", { mcp: { local: { type: "stdio", command: "node", cwd: "${PLUGIN_DATA}/../outside" } } });
-  run("escaping MCP cwd", escapingCwd, { status: 1, errorIncludes: "inside the ${PLUGIN_DATA} root" });
+  await checkPackage("escaping MCP cwd", escapingCwd, { status: 1, errorIncludes: "inside the ${PLUGIN_DATA} root" });
 
   const invalidScheme = await createPlugin("invalid-scheme", { mcp: { remote: { type: "streamable-http", url: "ftp://localhost/mcp" } } });
-  run("non-HTTP MCP URL", invalidScheme, { status: 1, errorIncludes: "HTTP or HTTPS" });
+  await checkPackage("non-HTTP MCP URL", invalidScheme, { status: 1, errorIncludes: "HTTP or HTTPS" });
 
   const fragmentUrl = await createPlugin("fragment-url", { mcp: { remote: { type: "streamable-http", url: "https://example.com/mcp#tools" } } });
-  run("MCP URL fragment", fragmentUrl, { status: 1, errorIncludes: "must not contain a fragment" });
+  await checkPackage("MCP URL fragment", fragmentUrl, { status: 1, errorIncludes: "must not contain a fragment" });
 
   for (const [name, server, errorIncludes] of [
     ["inherited-transport", { type: "constructor" }, ".type must be"],
@@ -286,21 +287,21 @@ try {
     ["server-extension", { type: "streamable-http", url: "https://example.org/mcp", extensions: { "com.openai": {} } }, "Unsupported key"],
   ]) {
     const root = await createPlugin(name, { mcp: { test: server } });
-    run(name, root, { status: 1, errorIncludes, errorCount: 1 });
+    await checkPackage(name, root, { status: 1, errorIncludes, errorCount: 1 });
   }
   const overlay = await createPlugin("openai-overlay", {
     manifest: { $schema: pluginSchema, name: "openai-overlay", extensions: { "com.openai": { interface: { displayName: "Test" } } } },
     mcp: { test: { type: "streamable-http", url: "https://example.org/mcp?value=%23@test" } },
   });
-  run("OpenAI manifest extension and escaped fragment", overlay, { status: 0 });
+  await checkPackage("OpenAI manifest extension and escaped fragment", overlay, { status: 0 });
 
   const legacySse = await createPlugin("legacy-sse", { mcp: { events: { type: "sse", url: "https://example.com/sse" } } });
-  run("legacy SSE warning", legacySse, { status: 0, warningIncludes: "legacy HTTP+SSE" });
+  await checkPackage("legacy SSE warning", legacySse, { status: 0, warningIncludes: "legacy HTTP+SSE" });
 
   const badSkill = await createPlugin("bad-skill");
   await mkdir(path.join(badSkill, "skills", "actual-name"), { recursive: true });
   await writeFile(path.join(badSkill, "skills", "actual-name", "SKILL.md"), "---\nname: different-name\ndescription: Test mismatch handling.\n---\n", "utf8");
-  run("skill name mismatch", badSkill, { status: 1, errorIncludes: "does not match its parent directory" });
+  await checkPackage("skill name mismatch", badSkill, { status: 1, errorIncludes: "does not match its parent directory" });
 
 
   for (const [name, headers, status, errorIncludes] of [
@@ -310,7 +311,7 @@ try {
     ["valid-headers", { "X-Test": "one", "X-Count": "2" }, 0, undefined],
   ]) {
     const root = await createPlugin(name, { mcp: { remote: { type: "streamable-http", url: "https://example.com/mcp", headers } } });
-    run(name, root, { status, errorIncludes });
+    await checkPackage(name, root, { status, errorIncludes });
   }
 
   const scalars = [
@@ -352,7 +353,7 @@ try {
     const root = await createPlugin(`scalar-${name}`);
     await mkdir(path.join(root, "skills", "demo"), { recursive: true });
     await writeFile(path.join(root, "skills", "demo", "SKILL.md"), text);
-    run(`contained Skill ${name}`, root, { status: expected === null ? 1 : 0, skills: 1 });
+    await checkPackage(`contained Skill ${name}`, root, { status: expected === null ? 1 : 0, skills: 1 });
   }
 
   for (const key of ["name", "description"]) {
@@ -361,7 +362,7 @@ try {
     const root = await createPlugin(`unseparated-${key}`);
     await mkdir(path.join(root, "skills", "demo"), { recursive: true });
     await writeFile(path.join(root, "skills", "demo", "SKILL.md"), text);
-    run(`contained Skill requires ${key} separator whitespace`, root, { status: 1, skills: 1 });
+    await checkPackage(`contained Skill requires ${key} separator whitespace`, root, { status: 1, skills: 1 });
   }
 
   let linksAvailable = true;
@@ -386,12 +387,12 @@ try {
     await symlink("metadata.md", path.join(root, "..data", "demo", "SKILL.md"), "file");
     const metadata = path.join(root, "..data", "demo", "metadata.md");
     await writeFile(metadata, "---\nname: demo\ndescription: Internal links are discoverable.\n---\n");
-    run("internal manifest, MCP, skills and Skill links", root, { status: 0, hasMcp: true, skills: 1 });
+    await checkPackage("internal manifest, MCP, skills and Skill links", root, { status: 0, hasMcp: true, skills: 1 });
     await writeFile(metadata, "---\nname: wrong\ndescription: Invalid linked content is checked.\n---\n");
-    run("linked Skill content is validated", root, { status: 1, errorIncludes: "does not match its parent directory", skills: 1 });
+    await checkPackage("linked Skill content is validated", root, { status: 1, errorIncludes: "does not match its parent directory", skills: 1 });
     const rootAlias = path.join(tempRoot, "root-alias");
     await symlink(root, rootAlias, "junction");
-    run("package root alias preserves linked validation", rootAlias, { status: 1, errorIncludes: "does not match its parent directory", skills: 1 });
+    await checkPackage("package root alias preserves linked validation", rootAlias, { status: 1, errorIncludes: "does not match its parent directory", skills: 1 });
 
     const scriptAlias = path.join(tempRoot, "linked-validator.mjs");
     await symlink(script, scriptAlias, "file");
@@ -421,7 +422,7 @@ try {
           linkTarget = path.relative(path.dirname(file), outside);
         }
         await symlink(linkTarget, file, directory ? "dir" : "file");
-        run(`${target} rejects ${kind} links`, root, { status: 1, errorIncludes: kind === "external" ? "outside the package" : "Cannot" });
+        await checkPackage(`${target} rejects ${kind} links`, root, { status: 1, errorIncludes: kind === "external" ? "outside the package" : "Cannot" });
       }
     }
   }
@@ -430,7 +431,7 @@ try {
   const empty = path.join(privateHome, "empty-plugin");
   await mkdir(empty, { recursive: true });
   const env = { ...process.env, HOME: privateHome, USERPROFILE: privateHome };
-  run("JSON read errors mask the synthetic home", empty, { status: 1, errorIncludes: "Cannot read plugin.json", forbiddenText: privateHome }, env);
+  checkCli("JSON read errors mask the synthetic home", empty, { status: 1, errorIncludes: "Cannot read plugin.json", forbiddenText: privateHome }, env);
   for (const args of [[empty], [path.join(privateHome, "missing-root")]]) {
     const result = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env });
     assert.equal(result.status, 1);
@@ -445,7 +446,7 @@ try {
     try { await readFile(unreadable); }
     catch (error) { if (["EACCES", "EPERM"].includes(error.code)) restricted = true; else throw error; }
     if (restricted) {
-      run("JSON permission errors mask the synthetic home", empty, { status: 1, errorIncludes: "Cannot read plugin.json", forbiddenText: privateHome }, env);
+      checkCli("JSON permission errors mask the synthetic home", empty, { status: 1, errorIncludes: "Cannot read plugin.json", forbiddenText: privateHome }, env);
       const result = spawnSync(process.execPath, [script, empty], { encoding: "utf8", env });
       assert.equal(result.status, 1);
       assert.equal(`${result.stdout}${result.stderr}`.includes(privateHome), false);
@@ -454,16 +455,14 @@ try {
   } finally { await chmod(unreadable, 0o600); }
   if (linksAvailable) {
     await symlink("missing", path.join(empty, "broken-link"), "file");
-    run("JSON broken-link errors mask the synthetic home", empty, { status: 1, errorIncludes: "Cannot resolve link", forbiddenText: privateHome }, env);
+    checkCli("JSON broken-link errors mask the synthetic home", empty, { status: 1, errorIncludes: "Cannot resolve link", forbiddenText: privateHome }, env);
     const result = spawnSync(process.execPath, [script, empty], { encoding: "utf8", env });
     assert.equal(result.status, 1);
     assert.equal(`${result.stdout}${result.stderr}`.includes(privateHome), false);
     console.log("PASS text broken-link errors mask the synthetic home");
   }
   const futureSchema = await createPlugin("future-schema", { manifest: { $schema: "https://agent-plugins.org/schemas/2.0.0/plugin.schema.json", name: "future-schema" } });
-  run("unsupported specification version", futureSchema, { status: 1, errorIncludes: pluginSchema });
+  checkCli("unsupported specification version", futureSchema, { status: 1, errorIncludes: pluginSchema });
 } finally {
   await rm(tempRoot, { recursive: true, force: true });
 }
-
-if (failed) process.exitCode = 1;
