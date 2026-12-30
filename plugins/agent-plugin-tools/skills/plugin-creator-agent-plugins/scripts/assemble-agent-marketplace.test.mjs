@@ -2,11 +2,11 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { filesystemGuidance, treeDigest } from "./assemble-agent-marketplace.mjs";
 
 const scriptRoot = path.dirname(fileURLToPath(import.meta.url));
@@ -490,15 +490,28 @@ test("scoped plugin and Skill sync retain other Skills' published copies and dig
     };
     sync();
     const digest = await treeDigest(other);
-    for (const source of [plugin, first, other]) await writeFile(path.join(source, "content.txt"), "edited\n");
+    for (const source of [plugin, first]) await writeFile(path.join(source, "content.txt"), "edited\n");
+    await createSkill(other, "other-skill", "");
     for (const scope of [["--plugin", "widget"], ["--skill", "first-skill"]]) {
       sync(...scope);
+      const checked = invoke(["check", output, "--config", config, ...scope], root);
+      assert.equal(checked.status, 0, checked.stderr);
       const catalog = JSON.parse(await readFile(path.join(output, ".agents", "skills", "catalog.json"), "utf8"));
       const state = JSON.parse(await readFile(path.join(output, ".agents", "marketplace-development", "state.json"), "utf8"));
       assert.equal(catalog.skills.find(skill => skill.name === "other-skill").digest, digest);
       assert.equal(state.skills["other-skill"].digest, digest);
       assert.equal(await treeDigest(path.join(output, "skills", "other-skill")), digest);
     }
+    for (const scope of [[], ["--skill", "other-skill"]]) {
+      const invalid = invoke(["sync", output, "--config", config, ...scope], root);
+      assert.equal(invalid.status, 1);
+      assert.match(invalid.stderr, /description .* is empty/u);
+    }
+    await createSkill(other, "wrong-name");
+    const wrongName = invoke(["sync", output, "--config", config, "--plugin", "widget"], root);
+    assert.equal(wrongName.status, 1);
+    assert.match(wrongName.stderr, /does not match its parent directory/u);
+    await createSkill(other, "other-skill", "edited");
     const check = invoke(["check", output, "--config", config], root);
     assert.equal(check.status, 1);
     assert.match(check.stderr, /Changed: skills\/other-skill/u);
@@ -989,8 +1002,70 @@ test("assembler errors and recovery paths hide a synthetic private home", async 
   } finally { await rm(home, { recursive: true, force: true }); }
 });
 
+test("sync preserves edits made during staging or immediately before a metadata write", async (t) => {
+  for (const scenario of ["existing package", "new destination", "catalog", "state", "late write"]) {
+    await t.test(scenario, async (t) => {
+      const root = await mkdtemp(path.join(os.tmpdir(), "marketplace-drift-"));
+      t.after(() => rm(root, { recursive: true, force: true }));
+      const output = path.join(root, "distribution");
+      const source = path.join(root, "sample");
+      const config = path.join(root, "config.json");
+      const args = ["sync", output, "--config", config];
+      const definition = { schemaVersion: 2, name: "sample", displayName: "Sample",
+        plugins: [{ source, category: "Tools" }], skills: [] };
+      await createPlugin(source, "sample", "previous");
+      await writeJson(config, definition);
+      const published = path.join(output, "plugins", "sample", "content.txt");
+      const catalog = path.join(output, ".agents", "plugins", "marketplace.json");
+      const state = path.join(output, ".agents", "marketplace-development", "state.json");
+      if (scenario !== "new destination") {
+        const initial = invoke(args, root);
+        assert.equal(initial.status, 0, initial.stderr);
+      }
+      if (scenario !== "late write") await createPlugin(source, "sample", "next");
+      definition.plugins[0].category = "Changed";
+      await writeJson(config, definition);
+      const target = {
+        "existing package": published, "new destination": published,
+        catalog, state, "late write": catalog,
+      }[scenario];
+      // Interpose at a deterministic point in the child, without timing a second process.
+      const hook = path.join(root, "edit.mjs");
+      await writeFile(hook, `import fs from "node:fs/promises";
+import path from "node:path";
+import { syncBuiltinESMExports } from "node:module";
+const target = ${JSON.stringify(target)};
+if (${scenario === "late write"}) {
+  const open = fs.open;
+  fs.open = async (file, ...args) => {
+    const handle = await open(file, ...args);
+    if (file.startsWith(target + ".tmp-")) {
+      const close = handle.close.bind(handle);
+      handle.close = async () => { await close(); await fs.writeFile(target, "manual"); };
+    }
+    return handle;
+  };
+} else {
+  const cp = fs.cp;
+  fs.cp = async (...args) => {
+    await cp(...args);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, "manual");
+  };
+}
+syncBuiltinESMExports();\n`);
+      const result = spawnSync(process.execPath, ["--import", pathToFileURL(hook).href, assembler, ...args],
+        { cwd: root, encoding: "utf8" });
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /changed during assembly/u);
+      assert.equal(await readFile(target, "utf8"), "manual");
+      if (target !== published) assert.equal(await readFile(published, "utf8"), "previous\n");
+      assert.deepEqual((await readdir(output, { recursive: true })).filter(file => /\.(?:staging|tmp|bak)-/u.test(file)), []);
+    });
+  }
+});
+
 test("assembler preserves temporary, staging and backup collisions", async (t) => {
-  const { pathToFileURL } = await import("node:url");
   for (const kind of ["temporary", "staging", "backup"]) await t.test(kind, async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "assembler-collision-"));
     try {

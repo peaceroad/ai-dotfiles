@@ -122,7 +122,7 @@ node scripts/assemble-agent-marketplace.mjs check 'C:\path\to\marketplace-root' 
   --plugin 'another-plugin'
 ```
 
-A scoped operation reads every configured `plugin.json` to preserve unique names and verify the expected catalog structure, but validates, hashes, and compares only the selected package. Without an orchestrator merge, it requires the generated schema, catalog, and catalog digest from a prior full sync to be current. If Marketplace membership, name, display name, plugin name, or category changed, run a full `sync` instead. A successful scoped result certifies only the named plugin; run a full `check` when handing off or releasing the whole Marketplace. A handoff limited to one package may retain the scoped result and its stated limit.
+A scoped operation reads the names in every configured `plugin.json` and standalone `SKILL.md` to check uniqueness and catalog structure. Only the selected package receives full validation, hashing, and comparison. An unfinished description in another Skill can wait, but a missing or mismatched name blocks the operation. Without an orchestrator merge, the generated schema, catalogs, and recorded catalog digests from a prior full sync must be current. Run a full `sync` after changes to membership, names, or categories. A scoped result certifies only the selected package. Run a full `check` before handing off the whole Marketplace.
 
 Use `--skill <name>` for the corresponding scoped standalone-Skill operation. Because the Skill catalog includes content digests, a scoped Skill sync updates both the selected copy and its catalog entry while preserving unrelated entries.
 
@@ -138,7 +138,7 @@ Treat the Marketplace as a single-writer-at-a-time destination. The direct assem
 
 ## Synchronization guarantees
 
-A sync stages and verifies copies before replacement, but it is not a transaction over every package, catalog, and state file. A failure after some replacements can leave mixed generations. Reconcile that state before retrying; do not infer rollback from the exit code or bypass an overwrite refusal by editing digests.
+After staging, `sync` rechecks the schema, catalogs, and state before publishing copies. It also rechecks each destination immediately before replacing it, including whether a previously absent path has appeared. If a check detects a change, the operation stops. Keep writers serialized. A failure after earlier replacements can leave mixed generations. Inspect the affected paths and reconcile any differences before retrying.
 
 Before changing output, a full `sync` validates every configured source, derives plugin names from `plugin.json` and Skill names from `SKILL.md`, rejects duplicate names within each component type, and checks that existing managed output was not changed outside the assembler. It rejects broken or absolute symbolic links and links that resolve outside the package root. It stages changed packages, validates staged copies, and replaces each package directory before writing the generated catalogs. Unchanged copies are skipped, which reduces local and network filesystem work. Scoped `sync --plugin <name>` and `sync --skill <name>` preserve overwrite protection for the selected copy but intentionally do not certify unrelated contents. With `--merge`, the assembler also verifies that entries outside the selected name still match the current catalogs before changing the selected entry.
 

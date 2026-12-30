@@ -193,7 +193,7 @@ function frontmatterValue(lines, key) {
   throw new Error(`${key} must use a supported single-line YAML string (plain, single-quoted, or JSON-style double-quoted).`);
 }
 
-export function validateSkillFrontmatter(text, directoryName, label = "SKILL.md") {
+export function validateSkillFrontmatter(text, directoryName, label = "SKILL.md", { nameOnly = false } = {}) {
   const errors = [];
   if (directoryName.length > 64 || !SKILL_NAME.test(directoryName)) {
     errors.push(`Skill directory name does not satisfy the Agent Skills rules: ${directoryName}`);
@@ -206,11 +206,12 @@ export function validateSkillFrontmatter(text, directoryName, label = "SKILL.md"
   try {
     const frontmatter = text.slice(0, end.index).split(/\r?\n/u).slice(1);
     name = frontmatterValue(frontmatter, "name");
-    description = frontmatterValue(frontmatter, "description");
+    if (!nameOnly) description = frontmatterValue(frontmatter, "description");
   } catch (error) {
     return { errors: [...errors, `${label}: ${error.message}`] };
   }
   if (name !== directoryName) errors.push(`The name in ${label} does not match its parent directory.`);
+  if (nameOnly) return { name, errors };
   if (description === null || description.trim() === "") errors.push(`The description in ${label} is empty.`);
   else if ([...description].length > 1024) errors.push(`The description in ${label} exceeds 1024 characters.`);
   return { name, description, errors };
