@@ -3,13 +3,11 @@
 import * as fs from 'node:fs';
 import { dirname, join, resolve, relative, isAbsolute, delimiter } from 'node:path';
 import { homedir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import { runtimePayload } from '../tools/agent/agent-info.mjs';
 import { CODEX_TOOLS } from '../tools/agent/codex/codex.mjs';
 
-const installer = fileURLToPath(import.meta.url);
-const repository = resolve(dirname(installer), '..');
+const repository = resolve(import.meta.dirname, '..');
 const marker = '@ai-dotfiles agent-dev-runtime managed';
 const coreMarkers = [marker, '@ai-dotfiles agent-command v1'];
 const stat = path => { try { return fs.lstatSync(path); } catch (error) { if (error.code === 'ENOENT') return null; throw error; } };
@@ -142,7 +140,8 @@ function replaceFile(target, content, previous, mode = 0o644) {
 }
 
 export function installAgent({ agentsRoot = join(homedir(), '.agents'), binDir = join(homedir(), '.local', 'bin'), platform = process.platform, force = false, dryRun = false, searchPath = process.env.PATH ?? '', log = console.log } = {}) {
-  if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Node.js 24 or later is required.');
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major < 24 || (major === 24 && minor < 2)) throw new Error('Node.js 24.2 or later is required.');
   if (!['win32', 'linux', 'darwin'].includes(platform)) throw new Error('Supported installer platforms are Windows, Linux, and macOS.');
   agentsRoot = canonicalRoot(agentsRoot);
   binDir = platform === 'win32' ? resolve(binDir) : canonicalRoot(binDir);
@@ -238,7 +237,7 @@ function main(args) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--help' || arg === '-h') {
-      console.log('Usage: node scripts/install-agent.mjs [--agents-root PATH] [--bin-dir PATH] [--dry-run] [--force]\nRequires Node.js 24 or later. Installs the shared runtime; Linux/macOS also create an agent link in ~/.local/bin.\nSkills are installed separately through the ai-dotfiles-cli plugin or as standalone Skills. Existing Skills are never updated or removed here.\nSettings remain untouched. Installer hashes and private backups live under ~/.agents/ai-dotfiles/state/.\nLocal edits stop updates. Review before using --force to back up and replace edited or unmanaged regular files.\nUnverified managed legacy files are backed up before updating. Redirected paths and command link conflicts always stop installation.\nWindows PATH registration is available through install-agent.ps1.');
+      console.log('Usage: node scripts/install-agent.mjs [--agents-root PATH] [--bin-dir PATH] [--dry-run] [--force]\nUse the latest stable Node.js 24.x or 26.x. Node.js 26.x is recommended.\nInstalls the shared runtime; Linux/macOS also create an agent link in ~/.local/bin.\nSkills are installed separately through the ai-dotfiles-cli plugin or as standalone Skills. Existing Skills are never updated or removed here.\nSettings remain untouched. Installer hashes and private backups live under ~/.agents/ai-dotfiles/state/.\nLocal edits stop updates. Review before using --force to back up and replace edited or unmanaged regular files.\nUnverified managed legacy files are backed up before updating. Redirected paths and command link conflicts always stop installation.\nWindows PATH registration is available through install-agent.ps1.');
       return;
     }
     if (arg === '--dry-run') options.dryRun = true;
@@ -252,18 +251,8 @@ function main(args) {
   installAgent(options);
 }
 
-// Node 24.0 and 24.1 lack import.meta.main. The entry path can still contain
-// a junction or symlink that Node already resolved in the module URL.
-function isInstallerEntry() {
-  if (import.meta.main !== undefined) return import.meta.main;
-  const entry = process.argv[1];
-  if (!entry) return false;
-  if (same(entry, installer)) return true;
-  try { return same(fs.realpathSync(entry), installer); }
-  catch { return false; } // Imports from stdin or eval may have no file entry.
-}
-
-if (isInstallerEntry()) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   try { main(process.argv.slice(2)); } catch (error) {
     // Node filesystem errors embed absolute paths. Do not expose local paths.
     console.error(error.code ? `Installation failed (${error.code}); check destination permissions and file types.` : error.message);

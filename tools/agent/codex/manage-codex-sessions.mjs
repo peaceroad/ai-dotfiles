@@ -7,7 +7,6 @@ import { homedir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { FORMAT, MAX_MANIFEST_BYTES, UUID, filesystemPath, rolloutIdentity, hasExternalRolloutImages, regularFile, exists, fingerprint as hash, snapshotDigest, indexedHistoryCoverage, verifyIndexedHistory, boardCoverage, rolloutImageCoverage, attachmentMetadataCoverage, dynamicToolsCoverage, sessionStateCoverage, SESSION_STATE_TABLES, safeText as displayText, ExportError, digestFile, digestChunks, writeVerifiedFile, iterateBundles, readBundle, verifyBundle, syncExportBundle, syncExportFile, syncExportDirectory, readExportSettings, readExportDirectory, writeExportDirectory, jsonLines, pathIdentity } from './session-export-storage.mjs';
 import { collectDependencies, collectOwnedRollouts, ownedRollouts, ownedHistoryIds, checkDependencySources, checkAttachmentSources, createRolloutIndex, renderConversation } from './session-export-content.mjs';
 import { LINEAGE_POLICY, validateSavedLineage } from './session-lineage.mjs';
@@ -149,7 +148,7 @@ function help(log, action) {
   if (action) {
     log(`${actionHelp[action]}
 
-Requires Node.js 24.${['config', 'refresh-sidebar'].includes(action) ? ' This action does not inspect session history.' : ' Requires the supported local storage format; session mutation/export is experimental.'}
+Requires Node.js 24.2+.${['config', 'refresh-sidebar'].includes(action) ? ' This action does not inspect session history.' : ' Requires the supported local storage format; session mutation/export is experimental.'}
 ${['config', 'refresh-sidebar'].includes(action) ? 'Changes require their own confirmation.' : 'Dates use UTC midnight; Nw means N * 7 days before invocation, fixed for the run.'}
 Exit codes: 0 completed/cancelled, 1 blocked/failed, 2 invalid arguments${['delete', 'export'].includes(action) ? ', 3 warnings/exclusions' : ''}.
 Full requirements and safety boundaries: agent codex session help`);
@@ -197,7 +196,7 @@ Sizes cover indexed rollout files only, not shared databases, attachments, or gu
 Updated time is not last-viewed time. Use --limit 0 to list all matching sessions.
 Titles can contain private information; review output before sharing it.
 
-Requires Node.js 24 with node:sqlite and the reviewed state_5.sqlite layout.
+Requires Node.js 24.2+ with node:sqlite and the reviewed state_5.sqlite layout.
 Compressed reading/export/deletion requires Node.js 26.10.0 or later (stable release).
 Rollout reading is streamed: 8 GiB stored, 32 GiB decoded per file, 128 MiB window/record,
 10 minutes per read. Export/verification budgets: 64 GiB input, 256 GiB decoded,
@@ -1661,6 +1660,7 @@ export async function runSessions(args, {
   } finally { try { releaseExports?.(); } finally { progress.clear(); } }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   process.exitCode = await runSessions(process.argv.slice(2));
 }

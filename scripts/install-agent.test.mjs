@@ -445,12 +445,14 @@ test('macOS zsh finds and launches agent through PATH', { skip: process.platform
 });
 
 
-test('unsupported Node version is rejected before installation', t => {
+test('Node versions below the CLI minimum are rejected before installation', t => {
   const options = fixture(t);
   const descriptor = Object.getOwnPropertyDescriptor(process.versions, 'node');
   try {
-    Object.defineProperty(process.versions, 'node', { ...descriptor, value: '22.12.0' });
-    assert.throws(() => installAgent(options), /Node.js 24 or later/);
+    for (const value of ['22.12.0', '24.0.0', '24.1.0']) {
+      Object.defineProperty(process.versions, 'node', { ...descriptor, value });
+      assert.throws(() => installAgent(options), /Node\.js 24\.2 or later/);
+    }
     assert.equal(fs.existsSync(options.agentsRoot), false);
   } finally { Object.defineProperty(process.versions, 'node', descriptor); }
 });

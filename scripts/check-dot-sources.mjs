@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { validateSkillFrontmatter } from '../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/validate-agent-plugin.mjs';
 import { parsePluginMetadata, selectionTarget } from '../plugins/dot-toolkit/skills/dot-guidelines/scripts/lib.mjs';
 import { anchors, destinations } from './markdown-links.mjs';
@@ -214,7 +214,8 @@ export function checkSources({ publicRoot = repository, relatedRoot, validatePac
   return report;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.length && (args.length !== 2 || args[0] !== '--related-root')) {
     console.error('Usage: node scripts/check-dot-sources.mjs [--related-root <configured-instructions-repository>]');

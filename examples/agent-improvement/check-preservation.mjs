@@ -1,6 +1,5 @@
 // Check recorded preservation evidence only. Never run candidates or apply changes.
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 const decisions = new Set(['pending', 'accept', 'retain', 'inconclusive', 'invalid']);
 
@@ -69,7 +68,8 @@ export function checkPreservation({ start, required, rounds }) {
   return { ok: true, parent, required: [...protectedIds], results };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   try {
     requireValue(process.argv.length === 3, 'Usage: node check-preservation.mjs <record.json>');
     const report = checkPreservation(JSON.parse(readFileSync(process.argv[2], 'utf8')));

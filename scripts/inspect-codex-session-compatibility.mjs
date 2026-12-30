@@ -239,6 +239,7 @@ async function main() {
   console.log(`Private report written to the requested file. Requested reads complete: ${report.complete}.`);
   process.exitCode = report.complete ? 0 : 2;
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   main().catch(error => { console.error(`Audit stopped: ${errorCode(error)}`); process.exitCode = 1; });
 }

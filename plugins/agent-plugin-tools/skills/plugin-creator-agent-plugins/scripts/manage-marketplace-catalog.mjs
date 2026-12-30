@@ -5,7 +5,6 @@
 import * as fs from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { createInterface } from "node:readline/promises";
 
@@ -488,7 +487,8 @@ export async function runCatalogCli(argv, { command = "catalog" } = {}) {
   return result;
 }
 export const main = runCatalogCli;
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (import.meta.main === undefined) throw new Error("Update Node.js to a release with import.meta.main support.");
+if (import.meta.main) {
   runCatalogCli(process.argv.slice(2)).then((result) => { if (result.action === "check" && !result.valid) process.exitCode = 1; }).catch((error) => {
     console.error(error instanceof CatalogError ? error.message : "Catalog operation failed."); process.exitCode = 1;
   });

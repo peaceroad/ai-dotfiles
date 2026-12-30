@@ -24,7 +24,7 @@ Compares config.toml, Desktop saved choices, and one exact session's turn_contex
 not evidence of the running app's selected profile. CODEX_HOME overrides ~/.codex.
 Paths under the user's home are displayed as ~. Conversation bodies are never printed.
 
-Requires Node.js 24 and Python 3.11+ (python on PATH; standard-library TOML parser).
+Requires Node.js 24.2+ and Python 3.11+ (python on PATH; standard-library TOML parser).
 Compressed history requires stable Node.js 26.10.0 or later. Indexed current
 generations take precedence; duplicate physical variants are never guessed.
 Inherited parent permissions are not attributed to the child. Rollback events
@@ -126,7 +126,8 @@ export async function runPermission(args, {
   return result.status;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   try { process.exitCode = await runPermission(process.argv.slice(2)); }
   catch { console.error('Permission inspection failed; no automatic retry attempted.'); process.exitCode = 1; }
 }

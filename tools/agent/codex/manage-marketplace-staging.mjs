@@ -4,7 +4,6 @@
 import * as fs from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { assertTasklistClientsClosed as assertClientsClosed } from './manage-codex-processes.mjs';
 export { assertClientsClosed };
 import { createInterface } from 'node:readline/promises';
@@ -163,7 +162,7 @@ export async function clean(home, { closed = assertClientsClosed, confirm, log =
   }
 }
 
-const help = `Inspect and clean old bundled-marketplace temporary directories (Windows, Node.js 24).
+const help = `Inspect and clean old bundled-marketplace temporary directories (Windows, Node.js 24.2+).
 Usage: agent codex marketplace-staging <status|clean> [--codex-home DIRECTORY]
 Home: --codex-home, then CODEX_HOME, then ~/.codex. The chosen root is displayed without personal paths.
 status: read-only; may run with Codex open. Candidates are not proof of the upstream bug.
@@ -198,7 +197,8 @@ export async function main(args, { log = console.log, platform = process.platfor
   } });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main === undefined) throw new Error('Update Node.js to a release with import.meta.main support.');
+if (import.meta.main) {
   try { process.exitCode = await main(process.argv.slice(2)); }
   catch (e) { console.error(e.code ? `Cleanup/inspection failed (${e.code}); inspect access and retry status.` : e.message); process.exitCode = 1; }
 }
