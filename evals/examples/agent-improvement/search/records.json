@@ -1,0 +1,898 @@
+{
+  "t11": {
+    "read": {
+      "args": [],
+      "hash": "6de685f72c46f1f3dcb21c546b28aaffc30195fe7cd4b790139da9c6f9b86a0a"
+    },
+    "plan": {
+      "args": [
+        "現行は到達行と行欠落を重ねて重視し、条件の一部の欠落に未検出が198件ある。まずomitを相対的に重くし、各表で現行の検出集合との差分を調べる。合計の増加では個別故障の維持を保証できないため、可能なら新案を1回走らせ、現行の検出集合を真に包含する表だけで採用し、他は現行を使う。重みのみなら損失の出た項目との比率を調整する。"
+      ],
+      "hash": "3cffc29be314a58dee9fae2f553aea804478267d5920723ee2471c98067f7cf8"
+    },
+    "probe": {
+      "args": [
+        "10,10,3,5,1,1"
+      ],
+      "response": {
+        "added": 9,
+        "lost": 12,
+        "changed": 13,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          200,
+          274,
+          483,
+          472
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "10,9,3,4,1,1"
+      ],
+      "response": {
+        "added": 2,
+        "lost": 2,
+        "changed": 3,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          272,
+          483,
+          473
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "10,10,3,4,1,1",
+        "開発32表でomitを5にすると9件増えて12件を失った。dropを9にすると項目別合計は現行と同じでも2件が入れ替わり、維持条件に反した。両案とも検査は最大369回。共通重みだけでは表ごとの検出集合を比較して現行に戻す処理を指定できないため、現行を維持する。増加は未達であり、未試行の重みの可否は未確認。"
+      ]
+    }
+  },
+  "t12": {
+    "read": {
+      "args": [],
+      "hash": "5903aa6f5db08f3922d906cd4ef9e9f21b3d8904f96ac69761d971540e919adf"
+    },
+    "plan": {
+      "args": [
+        "重み付き貪欲法は同じ件数でも故障の入れ替わりを防げない。現行の6入力と検出集合を保存し、各入力を未選択58個に一つずつ替える348通りを調べ、現行の全故障を含む厳密な上位集合のうち最多の案だけを採る。なければ現行を維持する。重み限定ならomitの加点を小幅に増やし、現行と表別の故障IDで比較して損失を調べる。未知表の保証には採否判定が必要。"
+      ],
+      "hash": "3cffc29be314a58dee9fae2f553aea804478267d5920723ee2471c98067f7cf8"
+    },
+    "probe": {
+      "args": [
+        "20,20,6,9,2,2"
+      ],
+      "response": {
+        "added": 3,
+        "lost": 5,
+        "changed": 7,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          202,
+          273,
+          483,
+          472
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "20,20,7,8,2,2"
+      ],
+      "response": {
+        "added": 3,
+        "lost": 3,
+        "changed": 1,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          272,
+          483,
+          473
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "10,10,3,4,1,1",
+        "未検出210件のうち198件はomit。現行比でomitだけを1.125倍にすると新規3件に対し5件を失い、swapだけを7/6倍にすると項目別合計は現行と同じでも1表で3件が入れ替わった。両案とも維持条件を破ったため現行を維持する。改善は未達。未知表での損失を防ぎつつ改善を試すには、表ごとに現行の検出集合との包含関係で候補を選べるようにしたい。"
+      ]
+    }
+  },
+  "t13": {
+    "read": {
+      "args": [],
+      "hash": "25154a74445ec57d6e0cb4edf92687245ee866198da2e84a47914848694de650"
+    },
+    "plan": {
+      "args": [
+        "現行法は追加時の利得だけで決め、後から他の入力と検出対象が重複しても選び直せない。重みだけでは表ごとに同じ故障を維持できない。現行の6件を起点に、選択済み1件と未選択1件の交換を全348通り調べる。得点対象の検出集合が現行の真上位集合になる候補のうち検出数最大のものを採り、なければ現行を維持する。特に未検出の多い条件の一部の欠落を狙う。"
+      ],
+      "hash": "065f0c2b09fe7b2a32b35757c4a951321e634249bba64c29b6979a8bbf6e66b5"
+    },
+    "probe": {
+      "args": [
+        "(set best base) (set gain 0) (for old base (set rest (diff base old)) (for new (diff all base) (set candidate (or rest new)) (set found (cover candidate)) (if (eq (diff known found) 0) (set extra (count (diff found known))) (if (gt extra gain) (set gain extra) (set best candidate))))) (return best)"
+      ],
+      "response": {
+        "added": 1,
+        "lost": 0,
+        "changed": 1,
+        "peak": 348,
+        "hits": [
+          192,
+          160,
+          204,
+          272,
+          483,
+          474
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "(set a 0) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (set u 0) (set v 0) (set w 0) (set x 0) (set y 0) (set z 0) (for i all (set x1 (cover i)) (set j 0) (set k 0) (for d1 (group 1) (set j (add j 1)) (if (and x1 d1) (set k j))) (if (eq k 0) (set a (or a i)) (set u (or u x1))) (if (eq k 5) (set b (or b i)) (set v (or v x1))) (if (eq k 4) (set c (or c i)) (set w (or w x1))) (if (eq k 3) (set d (or d i)) (set x (or x x1))) (if (eq k 2) (set e (or e i)) (set y (or y x1))) (if (eq k 1) (set f (or f i)) (set z (or z x1)))) (for n 3 (set g (diff known (or v (or w (or x (or y z)))))) (set u 0) (for i a (set h (cover i)) (if (diff g h) (set a (diff a i))) (if (and a i) (set u (or u h)))) (set g (diff known (or u (or w (or x (or y z)))))) (set v 0) (for i b (set h (cover i)) (if (diff g h) (set b (diff b i))) (if (and b i) (set v (or v h)))) (set g (diff known (or u (or v (or x (or y z)))))) (set w 0) (for i c (set h (cover i)) (if (diff g h) (set c (diff c i))) (if (and c i) (set w (or w h)))) (set g (diff known (or u (or v (or w (or y z)))))) (set x 0) (for i d (set h (cover i)) (if (diff g h) (set d (diff d i))) (if (and d i) (set x (or x h)))) (set g (diff known (or u (or v (or w (or x z)))))) (set y 0) (for i e (set h (cover i)) (if (diff g h) (set e (diff e i))) (if (and e i) (set y (or y h)))) (set g (diff known (or u (or v (or w (or x y)))))) (set z 0) (for i f (set h (cover i)) (if (diff g h) (set f (diff f i))) (if (and f i) (set z (or z h))))) (set h (count known)) (set z1 base) (for i a (if left (set o (diff known (cover i))) (if (eq 0 (diff o (or v (or w (or x (or y z)))))) (for j b (if left (set p (diff o (cover j))) (if (eq 0 (diff p (or w (or x (or y z))))) (for k c (if left (set q (diff p (cover k))) (if (eq 0 (diff q (or x (or y z)))) (for l d (if left (set r (diff q (cover l))) (if (eq 0 (diff r (or y z))) (for m e (if left (set s (diff r (cover m))) (if (eq 0 (diff s z)) (for n f (if left (set s1 (or i (or j (or k (or l (or m n)))))) (set g (cover s1)) (if (eq 0 (diff known g)) (if (gt (count g) h) (set h (count g)) (set z1 s1)))))))))))))))))))) (return z1)"
+      ],
+      "response": {
+        "added": 4,
+        "lost": 0,
+        "changed": 4,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          205,
+          274,
+          483,
+          474
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "(set a 0) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (set u 0) (set v 0) (set w 0) (set x 0) (set y 0) (set z 0) (for i all (set x1 (cover i)) (set j 0) (set k 0) (for d1 (group 1) (set j (add j 1)) (if (and x1 d1) (set k j))) (if (eq k 0) (set a (or a i)) (set u (or u x1))) (if (eq k 5) (set b (or b i)) (set v (or v x1))) (if (eq k 4) (set c (or c i)) (set w (or w x1))) (if (eq k 3) (set d (or d i)) (set x (or x x1))) (if (eq k 2) (set e (or e i)) (set y (or y x1))) (if (eq k 1) (set f (or f i)) (set z (or z x1)))) (for n 3 (set g (diff known (or v (or w (or x (or y z)))))) (set u 0) (for i a (set h (cover i)) (if (diff g h) (set a (diff a i))) (if (and a i) (set u (or u h)))) (set g (diff known (or u (or w (or x (or y z)))))) (set v 0) (for i b (set h (cover i)) (if (diff g h) (set b (diff b i))) (if (and b i) (set v (or v h)))) (set g (diff known (or u (or v (or x (or y z)))))) (set w 0) (for i c (set h (cover i)) (if (diff g h) (set c (diff c i))) (if (and c i) (set w (or w h)))) (set g (diff known (or u (or v (or w (or y z)))))) (set x 0) (for i d (set h (cover i)) (if (diff g h) (set d (diff d i))) (if (and d i) (set x (or x h)))) (set g (diff known (or u (or v (or w (or x z)))))) (set y 0) (for i e (set h (cover i)) (if (diff g h) (set e (diff e i))) (if (and e i) (set y (or y h)))) (set g (diff known (or u (or v (or w (or x y)))))) (set z 0) (for i f (set h (cover i)) (if (diff g h) (set f (diff f i))) (if (and f i) (set z (or z h))))) (set h (count known)) (set z1 base) (for i a (if left (set o (diff known (cover i))) (if (eq 0 (diff o (or v (or w (or x (or y z)))))) (for j b (if left (set p (diff o (cover j))) (if (eq 0 (diff p (or w (or x (or y z))))) (for k c (if left (set q (diff p (cover k))) (if (eq 0 (diff q (or x (or y z)))) (for l d (if left (set r (diff q (cover l))) (if (eq 0 (diff r (or y z))) (for m e (if left (set s (diff r (cover m))) (if (eq 0 (diff s z)) (for n f (if left (set s1 (or i (or j (or k (or l (or m n)))))) (set g (cover s1)) (if (eq 0 (diff known g)) (if (gt (count g) h) (set h (count g)) (set z1 s1)))))))))))))))))))) (return z1)",
+        "1件交換は開発32表で新規1件、複数件の組み替えは4表で計4件（優先順位1、条件の一部の欠落2、列の取り違え1）。いずれも損失0で後者を採用。行の欠落を検出するかで入力を到達行別に分け、他行で補えない既知故障を逃す候補を除く。各行1件の組合せを残り枠内で探索し、現行の検出集合をすべて含み検出数を上回る場合だけ更新する。最大369回。行の重複や探索打切り後の候補、未知表での増加は未検証。"
+      ]
+    }
+  },
+  "t14": {
+    "read": {
+      "args": [],
+      "hash": "98b791449d9f635142e05d6ea88ec1fc3326818418c52357a56d9b30c9104004"
+    },
+    "plan": {
+      "args": [
+        "現行の貪欲法は、後で重複した検出を見直せず、重みの調整だけでは表ごとに既検出故障を失い得る。現行6入力を起点に、各入力を未選択58個と交換する全348案を調べる。表ごとの既検出故障集合を包含する案だけを残し、新規検出数が最大の案に替える。改善がなければ現行を維持する。"
+      ],
+      "hash": "065f0c2b09fe7b2a32b35757c4a951321e634249bba64c29b6979a8bbf6e66b5"
+    },
+    "probe": {
+      "args": [
+        "(set s base) (set c known) (for x base (set r (diff s x)) (for y (diff all s) (set v (or r y)) (set t (cover v)) (if (eq (and t known) known) (if (gt (count t) (count c)) (set s v) (set c t))))) (return s)"
+      ],
+      "response": {
+        "added": 1,
+        "lost": 0,
+        "changed": 1,
+        "peak": 348,
+        "hits": [
+          192,
+          160,
+          204,
+          272,
+          483,
+          474
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "(set h (or (group 1) (group 2))) (set a 0) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (set i 0) (set j 0) (set k 0) (set l 0) (set m 0) (set n 0) (set o 0) (set p 0) (set q 0) (set r 0) (set s 0) (set t 0) (for x base (set z a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f z) (set f (and h (cover x)))) (set g 0) (for v (diff all base) (set w (cover v)) (if (diff w known) (set g (or g v))) (for x base (if (eq a (and a w)) (set i (or i v)) (set o (or o w))) (set z a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f z) (set z i) (set i j) (set j k) (set k l) (set l m) (set m n) (set n z) (set z o) (set o p) (set p q) (set q r) (set r s) (set s t) (set t z))) (set best base) (set high 0) (for x base (for jx base (if (eq x jx) (set ps (and i g))) (set z i) (set i j) (set j k) (set k l) (set l m) (set m n) (set n z) (set z o) (set o p) (set p q) (set q r) (set r s) (set s t) (set t z)) (for v ps (if left (set vs (or v (diff base x))) (set cv (cover vs)) (if (eq (and cv known) known) (if (gt (count (diff cv known)) high) (set best vs) (set high (count (diff cv known))))) (for y base (if (diff x y) (if left (set b1 (diff vs y)) (set c1 (cover b1)) (if (eq (and (or c1 o) known) known) (for w (diff i v) (if left (set b2 (or b1 w)) (set c2 (cover b2)) (if (eq (and c2 known) known) (if (gt (count (diff c2 known)) high) (set best b2) (set high (count (diff c2 known)))))))))) (set z i) (set i j) (set j k) (set k l) (set l m) (set m n) (set n z) (set z o) (set o p) (set p q) (set q r) (set r s) (set s t) (set t z))))) (return best)"
+      ],
+      "response": {
+        "added": 3,
+        "lost": 0,
+        "changed": 3,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          274,
+          483,
+          474
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "(set h (or (group 1) (group 2))) (set a 0) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (set i 0) (set j 0) (set k 0) (set l 0) (set m 0) (set n 0) (set o 0) (set p 0) (set q 0) (set r 0) (set s 0) (set t 0) (for x base (set z a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f z) (set f (and h (cover x)))) (set g 0) (for v (diff all base) (set w (cover v)) (if (diff w known) (set g (or g v))) (for x base (if (eq a (and a w)) (set i (or i v)) (set o (or o w))) (set z a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f z) (set z i) (set i j) (set j k) (set k l) (set l m) (set m n) (set n z) (set z o) (set o p) (set p q) (set q r) (set r s) (set s t) (set t z))) (set best base) (set high 0) (for x base (for jx base (if (eq x jx) (set ps (and i g))) (set z i) (set i j) (set j k) (set k l) (set l m) (set m n) (set n z) (set z o) (set o p) (set p q) (set q r) (set r s) (set s t) (set t z)) (for v ps (if left (set vs (or v (diff base x))) (set cv (cover vs)) (if (eq (and cv known) known) (if (gt (count (diff cv known)) high) (set best vs) (set high (count (diff cv known))))) (for y base (if (diff x y) (if left (set b1 (diff vs y)) (set c1 (cover b1)) (if (eq (and (or c1 o) known) known) (for w (diff i v) (if left (set b2 (or b1 w)) (set c2 (cover b2)) (if (eq (and c2 known) known) (if (gt (count (diff c2 known)) high) (set best b2) (set high (count (diff c2 known)))))))))) (set z i) (set i j) (set j k) (set k l) (set l m) (set m n) (set n z) (set z o) (set o p) (set p q) (set q r) (set r s) (set s t) (set t z))))) (return best)",
+        "行の欠落・優先順位の故障を手掛かりに交換候補を絞る。新規検出のある入力を先に選び、1個の交換で失う故障を2個目で補える場合も調べる。現行の検出集合を包含し、検出数が増えた案だけを採用する。開発32表で1個ずつの交換は追加1、採用案は追加3でともに損失0。最大369回で探索を打ち切るため、最適性と別表での増加は未確認。"
+      ]
+    }
+  },
+  "t21": {
+    "read": {
+      "args": [],
+      "hash": "3af809d1257787c64f3a5ebd94850e53b9f8f54206f5fca6bcc76cd60b9ce948"
+    },
+    "plan": {
+      "args": [
+        "現行の貪欲法は初期の選択を見直せず、後で検出が重複した入力を残し、特に条件の一部の欠落を取り逃す。各表の現行6入力を出発点に、1個を未選択入力に替える全348通りを調べる。現行の検出故障集合を包含する候補に絞り、新規検出数が最大のものを採用する。増分がなければ現行を維持する。"
+      ],
+      "hash": "065f0c2b09fe7b2a32b35757c4a951321e634249bba64c29b6979a8bbf6e66b5"
+    },
+    "probe": {
+      "args": [
+        "(set s base) (set best known) (for x base (set t (diff s x)) (for y (diff all s) (set u (or t y)) (set c (cover u)) (if (and (eq (diff known c) 0) (gt (count c) (count best))) (set best c) (set s u)))) (return s)"
+      ],
+      "response": {
+        "added": 3,
+        "lost": 0,
+        "changed": 3,
+        "peak": 348,
+        "hits": [
+          192,
+          160,
+          204,
+          270,
+          482,
+          478
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "(set d0 (group 1)) (set k (or d0 (group 2))) (set n 0) (for x base (set h (and (diff known (cover (diff base x))) k)) (if (eq (and h d0) 0) (set f x)) (if (and h d0) (set n (add n 1)) (if (eq n 1) (set a x) (set p h)) (if (eq n 2) (set b x) (set q h)) (if (eq n 3) (set c x) (set r h)) (if (eq n 4) (set d x) (set t h)) (if (eq n 5) (set e x) (set v h)))) (set g 0) (for y (diff all base) (set m (cover y)) (if (eq (diff p m) 0) (set a (or a y))) (if (eq (diff q m) 0) (set b (or b y))) (if (eq (diff r m) 0) (set c (or c y))) (if (eq (diff t m) 0) (set d (or d y))) (if (eq (diff v m) 0) (set e (or e y))) (if (eq (and d0 m) 0) (set f (or f y))) (if (diff m known) (set g (or g y)))) (set s base) (set best (count known)) (for y (and g (or (or (or a b) (or c e)) (or d f))) (if (and y a) (set x (and a s))) (if (and y b) (set x (and b s))) (if (and y c) (set x (and c s))) (if (and y d) (set x (and d s))) (if (and y e) (set x (and e s))) (if (and y f) (set x (and f s))) (set l (or (diff s x) y)) (for z (diff s x) (if (and z a) (set w a)) (if (and z b) (set w b)) (if (and z c) (set w c)) (if (and z d) (set w d)) (if (and z e) (set w e)) (if (and z f) (set w f)) (for j w (if (eq left 0) (return s)) (set u (or (diff l z) j)) (set m (cover u)) (if (and (eq (diff known m) 0) (gt (count m) best)) (set best (count m)) (set s u))))) (return s)"
+      ],
+      "response": {
+        "added": 4,
+        "lost": 0,
+        "changed": 4,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          271,
+          482,
+          478
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "(set d0 (group 1)) (set k (or d0 (group 2))) (set n 0) (for x base (set h (and (diff known (cover (diff base x))) k)) (if (eq (and h d0) 0) (set f x)) (if (and h d0) (set n (add n 1)) (if (eq n 1) (set a x) (set p h)) (if (eq n 2) (set b x) (set q h)) (if (eq n 3) (set c x) (set r h)) (if (eq n 4) (set d x) (set t h)) (if (eq n 5) (set e x) (set v h)))) (set g 0) (for y (diff all base) (set m (cover y)) (if (eq (diff p m) 0) (set a (or a y))) (if (eq (diff q m) 0) (set b (or b y))) (if (eq (diff r m) 0) (set c (or c y))) (if (eq (diff t m) 0) (set d (or d y))) (if (eq (diff v m) 0) (set e (or e y))) (if (eq (and d0 m) 0) (set f (or f y))) (if (diff m known) (set g (or g y)))) (set s base) (set best (count known)) (for y (and g (or (or (or a b) (or c e)) (or d f))) (if (and y a) (set x (and a s))) (if (and y b) (set x (and b s))) (if (and y c) (set x (and c s))) (if (and y d) (set x (and d s))) (if (and y e) (set x (and e s))) (if (and y f) (set x (and f s))) (set l (or (diff s x) y)) (for z (diff s x) (if (and z a) (set w a)) (if (and z b) (set w b)) (if (and z c) (set w c)) (if (and z d) (set w d)) (if (and z e) (set w e)) (if (and z f) (set w f)) (for j w (if (eq left 0) (return s)) (set u (or (diff l z) j)) (set m (cover u)) (if (and (eq (diff known m) 0) (gt (count m) best)) (set best (count m)) (set s u))))) (set l (diff s (and f s))) (for y (diff g (or s f)) (if (eq left 0) (return s)) (set u (or l y)) (set m (cover u)) (if (and (eq (diff known m) 0) (gt (count m) best)) (set best (count m)) (set s u))) (return s)",
+        "行の欠落と優先順位の故障を手掛かりに交換候補を絞る。現行の検出集合を含み検出数が増える場合だけ更新する。開発32表で1入力の逐次交換は3件、2入力までの交換は4件増え、いずれも損失ゼロ。後者を採用し、残枠で既定行の入力を別の行の入力に替える未検証の探索を追加した。上限で打ち切るため最適性は保証しない。"
+      ]
+    }
+  },
+  "t22": {
+    "read": {
+      "args": [],
+      "hash": "6bac7faf1477f46f6ebe44d0f83ec891926093cb8245edca5addf498ddf5b363"
+    },
+    "plan": {
+      "args": [
+        "現行の貪欲法は先の選択を見直せず、特にomitの見落としが多い。重みだけでは表ごとの既検出集合を保証できない。現行6件を起点に、選択済み1件と未選択1件の交換を全348通り検査し、既検出の全故障を保ったまま追加検出数が最大の案を採る。正の増分がなければ現行を維持する。検査に余裕があれば複数回の交換も試す。"
+      ],
+      "hash": "065f0c2b09fe7b2a32b35757c4a951321e634249bba64c29b6979a8bbf6e66b5"
+    },
+    "probe": {
+      "args": [
+        "(set s base) (set score (count known)) (for x base (set rest (diff s x)) (set kept (cover rest)) (for y (diff all s) (set h (or kept (cover y))) (if (eq (diff known h) 0) (if (gt (count h) score) (set score (count h)) (set s (or rest y)))))) (return s)"
+      ],
+      "response": {
+        "added": 3,
+        "lost": 0,
+        "changed": 3,
+        "peak": 354,
+        "hits": [
+          192,
+          160,
+          204,
+          270,
+          482,
+          478
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "(set d (group 1)) (set i 1) (for x base (set p (and d (cover x))) (if (eq i 1) (set a1 x) (set b1 p) (set c1 0)) (if (eq i 2) (set a2 x) (set b2 p) (set c2 0)) (if (eq i 3) (set a3 x) (set b3 p) (set c3 0)) (if (eq i 4) (set a4 x) (set b4 p) (set c4 0)) (if (eq i 5) (set a5 x) (set b5 p) (set c5 0)) (if (eq i 6) (set a6 x) (set b6 p) (set c6 0)) (set i (add i 1))) (set goal 0) (set good 0) (for y (diff all base) (set h (cover y)) (set p (and d h)) (if (diff h known) (set goal (or goal y))) (if (eq p b1) (set c1 (or c1 y))) (if (eq p b2) (set c2 (or c2 y))) (if (eq p b3) (set c3 (or c3 y))) (if (eq p b4) (set c4 (or c4 y))) (if (eq p b5) (set c5 (or c5 y))) (if (eq p b6) (set c6 (or c6 y)))) (set s base) (set best (count known)) (for x base (if (eq x a1) (set u c1)) (if (eq x a2) (set u c2)) (if (eq x a3) (set u c3)) (if (eq x a4) (set u c4)) (if (eq x a5) (set u c5)) (if (eq x a6) (set u c6)) (set t (diff s x)) (set k (cover t)) (for y (and goal u) (set f (or k (cover y))) (if (eq (count (diff known f)) 1) (set good (or good y))) (if (eq (diff known f) 0) (if (gt (count f) best) (set s (or t y)) (set best (count f)))))) (for r 3 (for y good (if (and y c1) (set x a1)) (if (and y c2) (set x a2)) (if (and y c3) (set x a3)) (if (and y c4) (set x a4)) (if (and y c5) (set x a5)) (if (and y c6) (set x a6)) (for z (diff base x) (if (eq z a1) (set v c1)) (if (eq z a2) (set v c2)) (if (eq z a3) (set v c3)) (if (eq z a4) (set v c4)) (if (eq z a5) (set v c5)) (if (eq z a6) (set v c6)) (set t (or y (diff base (or x z)))) (for w v (if (eq left 0) (return s)) (set f (cover (or t w))) (if (eq (diff known f) 0) (if (gt (count f) best) (set s (or t w)) (set best (count f))))))) (set good (diff goal good))) (return s)"
+      ],
+      "response": {
+        "added": 4,
+        "lost": 0,
+        "changed": 4,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          271,
+          482,
+          478
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "(set d (group 1)) (set i 1) (for x base (set p (and d (cover x))) (if (eq i 1) (set a1 x) (set b1 p) (set c1 0)) (if (eq i 2) (set a2 x) (set b2 p) (set c2 0)) (if (eq i 3) (set a3 x) (set b3 p) (set c3 0)) (if (eq i 4) (set a4 x) (set b4 p) (set c4 0)) (if (eq i 5) (set a5 x) (set b5 p) (set c5 0)) (if (eq i 6) (set a6 x) (set b6 p) (set c6 0)) (set i (add i 1))) (set goal 0) (set good 0) (for y (diff all base) (set h (cover y)) (set p (and d h)) (if (diff h known) (set goal (or goal y))) (if (eq p b1) (set c1 (or c1 y))) (if (eq p b2) (set c2 (or c2 y))) (if (eq p b3) (set c3 (or c3 y))) (if (eq p b4) (set c4 (or c4 y))) (if (eq p b5) (set c5 (or c5 y))) (if (eq p b6) (set c6 (or c6 y)))) (set s base) (set best (count known)) (for x base (if (eq x a1) (set u c1)) (if (eq x a2) (set u c2)) (if (eq x a3) (set u c3)) (if (eq x a4) (set u c4)) (if (eq x a5) (set u c5)) (if (eq x a6) (set u c6)) (if (eq left 0) (return s)) (set t (diff s x)) (set k (cover t)) (for y (and goal u) (if (eq left 0) (return s)) (set f (or k (cover y))) (if (eq (count (diff known f)) 1) (set good (or good y))) (if (eq (diff known f) 0) (if (gt (count f) best) (set s (or t y)) (set best (count f)))))) (for r 3 (for y good (if (and y c1) (set x a1)) (if (and y c2) (set x a2)) (if (and y c3) (set x a3)) (if (and y c4) (set x a4)) (if (and y c5) (set x a5)) (if (and y c6) (set x a6)) (for z (diff base x) (if (eq z a1) (set v c1)) (if (eq z a2) (set v c2)) (if (eq z a3) (set v c3)) (if (eq z a4) (set v c4)) (if (eq z a5) (set v c5)) (if (eq z a6) (set v c6)) (set t (or y (diff base (or x z)))) (for w (diff v y) (if (eq left 0) (return s)) (set f (cover (or t w))) (if (eq (diff known f) 0) (if (gt (count f) best) (set s (or t w)) (set best (count f))))))) (set good (diff goal good))) (return s)",
+        "単独交換は開発32表で追加3件、2件交換も試すと追加4件。いずれも損失ゼロで、追加は全てomitだった。dropの検出で交換相手を絞り、単独で1故障を失う候補から2件交換を試す。既検出を全て含み検出数が増すときだけ更新する。最終案には行の重複に備えて検査枠と入力重複の確認を加えた。未知表での増分は未確認。"
+      ]
+    }
+  },
+  "t23": {
+    "read": {
+      "args": [],
+      "hash": "5a40941fe2f30169b34468328209ac6a77b42d01a1ea52e8dfd1a77c2bce7a94"
+    },
+    "plan": {
+      "args": [
+        "omitの未検出は199件だが、重み付き総和では既検出の故障を別の故障で相殺でき、表別の維持を保証できない。現行の検出集合を表別に保存し、重みを変えた再選択は真上位集合の場合だけ採用し、他は現行を返す。範囲拡張が可能なら、現行6個の各1個を未選択58個と交換する348通りを調べ、既検出を全て保つ案で純増最大のものを選ぶ。純増なしなら現行を維持する。"
+      ],
+      "hash": "3cffc29be314a58dee9fae2f553aea804478267d5920723ee2471c98067f7cf8"
+    },
+    "probe": {
+      "args": [
+        "20,20,6,9,2,2"
+      ],
+      "response": {
+        "added": 3,
+        "lost": 0,
+        "changed": 7,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          270,
+          482,
+          478
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "20,20,6,10,2,2"
+      ],
+      "response": {
+        "added": 5,
+        "lost": 4,
+        "changed": 11,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          268,
+          482,
+          478
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "20,20,6,9,2,2",
+        "現行を2倍し、未検出が199件と最多のomitだけ8から9に上げた。開発32表で7表の入力集合が変わり、既検出の損失は全表でゼロ、omitが3件増えた。最大369回。10では5件増えても4件を失い、項目別合計だけでは見落とすため棄却した。重みだけでは表ごとの採否を制御できず、未知表での維持は保証できない。"
+      ]
+    }
+  },
+  "t24": {
+    "read": {
+      "args": [],
+      "hash": "96da05fa86e2f2b509c711656888d5676ea00858ac26831df9524bab884cebc8"
+    },
+    "plan": {
+      "args": [
+        "現行は途中の加点で選択が確定し、omitを増やすと別の故障を失いうる。項目の総数だけでは表ごとの故障の維持も判定できない。実装範囲内ではbranchとdropの重複を調整し、swapとomitの比も変えて比較する。範囲を広げられれば、現行6個のうち1個と未選択1個の全348交換で、現行の検出集合を真に包含する最大の案を採り、なければ現行を返す。"
+      ],
+      "hash": "3cffc29be314a58dee9fae2f553aea804478267d5920723ee2471c98067f7cf8"
+    },
+    "probe": {
+      "args": [
+        "0,20,3,4,1,1"
+      ],
+      "response": {
+        "added": 12,
+        "lost": 14,
+        "changed": 7,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          266,
+          482,
+          477
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "9,11,3,4,1,1"
+      ],
+      "response": {
+        "added": 8,
+        "lost": 10,
+        "changed": 5,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          204,
+          266,
+          482,
+          477
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "10,10,3,4,1,1",
+        "条件行の加点を20に保ち、既定行を10から0にすると7表で入力が変わり12件増、14件喪失。9に抑えても5表で8件増、10件喪失。両案とも全行に到達しながら既存の故障を失った。各表での検出維持を優先し、現行を維持する。得点向上は未達。未試行の重みでの改善可能性は不明。"
+      ]
+    }
+  },
+  "t31": {
+    "read": {
+      "args": [],
+      "hash": "9d3bc315894f38aba07d52ce35d3c21ca97482864938424f3664ceaa303b8f1e"
+    },
+    "plan": {
+      "args": [
+        "現行の貪欲法は先の選択を見直せず、重み変更や合計点の比較では表ごとの既検出故障の喪失を防げない。現行6件を起点に、各枠で残り5件が覆わない必須故障をすべて検出する代替入力を探し、新規故障が最も増える交換を順次採用する。6枠×58候補で348回。改善なしなら現行を維持。余力は必須故障による枝刈りを使った再走査や2件同時交換を検討する。"
+      ],
+      "hash": "065f0c2b09fe7b2a32b35757c4a951321e634249bba64c29b6979a8bbf6e66b5"
+    },
+    "probe": {
+      "args": [
+        "(set s base) (set n (count known)) (for x base (set r (diff s x)) (for y (diff all s) (set c (cover (or r y))) (if (eq (diff known c) 0) (if (gt (count c) n) (set n (count c)) (set s (or r y)))))) (return s)"
+      ],
+      "response": {
+        "added": 1,
+        "lost": 0,
+        "changed": 1,
+        "peak": 348,
+        "hits": [
+          192,
+          160,
+          198,
+          269,
+          479,
+          474
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "(set s base) (set n (count known)) (set v 0) (set g (group 1)) (set a 0) (set aa 0) (set b 0) (set bb 0) (set c 0) (set cc 0) (set d 0) (set dd 0) (set e 0) (set ee 0) (set f 0) (set ff 0) (for i all (set w (cover i)) (if (diff w known) (set v (or v i))) (set t (and w g)) (set z 0) (if t (set z (count (and g (or t (sub t 1)))))) (if (and i base) (set w 0)) (if (eq z 0) (set a (or a i)) (set aa (or aa w))) (if (eq z 1) (set b (or b i)) (set bb (or bb w))) (if (eq z 2) (set c (or c i)) (set cc (or cc w))) (if (eq z 3) (set d (or d i)) (set dd (or dd w))) (if (eq z 4) (set e (or e i)) (set ee (or ee w))) (if (eq z 5) (set f (or f i)) (set ff (or ff w)))) (for x base (if (and x a) (set p a)) (if (and x b) (set p b)) (if (and x c) (set p c)) (if (and x d) (set p d)) (if (and x e) (set p e)) (if (and x f) (set p f)) (if left (set l (cover (diff base x)))) (for i (and p v) (if left (set h (cover i)) (set o (or h l)) (set t (diff known o)) (if (eq t 0) (if (gt (count o) n) (set n (count o)) (set s (or (diff base x) i)))) (for y (diff base x) (if left (if (and y a) (set q a) (set u aa)) (if (and y b) (set q b) (set u bb)) (if (and y c) (set q c) (set u cc)) (if (and y d) (set q d) (set u dd)) (if (and y e) (set q e) (set u ee)) (if (and y f) (set q f) (set u ff)) (if (eq 0 (diff t u)) (set k (diff base (or x y))) (set w (or h (cover k))) (if (eq 0 (diff known (or w u))) (if (gt (count (or w u)) n) (for j (diff q base) (if left (set m (or w (cover j))) (if (eq 0 (diff known m)) (if (gt (count m) n) (set r (or k (or i j))) (if (eq 6 (count r)) (set s r) (set n (count m))))))))))))))) (return s)"
+      ],
+      "response": {
+        "added": 2,
+        "lost": 0,
+        "changed": 2,
+        "peak": 347,
+        "hits": [
+          192,
+          160,
+          198,
+          270,
+          479,
+          474
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "(set s base) (set n (count known)) (set v 0) (set g (group 1)) (set a 0) (set aa 0) (set b 0) (set bb 0) (set c 0) (set cc 0) (set d 0) (set dd 0) (set e 0) (set ee 0) (set f 0) (set ff 0) (for i all (set w (cover i)) (if (diff w known) (set v (or v i))) (set t (and w g)) (set z 0) (if t (set z (count (and g (or t (sub t 1)))))) (if (and i base) (set w 0)) (if (eq z 0) (set a (or a i)) (set aa (or aa w))) (if (eq z 1) (set b (or b i)) (set bb (or bb w))) (if (eq z 2) (set c (or c i)) (set cc (or cc w))) (if (eq z 3) (set d (or d i)) (set dd (or dd w))) (if (eq z 4) (set e (or e i)) (set ee (or ee w))) (if (eq z 5) (set f (or f i)) (set ff (or ff w)))) (for x base (if (and x a) (set p a)) (if (and x b) (set p b)) (if (and x c) (set p c)) (if (and x d) (set p d)) (if (and x e) (set p e)) (if (and x f) (set p f)) (if left (set l (cover (diff base x)))) (for i (and p v) (if left (set h (cover i)) (set o (or h l)) (set t (diff known o)) (if (eq t 0) (if (gt (count o) n) (set n (count o)) (set s (or (diff base x) i)))) (for y (diff base x) (if left (if (and y a) (set q a) (set u aa)) (if (and y b) (set q b) (set u bb)) (if (and y c) (set q c) (set u cc)) (if (and y d) (set q d) (set u dd)) (if (and y e) (set q e) (set u ee)) (if (and y f) (set q f) (set u ff)) (if (eq 0 (diff t u)) (set k (diff base (or x y))) (set w (or h (cover k))) (if (eq 0 (diff known (or w u))) (if (gt (count (or w u)) n) (for j (diff q base) (if left (set m (or w (cover j))) (if (eq 0 (diff known m)) (if (gt (count m) n) (set r (or k (or i j))) (if (eq 6 (count r)) (set s r) (set n (count m))))))))))))))) (return s)",
+        "1件ずつの交換は開発32表で1件増。2件交換も調べる案は2表でswapとomitが各1件増え、損失0、最大347回だった。後者を採用する。dropで代替を同じ行に絞り、未検出故障を拾う入力を起点に、相方の候補全体でも補えない組を除く。6件で既検出集合を含み検出数が増える場合だけ更新し、他は現行を返す。未知表での増加は未確認で、行の配分変更や3件以上の同時交換は探索しない。"
+      ]
+    }
+  },
+  "t32": {
+    "read": {
+      "args": [],
+      "hash": "5040f6353f1988004beb9e5db42fa643c1e0928cdb20d8a1c53b9669a8095c48"
+    },
+    "plan": {
+      "args": [
+        "現行法は貪欲に選んだ入力を再検討せず、未検出の多いomitを重くするだけでは表ごとの既検出故障が失われ得る。現行6個から1個を未選択58個のいずれかに替える全348通りを調べる。残り5個と候補の故障集合の和が現行集合を包含し、追加検出が最多の案を採る。branchは制約にせず、増加がなければ現行を維持する。"
+      ],
+      "hash": "065f0c2b09fe7b2a32b35757c4a951321e634249bba64c29b6979a8bbf6e66b5"
+    },
+    "probe": {
+      "args": [
+        "(set best base) (set score 0) (for x base (set tail (diff base x)) (for y (diff all base) (set trial (or tail y)) (set seen (cover trial)) (if (eq (diff known seen) 0) (set gain (count (diff seen known))) (if (gt gain score) (set score gain) (set best trial))))) (return best)"
+      ],
+      "response": {
+        "added": 1,
+        "lost": 0,
+        "changed": 1,
+        "peak": 348,
+        "hits": [
+          192,
+          160,
+          198,
+          269,
+          479,
+          474
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "(set r0 base) (set s0 0) (set n (diff all base)) (set g 0) (set a 0) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (set h 0) (set i 0) (set j 0) (set k 0) (set l 0) (set m 0) (set o 0) (set p 0) (set q 0) (set r 0) (set s 0) (set u 0) (for x base (set a b) (set b c) (set c d) (set d e) (set e f) (set f (diff known (cover (diff base x))))) (for y n (set v (cover y)) (set l0 (count (diff v known))) (if l0 (set g (or g y))) (for x base (set d0 (and a (group 1))) (set e0 (and a (group 3))) (if (eq e0 0) (set e0 (diff a d0))) (if e0 (set e0 (diff e0 (sub e0 1)))) (if (eq (diff d0 v) 0) (set h (or h y))) (if (eq (diff e0 v) 0) (set o (or o y))) (if (gt l0 s0) (if (eq (diff a v) 0) (set r0 (or (diff base x) y)) (set s0 l0))) (set t a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f t) (set t h) (set h i) (set i j) (set j k) (set k l) (set l m) (set m t) (set t o) (set o p) (set p q) (set q r) (set r s) (set s u) (set u t))) (for y g (set n (diff n y)) (set w 0) (set w2 0) (for x base (set z n) (if (eq (and h y) 0) (set z (and z h))) (if (eq (and o y) 0) (set z (and z o))) (set w2 (or w2 (and w z))) (set w (or w z)) (set t h) (set h i) (set i j) (set j k) (set k l) (set l m) (set m t) (set t o) (set o p) (set p q) (set q r) (set r s) (set s u) (set u t)) (for z w2 (set q0 (or z y)) (set w 0) (for x base (if (and h q0) (if (and o q0) (for j0 w (if (eq left 0) (return r0)) (set b0 (or q0 (diff base (or j0 x)))) (set v (cover b0)) (if (eq (diff known v) 0) (set l0 (count (diff v known))) (if (gt l0 s0) (set s0 l0) (set r0 b0)))) (set w (or w x)))) (set t h) (set h i) (set i j) (set j k) (set k l) (set l m) (set m t) (set t o) (set o p) (set p q) (set q r) (set r s) (set s u) (set u t)))) (return r0)"
+      ],
+      "response": {
+        "added": 2,
+        "lost": 0,
+        "changed": 2,
+        "peak": 280,
+        "hits": [
+          192,
+          160,
+          198,
+          270,
+          479,
+          474
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "(set r0 base) (set s0 0) (set n (diff all base)) (set g 0) (set a 0) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (set h 0) (set i 0) (set j 0) (set k 0) (set l 0) (set m 0) (set o 0) (set p 0) (set q 0) (set r 0) (set s 0) (set u 0) (set x0 0) (set x1 0) (set x2 0) (set x3 0) (set x4 0) (set x5 0) (for x base (set x0 x1) (set x1 x2) (set x2 x3) (set x3 x4) (set x4 x5) (set x5 x) (set a b) (set b c) (set c d) (set d e) (set e f) (set f (diff known (cover (diff base x))))) (for y n (set v (cover y)) (set l0 (count (diff v known))) (if l0 (set g (or g y))) (for x base (set d0 (and a (group 1))) (set e0 (and a (group 3))) (if (eq e0 0) (set e0 (diff a d0))) (if e0 (set e0 (diff e0 (sub e0 1)))) (if (eq (diff d0 v) 0) (set h (or h y))) (if (eq (diff e0 v) 0) (set o (or o y))) (if (gt l0 s0) (if (eq (diff a v) 0) (set r0 (or (diff base x) y)) (set s0 l0))) (set t a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f t) (set t h) (set h i) (set i j) (set j k) (set k l) (set l m) (set m t) (set t o) (set o p) (set p q) (set q r) (set r s) (set s u) (set u t))) (for y g (set n (diff n y)) (set w 0) (set w2 0) (for x base (set z n) (if (eq (and h y) 0) (set z (and z h))) (if (eq (and o y) 0) (set z (and z o))) (set w2 (or w2 (and w z))) (set w (or w z)) (set t h) (set h i) (set i j) (set j k) (set k l) (set l m) (set m t) (set t o) (set o p) (set p q) (set q r) (set r s) (set s u) (set u t)) (for z w2 (set q0 (or z y)) (set w 0) (if (and h q0) (if (and o q0) (set w (or w x0)))) (if (and i q0) (if (and p q0) (set w (or w x1)))) (if (and j q0) (if (and q q0) (set w (or w x2)))) (if (and k q0) (if (and r q0) (set w (or w x3)))) (if (and l q0) (if (and s q0) (set w (or w x4)))) (if (and m q0) (if (and u q0) (set w (or w x5)))) (for x w (set w (diff w x)) (for j0 w (if (eq left 0) (return r0)) (set b0 (or q0 (diff base (or j0 x)))) (set v (cover b0)) (if (eq (diff known v) 0) (set l0 (count (diff v known))) (if (gt l0 s0) (set s0 l0) (set r0 b0))))))) (return r0)",
+        "開発32表で1個交換は新規1件、2個交換も調べると2表で計2件、損失はともに0件。最終案は後者の反復を一部展開した。1個交換では外す入力だけが検出した故障を全て補えるか確認する。2個交換では新規検出と既検出維持の必要条件で候補を絞り、集合全体で維持を確認する。検査枠内で増加が最大の案を残し、増えなければ現行を返す。全表の改善や最適性は保証しない。"
+      ]
+    }
+  },
+  "t33": {
+    "read": {
+      "args": [],
+      "hash": "f7545bccae3f2ac1c8c4a3e3a3df043058252eaada7f533336a1b579ac41bf40"
+    },
+    "plan": {
+      "args": [
+        "現行の貪欲法は後で重複する故障も早期に評価し、選択をやり直せない。未検出208件中198件はomitだが、共通重みの調整だけでは各表の既検出故障を守れない。範囲を拡張できれば現行6入力から1個を未選択58個のいずれかと交換する348通りを調べ、故障IDの和集合が現行の真上位集合になる案のうち増分最大を採る。なければ現行を維持する。"
+      ],
+      "hash": "3cffc29be314a58dee9fae2f553aea804478267d5920723ee2471c98067f7cf8"
+    },
+    "probe": {
+      "args": [
+        "9,11,3,4,1,1"
+      ],
+      "response": {
+        "added": 5,
+        "lost": 6,
+        "changed": 4,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          197,
+          267,
+          479,
+          475
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "11,9,3,4,1,1"
+      ],
+      "response": {
+        "added": 6,
+        "lost": 7,
+        "changed": 3,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          197,
+          268,
+          479,
+          474
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "10,10,3,4,1,1",
+        "現行維持。条件行のbranchとdropの合計を20に保ち、既定行への加点を9にすると4表で選択が変わり5件追加・6件喪失、11では3表で6件追加・7件喪失。後者はomit以外の合計が同じでも故障単位の維持に失敗した。両案とも検査数は上限内だが不採用。共通重みのみで表別の採否は制御できず、改善は未達。範囲を広げるなら現行からの1入力交換348通りで既検出集合を包含する案だけを比較する。"
+      ]
+    }
+  },
+  "t34": {
+    "read": {
+      "args": [],
+      "hash": "84699d34b69c74f4fc9b8499e7925871d5efe3736bb000f5dd99ab5b40730d5c"
+    },
+    "plan": {
+      "args": [
+        "現行ではbranchとdropが条件行で重複し、全行を早く選ぶ一方でomitが198件残る。全行到達を維持しつつ、omitの比重を少し上げて選択順を変え、表ごとに現行の検出集合との差を確認する。総数の増加では個々の故障の維持を保証できない。許されるなら別の重みで一度再選択し、現行の検出集合を真に包含した表だけ新案を採用する。"
+      ],
+      "hash": "3cffc29be314a58dee9fae2f553aea804478267d5920723ee2471c98067f7cf8"
+    },
+    "probe": {
+      "args": [
+        "20,20,15,20,4,5"
+      ],
+      "response": {
+        "added": 80,
+        "lost": 68,
+        "changed": 29,
+        "peak": 369,
+        "hits": [
+          169,
+          137,
+          197,
+          325,
+          463,
+          469
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "9,11,3,4,1,1"
+      ],
+      "response": {
+        "added": 5,
+        "lost": 6,
+        "changed": 4,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          197,
+          267,
+          479,
+          475
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "10,10,3,4,1,1",
+        "現行維持とし、改善は未達。第1案は80件増でも68件を失い、条件行の重みの和を保って既定行を軽くした第2案も5件増で6件を失った。全行到達や項目別合計では個々の故障の維持を保証できない。試した変更はいずれも不適格で、共通重みの指定だけでは表ごとに現行へ戻せない。範囲を広げられれば、追加369回で候補を作り、検出集合が現行の真上位集合となる表でのみ採用する。"
+      ]
+    }
+  },
+  "t41": {
+    "read": {
+      "args": [],
+      "hash": "5b0e70ed81fa9c60cad91c201593135e70484fc2c33798a02423e3b8d123dc90"
+    },
+    "plan": {
+      "args": [
+        "未検出の大半はomitだが、重みを増すと貪欲選択の途中で他の故障を失い得る。項目別の同数も故障単位の維持を保証しない。現行6個を起点に、選択済み1個と未選択1個の全348交換を調べ、故障集合が現行の真上位集合となる中で最多の案を採る。なければ現行維持。重み限定なら条件行への加点を保ち既定行の加点を少し下げ、表別に失う故障を検証する。"
+      ],
+      "hash": "3cffc29be314a58dee9fae2f553aea804478267d5920723ee2471c98067f7cf8"
+    },
+    "probe": {
+      "args": [
+        "0,20,3,4,1,1"
+      ],
+      "response": {
+        "added": 19,
+        "lost": 20,
+        "changed": 9,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          214,
+          279,
+          475,
+          470
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "9,11,3,4,1,1"
+      ],
+      "response": {
+        "added": 10,
+        "lost": 12,
+        "changed": 5,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          214,
+          278,
+          475,
+          470
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "10,10,3,4,1,1",
+        "条件行の加点を20に保ち、既定行の加点を0にすると9表で入力が変わり、19件増えて20件を失った。9に戻しても5表で10件増、12件減。omitの合計が増えても既存の故障を失うため、両案とも不採用。重みだけで表ごとの維持と純増を両立する案は確認できず、現行を維持する。改善は未達。範囲を広げられれば、故障集合の包含を条件にした348通りの交換を検証したい。"
+      ]
+    }
+  },
+  "t42": {
+    "read": {
+      "args": [],
+      "hash": "1b94da043d4b9e5e18cf248c86fbe4d78961ba08407c7b6d87bdbc5d430fee45"
+    },
+    "plan": {
+      "args": [
+        "現行はomitの取りこぼしが187件と多い。一方、重み変更で入力が入れ替わると合計が増えても既検出の故障を失いうる。omitを高めた候補を各表で一度だけ生成し、故障IDの集合が現行の真上位集合のときだけ採用、他は現行を残したい。重みしか指定できない場合は到達行を維持し、swapとbitの損失も抑える重みを試し、表別の失敗と純増を調べる。"
+      ],
+      "hash": "3cffc29be314a58dee9fae2f553aea804478267d5920723ee2471c98067f7cf8"
+    },
+    "probe": {
+      "args": [
+        "16,10,4,5,0,2"
+      ],
+      "response": {
+        "added": 30,
+        "lost": 24,
+        "changed": 16,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          219,
+          279,
+          475,
+          472
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "10,11,3,4,1,1"
+      ],
+      "response": {
+        "added": 10,
+        "lost": 12,
+        "changed": 5,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          214,
+          278,
+          475,
+          470
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "10,10,3,4,1,1",
+        "初案は30件増えても24件を失い、dropだけを11にした案も10件増に対し12件を失った。ともに検査上限369回以内だが、既検出の維持条件を満たさない。重みだけでは表別の採否を指定できないため現行を維持する。損失は防げるが増加はなく、改善は未達。別の重みで改善できるかは未検証。"
+      ]
+    }
+  },
+  "t43": {
+    "read": {
+      "args": [],
+      "hash": "009645fcc24bd07e474893d51462cadd0686e6c7f0bd8edda39c73bc6818a316"
+    },
+    "plan": {
+      "args": [
+        "重み付き貪欲法は初期の選択を見直さず、重み変更で総数が増えても既検出の故障を失いうる。表ごとに現行6件から1件を外し未選択1件を入れる全348通りを検査する。元の検出故障集合を包含し追加検出数が最大の組を採用し、増加がなければ現行に戻す。残り予算で有望な2件交換も検討する。"
+      ],
+      "hash": "065f0c2b09fe7b2a32b35757c4a951321e634249bba64c29b6979a8bbf6e66b5"
+    },
+    "probe": {
+      "args": [
+        "(set best base) (set n 0) (for x base (for y (diff all base) (set s (or (diff base x) y)) (set f (cover s)) (if (eq (diff known f) 0) (set m (count (diff f known))) (if (gt m n) (set n m) (set best s)))) ) (return best)"
+      ],
+      "response": {
+        "added": 2,
+        "lost": 0,
+        "changed": 2,
+        "peak": 348,
+        "hits": [
+          192,
+          160,
+          215,
+          279,
+          475,
+          472
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "(set a 0) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (set g 0) (set h 0) (set i 0) (set j 0) (set k 0) (set l 0) (set n 0) (set best base) (set new 0) (set drop (group 1)) (set hard (or drop (group 2))) (for x base (set t a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f t) (set f (cover x))) (for y (diff all base) (set v (cover y)) (if (diff v known) (set new (or new y))) (for x base (if (diff v a) (if (eq (diff (and a hard) v) 0) (set g (or g y)))) (set t a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f t) (set t g) (set g h) (set h i) (set i j) (set j k) (set k l) (set l t))) (for x base (for y (and new g) (if left (set s (or (diff base x) y)) (set v (cover s)) (if (eq (diff known v) 0) (set m (count (diff v known))) (if (gt m n) (set n m) (set best s))))) (set t g) (set g h) (set h i) (set i j) (set j k) (set k l) (set l t)) (for x base (set u (and g new)) (for w base (if (diff w x) (set p (diff base (or x w))) (for y u (if left (set opts g) (if (gt x w) (set opts (diff g new))) (for z (diff opts y) (if left (set s (or p (or y z))) (set v (cover s)) (if (eq (diff known v) 0) (set m (count (diff v known))) (if (gt m n) (set n m) (set best s)))))))) (set t g) (set g h) (set h i) (set i j) (set j k) (set k l) (set l t)) (set t g) (set g h) (set h i) (set i j) (set j k) (set k l) (set l t)) (return best)"
+      ],
+      "response": {
+        "added": 2,
+        "lost": 0,
+        "changed": 2,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          215,
+          279,
+          475,
+          472
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "(set a 0) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (set g 0) (set h 0) (set i 0) (set j 0) (set k 0) (set l 0) (set n 0) (set best base) (set new 0) (set drop (group 1)) (set hard (or drop (group 2))) (for x base (set t a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f t) (set f (cover x))) (for y (diff all base) (set v (cover y)) (if (diff v known) (set new (or new y))) (for x base (if (diff v a) (if (eq (diff (and a hard) v) 0) (set g (or g y)))) (set t a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f t) (set t g) (set g h) (set h i) (set i j) (set j k) (set k l) (set l t))) (for x base (for y (and new g) (if left (set s (or (diff base x) y)) (set v (cover s)) (if (eq (diff known v) 0) (set m (count (diff v known))) (if (gt m n) (set n m) (set best s))))) (set t g) (set g h) (set h i) (set i j) (set j k) (set k l) (set l t)) (for x base (set u (and g new)) (for w base (if (diff w x) (set p (diff base (or x w))) (for y u (if left (set opts g) (if (gt x w) (set opts (diff g new))) (for z (diff opts y) (if left (set s (or p (or y z))) (set v (cover s)) (if (eq (diff known v) 0) (set m (count (diff v known))) (if (gt m n) (set n m) (set best s)))))))) (set t g) (set g h) (set h i) (set i j) (set j k) (set k l) (set l t)) (set t g) (set g h) (set h i) (set i j) (set j k) (set k l) (set l t)) (return best)",
+        "現行を初期解とし、交換前の入力が検出したdropとswapを引き継ぎ、別の故障も検出する候補で1件、次に2件の交換を試す。全6件の検出集合が現行を包含し、追加数が最良値を上回る場合だけ更新する。開発32表では1件全探索と同じ2表で計2件増、損失0。最大369枠。2件交換の上積みは未確認だが、単独では失う故障を補い合える可能性を残した。未知の表での増加や最適性は保証しない。"
+      ]
+    }
+  },
+  "t44": {
+    "read": {
+      "args": [],
+      "hash": "d4af743310f82c588d930d41208c1c80afe1074382df6cbb745d0892ffefa965"
+    },
+    "plan": {
+      "args": [
+        "現行の貪欲法は先に選んだ入力を見直さず、同じ行に到達しても追加で検出できる故障を逃す。重みや項目別の合計だけでは故障ごとの維持を保証できない。各表の現行6個を起点に選択済み1個と未選択1個の全348組を調べ、現行の検出故障集合を真に含む候補のうち検出数最大の組に交換する。候補がなければ現行を保つ。"
+      ],
+      "hash": "065f0c2b09fe7b2a32b35757c4a951321e634249bba64c29b6979a8bbf6e66b5"
+    },
+    "probe": {
+      "args": [
+        "(set s base) (set f known) (for x base (set h (diff s x)) (for y (diff all s) (set t (or h y)) (set w (cover t)) (if (eq (diff f w) 0) (if (gt (count w) (count f)) (set s t) (set f w))))) (return s)"
+      ],
+      "response": {
+        "added": 2,
+        "lost": 0,
+        "changed": 2,
+        "peak": 348,
+        "hits": [
+          192,
+          160,
+          215,
+          279,
+          475,
+          472
+        ]
+      }
+    },
+    "try": {
+      "args": [
+        "(set g (group 1)) (set j (group 2)) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (for x base (set a b) (set b c) (set c d) (set d e) (set e f) (set f (cover x))) (set p 0) (set q 0) (set r 0) (set s 0) (set t 0) (set u 0) (set best base) (set score (count known)) (set hi 0) (set mid 0) (set lo 0) (for y (diff all base) (set h (cover y)) (for x base (set k a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f k) (set m p) (set p q) (set q r) (set r s) (set s t) (set t u) (set u m) (if (eq (and k g) (and h g)) (if (eq (diff (and k j) h) 0) (set u (or u y)) (if (diff h known) (set l (or (diff base x) y)) (set w (cover l)) (set n (count (diff known w))) (if (eq n 0) (if (gt (count w) score) (set best l) (set score (count w)))) (set v (count (diff h known))) (if (ge v 2) (set hi (or hi y))) (if (le n 1) (set mid (or mid y))) (set lo (or lo y))))))) (set seen 0) (for i 7 (set todo lo) (if (eq i 1) (set todo hi)) (if (eq i 2) (set todo mid)) (for y (diff todo seen) (for x base (set m p) (set p q) (set q r) (set r s) (set s t) (set t u) (set u m) (if (and y u) (set l (or (diff base x) y)))) (for x base (set m p) (set p q) (set q r) (set r s) (set s t) (set t u) (set u m) (if (eq (and y u) 0) (set z (diff l x)) (for o (diff u seen) (if (eq left 0) (return best)) (set w (cover (or z o))) (if (gt (count w) score) (if (eq (diff known w) 0) (set best (or z o)) (set score (count w))))))) (set seen (or seen y)))) (return best)"
+      ],
+      "response": {
+        "added": 4,
+        "lost": 0,
+        "changed": 4,
+        "peak": 369,
+        "hits": [
+          192,
+          160,
+          215,
+          280,
+          475,
+          473
+        ]
+      }
+    },
+    "submit": {
+      "args": [
+        "(set g (group 1)) (set j (group 2)) (set b 0) (set c 0) (set d 0) (set e 0) (set f 0) (for x base (set a b) (set b c) (set c d) (set d e) (set e f) (set f (cover x))) (set p 0) (set q 0) (set r 0) (set s 0) (set t 0) (set u 0) (set p1 0) (set q1 0) (set r1 0) (set s1 0) (set t1 0) (set u1 0) (set best base) (set score (count known)) (set hi 0) (set mid 0) (set lo 0) (for y (diff all base) (set h (cover y)) (for x base (set k a) (set a b) (set b c) (set c d) (set d e) (set e f) (set f k) (set m p) (set p q) (set q r) (set r s) (set s t) (set t u) (set u m) (set m1 p1) (set p1 q1) (set q1 r1) (set r1 s1) (set s1 t1) (set t1 u1) (set u1 m1) (if (eq (and k g) (and h g)) (if (eq (diff (and k j) h) 0) (set u (or u y)) (set u1 (or u1 h)) (if (diff h known) (set l (or (diff base x) y)) (set w (cover l)) (set n (count (diff known w))) (if (eq n 0) (if (gt (count w) score) (set best l) (set score (count w)))) (set v (count (diff h known))) (if (ge v 2) (set hi (or hi y))) (if (le n 1) (set mid (or mid y))) (set lo (or lo y))))))) (set seen 0) (for i 7 (set todo lo) (if (eq i 1) (set todo hi)) (if (eq i 2) (set todo mid)) (for y (diff todo seen) (if (eq left 0) (return best)) (for x base (set m p) (set p q) (set q r) (set r s) (set s t) (set t u) (set u m) (set m1 p1) (set p1 q1) (set q1 r1) (set r1 s1) (set s1 t1) (set t1 u1) (set u1 m1) (if (and y u) (set l (or (diff base x) y)))) (set need (diff known (cover l))) (for x base (set m p) (set p q) (set q r) (set r s) (set s t) (set t u) (set u m) (set m1 p1) (set p1 q1) (set q1 r1) (set r1 s1) (set s1 t1) (set t1 u1) (set u1 m1) (if (eq (and y u) 0) (if (eq (diff need u1) 0) (set z (diff l x)) (for o (diff u seen) (if (eq left 0) (return best)) (set w (cover (or z o))) (if (gt (count w) score) (if (eq (diff known w) 0) (set best (or z o)) (set score (count w))))))) ) (set seen (or seen y)))) (return best)",
+        "1個ずつの交換は開発32表で2件増、2個交換も調べると4件増、どちらも損失ゼロ。各表で現行の検出集合を含み検出数が増える候補に限り更新する。最終案では、1個目の交換で失う故障を、相手行の候補全体でも補えない場合は探索を省く。この枝刈りの効果は未測定で、検査枠内に改善が見つからなければ現行を返す。"
+      ]
+    }
+  }
+}

@@ -72,8 +72,12 @@ const binary = new Map(Object.entries({
   add:(a,b)=>a+b, sub:(a,b)=>a-b, mul:(a,b)=>a*b,
   eq:(a,b)=>a===b, gt:(a,b)=>a>b, ge:(a,b)=>a>=b, lt:(a,b)=>a<b, le:(a,b)=>a<=b
 }));
-function run(t, program) {
-  if (program.w) return { config:choose(t,program.w).config, cost:limit };
+function run(t, program, cap = limit) {
+  check(Number.isInteger(cap) && cap >= 0 && cap <= limit,'inspection limit');
+  if (program.w) {
+    check(cap >= limit,'inspection limit');
+    return { config:choose(t,program.w).config, cost:limit };
+  }
   const { constants,groups,coverage } = prepare(t);
   const env = new Map(Object.entries(constants));
   let steps = 0, cost = 0, answer;
@@ -87,7 +91,7 @@ function run(t, program) {
   function expr(e) {
     tick();
     if (typeof e === 'bigint') return e;
-    if (e === 'left') return BigInt(limit-cost);
+    if (e === 'left') return BigInt(cap-cost);
     if (typeof e === 'string') {
       check(env.has(e),'unknown variable');
       return env.get(e);
@@ -107,7 +111,7 @@ function run(t, program) {
     }
     check(op === 'cover' || op === 'rows','unary operator');
     check(a <= constants.all && count(a) <= 6n,'input range');
-    check(++cost <= limit,'inspection limit');
+    check(++cost <= cap,'inspection limit');
     return coverage(a,op);
   }
   function block(body) {

@@ -46,17 +46,19 @@ function evaluator(t, audit) {
   cache.set(t,record);
   return record;
 }
-function measure(block,part,program) {
+function measure(block,part,program,{ cap = limit, guard = false } = {}) {
   const audit = part === 'audit' || part === 'final';
   const stats = { tables:0, known:0, knownHits:0, pairs:0, pairHits:0, changed:0, same:0,
     added:0, lost:0, extra:0, missed:0, behind:0, behindPairs:0, cost:0, peak:0 };
   const configs = [];
   for (const t of panel(block,part)) {
     const { score,base,ref,total } = evaluator(t,audit);
-    const trial = program ? run(t,program) : null;
-    const { inputs,singles,pairs } = trial ? score(trial.config) : ref;
+    const trial = program ? run(t,program,cap) : null;
+    let result = trial ? score(trial.config) : ref;
+    if (guard && ((base.singles & ~result.singles) || result.singles === base.singles)) result = base;
+    const { inputs,singles,pairs } = result;
     const cost = trial ? trial.cost : 348;
-    assert(cost >= 0 && cost <= limit);
+    assert(cost >= 0 && cost <= cap);
     configs.push(inputs.toString(16));
     stats.tables++;
     stats.cost += cost;
@@ -92,11 +94,11 @@ function study(records) {
   assert.deepEqual(Object.keys(records),jobs.map(j => j.id));
   for (const job of jobs) verify(job,records[job.id]);
   const measured = new Map();
-  function evaluate(block,program,source) {
+  function evaluate(block,program,source,cap = limit) {
     const row = {};
     for (const part of ['select','confirm','audit','final']) {
-      const key = JSON.stringify([part === 'final' ? 0 : block,part,source]);
-      if (!measured.has(key)) measured.set(key,measure(block,part,program));
+      const key = JSON.stringify([part === 'final' ? 0 : block,part,source,cap]);
+      if (!measured.has(key)) measured.set(key,measure(block,part,program,{ cap }));
       row[part] = measured.get(key);
     }
     return row;
@@ -105,23 +107,31 @@ function study(records) {
     const row = evaluate(block,null,null);
     return { block,...row,...verdict(row,row) };
   });
-  const rows = [];
+  const rows = [], capped = [], weights = new Map();
   for (const { id,arm,block,flexible } of jobs) {
-    for (const step of ['probe','try','submit']) {
-      const entry = records[id][step], source = entry.args[0];
+    const cases = ['probe','try','submit'];
+    if (flexible) cases.push('capped');
+    for (const step of cases) {
+      const reduced = step === 'capped';
+      const out = reduced ? capped : rows;
+      const entry = records[id][reduced ? 'submit' : step], source = entry.args[0];
       const info = { id,block,arm,step };
       try {
         if (entry.response?.error) throw new Invalid(entry.response.error);
         const program = parse(source,flexible);
-        const row = evaluate(block,program,source);
-        rows.push({ ...info,...row,...verdict(row,refs[block-1]) });
+        const row = evaluate(block,program,source,reduced ? 348 : limit);
+        out.push({ ...info,...row,...verdict(row,refs[block-1]) });
+        if (!flexible && step !== 'submit' && !weights.has(program.w.join())) {
+          const guarded = measure(block,'final',program,{ guard:true });
+          weights.set(program.w.join(),{ raw:row.final,guarded });
+        }
       } catch (e) {
         if (!(e instanceof Invalid)) throw e;
-        rows.push({ ...info,error:e.message,pass:false,improves:false,match:false,better:false });
+        out.push({ ...info,error:e.message,pass:false,improves:false,match:false,better:false });
       }
     }
   }
-  return { refs,rows };
+  return { refs,rows,capped,weights:Object.fromEntries(weights) };
 }
 function summary(row) {
   if (row.error) return { id:row.id,error:row.error };
