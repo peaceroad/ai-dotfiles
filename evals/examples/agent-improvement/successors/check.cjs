@@ -3,8 +3,10 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const { sha, verify, better, valid } = require('./method.cjs');
-const { panel, evaluate, available } = require('./engine.cjs');
+const { isDeepStrictEqual } = require('node:util');
+const { compile } = require('../../../agent-eval-tools/agent-improve/full-trial/engine.cjs');
+const { sha, verify, select, better, valid } = require('./method.cjs');
+const { panel, evaluate, available, choose } = require('./engine.cjs');
 const plan = require('./protocol.json');
 const { H0 } = plan;
 const records = require('./records.json');
@@ -28,11 +30,16 @@ assert.equal(seen.size, 200);
 
 // Hold the other five weights fixed. This is room within one move, not
 // the optimum across all possible methods. Never show it to workers.
-function headroom(set, w, parent) {
-  let gain = 0;
+function* singleChanges(w) {
   for (let i = 0; i < w.length; i++) for (let v = 0; v <= 20; v++) {
     const alt = w.with(i, v);
-    if (!alt.some(Boolean) || v === w[i]) continue;
+    if (v !== w[i] && alt.some(Boolean)) yield alt;
+  }
+}
+
+function headroom(set, w, parent) {
+  let gain = 0;
+  for (const alt of singleChanges(w)) {
     const next = evaluate(set, alt);
     if (better(parent, next)) gain = Math.max(gain, next.score - parent.score);
   }
@@ -114,3 +121,46 @@ for (const role of 'sfxy') {
     [rows.filter(t => t.trainPass), rows.filter(t => t.auditPass),
       rows.filter(t => t.status === 'accept'), rows.filter(t => t.rawGain > 0 && t.drop >= 0)].map(v => v.length));
 }
+
+// Post-hoc, synthetic alternatives only. No proposal, approval or feedback
+// from this analysis is part of the recorded sequence.
+function detectedFaults(tasks, w) {
+  return tasks.map(task => {
+    const judge = compile('proof', choose(task, w).config, task.rules);
+    return task.faults.filter(fault => judge(fault) === 'reject');
+  });
+}
+
+function diagnose(round, parent) {
+  const learn = test(round, 'learn', parent.w);
+  const audit = test(round, 'audit', parent.w);
+  const tasks = panel(round, 'learn');
+  const faults = detectedFaults(tasks, parent.w);
+  const counts = {};
+  for (const result of ['gain', 'tie', 'loss']) {
+    counts[result] = { round, result, settings:0, sameScore:0, sameCounts:0, sameFaults:0 };
+  }
+  let tried = 0;
+  for (const w of singleChanges(parent.w)) {
+    tried++;
+    // Reuse the original gate with a fixed guide and a labelled placeholder.
+    const submission = { w, guide:parent.guide, diagnosis:'Post-hoc single-weight change' };
+    const { status } = select(round, parent, { submission });
+    assert.notEqual(status, 'invalid');
+    if (status !== 'accept') continue;
+    const out = test(round, 'audit', w);
+    const loss = out.score < audit.score || out.hits[1] < audit.hits[1];
+    const row = counts[loss ? 'loss' : better(audit, out) ? 'gain' : 'tie'];
+    const training = test(round, 'learn', w);
+    row.settings++;
+    if (training.score === learn.score) row.sameScore++;
+    if (isDeepStrictEqual(training.hits, learn.hits)) row.sameCounts++;
+    if (isDeepStrictEqual(detectedFaults(tasks, w), faults)) row.sameFaults++;
+  }
+  assert.equal(tried, 120);
+  return Object.values(counts);
+}
+
+assert.deepEqual(snapshots[1], snapshots[2]);
+console.log('Post-hoc H1 changes passing selection and confirmation, by audit result and matches to H1 on training');
+console.table([2, 3].flatMap(round => diagnose(round, snapshots[round - 1])));
