@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { validateSkillFrontmatter } from "./validate-agent-plugin.mjs";
+import { validatePlugin, validateSkillFrontmatter } from "./validate-agent-plugin.mjs";
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "validate-agent-plugin.mjs");
 const tempRoot = await mkdtemp(path.join(os.tmpdir(), "validate-agent-plugin-"));
@@ -33,6 +33,7 @@ function run(name, pluginRoot, expected, env = process.env) {
   if (expected.skills !== undefined && output.skills !== expected.skills) problems.push(`expected ${expected.skills} skills, got ${output.skills}`);
   if (expected.forbiddenText && `${result.stdout}${result.stderr}`.includes(expected.forbiddenText)) problems.push("output contains a private diagnostic path");
   if (expected.hasMcp !== undefined && output.hasMcp !== expected.hasMcp) problems.push(`expected hasMcp ${expected.hasMcp}, got ${output.hasMcp}`);
+  if (expected.hasHooks !== undefined && output.hasHooks !== expected.hasHooks) problems.push(`expected hasHooks ${expected.hasHooks}, got ${output.hasHooks}`);
   if (expected.warningIncludes && !warningText.includes(expected.warningIncludes)) problems.push(`missing warning: ${expected.warningIncludes}`);
   if (expected.specVersion && output.specVersion !== expected.specVersion) problems.push(`expected specVersion ${expected.specVersion}, got ${output.specVersion}`);
   if (problems.length > 0) {
@@ -56,7 +57,101 @@ async function createPlugin(name, options = {}) {
   return root;
 }
 
+async function checkVersions() {
+  const manifest = {
+    $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+    name: "portable-test", version: "1.0.0", displayName: "Portable Test",
+    privacyPolicyUrl: "https://example.org/privacy", termsOfServiceUrl: "https://example.org/terms",
+  };
+  const root = await createPlugin(manifest.name, { manifest });
+  const extensions = { "org.example.client": { feature: true } };
+  const mcp = {
+    $schema: "https://agent-plugins.org/schemas/1.1.0/mcp.schema.json",
+    mcpServers: {
+      local: { type: "stdio", command: "node", args: ["./local.mjs"], extensions },
+      remote: { type: "streamable-http", url: "https://example.org/mcp", extensions },
+      events: { type: "sse", url: "https://example.org/sse", extensions },
+    },
+  };
+  const marker = path.join(root, "invoked");
+  const handler = { command: "node", args: ["-e", `require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran')`], extensions };
+  const events = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"];
+  const hooks = {
+    $schema: "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json",
+    hooks: Object.fromEntries(events.map((event) => [event, [handler, { command: "./hooks/run", args: ["${PLUGIN_DATA}/log"] }]])),
+  };
+  const save = (file, value) => writeJson(path.join(root, file), value);
+  const inspect = async () => (await validatePlugin(root)).result;
+  const reject = async (file, value, expected) => {
+    await save(file, value);
+    const result = await inspect();
+    assert.equal(result.ok, false, `${file} accepted ${JSON.stringify(value)}`);
+    assert.match(result.errors.join("\n"), expected);
+  };
+  const legacy = { $schema: pluginSchema, name: manifest.name, version: "1.1.0" };
+  for (const key of ["displayName", "privacyPolicyUrl", "termsOfServiceUrl"]) {
+    await reject("plugin.json", { ...legacy, [key]: "test" }, /Unsupported top-level key/);
+    await reject("plugin.json", { ...manifest, [key]: null }, /must be a string/);
+  }
+  await reject("plugin.json", { ...manifest, $schema: manifest.$schema + "?latest" }, /plugin\.json\.\$schema/);
+  assert.equal((await inspect()).specVersion, null);
+  await save("plugin.json", legacy);
+  await reject("mcp.json", { $schema: mcp.$schema, mcpServers: {} }, /schemas\/1\.0\.0\/mcp/);
+  await save("mcp.json", { $schema: mcpSchema, mcpServers: {} });
+  await reject("hooks.json", hooks, /requires.*1\.1\.0/);
+  await save("hooks.json", { hooks: { custom: [] } });
+  run("legacy client hooks stay outside portable validation", root,
+    { status: 0, specVersion: "1.0.0", hasHooks: false, warningIncludes: "client-specific" });
+  await save("plugin.json", manifest);
+  await save("hooks.json", { ...hooks, hooks: {} });
+  await reject("mcp.json", { $schema: mcpSchema, mcpServers: {} }, /schemas\/1\.1\.0\/mcp/);
+  for (const server of Object.values(mcp.mcpServers)) {
+    await reject("mcp.json", { ...mcp, mcpServers: { test: { ...server, extensions: { client: {} } } } }, /reverse-domain/);
+    await reject("mcp.json", { ...mcp, mcpServers: { test: { ...server, extensions: { "org.example": [] } } } }, /must be an object/);
+  }
+  await save("mcp.json", mcp);
+  assert.deepEqual((await inspect()).errors, [], "empty portable hooks object");
+  for (const [invalid, expected] of [
+    [null, /root of hooks\.json/], [{ hooks: {} }, /hooks\.json\.\$schema/],
+    [{ ...hooks, $schema: mcp.$schema }, /hooks\.json\.\$schema/],
+    [{ ...hooks, extra: true }, /Unsupported top-level/],
+    [{ ...hooks, hooks: [] }, /hooks\.json\.hooks must be an object/],
+    [{ ...hooks, hooks: { stop: [handler] } }, /Unknown hook event/],
+    [{ ...hooks, hooks: { Stop: [] } }, /nonempty array/],
+    [{ ...hooks, hooks: { Stop: handler } }, /nonempty array/],
+  ]) await reject("hooks.json", invalid, expected);
+  for (const [invalid, expected] of [
+    [null, /must be an object/], [{}, /\.command/], [{ ...handler, args: [1] }, /\.args/],
+    [{ ...handler, extensions: { example: {} } }, /reverse-domain/],
+    [{ ...handler, extensions: { "org.example": true } }, /must be an object/],
+    ...["type", "timeout", "env", "cwd", "matcher"].map((key) => [{ ...handler, [key]: "value" }, /Unsupported key/]),
+    ...["", "node script.js", "node|sh", "/bin/sh", "../run", "./../run", "./", "C:run", "${PLUGIN_ROOT}"].map((command) => [{ command }, /\.command/]),
+  ]) await reject("hooks.json", { ...hooks, hooks: { Stop: [handler, invalid] } }, expected);
+  await writeFile(path.join(root, "hooks.json"), "synthetic-private-token");
+  run("hook syntax errors omit input", root, { status: 1, errorIncludes: "not valid JSON", forbiddenText: "synthetic-private-token" });
+  await save("hooks.json", hooks);
+  run("1.1.0 with all events and MCP transports", root,
+    { status: 0, hasMcp: true, hasHooks: true, specVersion: "1.1.0", warningIncludes: "legacy HTTP+SSE" });
+  await assert.rejects(readFile(marker), { code: "ENOENT" });
+  await mkdir(path.join(root, "assets"));
+  await writeFile(path.join(root, "assets", "icon.svg"), "");
+  assert.match((await inspect()).warnings.join("\n"), /icon\.png/);
+  await writeFile(path.join(root, "assets", "icon.png"), "");
+  assert.doesNotMatch((await inspect()).warnings.join("\n"), /icon\.png/);
+  await mkdir(path.join(root, "assets", "icons"));
+  assert.match((await inspect()).errors.join("\n"), /Reserved assets/);
+  await save("plugin.json", legacy);
+  await save("mcp.json", { $schema: mcpSchema, mcpServers: {} });
+  await save("hooks.json", {});
+  assert.deepEqual((await inspect()).errors, [], "legacy asset layout remains supported");
+  const badKind = await createPlugin("hook-directory", { manifest });
+  await mkdir(path.join(badKind, "hooks.json"));
+  assert.match((await validatePlugin(badKind)).result.errors.join("\n"), /regular file/);
+  console.log("PASS schema selection, mixed versions, extensions, static hooks and asset layout");
+}
+
 try {
+  await checkVersions();
   for (const file of ["plugin.json", "mcp.json"]) {
     const root = await createPlugin(`private-json-${file}`);
     await writeFile(path.join(root, file), 'synthetic-private-token: invalid JSON');
@@ -308,9 +403,12 @@ try {
     assert.equal(JSON.parse(linkedRun.stdout).skills, 1);
     console.log("PASS linked validator entrypoint runs help and validation");
 
-    for (const target of ["plugin.json", "mcp.json", "skills", "skills/demo", "skills/demo/SKILL.md"]) {
+    for (const target of ["plugin.json", "mcp.json", "hooks.json", "assets/icon.png", "skills", "skills/demo", "skills/demo/SKILL.md"]) {
       for (const kind of ["external", "broken", "cyclic"]) {
         const root = await createPlugin(`unsafe-${target.replaceAll("/", "-").replaceAll(".", "-").toLowerCase()}-${kind}`);
+        if (target === "hooks.json" || target === "assets/icon.png") {
+          await writeJson(path.join(root, "plugin.json"), { name: "unsafe-link", $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json" });
+        }
         const file = path.join(root, target);
         await mkdir(path.dirname(file), { recursive: true });
         await rm(file, { recursive: true, force: true });

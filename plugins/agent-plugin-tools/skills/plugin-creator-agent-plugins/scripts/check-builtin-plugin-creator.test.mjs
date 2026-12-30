@@ -37,6 +37,10 @@ try {
   await run("compatibility-path", "Agent Plugins v1 reference. The root must contain .codex-plugin/plugin.json.", "legacy-codex-described");
   await run("optional-fallback", "Agent Plugins v1 uses a root plugin.json. The .codex-plugin/plugin.json file is not required.", "agent-plugins-v1-described");
   await run("different-major", "Agent Plugins v10 uses root plugin.json.", "unknown");
+  for (const version of ["1.0.0", "1.1.0", "10.0.0"]) {
+    await run(`schema-${version}`, `Use root plugin.json with https://agent-plugins.org/schemas/${version}/plugin.schema.json`,
+      version === "10.0.0" ? "unknown" : "agent-plugins-v1-described");
+  }
   const env = { ...process.env, HOME: tempRoot, USERPROFILE: tempRoot };
   for (const args of [["--skill-path", path.join(tempRoot, "agent-v1.md")],
     ["--skill-path", path.join(tempRoot, "agent-v1.md"), "--json"],

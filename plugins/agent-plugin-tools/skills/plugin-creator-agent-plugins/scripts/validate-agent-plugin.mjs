@@ -9,10 +9,10 @@ import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import path from "node:path";
 
-const SPEC_VERSION = "1.0.0";
-const PLUGIN_SCHEMA = `https://agent-plugins.org/schemas/${SPEC_VERSION}/plugin.schema.json`;
-const MCP_SCHEMA = `https://agent-plugins.org/schemas/${SPEC_VERSION}/mcp.schema.json`;
+const schema = (version, component) => `https://agent-plugins.org/schemas/${version}/${component}.schema.json`;
+const VERSIONS = new Map(["1.0.0", "1.1.0"].map((version) => [schema(version, "plugin"), version]));
 const PLUGIN_KEYS = new Set(["$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"]);
+const EXTRA_STRINGS_11 = new Set(["displayName", "privacyPolicyUrl", "termsOfServiceUrl"]);
 const AUTHOR_KEYS = new Set(["name", "email", "url"]);
 const PLUGIN_NAME = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
 const SKILL_NAME = /^(?!.*--)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
@@ -65,7 +65,7 @@ function parseArgs(argv) {
   for (const arg of argv) {
     if (arg === "--json") result.json = true;
     else if (arg === "-h" || arg === "--help") {
-      console.log(`Validate an Agent Plugins ${SPEC_VERSION} package.
+      console.log(`Validate an Agent Plugins ${[...VERSIONS.values()].join(" or ")} package offline.
 
 Usage:
   node scripts/validate-agent-plugin.mjs <plugin-root> [--json]
@@ -111,15 +111,28 @@ function checkString(object, key, errors, prefix) {
   if (key in object && typeof object[key] !== "string") errors.push(`${prefix}.${key} must be a string.`);
 }
 
-function validateManifest(manifest, errors) {
+function validateExtensions(object, label, errors) {
+  if (!("extensions" in object)) return;
+  if (!isObject(object.extensions)) {
+    errors.push(`${label}.extensions must be an object.`);
+    return;
+  }
+  for (const [namespace, value] of Object.entries(object.extensions)) {
+    if (!EXTENSION_NAME.test(namespace)) errors.push(`${label}: Extension namespace must use reverse-domain notation: ${namespace}`);
+    if (!isObject(value)) errors.push(`${label}.extensions.${namespace} must be an object.`);
+  }
+}
+
+function validateManifest(manifest, version, errors) {
   if (!isObject(manifest)) {
     errors.push("The root of plugin.json must be an object.");
     return;
   }
   for (const key of Object.keys(manifest)) {
-    if (!PLUGIN_KEYS.has(key)) errors.push(`Unsupported top-level key in plugin.json: ${key}`);
+    if (version === "1.1.0" && EXTRA_STRINGS_11.has(key)) checkString(manifest, key, errors, "plugin.json");
+    else if (!PLUGIN_KEYS.has(key)) errors.push(`Unsupported top-level key in plugin.json: ${key}`);
   }
-  if (manifest.$schema !== PLUGIN_SCHEMA) errors.push(`plugin.json.$schema must be ${PLUGIN_SCHEMA}.`);
+  if (!version) errors.push(`plugin.json.$schema must be ${[...VERSIONS.keys()].join(" or ")}.`);
   if (typeof manifest.name !== "string" || manifest.name.length < 1 || manifest.name.length > 64 || !PLUGIN_NAME.test(manifest.name)) {
     errors.push("plugin.json.name does not satisfy the Agent Plugins v1 naming rules.");
   }
@@ -135,15 +148,7 @@ function validateManifest(manifest, errors) {
   if ("keywords" in manifest && (!Array.isArray(manifest.keywords) || manifest.keywords.some((item) => typeof item !== "string"))) {
     errors.push("plugin.json.keywords must be an array of strings.");
   }
-  if ("extensions" in manifest) {
-    if (!isObject(manifest.extensions)) errors.push("plugin.json.extensions must be an object.");
-    else {
-      for (const [namespace, value] of Object.entries(manifest.extensions)) {
-        if (!isObject(value)) errors.push(`extensions.${namespace} must be an object.`);
-        if (!EXTENSION_NAME.test(namespace)) errors.push(`Extension namespace must use reverse-domain notation: ${namespace}`);
-      }
-    }
-  }
+  validateExtensions(manifest, "plugin.json", errors);
 }
 
 function trimYamlWhitespace(value) {
@@ -262,20 +267,29 @@ function staysWithinPortableRoot(relativeText) {
   return normalized !== ".." && !normalized.startsWith("../") && !path.posix.isAbsolute(normalized);
 }
 
-function validateCommand(command, label, errors) {
+function validateCommand({ command, args }, label, errors) {
+  if (args !== undefined && (!Array.isArray(args) || args.some((item) => typeof item !== "string"))) {
+    errors.push(`${label}.args must be an array of strings.`);
+  }
   if (typeof command !== "string" || !command.trim() || command.includes("\0")) {
     errors.push(`${label}.command must be a non-empty string.`);
     return;
   }
-  if (/[\r\n]|&&|\|\||[|;]/.test(command)) {
+  if (/\$\{PLUGIN_(?:ROOT|DATA)\}/.test(command)) {
+    errors.push(`${label}.command does not expand placeholders. Use ./ for bundled executables.`);
+    return;
+  }
+  if (/[\r\n|;]|&&/.test(command) || (!command.startsWith("./") && /\s/.test(command))) {
     errors.push(`Do not put a shell command line in ${label}.command.`);
     return;
   }
   if (command.startsWith("./")) {
-    if (!staysWithinPortableRoot(command.slice(2))) errors.push(`${label}.command must remain inside the plugin root.`);
+    if (!staysWithinPortableRoot(command.slice(2)) || /\/(?:\.{1,2})?$/.test(command)) {
+      errors.push(`${label}.command must remain inside the plugin root and identify an executable.`);
+    }
     return;
   }
-  if (command.includes("/") || command.includes("\\") || path.posix.isAbsolute(command) || path.win32.isAbsolute(command)) {
+  if (/[\\/]|^[a-z]:|^\.{1,2}$/i.test(command)) {
     errors.push(`${label}.command must be a bare executable name or a plugin-relative path beginning with ./`);
   }
 }
@@ -325,7 +339,7 @@ function validateRemoteUrl(urlText, label, errors) {
 const STDIO_KEYS = new Set(["type", "command", "args", "env", "cwd"]);
 const HTTP_KEYS = new Set(["type", "url", "headers"]);
 
-function validateMcpServer(name, server, errors, warnings) {
+function validateMcpServer(name, server, version, errors, warnings) {
   const label = `mcp.json.mcpServers.${name}`;
   if (!isObject(server)) {
     errors.push(`${label} must be an object.`);
@@ -336,10 +350,12 @@ function validateMcpServer(name, server, errors, warnings) {
     return;
   }
   const allowed = server.type === "stdio" ? STDIO_KEYS : HTTP_KEYS;
-  for (const key of Object.keys(server)) if (!allowed.has(key)) errors.push(`Unsupported key in ${label}: ${key}`);
+  for (const key of Object.keys(server)) {
+    if (key === "extensions" && version === "1.1.0") validateExtensions(server, label, errors);
+    else if (!allowed.has(key)) errors.push(`Unsupported key in ${label}: ${key}`);
+  }
   if (server.type === "stdio") {
-    validateCommand(server.command, label, errors);
-    if ("args" in server && (!Array.isArray(server.args) || server.args.some((item) => typeof item !== "string"))) errors.push(`${label}.args must be an array of strings.`);
+    validateCommand(server, label, errors);
     if ("env" in server) {
       if (!isObject(server.env) || Object.values(server.env).some((item) => typeof item !== "string")) errors.push(`${label}.env must be an object with string values.`);
       if (isObject(server.env) && ("PLUGIN_ROOT" in server.env || "PLUGIN_DATA" in server.env)) errors.push(`${label}.env must not override PLUGIN_ROOT or PLUGIN_DATA.`);
@@ -363,26 +379,100 @@ function validateMcpServer(name, server, errors, warnings) {
   }
 }
 
-async function validateMcp(root, errors, warnings, summary) {
-  const file = path.join(root, "mcp.json");
+const EVENTS = new Set(["SessionStart", "UserPromptSubmit", "Stop", "PreToolUse", "PostToolUse"]);
+const HANDLER_KEYS = new Set(["command", "args", "extensions"]);
+
+function validateHandlers(event, handlers, errors) {
+  const prefix = `hooks.json.hooks.${event}`;
+  if (!EVENTS.has(event)) {
+    errors.push(`Unknown hook event: ${event}`);
+    return;
+  }
+  if (!Array.isArray(handlers) || handlers.length === 0) {
+    errors.push(`${prefix} must be a nonempty array of handlers.`);
+    return;
+  }
+  for (const [index, handler] of handlers.entries()) {
+    const label = `${prefix}[${index}]`;
+    if (!isObject(handler)) {
+      errors.push(`${label} must be an object.`);
+      continue;
+    }
+    for (const key of Object.keys(handler)) if (!HANDLER_KEYS.has(key)) errors.push(`Unsupported key in ${label}: ${key}`);
+    validateCommand(handler, label, errors);
+    validateExtensions(handler, label, errors);
+  }
+}
+
+async function validateComponent(root, component, errors, warnings, summary) {
+  const filename = `${component}.json`;
+  const file = path.join(root, filename);
   try {
     await lstat(file);
   } catch (error) {
     if (error.code === "ENOENT") return;
-    errors.push(`Cannot inspect mcp.json: ${sanitizeError(error.message, [error.path])}`);
+    errors.push(`Cannot inspect ${filename}: ${sanitizeError(error.message, [error.path])}`);
     return;
   }
-  const mcp = await readJson(root, file, errors);
-  if (mcp === undefined) return;
-  summary.hasMcp = true;
-  if (!isObject(mcp)) {
-    errors.push("The root of mcp.json must be an object.");
+  const version = summary.specVersion;
+  if (component === "hooks" && version !== "1.1.0") {
+    // 1.0.0 did not reserve this filename. Preserve client-specific files.
+    const config = await readJson(root, file, []);
+    if (typeof config?.$schema === "string" && config.$schema.startsWith("https://agent-plugins.org/schemas/")) {
+      errors.push("Portable hooks.json requires an Agent Plugins 1.1.0 plugin.json.");
+    } else {
+      warnings.push("Ignoring hooks.json outside Agent Plugins 1.1.0. Check client-specific hooks separately.");
+    }
     return;
   }
-  for (const key of Object.keys(mcp)) if (key !== "$schema" && key !== "mcpServers") errors.push(`Unsupported top-level key in mcp.json: ${key}`);
-  if (mcp.$schema !== MCP_SCHEMA) errors.push(`mcp.json.$schema must be ${MCP_SCHEMA}.`);
-  if (!isObject(mcp.mcpServers)) errors.push("mcp.json.mcpServers must be an object.");
-  else for (const [name, server] of Object.entries(mcp.mcpServers)) validateMcpServer(name, server, errors, warnings);
+  const config = await readJson(root, file, errors);
+  if (config === undefined) return;
+  const isMcp = component === "mcp";
+  summary[isMcp ? "hasMcp" : "hasHooks"] = true;
+  if (!isObject(config)) {
+    errors.push(`The root of ${filename} must be an object.`);
+    return;
+  }
+  const field = isMcp ? "mcpServers" : "hooks";
+  for (const key of Object.keys(config)) {
+    if (key !== "$schema" && key !== field) errors.push(`Unsupported top-level key in ${filename}: ${key}`);
+  }
+  const expected = schema(version, component);
+  if (version && config.$schema !== expected) errors.push(`${filename}.$schema must be ${expected}.`);
+  if (!isObject(config[field])) {
+    errors.push(`${filename}.${field} must be an object.`);
+    return;
+  }
+  for (const [name, entry] of Object.entries(config[field])) {
+    if (isMcp) validateMcpServer(name, entry, version, errors, warnings);
+    else validateHandlers(name, entry, errors);
+  }
+}
+
+async function validateAssets(root, errors, warnings) {
+  const dir = path.join(root, "assets");
+  let entries;
+  try {
+    const resolved = await resolvePackagePath(root, dir);
+    entries = await readdir(resolved, { withFileTypes: true });
+  } catch (error) {
+    if (error.code !== "ENOENT") errors.push(`Cannot inspect assets/: ${sanitizeError(error.message, [error.path])}`);
+    return;
+  }
+  const icons = new Set();
+  for (const entry of entries) {
+    let regular = entry.isFile();
+    if (entry.isSymbolicLink()) {
+      try { regular = (await stat(await resolvePackagePath(root, path.join(dir, entry.name)))).isFile(); }
+      catch { continue; } // Broken or escaping links are reported by validateLinks.
+    }
+    if (!/^icon\.[a-z0-9]+$/.test(entry.name) || !regular) {
+      errors.push(`Reserved assets/ accepts only lowercase icon candidates: ${entry.name}`);
+    } else {
+      icons.add(entry.name);
+    }
+  }
+  if (icons.size && !icons.has("icon.png")) warnings.push("Include assets/icon.png for clients that only display PNG.");
 }
 
 async function validateLinks(root, errors) {
@@ -416,19 +506,22 @@ export async function validatePlugin(pluginRoot) {
   const root = await realpath(path.resolve(pluginRoot));
   const errors = [];
   const warnings = [];
-  const summary = {
-    root: displayPath(root),
-    specVersion: SPEC_VERSION,
-    skills: 0,
-    hasMcp: false,
-  };
-
   const rootStat = await lstat(root);
   if (!rootStat.isDirectory()) throw new Error("The specified plugin root is not a directory.");
   const manifest = await readJson(root, path.join(root, "plugin.json"), errors);
-  if (manifest !== undefined) validateManifest(manifest, errors);
+  const summary = {
+    root: displayPath(root),
+    specVersion: VERSIONS.get(manifest?.$schema) ?? null,
+    skills: 0,
+    hasMcp: false,
+    hasHooks: false,
+  };
+
+  if (manifest !== undefined) validateManifest(manifest, summary.specVersion, errors);
   await validateSkills(root, errors, warnings, summary);
-  await validateMcp(root, errors, warnings, summary);
+  await validateComponent(root, "mcp", errors, warnings, summary);
+  await validateComponent(root, "hooks", errors, warnings, summary);
+  if (summary.specVersion === "1.1.0") await validateAssets(root, errors, warnings);
   await validateLinks(root, errors);
 
   const result = {
@@ -441,7 +534,7 @@ export async function validatePlugin(pluginRoot) {
 
 export function printValidation(result) {
   console.log(`${result.ok ? "OK" : "FAILED"}: ${result.root}`);
-  console.log(`skills: ${result.skills}, mcp.json: ${result.hasMcp ? "present" : "absent"}`);
+  console.log(`Agent Plugins: ${result.specVersion ?? "unknown"}, skills: ${result.skills}, mcp.json: ${result.hasMcp ? "present" : "absent"}, portable hooks: ${result.hasHooks ? "present" : "absent"}`);
   for (const warning of result.warnings) console.log(`WARNING: ${warning}`);
   for (const error of result.errors) console.error(`ERROR: ${error}`);
 }
