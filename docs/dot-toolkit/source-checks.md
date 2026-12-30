@@ -18,7 +18,7 @@ npm run check:dot-sources
 
 | ジョブ | 確認すること | 失敗したときに見る箇所 |
 |---|---|---|
-| Ubuntu | 公開ソース、パッケージ構成、合成ケースと配布対象の照合、Node.js・Pythonの補助コード | 失敗したコマンドの出力、リンク先、manifestと実ファイルの差分 |
+| Ubuntu | 公開ソース、パッケージの構成とリンク、[Marketplaceの同期と上書き防止](../../plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/assemble-agent-marketplace.test.mjs)、合成ケースと配布対象の照合、Node.js・Pythonの補助コード | 失敗したコマンドの出力、リンク先、manifestと実ファイルの差分 |
 | Debian 13 | 非rootでの点検、読取り拒否、リンク、権限を戻した後の再検証 | [実行条件と期待結果](../../evals/dot-toolkit/README.md#debian-13での点検ヘルパーの受け入れ条件) |
 | Windows | コミットから作ったZIPとmanifestの一致、改行、ネイティブパスでのヘルパー実行 | Gitの属性、配布対象の過不足・重複、内容と改行、パス区切り |
 

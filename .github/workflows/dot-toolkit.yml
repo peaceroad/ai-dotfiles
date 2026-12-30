@@ -17,6 +17,7 @@ on:
       - 'dots/tasks/**'
       - 'evals/dot-toolkit/**'
       - 'scripts/check-dot-sources*.mjs'
+      - 'scripts/markdown-links.mjs'
       - 'scripts/plugin-packages.test.mjs'
   workflow_dispatch:
 
@@ -38,6 +39,8 @@ jobs:
           package-manager-cache: false
       - run: npm run check:dot-sources
       - run: npm run check:plugins
+      - name: Check Marketplace assembly and overwrite protection
+        run: node --test plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/scripts/assemble-agent-marketplace.test.mjs
       - run: node evals/dot-toolkit/suite.mjs check
       - run: npm run check:dot-toolkit
       - name: Test directory and priority helpers on Linux

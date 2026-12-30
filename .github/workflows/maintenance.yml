@@ -6,6 +6,7 @@ on:
       - '.github/workflows/maintenance.yml'
       - 'export.*'
       - 'scripts/*install-agent*'
+      - 'scripts/markdown-links.mjs'
       - 'scripts/project-docs.test.mjs'
       - 'tools/agent/agent-info.mjs'
       - 'tools/agent/codex/session-rollout-io*'
