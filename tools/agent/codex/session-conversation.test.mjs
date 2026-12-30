@@ -10,6 +10,7 @@ import { zstdCompressSync } from 'node:zlib';
 import { installAgent } from '../../../scripts/install-agent.mjs';
 import { parseSessionArgs, runSessions } from './manage-codex-sessions.mjs';
 import { supportsZstdRuntime } from './session-rollout-io.mjs';
+import { validateHistoryPrefix } from './session-lineage.mjs';
 
 const a = 'aaaaaaaa-0000-4000-8000-000000000001';
 const b = 'bbbbbbbb-0000-4000-8000-000000000002';
@@ -231,6 +232,48 @@ test('late changes to indexed activity discard provisional pages', async t => {
     assert.equal(result.error, 'session-index-changed');
     assert.deepEqual(result.results, []);
   } finally { spy.mock.restore(); syncBuiltinESMExports(); }
+});
+
+test('desktop message metadata, checkpoints and completion events support text lookup only', async t => {
+  const f = fixture(t);
+  const metadata = { content_item_metadata: [{ provenance: { type: 'user' } }] };
+  const input = { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'question' }],
+    internal_chat_message_metadata_passthrough: metadata };
+  const output = { type: 'message', role: 'assistant',
+    content: [{ type: 'output_text', text: 'reply', annotations: [], logprobs: [] }] };
+  const completion = { type: 'raw_response_completed', response_id: 'fixture',
+    guardian: { parent_turn_id: 'turn', model: 'fixture', incomplete_error: false },
+    token_usage: { input_tokens: 2, cached_input_tokens: 0, output_tokens: 1, reasoning_output_tokens: 0, total_tokens: 3 },
+    usage_metadata: null };
+  const checkpoint = { message: 'hidden', replacement_history: [input, output], guardian_history: [input] };
+  const base = meta(b) + line({ type: 'response_item', ordinal: 1, payload: input })
+    + line({ type: 'response_item', ordinal: 2, payload: output })
+    + line({ type: 'event_msg', ordinal: 3, payload: completion })
+    + line({ type: 'compacted', ordinal: 4, payload: checkpoint });
+  const parent = f.add(b, '', { indexed: false, raw: base + msg('outside', 5) });
+  const child = f.add(a, '', { raw: meta(a, boundary(b, base, 5)) + msg('child', 6) });
+  f.db.close();
+  const view = await f.run('read', a);
+  assert.equal(view.code, 0);
+  assert.deepEqual(view.results.map(r => [r.sourceThreadId, r.text]), [[b, 'question'], [b, 'reply'], [a, 'child']]);
+  assert.deepEqual((await f.run('search', 'reply', '--thread', a)).results, [view.results[1]]);
+  const strict = await validateHistoryPrefix(parent, { root: f.home, owner: b, endByte: Buffer.byteLength(base), endOrdinal: 5 });
+  assert.equal(strict.status, 'unverified');
+  assert.equal(strict.issues[0].reason, 'unsupported-record-schema');
+
+  for (const raw of [
+    base.replace('"type":"user"', '"type":"unknown"'),
+    base.replace('"annotations":[]', '"annotations":[{}]'),
+    base.replace('"total_tokens":3', '"total_tokens":3.0'),
+    base.replace('"ordinal":3', '"ordinal":4'),
+    base.replace('"message":"hidden"', '"message":"hidden","replacement_history_metadata":[]'),
+  ]) {
+    writeFileSync(parent, raw);
+    writeFileSync(child, meta(a, boundary(b, raw, 5)) + msg('child', 6));
+    const rejected = await f.run('read', a);
+    assert.equal(rejected.error, 'unsupported-inherited-history');
+    assert.deepEqual(rejected.results, []);
+  }
 });
 
 test('nested inherited prefixes precede local text and never include the later parent suffix', async t => {

@@ -116,7 +116,7 @@ async function page(home, path, index, options, capacity) {
         };
       }
     }
-  });
+  }, { conversation: true });
   const offset = count > capacity ? count % capacity : 0;
   const results = offset ? buffer.slice(offset).concat(buffer.slice(0, offset)) : buffer;
   if (query) results.reverse();
