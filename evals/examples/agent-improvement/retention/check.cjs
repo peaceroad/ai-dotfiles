@@ -40,3 +40,16 @@ if (process.argv.includes('--details')) {
   }
 }
 assert.equal(digest(JSON.stringify(result)),'90f43a17b5a731c44e4896f7d8a1361c4a31696231f4d5a152ab1efc4f66fba3');
+
+const { confirm } = require('./confirmation.cjs');
+const followup = confirm(replayed.runs,result.parts);
+console.log('Retention on three additional panels and reset-guide controls');
+console.table(followup.decisions);
+console.table(followup.paired);
+if (process.argv.includes('--details')) {
+  console.table(followup.rows.map(overview));
+  console.table(followup.losses);
+}
+assert.deepEqual(followup.decisions.filter(r => r.repeated).map(r => r.arm),['D']);
+assert.equal(new Set(followup.losses.map(r => r.id)).size,3);
+assert.equal(digest(JSON.stringify(followup)),'84307ef547af0e818631656150a198fbf549a3eb8555b17d8dde016d4a4f9c99');

@@ -70,9 +70,19 @@
 
 [独立確認](search/replication.cjs)は全8案をさらに別の表で再生します。結果の解釈は[第27節](../../../docs/agent-eval-tools/agent-rsi-research.md#27-解法を伏せても探索方法の限界に気づけるか)を参照してください。
 
+## 過去の検出を維持しながら5世代改善する
+
+[第9段階](retention/protocol.md)では、第8段階の担当が発見した1入力交換から開始し、A〜Dの4系列で5世代にわたって方法を更新します。Xは第2〜5世代でDの親と試験をそろえて、改善手順だけを初期値に戻す補助比較です。Xの結果は本系列に入りません。
+
+[担当別の配布物](retention/trial.cjs)と[一時受付](retention/workspace.cjs)に対応する[記録](retention/records.json)のキーは `v`、世代、割り当て位置です。記録には提示文のハッシュ、2試行の案と開発用応答、指名と所見、該当する場合は次回手順、採否、引き継ぐ状態と選考結果のハッシュがあります。差分の先頭の `P` は親、`F` は1件目の案を指します。[再生処理](retention/replay.cjs)で各世代の親と実装を復元し、[採否判定](retention/core.cjs)をやり直します。
+
+[外部試験と共通最終](retention/measure.cjs)で、表ごとに単一故障と複合故障を別々に照合します。最終の表示は単一／複合の順です。`added` と `lost` は直前の世代からの増減、`novel` は初めて検出した数、`restored` は失った後の再検出数です。`ever` と `missing` はH1を超えて一度でも検出した数と、そのうち当該世代で検出できない数です。G0の直前はH1です。
+
+[改善余地の検算](retention/feasibility.cjs)は、6入力で過去の検出を保ち、さらに新しい単一故障を検出する組み合わせが存在するかを調べます。非公開の結果を使う事後分析で、担当が提出した方法の成績には加えません。[追加確認](retention/confirmation.cjs)では新しい864表で同じ実装を再生します。`--details` で世代間の損失があった表も確認できます。[検算](retention/check.cjs)と[第28節の解釈](../../../docs/agent-eval-tools/agent-rsi-research.md#28-過去の検出を維持しながら5世代改善できるか)を参照してください。
+
 ## 保存した結果を検算する
 
-リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送り、別課題への移転、後継の生成、試験選択と不採用経験、処理量、入力の交換、探索方法の発見を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
+リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送り、別課題への移転、後継の生成、試験選択と不採用経験、処理量、入力の交換、探索方法の発見と世代間の維持を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
 
 ```sh
 npm run check:agent-improvement
@@ -88,6 +98,7 @@ node evals/examples/agent-improvement/transfer/check.cjs --details
 node evals/examples/agent-improvement/successors/check.cjs --details
 node evals/examples/agent-improvement/feedback/check.cjs --details
 node evals/examples/agent-improvement/search/check.cjs --details
+node evals/examples/agent-improvement/retention/check.cjs --details
 ```
 
 5世代の比較と申し送りの検算では、スキル側の[書店の初期設定](../../agent-eval-tools/agent-improve/full-trial/tasks.json)、[外部試験](../../agent-eval-tools/agent-improve/full-trial/external.json)、[実行器](../../agent-eval-tools/agent-improve/full-trial/engine.cjs)を参照します。[照合処理](generations/recorded-source.cjs)は `lineage.cjs` のハッシュを計算するときだけ、2つのJSONファイルへの相対パスを当時の表記に戻します。

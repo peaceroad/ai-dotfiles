@@ -38,11 +38,11 @@ function observation(t) {
 function difference(before,after) {
   return { added:count(after & ~before),lost:count(before & ~after) };
 }
-function audit(run) {
+function audit(run,tables = panel(run.job.g,'audit')) {
   const { job:{ id,g,arm },state,source,decision } = run;
   const result = { id,g,arm,decision,added:0,lost:0,extra:0,missed:0,errors:0,parentErrors:0,
     oldCost:0,cost:0 };
-  for (const t of panel(g,'audit')) {
+  for (const t of tables) {
     const { score } = observation(t);
     const parent = score(state.source), candidate = score(source);
     const one = difference(parent.single,candidate.single);
@@ -99,7 +99,7 @@ function lineage(runs,arm,block,room) {
       }
       prev = now;
     }
-    inspect(room,t,witnesses,start,prev,ever);
+    if (room) inspect(room,t,witnesses,start,prev,ever);
   }
   for (const [i,row] of rows.entries()) {
     for (const k of families) {
@@ -153,4 +153,4 @@ function overview(row) {
     novel:pair('novel'),restored:pair('restored'),ever:pair('acquired'),missing:pair('missing'),
     overStart:pair('overStart'),belowStart:pair('belowStart'),cost,errors };
 }
-module.exports = { counter,track,verdict,evaluate,overview };
+module.exports = { counter,track,verdict,evaluate,overview,observation,lineage,combine,audit };
