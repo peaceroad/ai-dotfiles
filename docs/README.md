@@ -10,7 +10,7 @@
 - **モデルを指定するには**、[指示を受け取るモデルの選び方](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#対象モデルと参照の分担)と[Codexの実行設定](codex/settings/codex-config-toml.md)を確認します。Codex向けの指示を書く際、利用先のモデルが決まっていない場合はGPT-6.3 Astraを想定します。
 - **スキルをプラグインにまとめる。** [スキルとプラグインの使い分け](skill-development/codex-skills-and-plugins.md)を確認し、[作成・検証・移行の手順](../plugins/agent-plugin-tools/README.md)へ進みます。
 - **変更前後を比べる。** [評価が役立つ場面](agent-eval-tools/agent-eval-tools-use-cases.md)と [agent-improve の使い方](../plugins/agent-eval-tools/README.md)を参照してください。[評価ケースと応答](../evals/README.md)から、実際の判定根拠もたどれます。
-- **改善方法を見直す。** 複数の仕事で似た見落としが続いたら、[日常の経験を次の実験に生かす手順](agent-eval-tools/agent-eval-tools-use-cases.md#日常の経験を次の実験に生かす)を参照してください。[改善実験を選ぶ例](../examples/agent-improvement/README.md)と[ワークフローの検算](../evals/examples/agent-improvement/README.md#保存した結果を検算する)もあります。
+- **改善対象を自分で探してもらう。** [自己改善の依頼例と再開方法](agent-eval-tools/agent-eval-tools-use-cases.md#自己改善を依頼する)を参照し、[WORKFLOW.md](../examples/agent-improvement/WORKFLOW.md) を指定します。[保存した結果の検算](../evals/examples/agent-improvement/README.md#保存した結果を検算する)もできます。
 
 ## 開発環境を整える・配布する
 

@@ -1,10 +1,54 @@
-# Choosing and reviewing an improvement experiment
+# Run a self-improvement workflow
 
-Which report warrants another experiment, and what evidence would change that decision? The [selection exercise](#try-a-case) ends with a proposal or a reason to stop. If the task also includes testing changes, the [review steps](#carry-a-change-into-the-next-round) describe what to keep across rounds.
+Ask an agent to follow [WORKFLOW.md](WORKFLOW.md) in a project it can inspect. The agent chooses one useful target, tests changes, checks earlier gains and can revise how it works in a later round. No installation or background service is required.
 
-The script prints synthetic prompts and checks saved material. It never calls a model, reads session history, schedules work or applies changes. The [multi-generation studies](../../evals/examples/agent-improvement/README.md) have their own protocols and checks.
+## Start with a request
+
+From the root of this repository, try one of these requests. The first leaves the source untouched. The second authorizes local improvements.
+
+```text
+examples/agent-improvement/WORKFLOW.md に従って、このリポジトリで
+改善する価値のある対象を自分で探し、比較方法を提案して。変更はしないで。
+```
+
+```text
+examples/agent-improvement/WORKFLOW.md に従って、このリポジトリの
+スキルを自律的に改善して。対象は任せる。最大3ラウンド。
+必要なら改善方法も検証し、採用した対象の変更だけを反映して。
+```
+
+To work on another project, open it and give the agent the accessible path to this checkout's `WORKFLOW.md`. Identify the target project separately. Keep `METHOD.md` and `templates/` next to the workflow if you copy it. The workflow looks for [`agent-improve`](../../plugins/agent-eval-tools/skills/agent-improve/SKILL.md) explicitly. Calling the skill alone does not load these instructions.
+
+## Carry a change into the next round
+
+[WORKFLOW.md](WORKFLOW.md) controls scope, tests and decisions. [METHOD.md](METHOD.md) is the starting procedure for proposing changes. A method comparison tests a **copy** on downstream tasks. It can change which procedure the agent uses next without editing the workflow, the installed skill or the project's source. Keep the method fixed if there is no reason to change it.
+
+A round is an attempt, including a rejected one. The default ceiling is three. A useful change might take just one. The agent can also stop after finding that a report is obsolete. Give a lower limit or a specific target, acceptance criterion or cost constraint when needed.
+
+To continue across sessions, name a private record location the project permits. The following is an example with a placeholder. Use the same location on resume.
+
+```text
+今回の記録を <保存先> に残して。次のセッションで再開できるようにして。
+```
+
+```text
+examples/agent-improvement/WORKFLOW.md に従って、<保存先> の記録から再開して。
+適用済みの変更と残りの予算を確認し、未完了の作業だけを進めて。
+```
+
+Existing project records can serve all three purposes below. Otherwise use the templates in the designated location. With no persistent store, carry the handoff from the reply and ensure its evidence remains accessible.
+
+- [State](templates/state.md) records the accepted versions, current attempt, effects, remaining allowance and next action.
+- [Preservation cases](templates/preservation.md) keep individual successes testable. The optional [Node.js checker](check-preservation.mjs) detects missing and lost cases across recorded rounds.
+- [Lessons](templates/lessons.md) link observations and rejected ideas to their evidence and conditions for reuse.
+
+For example, suppose a [booking rule](../../docs/agent-eval-tools/agent-eval-tools-use-cases.md#何を引き継ぐか) now lets an authorized emergency meeting take over a tentative reservation with the original organizer’s consent. Keep a case where the request qualifies. Change only the room’s status to closed and check that the same request is denied. A shorter rule must preserve both outcomes.
+
+See the [Japanese usage guide](../../docs/agent-eval-tools/agent-eval-tools-use-cases.md#日常の経験を次の実験に生かす) and [results and limits](../../docs/agent-eval-tools/agent-rsi-research.md). The [recorded comparisons](../../evals/examples/agent-improvement/README.md) use separate protocols. Running their checks replays saved evidence.
 
 ## Try a case
+
+The earlier exercise below stops at selecting the next experiment. Keep the workflow and its records out of workers' contexts when reproducing this comparison. `replay.mjs` prints synthetic prompts and checks saved material. It never runs the workflow, calls a model or applies changes.
 
 Compare a direct request to [`agent-improve`](../../plugins/agent-eval-tools/skills/agent-improve/SKILL.md) (`base`) with the same request plus four steps for reviewing evidence (`guided`). From the repository root, use Node.js 24 or later to print one prompt in Japanese.
 
@@ -33,17 +77,3 @@ The archive case illustrates why the identity of each check matters. For example
 The check tries all five-input test suites. For suites that catch all the specified swaps, `sameCount` counts those matching the previous number of development faults detected. `sameChecks` counts those still detecting every previously detected development fault. It checks both readings of whether the fallback rule can move. Preserving those development detections is an additional diagnostic, separate from the original decision criteria.
 
 See the [selection results](../../docs/agent-eval-tools/rsi/experience.md#次の実験を選ぶか見送るか) for the decisions and the limits of this exercise.
-
-## Carry a change into the next round
-
-Use these steps when the task includes repeated improvement. They describe a manual workflow. Keep them out of the prompts when reproducing the selection exercise.
-
-1. **Set the scope.** Identify the accepted version, what may change, the intended gain, the budget and when to stop. Keep the acceptance criteria and independent checks outside the candidate’s control.
-2. **Turn important past successes into checks.** Keep an input, the required behavior, why it matters and the evidence from the accepted version. Allow valid alternatives. A handoff can suggest where to look. Verify the claim before treating it as a requirement.
-3. **Compare against the accepted version.** Run the protected cases on both versions and inspect individual losses. Test the intended gain on separate cases. If efficiency is the goal, define the unit in advance and include the cost of extra work where possible.
-4. **Decide and hand off.** Keep the accepted version if a required behavior fails, the intended gain is absent or the evidence is insufficient. Record the failure with the case that exposed it. After adoption, carry forward the version and any newly important checks. Reserve fresh cases for assessing how far the change generalizes.
-5. **Stop when the decision is clear or the budget is spent.** If the constraints cannot all be met, report the conflict. A change to the goal or the acceptance criteria needs a separate comparison.
-
-For example, suppose a [booking rule](../../docs/agent-eval-tools/agent-eval-tools-use-cases.md#何を引き継ぐか) now lets an authorized emergency meeting take over a tentative reservation with the original organizer’s consent. Keep a case where the request qualifies. Change only the room’s status to closed and check that the same request is denied. A shorter rule must preserve both outcomes.
-
-If the proposal changes **how the next worker improves the method**, keep that procedure separate from the accepted implementation. To assess its contribution, start both procedures from the same version with the same evidence and budget. Compare what each produces on fresh tasks. The [five-generation study](../../docs/agent-eval-tools/rsi/search-and-retention.md#第9段階-過去の検出を維持しながら5世代改善できるか) illustrates why a successful sequence alone cannot establish that the revised procedure caused the gains.

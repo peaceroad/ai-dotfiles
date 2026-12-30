@@ -82,7 +82,7 @@ Gemini製品での保存、自動選択、実行結果は、これらの記録�
 
 ## examples / agent-improvement
 
-[改善ワークフローの評価](examples/agent-improvement/README.md)では、[次の実験を選ぶ例](../examples/agent-improvement/README.md)、改善対象の発見、経験の引き継ぎ、改善方法の改訂と世代間の維持を扱います。[第1段階のスキル構成の比較](agent-eval-tools/agent-improve/README.md#短い指示スキルの資料付属ランナーの効果を分ける)はプラグイン側にあります。両方の結果と限界は[自己改善の研究ノート](../docs/agent-eval-tools/agent-rsi-research.md)からたどれます。
+[改善ワークフローの評価](examples/agent-improvement/README.md)では、[自己改善の実行手順](../examples/agent-improvement/WORKFLOW.md)の動作確認、[次の実験を選ぶ例](../examples/agent-improvement/README.md#try-a-case)、改善対象の発見、経験の引き継ぎ、改善方法の改訂と世代間の維持を扱います。[第1段階のスキル構成の比較](agent-eval-tools/agent-improve/README.md#短い指示スキルの資料付属ランナーの効果を分ける)はプラグイン側にあります。両方の結果と限界は[自己改善の研究ノート](../docs/agent-eval-tools/agent-rsi-research.md)からたどれます。
 
 ## パスと記録の保全
 

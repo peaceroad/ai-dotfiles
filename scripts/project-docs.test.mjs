@@ -20,7 +20,12 @@ function guides(directory) {
 
 test('relative links and heading anchors in project guides resolve in the checkout', () => {
   const errors = [], headings = new Map();
-  for (const file of [join(root, 'README.md'), join(root, 'AGENTS.md'), ...guides(join(root, 'docs'))]) {
+  const files = [
+    join(root, 'README.md'), join(root, 'AGENTS.md'), ...guides(join(root, 'docs')),
+    ...guides(join(root, 'examples', 'agent-improvement')),
+    join(root, 'evals', 'examples', 'agent-improvement', 'README.md')
+  ];
+  for (const file of files) {
     for (const [, link] of markdown(file).matchAll(/\]\(([^\s)]+)\)/g)) {
       if (/^[\w-]+:/.test(link)) continue;
       const [path, anchor] = decodeURI(link).split('#');
