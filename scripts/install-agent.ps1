@@ -9,6 +9,10 @@ scripts directory is not already available through a persistent Path, an
 interactive run offers to add it to the user Path. It does not create or modify
 development.json or a PowerShell profile.
 
+.PARAMETER AgentsRoot
+Explicit .agents directory. Required when USERPROFILE and the Windows account
+profile differ, so a Node.js preview and this installer cannot silently diverge.
+
 .PARAMETER AddToPath
 Adds the scripts directory to the user Path without prompting when it is not
 already available through a persistent Path. Use this for unattended installs.
@@ -155,6 +159,10 @@ function Install-AgentPathRegistration {
 try {
   if ($AddToPath -and $SkipPathRegistration) {
     throw '-AddToPath and -SkipPathRegistration cannot be used together.'
+  }
+  if (-not $PSBoundParameters.ContainsKey('AgentsRoot') -and $env:USERPROFILE -and
+      -not (Test-AgentSamePath -Left $homeRoot -Right $env:USERPROFILE)) {
+    throw 'USERPROFILE differs from the Windows account profile. Specify -AgentsRoot explicitly for both -WhatIf and installation. Use -SkipPathRegistration to leave the account Path unchanged.'
   }
   $nodeCommand = Get-Command node -CommandType Application -ErrorAction Stop | Select-Object -First 1
   $AgentsRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($AgentsRoot)

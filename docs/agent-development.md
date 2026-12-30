@@ -96,6 +96,8 @@ PowerShellから次を実行すると、`agent.cmd`、`agent.mjs`、schema、固
 
 PowerShellプロファイルの影響を除外したい場合や、PowerShell以外のホスト、CIから呼び出す場合は、`pwsh -NoProfile -File .\scripts\install-agent.ps1`という完全な形も使えます。インストーラー自身は実行ポリシーを変更または迂回しません。
 
+実行アカウントのホームと環境変数 `USERPROFILE` が異なる場合、Node.js版のプレビューとPowerShell版の既定の配置先がずれることがあります。PowerShell版はこの場合、配置先を指定するまで停止します。更新時は `Get-Command agent.cmd` で使用中のコマンドを確認し、`scripts` の親にあたる `.agents` を `-AgentsRoot` に指定してください。`-WhatIf` で確認するときも同じ配置先を使います。PATHの登録が不要なら `-SkipPathRegistration` を付けます。
+
 ユーザー`Path`へ追加した場合は、新しいターミナルを開いて`agent --help`で確認します。無人実行でユーザー`Path`へ追加する場合は`-AddToPath`、変更しない場合は`-SkipPathRegistration`を指定します。別の`agent`コマンドとの名前衝突は、登録前に解消してください。
 
 ### Linux／macOSへの導入

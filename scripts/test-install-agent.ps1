@@ -27,6 +27,22 @@ try {
   [void][System.Management.Automation.Language.Parser]::ParseFile($PSCommandPath, [ref]$tokens, [ref]$parseErrors)
   Assert-AgentTest ($parseErrors.Count -eq 0) 'Installer test has a PowerShell parser error.'
 
+  $originalProfile = $env:USERPROFILE
+  try {
+    $env:USERPROFILE = Join-Path $tempRoot 'different home'
+    $mismatchRejected = $false
+    try {
+      & $installer -SkipPathRegistration -WhatIf
+    } catch {
+      $mismatchRejected = $_.Exception.Message -like '*USERPROFILE differs*AgentsRoot*'
+    }
+    Assert-AgentTest $mismatchRejected 'Ambiguous default home did not require an explicit destination.'
+    & $installer -AgentsRoot $agentsRoot -SkipPathRegistration -WhatIf | Out-Null
+    Assert-AgentTest (-not (Test-Path -LiteralPath $agentsRoot)) 'Explicit preview wrote to the destination.'
+  } finally {
+    $env:USERPROFILE = $originalProfile
+  }
+
   $conflictingOptionsRoot = Join-Path $tempRoot '.agents-conflicting-options'
   $conflictingOptionsRejected = $false
   try {
