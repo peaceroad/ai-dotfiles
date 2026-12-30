@@ -46,12 +46,12 @@ function evaluator(t, audit) {
   cache.set(t,record);
   return record;
 }
-function measure(block,part,program,{ cap = limit, guard = false } = {}) {
+function measure(block,part,program,{ cap = limit, guard = false, tasks = panel(block,part), differences } = {}) {
   const audit = part === 'audit' || part === 'final';
   const stats = { tables:0, known:0, knownHits:0, pairs:0, pairHits:0, changed:0, same:0,
     added:0, lost:0, extra:0, missed:0, behind:0, behindPairs:0, cost:0, peak:0 };
   const configs = [];
-  for (const t of panel(block,part)) {
+  for (const t of tasks) {
     const { score,base,ref,total } = evaluator(t,audit);
     const trial = program ? run(t,program,cap) : null;
     let result = trial ? score(trial.config) : ref;
@@ -75,6 +75,12 @@ function measure(block,part,program,{ cap = limit, guard = false } = {}) {
     stats.missed += count(base.pairs & ~pairs);
     stats.behind += count(ref.singles & ~singles);
     stats.behindPairs += count(ref.pairs & ~pairs);
+    if (differences && ((ref.singles & ~singles) || (ref.pairs & ~pairs))) {
+      differences.push({ table:t.id, refAdded:count(ref.singles & ~base.singles),
+        added:count(singles & ~base.singles), behind:count(ref.singles & ~singles),
+        refExtra:count(ref.pairs & ~base.pairs), extra:count(pairs & ~base.pairs),
+        behindPairs:count(ref.pairs & ~pairs) });
+    }
   }
   return { ...stats, suites:digest(configs.join('/')) };
 }
@@ -143,4 +149,4 @@ function summary(row) {
     behindPairs:row.audit.behindPairs+row.final.behindPairs,
     improves:row.improves, match:row.match, better:row.better };
 }
-module.exports = { study,verdict,summary };
+module.exports = { study,verdict,summary,measure };

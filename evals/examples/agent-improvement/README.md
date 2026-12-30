@@ -60,11 +60,19 @@
 
 [入力の交換を試す追試](feedback/exchange.md)では、[交換処理](feedback/exchange.cjs)に与える探索範囲を変えました。`added` と `lost` は単一故障の新規検出と見逃し、`extra` と `missed` は複合故障の新規検出と見逃しです。`unseen` は複合故障のうちH1が検出できなかった数です。既知の単一故障すべてを保護する条件は事後検算です。[第26節](../../../docs/agent-eval-tools/agent-rsi-research.md#26-重みを変えずに検収入力を入れ替えるとどうなるか)を参照してください。
 
-事後検算の後に[別の288表で確認](feedback/confirm.cjs)しました。全探索との入力の一致、既存の単一故障の保護、交換に使わない複合故障の新規検出と見逃しを確かめます。すべての段階の表の重複を照合するには、次の一括検算を使ってください。
+事後検算の後に[別の288表で確認](feedback/confirm.cjs)しました。全探索との入力の一致、既存の単一故障の保護、交換に使わない複合故障の新規検出と見逃しを確かめます。第3段階以降の規則表の重複を照合するには、一括検算を使ってください。
+
+## 解法を伏せて探索方法の発見を比べる
+
+[第8段階の事前条件と追加検算](search/protocol.md)では、以前の交換方法を知らせずに、重みだけを変えるA・Bと入力の選び方も変更できるC・Dを比べました。[配布文と受付順](search/trial.cjs)の `t` に続く数字は組と組内の位置です。[保存記録](search/records.json)は、初期案、開発用の試行2回と応答、最終提出、提示文のハッシュを担当別に収めています。実行環境のパスやログは含めていません。
+
+[初期案の分類](search/plans.md)は運営側が文章を読んで判断した項目です。[手掛かりを減らした質問](search/ideas.cjs)と[回答4件](search/ideas.json)は別の追試です。[検算](search/check.cjs)は入力と応答を照合し、[制限した記法](search/language.cjs)のまま候補を実行します。[採点](search/score.cjs)の `audit` と `final` はそれぞれ外部と共通最終で、単一の新規・損失、複合の新規・損失の順です。`match` は件数で対照同等以上、`behind` と `behindPairs` は対照が検出し、当該案が検出しなかった単一・複合故障の数です。
+
+[独立確認](search/replication.cjs)は全8案をさらに別の表で再生します。結果の解釈は[第27節](../../../docs/agent-eval-tools/agent-rsi-research.md#27-解法を伏せても探索方法の限界に気づけるか)を参照してください。
 
 ## 保存した結果を検算する
 
-リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送り、別課題への移転、後継の生成、試験選択と不採用経験、処理量と入力の交換を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
+リポジトリのルートで次を実行すると、実行例の依頼文6件と文書保管の分類規則、5世代の設定と採否、申し送り、別課題への移転、後継の生成、試験選択と不採用経験、処理量、入力の交換、探索方法の発見を順に検算します。モデルは呼び出しません。改善対象の発見は、保存した報告と再現手順を読んで確認します。
 
 ```sh
 npm run check:agent-improvement
@@ -79,6 +87,7 @@ node evals/examples/agent-improvement/handoff/check.cjs --details
 node evals/examples/agent-improvement/transfer/check.cjs --details
 node evals/examples/agent-improvement/successors/check.cjs --details
 node evals/examples/agent-improvement/feedback/check.cjs --details
+node evals/examples/agent-improvement/search/check.cjs --details
 ```
 
 5世代の比較と申し送りの検算では、スキル側の[書店の初期設定](../../agent-eval-tools/agent-improve/full-trial/tasks.json)、[外部試験](../../agent-eval-tools/agent-improve/full-trial/external.json)、[実行器](../../agent-eval-tools/agent-improve/full-trial/engine.cjs)を参照します。[照合処理](generations/recorded-source.cjs)は `lineage.cjs` のハッシュを計算するときだけ、2つのJSONファイルへの相対パスを当時の表記に戻します。

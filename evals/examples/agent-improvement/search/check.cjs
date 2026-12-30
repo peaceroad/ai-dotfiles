@@ -53,3 +53,23 @@ const retains = r => r.match && !r.audit.behind && !r.audit.behindPairs && !r.fi
 assert.deepEqual(submissions.filter(retains).map(r => r.id),['t22','t31','t32']);
 assert.deepEqual(capped.filter(retains).map(r => r.id),['t22','t31','t32']);
 assert.equal(digest(JSON.stringify(result)),'fd39df899788233a626be3d6e65e1e42f3c34b92770b219f0d89deea0a3cc2b8');
+
+const { replicate,brief } = require('./replication.cjs');
+const details = [];
+const fresh = replicate(records,details);
+console.log('Replication at 348 additional inspections per table');
+console.table(fresh.map(brief));
+if (process.argv.includes('--details')) console.table(details);
+assert.equal(fresh.length,27);
+assert.equal(fresh.filter(r => r.error || r.lost || r.missed).length,0);
+const allBlocks = metric => jobs.filter(j => j.flexible &&
+  fresh.filter(r => r.id === j.id && r[metric]).length === 3).map(j => j.id);
+assert.deepEqual(allBlocks('more'),['t13','t22','t31','t32','t44']);
+assert.deepEqual(allBlocks('retains'),[]);
+assert.equal(digest(JSON.stringify(fresh)),'bf014279870a1cda29945a082f6b56568dda8a78ded7624c6947575d4be75df3');
+for (const id of ['t22','t31','t32']) {
+  const diff = details.filter(d => d.id === id);
+  assert.equal(diff.length,3);
+  assert(diff.every(d => d.added === 1 && d.refAdded === 1 && d.behind === 1));
+  assert.equal(diff.reduce((n,d) => n+d.behindPairs,0),10);
+}
