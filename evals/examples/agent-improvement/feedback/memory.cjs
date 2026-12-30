@@ -33,7 +33,7 @@ function job5(block, arm) {
 function evaluate(job, record) {
   const { parent, key } = job;
   const { probe, submit } = verify(job,record);
-  const { tasks } = dev(job);
+  const { tasks } = dev(job,job.ids || record.pick);
   const train = compare(tasks,parent.w,submit.w,true);
   const { selection, confirmation, accept, audit } = judge(key,parent,submit.w);
   const diagnosis = judge(key,parent,probe.w).audit;

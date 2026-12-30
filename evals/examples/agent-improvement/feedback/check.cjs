@@ -9,3 +9,8 @@ function records(name) {
 }
 const { four, report4 } = require('./screen.cjs');
 report4(four(records('four')));
+
+const { five } = require('./memory.cjs');
+const fifth = five(records('five'));
+console.log('History effects on H1 by block');
+console.table(fifth);
