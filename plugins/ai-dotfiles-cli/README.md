@@ -2,13 +2,15 @@
 
 Use these two skills to manage ai-dotfiles targets, maintain Codex sessions or find messages in the current chat, other local conversations and saved exports. Install the `agent` CLI separately to run commands.
 
+[Installation](#install-the-runtime-and-instructions-separately) · [Development](#choose-a-development-command) · [Conversations](#codex-sessions-and-saved-history) · [Windows launcher](#windows-app-launch) · [Permissions](#permission-and-approval-diagnostics) · [日本語ガイド](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/cli/README.md)
+
 | What you want | Skill | Example request |
 | --- | --- | --- |
 | Inspect a development target or publish selected packages | [ai-dotfiles-cli](skills/ai-dotfiles-cli/SKILL.md) | “Check my assigned plugin for drift. Leave the shared copy unchanged.” |
 | Diagnose Codex or manage sessions and export storage | [ai-dotfiles-cli](skills/ai-dotfiles-cli/SKILL.md) | “Preview an export of sessions older than four weeks. Keep the originals.” |
 | Look up current or past conversations, or verify saved exports | [codex-history](skills/codex-history/SKILL.md) | “Find where we chose this approach before compaction in this chat.” |
 
-For creating a portable plugin, start with [Agent Plugin Tools](https://github.com/peaceroad/ai-dotfiles/tree/main/plugins/agent-plugin-tools). The commands here operate existing targets. The repository's `export.js` publishes selected dotfiles and has a separate workflow.
+To create a portable plugin, start with [Agent Plugin Tools](https://github.com/peaceroad/ai-dotfiles/tree/main/plugins/agent-plugin-tools). The commands here operate existing targets. The repository’s [dotfile export](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/export.md) copies selected settings into `home/` for review. It runs separately from session export and Marketplace distribution.
 
 ## Install the runtime and instructions separately
 
@@ -16,17 +18,23 @@ For creating a portable plugin, start with [Agent Plugin Tools](https://github.c
 
 ```sh
 node scripts/install-agent.mjs --dry-run
-node scripts/install-agent.mjs
+```
+
+On Windows, preview the PowerShell installer with `.\scripts\install-agent.ps1 -WhatIf`. Check that it targets the intended profile. Run `.\scripts\install-agent.ps1` to install, then open a new terminal if PATH changed. On macOS or Linux, use `node scripts/install-agent.mjs` after the preview and check that `~/.local/bin` is on PATH. Support for those two platforms is experimental.
+
+Check the result from the checkout root.
+
+```sh
 node tools/agent/agent.mjs --version
 agent --version
 agent info
 ```
 
-Follow the [installation guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md#配置とインストール) for Windows PATH registration or Unix launchers. The installed copy in `~/.agents/ai-dotfiles/runtime/` runs without the checkout. The two version IDs should match after installation. They identify the runtime and schemas independently of the plugin version. After a checkout update, linked skills follow the source files, but you must rerun the installer to update the runtime.
+Follow the [installation guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md#配置とインストール) for Windows PATH registration or Unix launchers. By default, the installed copy in `~/.agents/ai-dotfiles/runtime/` runs without the checkout. The two version IDs should match after installation. They identify the runtime and schemas independently of the plugin version. After a checkout update, linked skills follow the source files, but you must rerun the installer to update the runtime.
 
 On Windows, if the PowerShell installer reports that `USERPROFILE` differs from the account profile, locate the intended installation with `Get-Command agent.cmd`. Pass the same explicit `-AgentsRoot` (the parent of `scripts/`) to the preview with `-WhatIf` and the installation. Use `-SkipPathRegistration` to keep PATH unchanged.
 
-**Instructions.** Install `ai-dotfiles-cli` from a Marketplace that offers it, or use a [local developer-source entry](https://github.com/peaceroad/ai-dotfiles/blob/main/plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/references/codex-integration.md#provide-the-developer-source-catalog-entry). A checkout by itself does not register a Marketplace. To use a single skill, install or [link](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/skill-links.md) its entire directory under `skills/`, including its references.
+**Instructions.** Install `ai-dotfiles-cli` from a Marketplace that offers it, or use a [local developer-source entry](https://github.com/peaceroad/ai-dotfiles/blob/main/plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins/references/codex-integration.md#provide-the-developer-source-catalog-entry). A checkout by itself does not register a Marketplace. For standalone use in Codex, copy or [link](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/skill-links.md) the complete `skills/ai-dotfiles-cli/` or `skills/codex-history/` directory under `~/.agents/skills/`. Keep the references with each skill.
 
 You can use the CLI without the skills. Without the runtime, an agent can still read a supplied conversation file as unverified material. Installing this plugin adds no server, filesystem permissions or user configuration.
 
@@ -36,7 +44,7 @@ Older CLI installers copied `codex-history` into `~/.agents/skills/`. Reinstalli
 
 ## Choose a development command
 
-The following examples inspect state. Substitute local target keys from `agent dev status`.
+The following examples inspect state. Use `agent dev status` to find the local target keys. In these examples, `widget` is a development plugin and `team` is a Marketplace. The [command guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md#共有する範囲を指定する) shows how to limit a check or sync to one assignment.
 
 ```sh
 agent dev skill link status
@@ -53,13 +61,15 @@ agent marketplace skill list team
 
 The shared lock under `.agents/marketplace-development/agent-dev-sync.lock/owner.json` records host, PID, start time and a unique ID. People with share access can see these details. The CLI reads up to 4 KiB of owner metadata. Successful sync removes the lock. Recovery keeps no backup history.
 
-Interactive sync can offer to remove a stale lock and retry. The default is No. Confirm all writers have stopped, including older clients, child processes and other computers. A running or uncertain local PID blocks recovery. PID reuse or duplicate host names can also block it. A stopped PID or elapsed time cannot prove safety. Non-interactive sync never removes a stale lock.
+If you intend to repeat the same sync, [interactive recovery](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md#中断した同期を再開するとき) can offer to remove a stale lock and retry. The default is No. Confirm all writers have stopped, including older clients, child processes and other computers. A running or uncertain local PID blocks recovery. PID reuse or duplicate host names can also block it. A stopped PID or elapsed time cannot prove safety. Non-interactive sync never removes a stale lock.
 
 A short-lived sibling `agent-dev-sync.lock.guard` serializes lock changes. It is released during prompts and assembly. Retry a busy guard after the active writer finishes. Investigate a persistent guard, malformed metadata, redirected paths or unexpected files manually. The lock cannot guarantee recovery from a NAS failure.
 
 ## Codex sessions and saved history
 
-**Local conversations.** Use `session search` and `session read` for messages already written to the local Codex store. No export or external drive is required. Check `agent codex session search --help`. If your installed CLI predates this feature, you can substitute `node tools/agent/agent.mjs` for `agent` from the root of an up-to-date checkout.
+### Search local conversations
+
+Use `session search` and `session read` for messages already written to the local Codex store. No export or external drive is required. Check `agent codex session search --help`. If your installed CLI predates this feature, you can substitute `node tools/agent/agent.mjs` for `agent` from the root of an up-to-date checkout.
 
 ```sh
 agent codex session search "design decision" --current --json
@@ -71,7 +81,9 @@ Keep `--current` for this conversation. It requires a valid `CODEX_THREAD_ID` an
 
 Local line numbers refer to recorded user and assistant text, including verified inherited prefixes. A message may appear as both an event and a response. A running client may have newer text. Review `skipped` and `warnings` on exit 3. If a writer interrupted the read, retry the same selection after it settles. For `unsupported-inherited-history`, check the ai-dotfiles runtime first. Local lookup reads the records directly and does not check the Codex CLI version.
 
-**Saved conversations.** Use `history` to search or verify an export as it was captured. The following commands preview an export and inspect existing copies. They make no changes.
+### Search and verify exports
+
+Use `history` to search or verify an export as it was captured. The following commands preview an export and inspect existing copies. They make no changes.
 
 ```sh
 agent codex session plan export --before 4w
@@ -85,12 +97,14 @@ An export retains private reference files, including original plain or compresse
 
 If a saved search or export exits with code 3, inspect `agent codex history check <snapshot-key> --in <directory> --json`. A `multiple-record-representations` warning means a message may appear twice. A `lineage-boundary-unverified` warning blocks deletion even if the file hashes match. Updating the CLI preserves old snapshots and their warnings. After a fresh export, use the new batch ID for review.
 
-**Changing storage.** `--output` overrides a single export. `session config --output` changes future defaults. `history check --in <directory>` checks a different location for one run. To move existing exports on one filesystem and change the default, preview `agent codex session relocate --from <old> --to <new> --dry-run`. Stop other export and history operations first. For an interrupted relocation, keep both locations intact and use the same paths with `--resume --dry-run`. See [session operations](skills/ai-dotfiles-cli/references/codex-sessions.md).
+### Change the export location
+
+`--output` overrides a single export. `session config --output` changes future defaults. `history check --in <directory>` checks a different location for one run. To move existing exports on one filesystem and change the default, preview `agent codex session relocate --from <old> --to <new> --dry-run`. Stop other export and history operations first. For an interrupted relocation, keep both locations intact and use the same paths with `--resume --dry-run`. See [session operations](skills/ai-dotfiles-cli/references/codex-sessions.md).
 
 ### What does “compress a session” mean?
 
 - **Free up context in the current chat.** Use [`/compact` in Codex](https://learn.chatgpt.com/docs/developer-commands?surface=cli). Earlier messages can still be found with `session search --current` if they remain in the local record.
-- **Reduce disk usage.** Codex manages [local file compression](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/app-server/README.md#local-rollout-compression). `agent codex session` can read and export existing `.jsonl.zst` files. It cannot force compression of a selected thread.
+- **Reduce disk usage.** Codex manages [local file compression](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-codex.md#圧縮履歴の対応範囲). `agent codex session` can read and export existing `.jsonl.zst` files. It cannot force compression of a selected thread.
 
 ### Archive or delete originals
 
@@ -117,4 +131,4 @@ For storage pressure, temporary Marketplace staging files, diagnostic log retent
 
 ## Maintenance
 
-Keep the CLI in `tools/agent/` and the portable helpers in `agent-plugin-tools`. The installer copies a matched runtime independently of any installed plugin cache. Run `npm run check:plugins` for package checks and `npm run check:agent-dev` for CLI and installer changes. Verify skill selection and client behavior separately when they matter.
+For a checkout, the [maintenance guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/maintenance/README.md) lists tests by change. The [CLI compatibility record](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/cli/history/codex-compatibility.md) identifies the versions used for earlier history checks. Recheck discovery and command behavior in the installed client after an update.

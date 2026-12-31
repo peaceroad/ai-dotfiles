@@ -87,7 +87,7 @@ private_note = "not exported"
 npm run check:export
 ```
 
-問題がなければ、ファイルを書き出します。`npm run build`でも変更前に同じ検査を実行し、問題が見つかった場合はコピーも削除も行いません。削除対象は、`export.yaml`で指定されたコピー先ディレクトリの内部に限定されます。コピー元のファイルは変更しません。
+[追加・更新・削除の予定](#ターミナル出力の見方)を確認し、公開する区間の本文やコメントに非公開の情報が含まれないことを確かめてから書き出します。`npm run build`でも変更前に同じ検査を実行し、問題が見つかった場合はコピーも削除も行いません。削除対象は、`export.yaml`で指定されたコピー先ディレクトリの内部に限定されます。コピー元のファイルは変更しません。
 
 ```powershell
 npm run build
@@ -100,7 +100,7 @@ git status --short
 git diff
 ```
 
-`git diff`に表示されるのは追跡済みファイルの差分だけです。未追跡ファイルは個別に開いて内容を確認してください。
+`git diff` が表示するのは、追跡済みファイルのうちステージしていない変更です。ステージ済みの変更は `git diff --cached` で確認し、未追跡ファイルは個別に開いて確認します。最後に `npm run check:export` を再実行し、`No changes.` と表示されることを確かめます。
 
 ## コピー先と失敗時の扱い
 
@@ -142,5 +142,6 @@ Windowsの`Desktop.ini`、macOSの`.DS_Store`、Windowsの`Thumbs.db`など、�
 
 ```powershell
 npm run check:export -- --verbose
-npm run build -- --verbose
 ```
+
+書き出し時にも詳しい表示が必要なら、[事前検査と内容確認](#使い方)を終えてから `npm run build -- --verbose` を使います。

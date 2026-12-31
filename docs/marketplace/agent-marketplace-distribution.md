@@ -1,12 +1,11 @@
 # Agent MarketplaceでプラグインとSkillをNASやGitへ配布する
 
-> 2026年9月の調査をもとに、12月に[OpenAIのパッケージ作成ガイド](https://developers.openai.com/plugins/build/plugins)とCodex CLI 0.177.3の登録・一覧・更新コマンドを再確認しました。試験用のローカルMarketplaceからの導入も確認しました。NASやGitによる配布は、それぞれの環境で確認してください。
+開発元のファイルから配布用のコピーを作り、利用者がローカルディレクトリ、NAS、Gitリポジトリから導入する手順です。NASやGitの認証、共有先へのアクセスは各環境で確認してください。[ローカルMarketplaceでの確認範囲](history/2026-12-local-marketplace.md)
 
-ここでは**プラグイン本体をコピーして配る**手順を扱います。各プラグインをGitHubのリポジトリに置いたまま参照先だけを登録する場合は、[GitHub参照型の一覧](../agent-development.md#github参照型の一覧を管理する)を使います。生成されたカタログと手で管理するカタログは、同じファイル名でも更新方法が異なります。
+- 利用者は、[Agent Plugins v1形式のプラグイン](#利用者がmarketplaceを登録する)をCodexで、[単体スキル](#利用者が単体skillを導入する)を `agent marketplace skill` で導入します。
+- 配布者は、[`agent dev` で開発元と共有先を管理する方法](#開発と共有を分ける)か、`plugin-creator-agent-plugins` 付属の [`assemble-agent-marketplace.mjs` を直接使う方法](#最初のmarketplaceを作成する)を選びます。[単体スキルの配布](#単体skillを配布する)もできます。
 
-Codexでは、複数のプラグインを一つのMarketplaceへまとめ、ローカルディレクトリ、NAS、Gitリポジトリから導入できます。このリポジトリの`agent`コマンドは、同じルートに単体Skillの配布用コピーと独自カタログも生成します。開発者は各ソースをそれぞれのリポジトリで管理し、共有してよい版だけを一つの場所へ集約できます。
-
-このノートでは、Agent Plugins v1形式のプラグインと単体Agent Skillを対象に、`plugin-creator-agent-plugins`付属の`assemble-agent-marketplace.mjs`でファイルシステム上のMarketplaceを作成・更新する方法を説明します。プラグインはCodexのMarketplace機能で、単体Skillは`agent marketplace skill`で導入します。OpenAIへ提出して共通のPlugins Directoryへ掲載する公開工程は対象外です。
+プラグインをGitHubに置いたまま参照先だけを登録する場合は、[GitHub参照型の一覧](../agent-development.md#github参照型の一覧を管理する)を使います。生成されたカタログと手で管理するカタログは、同じファイル名でも更新方法が異なります。OpenAIのPlugins Directoryへの掲載手続きはこのガイドの対象外です。
 
 ## 開発元、Marketplace、インストール先を分ける
 
@@ -168,37 +167,33 @@ node "$HOME/.agents/skills/plugin-creator-agent-plugins/scripts/assemble-agent-m
 
 公開リポジトリがある場合は、任意の`sourceUrl`を記録できます。導入済みSkillの`SKILL.md`に`metadata.github-repo`があれば対話時の候補に使います。URLのない社内SkillではEnterで省略でき、後から対話設定で追加、変更、`none`による削除ができます。URLは来歴メモであり、ネットワークから自動取得する指示や、第三者への再配布許可を意味しません。共有カタログへ出るため、認証情報、クエリ文字列、フラグメントを含むURLは拒否します。
 
-日常の全体同期に加えて、一つのSkillだけを検査・同期できます。
+1件だけを配布する場合の例です。対象と差分を確認します。
 
-```powershell
+```sh
 agent dev marketplace check --skill my-skill
-agent dev marketplace sync --skill my-skill
 ```
+
+意図した変更なら `agent dev marketplace sync --skill my-skill` で反映し、同じ `check` を再実行します。共有先が複数ある場合は [対象名を指定](../agent-development.md#共有する範囲を指定する)します。
 
 共有側には`skills/<skill-name>/`と`.agents/skills/catalog.json`が生成されます。カタログには内容digestと、設定した場合だけ`sourceUrl`が入ります。ローカルのリポジトリパスやホームディレクトリは含みません。Skill内のシンボリックリンクは相対リンクに限り、Skillルート内へ解決できないリンク、壊れたリンク、絶対リンクは同期時と導入時に拒否します。
 
 ## 開発と共有を分ける
 
-複数リポジトリや複数Marketplaceを扱う開発環境では、`~/.agents/ai-dotfiles/development.json`をローカルな正本にして、次の共通入口を使えます。初回設定や構成変更は対話式の`configure`で行います。`setup`も同じ操作です。
+### 開発元と共有先を登録する
 
-```powershell
+複数の開発元や共有先を扱う場合は `~/.agents/ai-dotfiles/development.json` に構成を保存します。次のコマンドで設定を開き、最後に `s` で保存します。保存しても共有先は更新されません。
+
+```sh
 agent dev marketplace configure
-agent dev marketplace setup
 ```
 
-`marketplace`は`mp`へ短縮できるため、日常操作では`agent dev mp check`や`agent dev mp sync`も使えます。利用側も`agent mp skill list`のように書けます。`dev`は開発・配布操作と利用操作の境界を示すため省略せず、正式な説明では`marketplace`を使います。
-
-Marketplaceが一つなら自動選択し、複数なら最初に今回の作業対象を選びます。選択はその対話セッションだけで保持し、メニューから切り替えられます。主メニューは9項目で、数字の代わりに表示された1文字のショートカットも使えます。日常的なプラグインの追加・更新は主メニューに残し、プラグイン開発対象の管理と削除操作はサブメニューにまとめています。
-
-サブメニューでは`b`で主メニューへ戻れます。名前やパスなどの入力途中では`:back`を入力すると、その操作で途中まで入力した変更を破棄して直前のメニューへ戻ります。入力値や接続先の検証に失敗した場合も、その操作だけを破棄してメニューへ戻ります。操作が完了するまでセッション内設定へ反映せず、`s`でセッション全体を保存し、`q`でセッション全体を破棄します。
-
-保存直前には開始時の設定内容をバイト単位で比較し、ほかの処理による変更・作成・削除があれば上書きしません。下書きはメニューに残ります。設定の保存ロックと競合後の手順は[CLIガイド](../agent-development.md#初回設定と更新)を参照してください。
-
-対話では、`repository-managed`や`direct`などの内部値を覚えて入力する必要はありません。「リポジトリの設定を使う」「プラグインディレクトリを直接使う」のような説明付き選択肢を番号で選びます。version方針も、現在のversionを維持する、ローカル開発用suffixを付ける、`plugin sync`をまだ有効にしない、という実際の効果から選択できます。
+登録するパス、メニューの操作、保存時の競合への対処は[CLIの初回設定と更新](../agent-development.md#初回設定と更新)を参照してください。開発用プラグインには、現在の版を維持する、開発版の接尾辞を付ける、手元のCodexへの導入を保留する、という選択肢があります。
 
 「Connect existing Marketplace」には、NASのUNCパスまたは手元に用意済みのMarketplace checkoutを指定します。`agent dev`で管理されたMarketplaceからは名前、表示名、既存エントリーを検証し、ローカルには接続情報だけを安全側の`consumer`モードで保存します。他の開発者の配布用コピーをローカルのソースとして登録しません。`consumer`は単体Skillの閲覧と導入に使えますが、開発用の`check/sync`は拒否します。担当分を更新する開発者だけ、対話設定から`contributor`へ変更します。
 
 この操作はGit版の取得までを行う`clone`ではありません。NASは共有パスを直接参照し、Git Marketplaceは通常のGit手順でcloneしてから、そのcheckoutへ接続します。新しいMarketplaceをローカル設定から全体管理する場合は`authoritative`モードになります。設定の保存だけでは共有先を変更せず、同期準備ができた後に明示的な`check`または`sync`を実行します。
+
+### 複数人で管理するとき
 
 途中から複数人運用へ移す場合は、`configure`の「Change Marketplace management mode」で、1台のPCが全体を管理する`authoritative`から、各担当者が選択したプラグインまたはSkillだけを更新する`contributor`へ切り替えます。利用だけのPCは`consumer`にします。この経路では、`authoritative`から権限を狭める前に全体`check`と同じ検査を実行し、差分があれば切り替えを拒否します。他の担当者の更新などで差分がある場合は、`agent dev marketplace check <marketplace-name> --interactive`から共有側を確認し、担当項目を選んで`contributor`へ切り替えられます。差分を消すための全体同期は必要ありません。`configure`で切り替えた場合は、既存のローカル割り当てから、このPCが今後更新しない対象を削除します。
 
@@ -206,43 +201,32 @@ Marketplaceが一つなら自動選択し、複数なら最初に今回の作業
 
 `development.json`はschema v2だけを受け付け、試行段階のv1を自動変換しません。旧ファイルは別名で退避し、`configure`で作り直します。既存Marketplaceを引き継ぐ場合は「Connect existing Marketplace」を使います。ここで読み込むMarketplace側の組み立て設定は独立したschemaであり、`development.json`のv1互換処理ではありません。
 
-初回設定後の日常操作は、対象ごとの`check`と`sync`にそろえています。
+### 配布範囲を確認して同期する
 
-```powershell
-agent dev skill check
-agent dev skill sync
-agent dev plugin check
-agent dev plugin sync
-agent dev marketplace check
-agent dev marketplace sync
+[CLIの対象別コマンド](../agent-development.md#共有する範囲を指定する)で、変更する範囲を選びます。`agent dev plugin sync` は手元のCodexへの導入、`agent dev marketplace sync` は共有先への書き込みです。共有先が複数ある場合は、操作のたびに対象名を指定します。
+
+たとえば `team` に登録した `my-plugin` だけを更新する場合、まず次のコマンドで差分を確認します。
+
+```sh
+agent dev marketplace check team --plugin my-plugin
 ```
 
-`plugin sync`は自分のCodexへ開発版プラグインをインストールまたは更新し、`marketplace sync`は共有Marketplaceへ配布用コピーを反映します。対象が複数ある場合だけ名前を追加し、複数人で分担するMarketplaceでは担当プラグインを`--plugin`、担当Skillを`--skill`で指定します。設定後の日常操作では、内部の管理方式を意識してmanagerを選び直す必要はありません。
+配布する内容がそろったら、同じ対象に限って反映し、結果を検査します。
 
-```powershell
-agent dev marketplace check <marketplace-name>
-agent dev marketplace sync <marketplace-name>
+```sh
+agent dev marketplace sync team --plugin my-plugin
+agent dev marketplace check team --plugin my-plugin
 ```
 
-Marketplaceが一つなら対象名を省略できます。複数ある場合は、`check`と`sync`では対象名を明示します。暗黙の「現在のMarketplace」は保存しません。`configure`では対象が一つなら自動選択し、複数ならメニューで選びます。`configure <marketplace-name>`とすれば、既存対象を初期選択できます。
-
-特定のプラグインだけを同期または検査する場合は、`development.json`に登録したローカル対象名を`--plugin`へ渡します。
-
-```powershell
-agent dev marketplace sync <marketplace-name> --plugin <plugin-target>
-agent dev marketplace check <marketplace-name> --plugin <plugin-target>
-
-agent dev marketplace sync <marketplace-name> --skill <skill-target>
-agent dev marketplace check <marketplace-name> --skill <skill-target>
-```
-
-Marketplaceが一つなら、ここでもMarketplace名を省略できます。部分操作は共有側の管理情報を読み、他のエントリーを保持したまま、指定した対象だけを追加または更新します。各開発者は自分の担当分だけをローカル設定へ登録でき、他人のソースリポジトリを用意する必要はありません。ほかの配布物は確認しないため、全体の状態を証明する操作ではありません。
+ここで検査したのは `my-plugin` だけです。ほかの配布物の状態は確認できません。
 
 NASを複数人で更新するとき、`contributor`では対象指定なしの`check/sync`でローカルの担当項目を順に部分処理できます。毎回`--plugin`や`--skill`を指定する必要はなく、割り当てていない共有項目は保持します。一項目だけ扱う場合は部分指定を使います。`authoritative`の対象指定なしの`sync`はMarketplace全体を処理するため、全ソースを管理する担当者だけが実行します。contributorの処理が途中で失敗すると、残りは停止しますが、完了済みの項目は巻き戻しません。
 
 全体同期では、共有設定、配布state、カタログが前回受け入れた版から変わっていれば停止します。`check <marketplace-name> --interactive`で共有の割り当てを取り込むか、`contributor`へ切り替えるかを確認します。モードは自動では変わりません。初回は共有側とローカルの割り当てが一致すれば別途確認せず同期し、成功後にリビジョンを記録します。割り当ての取り込みはソース本文やGit checkoutの更新ではありません。通常の`status`と`check`は読み取り専用ですが、`check --interactive`は確認後にローカル設定と受け入れ記録を変更します。
 
-同じMarketplaceへの同期はロックディレクトリで直列化され、別の同期中は停止します。異常終了後に`.agents/marketplace-development/agent-dev-sync.lock`が残った場合は、実行中の同期がないことを確認してから、そのディレクトリだけを削除します。低水準の組み立てスクリプトを直接使う場合、この外側のロックは適用されません。
+同期が途中で止まりロックが残ったら、[対話端末での確認と復旧](../agent-development.md#中断した同期を再開するとき)に従います。組み立てスクリプトを直接使う場合は、呼び出し側で同時実行を防いでください。
+
+### 設定と配布用ファイルの関係
 
 ソースパスを含まない共有側の管理参照は、配布用コピーとカタログの同期に成功した後で更新します。組み立てに失敗した場合は管理参照を先行更新せず、失敗前の内容を維持します。
 
@@ -270,24 +254,11 @@ Marketplaceの登録と、プラグインのインストールは別の操作で
 
 ## 利用者が単体Skillを導入する
 
-別マシンでは、アクセス可能なMarketplaceルートをローカル設定へ接続した後、単体Skillを一覧表示して`~/.agents/skills`へ導入します。Marketplaceが一つならローカル対象名を省略できます。
+[CLIガイドの導入手順](../agent-development.md#別マシンで単体skillを利用する)に従い、`agent dev marketplace configure` から配布元のMarketplaceに接続します。Gitで受け取った場合は手元のチェックアウト、NASなら共有パスを指定します。
 
-```powershell
-agent marketplace skill list
-agent marketplace skill install my-skill
-agent marketplace skill update my-skill
-agent marketplace skill remove my-skill
-```
+`agent marketplace skill list` でカタログを確認し、必要なスキルを `agent marketplace skill install my-skill` のように指定すると、`~/.agents/skills/` にコピーされます。更新や削除は必要なときに個別に行います。
 
-Marketplaceが複数ある場合、`install`ではSkill名の後にローカルMarketplace対象名を付けます。`update`は導入時に記録した対象を既定で使います。
-
-```powershell
-agent marketplace skill install my-skill team
-```
-
-一覧表示は共有側のカタログだけを読み、配布用コピーの全件検査は行いません。`install`と`update`は選択したSkillについてカタログdigestとSkillコピーを照合し、導入状態を`~/.agents/ai-dotfiles/state/skill-installations.json`へ記録します。管理外の同名Skillや、導入後にローカル変更されたSkillは上書き・削除しません。Skillディレクトリ自体には管理stateを書かないため、パッケージ内容のdigestを変えません。導入・更新・削除は`~/.agents/ai-dotfiles/state/skill-installations.lock`で直列化し、一覧表示はロックせず読み取りだけを行います。異常終了後にロックが残った場合は、ほかの変更操作が動いていないことを確認してから、そのディレクトリだけを削除します。
-
-コピー導入では、home配下の管理先の祖先リンクも検査します。state保存の確定後に後始末だけが失敗した場合は警告として扱い、Skillとstateの確定内容を保持します。残存物の処理と保証範囲は[CLIガイド](../agent-development.md#別マシンで単体skillを利用する)を参照してください。
+一覧表示はカタログだけを読みます。導入・更新時には選択したコピーとカタログのダイジェストを照合します。管理外の同名スキルや手元で編集したコピーは上書き・削除しません。管理状態の保存先、ロック、リンクや中断を検出した場合の扱いは[導入済みコピーの保護と復旧](../agent-development.md#導入済みコピーの保護と復旧)を参照してください。
 
 プラグインについて同じキャッシュ機能は実装しません。CodexのMarketplaceとインストール済みプラグインはCodexアプリ／CLIが管理するため、利用者側では次節の公式経路を使います。
 

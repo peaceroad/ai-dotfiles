@@ -1,8 +1,8 @@
 # 開発中のスキルをユーザースコープへリンクする
 
-> **位置付け：** これは、自分が管理する複数のリポジトリにある開発中のスキルを、コピーせず`~/.agents/skills/`から利用するためのローカル規約です。Agent SkillsやAgent Pluginsの仕様、第三者向けの配布・インストール方式ではありません。
+開発中のスキルを複数の作業場所から使うために、`~/.agents/skills/` から各リポジトリのスキルへシンボリックリンクを張ります。開発元の変更がリンク先に反映されるため、編集のたびにコピーする必要がありません。
 
-スキルの正本をリポジトリに置いたまま、ユーザースコープのシンボリックリンクから参照すると、別のリポジトリで作業するときも同じスキルを利用できます。正本の変更がリンク経由で反映されるため、ホームディレクトリと開発リポジトリの間でファイルを複製・同期する必要はありません。
+これは手元で開発するためのローカルな運用方法です。ほかの利用者への配布には[Marketplace](marketplace/README.md)を使えます。
 
 [OpenAI公式ドキュメント](https://learn.chatgpt.com/docs/build-skills)では、`$HOME/.agents/skills`をユーザースコープの読込先として案内し、シンボリックリンクされたスキルディレクトリも探索対象としています。
 
@@ -59,16 +59,21 @@ agent dev skill link
 ```powershell
 agent dev skill link add my-skill '~/repos/my-project/skills/my-skill'
 agent dev skill link status
-agent dev skill link sync
-agent dev skill link check
 ```
 
 初回の`add`でJSONを作成します。既存設定があれば登録を追加しますが、同名の登録や、リンク作成先に既存パスがある場合は拒否します。登録だけではリンクを作らず、`sync`で不足するリンクを作成します。参照元はホーム配下のローカルディレクトリに限定し、登録名と同名のディレクトリに`SKILL.md`があることを確認します。絶対パスで指定した場合も、設定には`~/`形式で保存します。Gitで取得したリポジトリも使えますが、取得・Git更新・コードの信頼性確認は別に行います。
 
+`status` で登録内容を確認してから、不足しているリンクを作成し、結果を検査します。`sync` は今回追加した項目を含むすべての登録を対象にします。
+
 ```powershell
-agent dev skill link update my-skill '~/repos/another-project/skills/my-skill'
-agent dev skill link remove my-skill
+agent dev skill link sync
+agent dev skill link check
 ```
+
+すでに登録したスキルを変更する場合は、目的に合う操作を1つ選びます。
+
+- 開発元を変更する場合は `agent dev skill link update my-skill '~/repos/another-project/skills/my-skill'` を実行します。
+- 登録を解除する場合は `agent dev skill link remove my-skill` を実行します。
 
 `update`は、登録を変更し、既存リンクが変更前の登録先と一致する場合だけ張り替えます。リンクがなければ設定だけを変更します。`remove`は、登録と、その登録先に一致する既存リンクを解除します。どちらも参照元のディレクトリやスキル本体を削除・更新しません。通常フォルダーや別の場所を指すリンクがある場合は、設定も変更せず停止します。最後の登録を解除した後は空の設定を残し、正常な状態として扱います。
 
@@ -100,12 +105,7 @@ agent dev skill link remove my-skill
 
 ## ホームディレクトリから使う
 
-`~/.agents/scripts`を`Path`へ追加して`agent`コマンドを有効にしている場合は、通常は次の短い入口を使います。
-
-```powershell
-agent dev skill check
-agent dev skill sync
-```
+[CLIを導入](cli/README.md)してPATHを設定した場合、リンクの検査には `agent dev skill check`、不足するリンクの作成には `agent dev skill sync` を使えます。
 
 `agent dev`の設定とほかの開発対象との境界は、[`agent dev`でローカル開発を管理する](agent-development.md)を参照してください。以下のNode.jsコマンドは、リンク管理スクリプトを直接呼ぶ場合や問題を切り分ける場合に使えます。
 
@@ -140,8 +140,9 @@ node "$HOME/.agents/ai-dotfiles/runtime/manage-skill-links.mjs" check
 ```powershell
 npm run skill-links:status
 npm run skill-links:check
-npm run skill-links:sync
 ```
+
+不足しているリンクを作成する場合は、表示された参照元と配置先を確認してから `npm run skill-links:sync` を実行します。
 
 `npm run check:skill-links`は、一時環境での管理スクリプトのテストと、公開用マニフェストの構造検証を行います。通常の`npm run check`にも含めますが、利用者固有のチェックアウトやシンボリックリンクの存在は要求しません。上記の`skill-links:status`、`skill-links:check`、`skill-links:sync`はホーム側のマニフェストを使います。ローカルリンクまで検証するときだけ`npm run skill-links:check`を明示的に実行します。
 

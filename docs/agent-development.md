@@ -1,8 +1,13 @@
 # `agent dev`でローカル開発を管理する
 
-このリポジトリの管理用CLI `agent` を使って、開発中のスキルやプラグインを確認し、必要なものをMarketplaceへ配布できます。初めて使う場合は[配置とインストール](#配置とインストール)、導入済みの場合は[開発対象の設定](#初回設定と更新)から始めてください。
+`agent dev` で開発中のスキルを試し、プラグインを検証し、共有する版をMarketplaceへ配布できます。初めて使う場合は[CLIの導入と更新](cli/README.md)から始めてください。
 
-Codexの状態確認、既知問題の回避、保存済みセッションの整理は、同じインストーラーに含まれる[`agent codex`](./agent-codex.md)から実行できます。スキル／プラグイン開発用の設定とは独立した機能です。
+- **単体のスキルを手元で試す**場合は[スキルリンク](skill-links.md#コマンドから登録変更解除する)を使います。Marketplaceの設定は不要です。
+- **プラグインを検査・導入する**場合は[開発対象を登録](#初回設定と更新)し、[手元のCodexで確認](#開発中のプラグインを検証する)します。
+- **共有先を更新する**場合は[配布用コピーを同期する方法](#共有する範囲を指定する)と[GitHub参照型の一覧を管理する方法](#github参照型の一覧を管理する)から選びます。
+- **配布された単体スキルを使う**場合は [`agent marketplace skill`](#別マシンで単体skillを利用する) を使います。
+
+Codexの診断と会話の管理には、同じインストーラーに含まれる [`agent codex`](agent-codex.md) を使います。
 
 ## 実行中のCLIを確認する
 
@@ -14,7 +19,7 @@ Codexの状態確認、既知問題の回避、保存済みセッションの整
 
 ## 管理境界
 
-既存の三つの同期先と、コピーしない参照一覧の編集を分けます。
+同じ `sync` でも、選んだコマンドによって変更先が異なります。実行前に、開発元と変更先の両方を確認してください。
 
 | コマンド | 正本 | 同期または検査する対象 |
 | --- | --- | --- |
@@ -161,7 +166,7 @@ Node.jsの配置先は固定していません。Apple Silicon／Intelとも、[
 
 [起動テスト](../scripts/cli-entrypoints.test.mjs)では通常のパスとリンク経由のパスで出力と終了コードを照合し、モジュールを読み込むだけではコマンドが起動しないことを確認します。[履歴の互換性テスト](../scripts/inspect-codex-session-compatibility.test.mjs)では非圧縮と圧縮の履歴が混在する場合を扱います。24系では非圧縮分を読み取って圧縮分を未対応と報告すること、26系の最新安定版では圧縮分を読み取れることと破損を検出できることを確認します。
 
-CLI全体の検証には次を使います。集約チェックの入口と公開前のエクスポート検査は、[READMEの開発・検証](../README.md#リポジトリの開発検証)を参照してください。
+CLI全体の検証には次を使います。集約チェックの入口と公開前のエクスポート検査は、[リポジトリの開発と検証](maintenance/README.md)を参照してください。
 
 ```sh
 npm run check:agent-dev
@@ -204,7 +209,6 @@ CLIが実行する共通managerは、`~/.agents/skills/`の発見リンクから
 
 ```powershell
 agent dev marketplace configure
-agent dev marketplace setup
 ```
 
 `marketplace`は長いため、すべての`agent marketplace ...`と`agent dev marketplace ...`で`mp`を短縮形として使えます。正式なコマンド名とドキュメント上の基本表記は`marketplace`のままです。例えば、`agent dev mp sync`と`agent mp skill list`は、それぞれ`agent dev marketplace sync`と`agent marketplace skill list`と同じです。
@@ -325,12 +329,9 @@ standalone形式のMarketplaceを接続するときは、親ディレクトリ�
 agent dev status
 ```
 
-スキルリンクを検査または同期します。
+スキルリンクの検査には `agent dev skill check`、不足するリンクの作成には `agent dev skill sync` を使います。
 
-```powershell
-agent dev skill check
-agent dev skill sync
-```
+### 開発中のプラグインを検証する
 
 プラグインの正本を検証します。`repository-managed`ではリポジトリ固有の契約も実行し、`direct`ではポータブルパッケージだけを検証します。`check`はインストールやversionを変更しません。対象が複数ある場合は名前を指定します。
 
@@ -346,12 +347,17 @@ agent dev plugin sync my-plugin
 
 `plugin sync`は、`repository-managed`と`direct`のどちらでも、同じプラグインに含まれるスキル名が`~/.agents/skills/`に存在すると停止します。同名スキルの直接リンクとインストール済みプラグインを同時に有効化せず、日常のスキル開発とプラグイン統合確認を切り替えてください。CLIはリンクを自動削除しません。Marketplaceの`check/sync`はインストール操作ではないため、この競合検査の対象外です。
 
-共有Marketplace全体について、ソース、配布用コピー、カタログ、stateのずれを検査または同期します。
+### 共有する範囲を指定する
 
-```powershell
-agent dev marketplace check team
-agent dev marketplace sync team
-```
+共有先の **`check` は検査、`sync` は書き込み**です。まず `agent dev status` でローカルの対象名を確認します。次の例では `team` が共有先です。同じ行の左のコマンドで差分を調べ、意図した変更だけを反映するときに右のコマンドを使います。
+
+| 対象 | 差分を調べる | 共有先に反映する |
+| --- | --- | --- |
+| 管理モードに応じた範囲 | `agent dev marketplace check team` | `agent dev marketplace sync team` |
+| プラグイン1件 | `agent dev marketplace check team --plugin my-plugin` | `agent dev marketplace sync team --plugin my-plugin` |
+| 単体スキル1件 | `agent dev marketplace check team --skill my-skill` | `agent dev marketplace sync team --skill my-skill` |
+
+反映後は同じ範囲で `check` を再実行します。利用者向けの `consumer` モードでは、開発用の検査・同期を実行できません。
 
 Marketplaceが一つだけなら名前を省略できます。複数ある場合はMarketplace名を指定します。`authoritative`の対象指定なしの`check/sync`はMarketplace全体を処理します。`contributor`ではローカルに割り当てたプラグインとSkillを順に部分処理するため、毎回`--plugin`や`--skill`を指定する必要はありません。割り当てていない項目は保持されます。途中で失敗すると残りを停止し、完了済みの処理は巻き戻しません。
 
@@ -363,6 +369,8 @@ agent dev plugin status my-plugin
 agent dev marketplace status team
 ```
 
+### 共有先とローカルの登録が異なるとき
+
 全体同期では、共有設定、配布state、カタログの内容を前回受け入れた版と比較し、変更があれば停止します。初回だけは、共有側とローカルの登録内容が一致すれば別途承認せずに同期し、成功後にリビジョンを記録します。登録内容が異なる場合は、次の対話操作で確認します。ソース本文やGitの版が最新であることを保証する判定ではありません。
 
 受け入れ記録は、`development.json`に隣接する`state/marketplaces/`へ保存します。ファイル名はMarketplace名とルートパスのSHA-256識別子を組み合わせ、中に`marketplace`、`rootId`、`revision`、`acceptedAt`を保持します。日付別の履歴ではなく最新の基準を1件保持し、Marketplace名を変更しても接続先の識別子で照合します。`acceptedAt`はこのPCが受け入れた日時であり、共有側の更新日時や更新者ではありません。`status`と通常の`check`は記録を更新しません。
@@ -373,7 +381,7 @@ agent dev marketplace check team --interactive
 
 共有項目を表示した後、共有の割り当てをローカル設定へ取り込むか、担当するローカル項目を選んで`contributor`へ切り替えるかを選びます。取り込みには全項目のソースをローカル対象として登録しておく必要があります。ソース本文やGit checkoutは更新されないため、取り込み後の全体同期前にはソースの更新状況を確認してください。確認中に共有側またはローカル設定が変わった場合は保存せず停止します。
 
-通常の`check`は入力待ちや設定変更を行わず、対象・確認範囲・共有リビジョン・内部ツールの診断・結果・次の操作を標準出力の一つのレポートにまとめます。レポート全体を貼り付けて相談できます。個人のホームディレクトリと共有ルートは表示用の記号へ置き換え、対象名・相対パス・エラーコードを残します。
+通常の`check`は入力待ちや設定変更を行わず、対象・確認範囲・共有リビジョン・内部ツールの診断・結果・次の操作を標準出力の一つのレポートにまとめます。個人のホームディレクトリと共有ルートは表示用の記号に置き換えます。レポートには対象名・相対パス・エラーコードなどが残るため、共有前に内容を確認してください。
 
 結果は`IN SYNC`（表示された範囲が一致）、`NOT VERIFIED`（差分または検証エラーあり）、`UNABLE TO CHECK`（読み取りや検査を実行できない）、`NOTHING TO CHECK`（担当項目なし）です。差分や確認不能では非ゼロで終了します。アクセス拒否を「ファイルがない」「一致している」と扱いません。`contributor`または項目指定時は未確認の共有項目があることを明示します。
 
@@ -383,28 +391,23 @@ agent dev marketplace check team --interactive
 
 モードはPCごとのローカル設定で、自動的には切り替わりません。担当者を共有する仕組みもないため、複数人が同じ項目をローカルに割り当てた場合は双方が更新できます。`contributor`への切替では、自分が担当する項目だけを選びます。CLIが所有する対話・エラー文は英語です。外部コマンドやOSの診断は元の言語とエラーコードを残し、既知の個人パスや共有ルートは表示用の記号へ置き換えます。
 
-一つのプラグインだけを確認または同期するときは、`development.json`のローカルなプラグイン対象名を`--plugin`へ指定します。
+### 一部の項目だけを更新するとき
 
-```powershell
-agent dev marketplace check team --plugin my-plugin
-agent dev marketplace sync team --plugin my-plugin
+[対象の指定](#共有する範囲を指定する)には `development.json` のローカル対象名を使います。Marketplaceが1つなら、たとえば `agent dev marketplace sync --plugin my-plugin` のように共有先の名前を省略できます。
 
-# Marketplaceが一つなら名前を省略可能
-agent dev marketplace sync --plugin my-plugin
-```
+`--plugin` または `--skill` を付けると、ほかの項目を保持したまま、選んだ対象だけを検査・同期します。複数の開発者が同じ共有先を使う場合、各自の設定には担当する項目だけを登録できます。全体の確認には、すべてのソースを管理する担当者が `authoritative` モードで項目を指定せずに `check` を実行します。
 
-`--plugin`を付けると、共有側の管理情報とカタログを読み、他のプラグインを保持したまま、指定したプラグインの追加または更新だけを反映します。各開発者の`development.json`には自分が更新する対象だけを登録できるため、一つのNAS MarketplaceやMarketplaceリポジトリを複数人で分担できます。部分操作では選択したソースと配布用コピーだけを検査し、ほかのプラグインが最新だとは判定しません。全体の配布状態を確認する区切りでは、Marketplace全体のソースを管理する担当者が`--plugin`を付けない`check`を使います。
+単体スキルの共有先には`skills/<name>/`と`.agents/skills/catalog.json`が生成されます。Skillカタログには内容digestと、設定されている場合だけ`sourceUrl`が入ります。開発マシンのリポジトリパスや`~/.agents/skills`の実パスは保存しません。
 
-単体Skillも同様に、ローカル対象名を`--skill`へ指定して部分的に検査・同期できます。
+### 中断した同期を再開するとき
 
-```powershell
-agent dev marketplace check team --skill my-skill
-agent dev marketplace sync team --skill my-skill
-```
+`agent dev marketplace sync` は、共有先の `.agents/marketplace-development/agent-dev-sync.lock` で同時書き込みを防ぎます。`owner.json` にはホスト名、プロセスID、開始時刻、識別子が記録され、共有先を読める人にも見えます。組み立てスクリプトを直接実行する処理には、このロックが効きません。
 
-共有先には`skills/<name>/`と`.agents/skills/catalog.json`が生成されます。Skillカタログには内容digestと、設定されている場合だけ`sourceUrl`が入ります。開発マシンのリポジトリパスや`~/.agents/skills`の実パスは保存しません。
+1. ほかのPC、旧版のCLI、子プロセス、組み立てスクリプトも含め、書き込みがすべて止まったことを確認します。経過時間や1つのプロセスの終了だけでは判断できません。
+2. [中断時に反映された内容](marketplace/agent-marketplace-distribution.md#手編集と削除に注意する)を確認し、同じ範囲の同期をやり直してよい場合に限り、対話端末で元の `sync` を実行します。ロックの解除と再試行の確認は既定で「いいえ」です。非対話実行では残ったロックを解除しません。
+3. 同じホストで記録されたプロセスが実行中か、状態を確認できない場合は解除できません。確認中にロックが変わった場合も停止します。`agent-dev-sync.lock.guard` が残り続ける場合や、所有情報が壊れている場合は、状態を保ったまま原因を調べます。
 
-同じMarketplaceに対する`agent dev marketplace sync`は、Marketplace内のロックディレクトリによって直列化されます。別の同期中は停止し、待機や自動再試行はしません。異常終了で`.agents/marketplace-development/agent-dev-sync.lock`が残った場合は、他の同期が実行中でないことを確認してから、そのディレクトリだけを削除します。組み立てスクリプトを直接使う経路にはこの外側のロックがないため、複数人で共有先を更新するときは`agent dev`を共通入口にします。
+### 共有先への書き込みと管理情報
 
 明示したMarketplaceルートは実体へ解決して使うため、最上位ルートの別名は利用できます。その下の`plugins/`、`skills/`、`.agents/`やstate・lock・参照ファイルを転送するリンクは拒否します。lock取得前と取得後、書き込み・後始末の直前に境界を検査します。既存redirectの防止であり、悪意ある同時差し替えやNASの電源断に対する保証ではありません。
 
@@ -418,17 +421,24 @@ agent dev marketplace sync team --skill my-skill
 
 ## 別マシンで単体Skillを利用する
 
-Marketplaceの接続情報を`development.json`へ設定したマシンでは、配布されている単体Skillを一覧表示し、`~/.agents/skills`へ導入できます。Marketplaceが一つなら名前を省略でき、複数なら最後にローカルMarketplace対象名を指定します。
+[CLIの導入](cli/README.md)後、`agent dev marketplace configure` の「Connect existing Marketplace」で共有先のパスを登録し、設定を保存します。`agent dev` で配布したカタログを利用するだけなら、`consumer` モードのままで使えます。
 
-```powershell
+まず一覧を確認します。接続先が複数ある場合は `agent marketplace skill list team` のように、ローカルの対象名を末尾に付けます。
+
+```sh
 agent marketplace skill list
-agent marketplace skill install my-skill
-agent marketplace skill update my-skill
-agent marketplace skill remove my-skill
-
-# Marketplaceが複数ある場合
-agent marketplace skill install my-skill team
 ```
+
+一覧にある `my-skill` を初めて導入する場合は、次のコマンドを使います。接続先が複数ある場合は `agent marketplace skill install my-skill team` のように対象名も指定します。
+
+```sh
+agent marketplace skill install my-skill
+```
+
+- **更新する**には `agent marketplace skill update my-skill` を使います。通常は導入時に記録した接続先を使います。
+- **手元のコピーを削除する**場合だけ `agent marketplace skill remove my-skill` を使います。接続先の指定は不要です。
+
+### 導入済みコピーの保護と復旧
 
 `agent marketplace list`は`agent marketplace skill list`の短縮形です。一覧表示はカタログだけを読み、配布用コピーの内容検証は行いません。`install`と`update`は選択したSkillについてカタログのdigestと共有先のコピーを照合してから導入し、管理外の同名Skillや導入後にローカル変更されたSkillを上書きしません。Skill内のシンボリックリンクは相対リンクに限り、Skillルート内へ解決できないリンク、壊れたリンク、絶対リンクを拒否します。`remove`も、このCLIが導入し、内容が導入時のdigestと一致するSkillだけを削除します。管理状態は`~/.agents/ai-dotfiles/state/skill-installations.json`へ置き、導入済みSkillディレクトリには書き込みません。状態を変更する操作は`~/.agents/ai-dotfiles/state/skill-installations.lock`で直列化し、一覧表示はロックせず読み取りだけを行います。異常終了後にロックが残った場合は、ほかの導入・更新・削除が動いていないことを確認してから、そのディレクトリだけを削除します。
 
@@ -449,6 +459,11 @@ mkdir agent-plugin-marketplace
 agent dev marketplace catalog --help
 agent dev marketplace catalog init ./agent-plugin-marketplace --format codex --name team-plugins
 agent dev marketplace catalog add ./agent-plugin-marketplace example-plugin --format codex --repo example-org/example-plugin --ref main --dry-run
+```
+
+プレビューで参照先を確認し、登録する場合は次のように保存して検査します。
+
+```sh
 agent dev marketplace catalog add ./agent-plugin-marketplace example-plugin --format codex --repo example-org/example-plugin --ref main
 agent dev marketplace catalog list ./agent-plugin-marketplace --format codex
 agent dev marketplace catalog check ./agent-plugin-marketplace --format codex

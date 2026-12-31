@@ -4,11 +4,19 @@ Build a plugin from a skill or MCP server, check a package before sharing it, or
 
 Use the latest stable Node.js 26.x (recommended) or 24.x. The reference catalog command uses `import.meta.main`, available in the 24.x line from 24.2.0.
 
+[Package format](#choose-the-package-format) · [Local validation](#check-a-package) · [Developer installation](#try-a-developer-source-in-codex) · [Distribution](#select-a-workflow) · [日本語ガイド](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-plugin-tools/README.md)
+
+## Try a first request
+
+> $plugin-creator-agent-plugins Package the supplied skill for Codex in a new directory. Include its references, run the package validator, and tell me what remains untested. Leave the source intact. Do not install or publish anything.
+
+Expect a package directory, a validation result and any remaining client checks. You can [run the validator yourself](#check-a-package) without connecting to a client.
+
 ## Choose the package format
 
-**New plugins target Codex by default.** Ask the skill to “Package this skill and validate it” to start with [Agent Plugins 1.0.0](skills/plugin-creator-agent-plugins/references/authoring.md#pluginjson). The package uses root `plugin.json`, `skills/<name>/SKILL.md` for each skill and `mcp.json` for optional servers. Existing packages keep their declared format.
+**New plugins target Codex by default.** The manifest declares [Agent Plugins 1.0.0](skills/plugin-creator-agent-plugins/references/authoring.md#pluginjson). The package uses root `plugin.json`, `skills/<name>/SKILL.md` for each skill and `mcp.json` for optional servers. Existing packages keep their declared format.
 
-For a compatible target, ask for Agent Plugins 1.1.0 explicitly. It adds [portable hooks](skills/plugin-creator-agent-plugins/references/authoring.md#portable-hooks), presentation and policy fields, an icon convention and server-level extensions. The package release number is independent of the schema. Codex CLI 0.180.0 accepted the 1.0.0 sample and rejected the same sample declaring 1.1.0. Check the intended client before deployment.
+For a compatible target, ask for Agent Plugins 1.1.0 explicitly. It adds [portable hooks](skills/plugin-creator-agent-plugins/references/authoring.md#portable-hooks), presentation and policy fields, an icon convention and server-level extensions. The package release number is independent of the schema. Check installation and skill discovery in the intended client. In the [Windows test with Codex CLI 0.180.0](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-plugin-tools/history/astra-review.md#090の既定形式と互換性), the client installed the 1.0.0 sample. It listed the 1.1.0 sample but rejected installation.
 
 Package creation and validation have no model prerequisite. When designing a skill, preserve its intended runtime. Use `skill-creator` for its structure and, when available, `prompt-design` or `agent-workflow-design` for instructions and workflow controls.
 
@@ -16,7 +24,7 @@ OpenAI clients also document `extensions["com.openai"]` in the root manifest. Be
 
 ## Local development
 
-Run the examples from `skills/plugin-creator-agent-plugins/`. Substitute your package or repository paths.
+Run the examples from `skills/plugin-creator-agent-plugins/` inside this package. In an ai-dotfiles checkout, start at the repository root and run `cd plugins/agent-plugin-tools/skills/plugin-creator-agent-plugins`. Substitute your package or repository paths.
 
 ### Check a package
 
@@ -77,4 +85,4 @@ For legacy filesystem Marketplaces using `sha256:` package digests, update consu
 
 The scaffold, assembler and built-in instruction probe shorten paths to `~` or `[external]/<name>` where appropriate. Use the actual input path for later file operations. The probe's JSON `skillPath` is a display label. Its verdict describes instruction text only.
 
-The Japanese [design review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-plugin-tools/astra-review.md) records the evaluated versions, cases and verification limits.
+The [versioned design and compatibility records in Japanese](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-plugin-tools/history/astra-review.md) describe the evaluated versions, cases and verification limits.

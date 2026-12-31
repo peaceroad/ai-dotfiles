@@ -72,7 +72,7 @@ Gemini製品での保存、自動選択、実行結果は、これらの記録�
 
 ## CLI操作とプラグイン作成
 
-[ai-dotfiles-cliとcodex-historyの操作選択](ai-dotfiles-cli/ai-dotfiles-cli/operation-routing.md)と、[プラグイン作成・導入・配布の判断](agent-plugin-tools/plugin-creator-agent-plugins/operation-routing.md)は、変更前後の別々の担当に合成依頼を渡した試行です。実際のインストール検証とは区別しています。[変更理由と検証範囲](../docs/agent-plugin-tools/astra-review.md)も参照してください。
+[ai-dotfiles-cliとcodex-historyの操作選択](ai-dotfiles-cli/ai-dotfiles-cli/operation-routing.md)と、[プラグイン作成・導入・配布の判断](agent-plugin-tools/plugin-creator-agent-plugins/operation-routing.md)は、変更前後の別々の担当に合成依頼を渡した試行です。実際のインストール検証とは区別しています。[変更理由と検証範囲](../docs/agent-plugin-tools/history/astra-review.md)も参照してください。
 
 [Agent Plugins 1.0.0と1.1.0の互換性](agent-plugin-tools/plugin-creator-agent-plugins/package-compatibility.md)には、旧版と新版の検証結果、配布用コピーの保全、隔離したCodex CLIでの導入とスキル検出の結果をまとめています。
 
