@@ -1,40 +1,33 @@
-# ai-dotfiles の利用ガイドと設計記録
+# docs/ の構成
 
-初めて使う場合は、[リポジトリの README](../README.md) で必要なプラグインや設定例を選べます。ここでは、導入したいもの、調べたい症状、確認したい設計判断から詳しい文書を探せます。
+`docs/` 直下のフォルダとファイルの一覧です。フォルダ名を選ぶと、各分野の `README.md` が開きます。
 
-## スキルを選ぶ・作る・評価する
+## フォルダ
 
-- **どのスキルに頼むか迷ったら**、[依頼例から選べます](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)。Codex組み込みの`skill-creator`と、[agent-design-tools](../plugins/agent-design-tools/README.md)に含まれる3つのスキルの役割を紹介します。
-- **手元の仕事に当てはめるには**、図書館を例にした[通知用プロンプトの作成](prompt-design/README.md)、[照合結果を待つ手順の設計](agent-workflow-design/README.md)、[Gemini AppsとGmailで使うSkillの依頼例](prompt-design/README.md#geminiの製品に合わせる場合)を参照してください。
-- **スキル名を指定すると使えるのに、自動では選ばれないとき**は、[モデルが最初に見る一覧と呼び出し条件](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#選ばれる条件を直すか構造を変えるか)を確認します。
-- **モデルを指定するには**、[指示を受け取るモデルの選び方](prompt-design/skill-creator-prompt-design-agent-workflow-design.md#対象モデルと参照の分担)と[Codexの実行設定](codex/settings/codex-config-toml.md)を確認します。Codex向けの指示を書く際、利用先のモデルが決まっていない場合はGPT-6.3 Astraを想定します。
-- **スキルをプラグインにまとめる。** [スキルとプラグインの使い分け](skill-development/codex-skills-and-plugins.md)を確認し、[作成・検証・移行の手順](../plugins/agent-plugin-tools/README.md)へ進みます。
-- **変更前後を比べる。** [評価が役立つ場面](agent-eval-tools/agent-eval-tools-use-cases.md)と [agent-improve の使い方](../plugins/agent-eval-tools/README.md)を参照してください。[評価ケースと応答](../evals/README.md)から、実際の判定根拠もたどれます。
-- **改善対象を自分で探してもらう。** [自己改善の依頼例と再開方法](agent-improvement/README.md#自己改善を依頼する)を参照し、[WORKFLOW.md](../examples/agent-improvement/WORKFLOW.md) を指定します。[保存した結果の検算](../evals/examples/agent-improvement/README.md#保存した結果を検算する)もできます。
+- [`agent-eval-tools/`](agent-eval-tools/README.md)　`agent-improve` によるスキルの評価・改善、試行数と費用の見積もり。
+- [`agent-improvement/`](agent-improvement/README.md)　[`examples/agent-improvement/`](../examples/agent-improvement/README.md) の自己改善ワークフローを使う手順。複数の試行の進め方と記録の引き継ぎ。
+- [`agent-plugin-tools/`](agent-plugin-tools/README.md)　プラグイン作成ツールの使い方とパッケージ形式の互換性。
+- [`agent-workflow-design/`](agent-workflow-design/README.md)　作業の分担、待機、引き継ぎ、再開の設計例と評価記録。
+- [`cli/`](cli/README.md)　管理用CLI `agent` の導入とコマンド体系。
+- [`codex/`](codex/README.md)　Codexの設定とセッション管理。`settings/` は設定項目別の資料、`troubleshooting/` は症状別の対処手順。
+- [`dot-frontend-development/`](dot-frontend-development/README.md)　dotによる画面の実装とブラウザーでの検証。
+- [`dot-toolkit/`](dot-toolkit/README.md)　dotの初期設定、クラウドでの運用、移行手順。[`collaboration/`](dot-toolkit/collaboration/README.md) には複数のdotでの分担と引き継ぎ。
+- [`maintenance/`](maintenance/README.md)　このリポジトリの開発・検証と設定の公開手順。
+- [`marketplace/`](marketplace/README.md)　配布用カタログの構成と、配布者・利用者それぞれの手順。
+- [`plans/`](plans/README.md)　開発時の実装計画と受け入れ条件。未実装・未検証の項目を含む。
+- [`prompt-design/`](prompt-design/README.md)　プロンプト設計の例、Gemini向けの指示、設計スキルの使い分け。
+- [`skill-development/`](skill-development/README.md)　スキルの開発環境、読み込み先、利用者設定と作業記録の規約。
 
-## 開発環境を整える・配布する
+## docs/ 直下のファイル
 
-- [管理用CLIをインストールする](agent-development.md#配置とインストール)。導入後は `agent info` で実行中のCLIを確認できます。
-- [開発中のスキルを直接リンクする](skill-links.md)。スキルの編集元と利用先をつなぎます。利用者設定や作業記録の置き場所は [`~/.agents/` とプロジェクト内の保存先](agents-directory.md)で確認できます。
-- [Marketplaceで共有する](marketplace/agent-marketplace-distribution.md)。パッケージのコピーを配布する方法と、[GitHub上のプラグインを参照するカタログを管理する方法](agent-development.md#github参照型の一覧を管理する)を選べます。
-- [ホームの設定を公開用に書き出す](export.md)。公開対象を選び、コピー予定と機密情報の候補を確認してから、リポジトリの `home/` へ書き出します。
+- [`agent-codex.md`](agent-codex.md)　`agent codex` と単体スクリプトによる診断、会話の検索・書き出し・整理。
+- [`agent-development.md`](agent-development.md)　CLIの配置と更新、`agent dev` による開発・配布、`agent marketplace` による単体スキルの管理。
+- [`agents-directory.md`](agents-directory.md)　`~/.agents/` とプロジェクト内の保存先の使い分け。
+- [`dot-cloud-maintenance.md`](dot-cloud-maintenance.md)　dotのクラウド上の指示やスキルを定期点検・復旧するタスクの例。
+- [`export.md`](export.md)　ホームの設定をリポジトリの `home/` へ書き出す範囲、事前検査、同期時の動作。
+- [`skill-links.md`](skill-links.md)　`~/.agents/skills/` から開発中のスキルを直接参照するためのリンク管理。
 
-## Codexの設定とトラブル対応
+## 各分野の文書と記録
 
-- **Windowsで `codexapp` を使う。** [短縮コマンドを登録する](agent-codex.md#codexappを登録する) · [起動できないときの確認手順](agent-codex.md#codexappで起動できないとき)
-- **指示や設定がどう適用されるか調べる。** [共通AGENTS.mdの設計理由](codex/settings/codex-agents-md-instruction-rationale.md) · [ユーザー設定とプロジェクト設定](codex/settings/codex-config-toml.md) · [サブエージェントの委任と待機](codex/settings/codex-subagent-runtime.md)
-- **モデルや承認設定が反映されない。** [新規チャットのモデル選択](codex/troubleshooting/codex-new-chat-model-selection.md) · [承認設定の診断](codex/troubleshooting/codex-desktop-permission-diagnostics.md)
-- **ブラウザーやGitの権限を確認する。** [ブラウザー設定](codex/settings/codex-browser-config-and-security.md) · [Git操作の設定](codex/settings/git-operations.md) · [WindowsでGitの書き込みが拒否された場合](codex/troubleshooting/codex-windows-git-write-acl-recovery.md)
-- **会話を整理する・後から探す。** [今の会話や別のセッションを検索する](agent-codex.md#ローカルの会話を検索する) · [書き出した履歴を検索・検査する](agent-codex.md#manage-codex-historymjs) · [セッションの選択と保護条件](codex/codex-session-management.md) · [エージェントに操作を頼む](../plugins/ai-dotfiles-cli/README.md#codex-sessions-and-saved-history)。診断や修復には[Codex保守ガイド](agent-codex.md)を参照してください。
-
-## メインのdotを使う
-
-初めてなら[dot-toolkit 0.8のインストールと初期設定](dot-toolkit/setup.md)、0.7系を利用中なら[本体更新前に行う移行準備](dot-toolkit/migration.md#080)、導入後は[目的別の日本語ガイド](dot-toolkit/README.md#目的にあわせて読む)を参照してください。[Slackでの意見交換](dot-toolkit/slack.md#slackで一つのお題を議論する)と[GitHubでの相談・作業分担](dot-toolkit/github.md)には依頼例があります。定期的に点検や更新を行う場合は[クラウド保守のタスク例](dot-cloud-maintenance.md)をご覧ください。
-
-## 設計判断・検証結果を調べる
-
-- **設計スキル** — [GPT-6.3 Astraへの移行と検証](prompt-design/gpt-6.3-design-review.md) · [Gemini向けの指示の再評価](prompt-design/gemini-instruction-review.md) · [モデル別の評価記録](prompt-design/README.md#評価記録を読む) · [共用PCで並行作業の判断を試した結果](agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え)
-- **プラグイン作成・評価ツール** — [パッケージ作成スキルの改訂記録](agent-plugin-tools/astra-review.md) · [評価方法の見直し](agent-eval-tools/measurement-review.md) · [評価ランナーの公開前確認](agent-eval-tools/history/prepublication-review.md) · [自己改善の検証結果と運用判断](agent-eval-tools/agent-rsi-research.md)
-- **実装計画と検証の経緯** — [セッション保存・削除](plans/ai-dotfiles-session-preservation-plan.md) · [圧縮履歴](plans/ai-dotfiles-compressed-session-plan.md) · [評価ツール](plans/agent-eval-tools.md) · [Gemini 4対応時の計画](plans/gemini-4-skills-update-plan.md)
-
-評価記録のモデル名・版・件数は、その試行の条件です。利用手順は対応するガイドで、検証済みの範囲は各記録の結果と未確認事項で確認できます。
+- 各分野のガイドでは、`main` の実装に対応する手順、利用条件、更新時の注意点を扱います。開発計画や受け入れ条件は `plans/` に置きます。
+- `history/` には、調査時点や対象の版を明記した設計判断と評価記録を置きます。複数の記録をまとめた例に[プロンプト設計の経緯](prompt-design/history/README.md)や[自己改善の比較実験](agent-eval-tools/history/rsi/README.md)があります。

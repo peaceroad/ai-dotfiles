@@ -1,6 +1,13 @@
 # Working on ai-dotfiles
 
-Edit this file for repository-wide instructions. The [root README](README.md) guides users in Japanese. [home/.codex/AGENTS.md](home/.codex/AGENTS.md) is a public copy of the user's shared Codex instructions. To update it, follow [Public exports](#public-exports).
+Edit this file for repository-wide instructions. [home/.codex/AGENTS.md](home/.codex/AGENTS.md) is a public copy of the user's shared Codex instructions. To update it, follow [Public exports](#public-exports).
+
+## Documentation
+
+- The [root README](README.md) helps users choose plugins, skills, and tools and try a first task. Keep [docs/README.md](docs/README.md) focused on the directory structure. List each top-level topic and guide there by name.
+- Use `docs/<topic>/README.md` for current usage on `main` and links to detailed guides. Keep applicable compatibility limits, migration steps, and safety conditions with the task.
+- Put past investigations, comparisons, and decisions in the topic's `history/`. Identify the scope by the verified date, version, or experiment. Link to the record from the current guide. Keep implementation plans and acceptance criteria in [docs/plans/](docs/plans/README.md).
+- When moving a page, update its callers and preserve entry points used by distributed packages, including linked headings.
 
 ## CLI and plugin ownership
 
@@ -49,7 +56,7 @@ When exporting real settings, follow the [export guide](docs/export.md).
 
 Use the [package scripts](package.json) from the repository root. Prefer the latest stable Node.js 26.x. Test runtime and entry point changes on the latest stable releases of both 24.x and 26.x. Keep the [compressed history requirement](docs/agent-codex.md#圧縮履歴の対応範囲) separate.
 
-- **Documentation** — Run `node --test scripts/project-docs.test.mjs` for root guides, non-dot guides under `docs/`, and the agent improvement guides. Check affected commands and incoming links from outside that scope.
+- **Documentation** — Run `node --test scripts/project-docs.test.mjs` for root guides, non-dot guides under `docs/`, Markdown in [examples/](examples/README.md), and the agent improvement evaluation guides. Check affected commands and incoming links from outside that scope.
 - **Plugin packages** — `npm run check:plugins` validates manifests and isolated package contents. Both checks resolve relative links and Markdown heading fragments within the tested tree. They also check GitHub links to files and directories on this repository's `main` branch against the checkout. Verify other URLs separately when relevant.
 - **CLI and shared tools** — `npm run check` covers the CLI, skill links, plugin helpers, package tests, and exports from synthetic inputs. For the narrower [maintenance workflow](.github/workflows/maintenance.yml), run `npm run check:maintenance`. Windows installer tests require PowerShell 7 (`pwsh`).
 - **Windows shell tests** — Isolate profile and command lookup in disposable fixtures. If a shell times out under load, rerun the affected test in isolation and then its suite before changing runtime timeouts. Check for partial effects before retrying a write or launch.
