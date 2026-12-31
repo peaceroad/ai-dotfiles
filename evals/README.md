@@ -80,11 +80,11 @@ Gemini製品での保存、自動選択、実行結果は、これらの記録�
 
 [検証用素材](agent-eval-tools/agent-improve/README.md)には、小さな比較、候補生成を伴う改善、変更不要の対象、不整合な採点器、自己適用の入力を準備するスクリプトがあります。ランナーの合成応答による自動テストと、実モデルによる行動評価は区別します。生の実験記録は原則としてリポジトリ外へ保存します。ここには評価定義や検証方法に加え、内容を確認した公開可能な課題・応答・判定を、保守上必要な範囲で残せます。[現行維持の例](agent-eval-tools/agent-improve/evidence/prompt-design-retain.json)は、そのように選んだ証拠の抜粋です。
 
-[初回の自己適用と後続課題の記録](agent-eval-tools/agent-improve/evidence/self-application-retain.json)には、対象の改善、不要な変更の回避、方法自身の現行維持、選んだ方法の引き継ぎを残しています。その後の[自身の候補を比較した記録](agent-eval-tools/agent-improve/evidence/self-candidate-comparison.json)では、追加の効果が示されず現行方法を維持し、その版を別の改善課題へ渡しました。[公開前確認の説明](../docs/agent-eval-tools/prepublication-review.md)で、確認範囲と計画上の残りを区別しています。
+[初回の自己適用と後続課題の記録](agent-eval-tools/agent-improve/evidence/self-application-retain.json)には、対象の改善、不要な変更の回避、方法自身の現行維持、選んだ方法の引き継ぎを残しています。その後の[自身の候補を比較した記録](agent-eval-tools/agent-improve/evidence/self-candidate-comparison.json)では、追加の効果が示されず現行方法を維持し、その版を別の改善課題へ渡しました。[公開前確認の説明](../docs/agent-eval-tools/history/prepublication-review.md)で、確認範囲と計画上の残りを区別しています。
 
 ## examples / agent-improvement
 
-[改善ワークフローの評価](examples/agent-improvement/README.md)では、[自己改善の実行手順](../examples/agent-improvement/WORKFLOW.md)の動作確認、[次の実験を選ぶ例](../examples/agent-improvement/README.md#try-a-case)、改善対象の発見、経験の引き継ぎ、改善方法の改訂と世代間の維持を扱います。[第1段階のスキル構成の比較](agent-eval-tools/agent-improve/README.md#短い指示スキルの資料付属ランナーの効果を分ける)はプラグイン側にあります。両方の結果と限界は[自己改善の研究ノート](../docs/agent-eval-tools/agent-rsi-research.md)からたどれます。
+[改善ワークフローの評価](examples/agent-improvement/README.md)では、[自己改善の実行手順](../examples/agent-improvement/WORKFLOW.md)の動作確認、[次の実験を選ぶ例](../examples/agent-improvement/README.md#try-a-case)、改善対象の発見、経験の引き継ぎ、改善方法の改訂と世代間の維持を扱います。[第1段階のスキル構成の比較](agent-eval-tools/agent-improve/README.md#短い指示スキルの資料付属ランナーの効果を分ける)はプラグイン側にあります。両方の結果と限界は[自己改善の研究ノート](../docs/agent-eval-tools/history/rsi/README.md)からたどれます。
 
 ## パスと記録の保全
 

@@ -42,9 +42,9 @@ Existing project records can serve all three purposes below. Otherwise use the t
 - [Preservation cases](templates/preservation.md) keep individual successes testable. The optional [Node.js checker](check-preservation.mjs) detects missing and lost cases across recorded rounds.
 - [Lessons](templates/lessons.md) link observations and rejected ideas to their evidence and conditions for reuse.
 
-For example, suppose a [booking rule](../../docs/agent-eval-tools/agent-eval-tools-use-cases.md#何を引き継ぐか) now lets an authorized emergency meeting take over a tentative reservation with the original organizer’s consent. Keep a case where the request qualifies. Change only the room’s status to closed and check that the same request is denied. A shorter rule must preserve both outcomes.
+For example, suppose a [booking rule](../../docs/agent-improvement/README.md#何を引き継ぐか) now lets an authorized emergency meeting take over a tentative reservation with the original organizer’s consent. Keep a case where the request qualifies. Change only the room’s status to closed and check that the same request is denied. A shorter rule must preserve both outcomes.
 
-See the [Japanese usage guide](../../docs/agent-eval-tools/agent-eval-tools-use-cases.md#自己改善を依頼する), [workflow checks](../../evals/examples/agent-improvement/workflow/README.md) and [research findings](../../docs/agent-eval-tools/agent-rsi-research.md). The [recorded comparisons](../../evals/examples/agent-improvement/README.md) use separate protocols. Running their checks replays saved evidence.
+See the [Japanese usage guide](../../docs/agent-improvement/README.md#自己改善を依頼する), [workflow checks](../../evals/examples/agent-improvement/workflow/README.md) and [research findings](../../docs/agent-eval-tools/history/rsi/README.md). The [recorded comparisons](../../evals/examples/agent-improvement/README.md) use separate protocols. Running their checks replays saved evidence.
 
 ## Try a case
 
@@ -76,4 +76,4 @@ The archive case illustrates why the identity of each check matters. For example
 
 The check tries all five-input test suites. For suites that catch all the specified swaps, `sameCount` counts those matching the previous number of development faults detected. `sameChecks` counts those still detecting every previously detected development fault. It checks both readings of whether the fallback rule can move. Preserving those development detections is an additional diagnostic, separate from the original decision criteria.
 
-See the [selection results](../../docs/agent-eval-tools/rsi/experience.md#次の実験を選ぶか見送るか) for the decisions and the limits of this exercise.
+See the [selection results](../../docs/agent-eval-tools/history/rsi/experience.md#次の実験を選ぶか見送るか) for the decisions and the limits of this exercise.

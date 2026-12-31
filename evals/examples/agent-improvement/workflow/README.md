@@ -1,6 +1,6 @@
 # 自己改善ワークフローの動作確認
 
-[WORKFLOW.md](../../../../examples/agent-improvement/WORKFLOW.md) を入口にしたときの挙動と、[過去の成功例を照合するツール](../../../../examples/agent-improvement/check-preservation.mjs)の動作を分けて確認します。第9段階までの比較結果は[研究ノート](../../../../docs/agent-eval-tools/agent-rsi-research.md)で扱います。
+[WORKFLOW.md](../../../../examples/agent-improvement/WORKFLOW.md) を入口にしたときの挙動と、[過去の成功例を照合するツール](../../../../examples/agent-improvement/check-preservation.mjs)の動作を分けて確認します。第9段階までの比較結果は[研究ノート](../../../../docs/agent-eval-tools/history/rsi/README.md)で扱います。
 
 ## 検算ツールを試す
 

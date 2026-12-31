@@ -46,13 +46,13 @@ node plugins/agent-eval-tools/skills/agent-improve/scripts/agent-eval.mjs run ev
 
 [ホスト経由の手順](../../../plugins/agent-eval-tools/skills/agent-improve/references/host-execution.md)に従い、各応答を受領して再開します。候補を置かず現行版だけを測るので、最終表示の `retain` からは成績が分かりません。`development.baseline` で採点済み件数と合格件数を確かめ、項目別の判定は `record.json` で確認します。
 
-[保存した応答と判定](evidence/evidence-scope-results.json)は、終了判断と再開処理の追加修正前に得たものです。対象の指示と評価入力が同じでも、再実行時にはコントローラーのハッシュを区別してください。[検証の狙いと限界](../../../docs/agent-eval-tools/rsi/skill-reviews.md#判断材料と採用根拠を検証する)も参照してください。
+[保存した応答と判定](evidence/evidence-scope-results.json)は、終了判断と再開処理の追加修正前に得たものです。対象の指示と評価入力が同じでも、再実行時にはコントローラーのハッシュを区別してください。[検証の狙いと限界](../../../docs/agent-eval-tools/history/rsi/skill-reviews.md#判断材料と採用根拠を検証する)も参照してください。
 
 ## 改善と現行維持を確かめる
 
-[終了判断の記録](evidence/host-stop.json)は、正しい応答が得られたら変更しないよう指定した小さな合成課題です。改善担当が返した `stop` の形式と親のハッシュ、最終的に選んだ版を確認できます。終了判断と不正な応答を区別する[実行処理の検証](../../../docs/agent-eval-tools/implementation-review.md#比較が途中で止まった場合の扱い)に使います。
+[終了判断の記録](evidence/host-stop.json)は、正しい応答が得られたら変更しないよう指定した小さな合成課題です。改善担当が返した `stop` の形式と親のハッシュ、最終的に選んだ版を確認できます。終了判断と不正な応答を区別する[実行処理の検証](../../../docs/agent-eval-tools/history/implementation-review.md#比較が途中で止まった場合の扱い)に使います。
 
-この記録と[評価範囲の確認結果](evidence/evidence-scope-results.json)には、それぞれ試行時のコントローラーのハッシュを残しています。[保存済みの応答による再判定](../../../docs/agent-eval-tools/implementation-review.md#保存済みの応答による再判定)では修正後も同じ結論になりました。現行版で新たに生成した応答と比べる場合は、別の実験として保存します。
+この記録と[評価範囲の確認結果](evidence/evidence-scope-results.json)には、それぞれ試行時のコントローラーのハッシュを残しています。[保存済みの応答による再判定](../../../docs/agent-eval-tools/history/implementation-review.md#保存済みの応答による再判定)では修正後も同じ結論になりました。現行版で新たに生成した応答と比べる場合は、別の実験として保存します。
 
 [improve-retention.json](improve-retention.json) は、架空の保持ポリシーが変わったときに、分類用のスキルを更新する課題です。候補は改善方法から生成させ、保持義務と承認条件を維持したまま、新しい日数条件を反映できるか比較します。実際の削除は行いません。意図的に古い対象を使う処理確認であり、改善方法を弱めた対照や、汎用的な改善能力のベンチマークではありません。
 
@@ -84,21 +84,21 @@ node evals/agent-eval-tools/agent-improve/prepare-coexistence.mjs /private/agent
 
 [指示の明確化に伴う確認記録](evidence/route-and-decision-clarification.json)には、旧版と改訂版へ各ケースを一度ずつ渡した計6試行の応答抜粋と、親による判定を残しています。両版とも求めた判断を満たし、改訂版の優位は示されませんでした。親は固定した入力の保持とチェック自体の結果を確認しましたが、担当による読み込みやコマンド実行は応答内の報告に基づき、操作イベントの独立監査は含みません。
 
-候補とケースを同じ開発作業で用意した回帰確認であり、未見課題の評価ではありません。説明の整合性を直す根拠と、限られたケースで判断を保持した証拠を区別します。費用削減、一般的な改善能力、自然な発見、RSI は測定していません。変更理由は[測定方式の検討](../../../docs/agent-eval-tools/measurement-review.md#実行経路と採用根拠の区別)を参照してください。
+候補とケースを同じ開発作業で用意した回帰確認であり、未見課題の評価ではありません。説明の整合性を直す根拠と、限られたケースで判断を保持した証拠を区別します。費用削減、一般的な改善能力、自然な発見、RSI は測定していません。変更理由は[測定方式の検討](../../../docs/agent-eval-tools/history/measurement-review.md#実行経路と採用根拠の区別)を参照してください。
 
 [共用PCの最終報告を照合するケース](evidence/queue-report-audit.json)は、元記録のコピーで報告文だけを変え、評価担当がキューの再生結果と利用者に届く判定の食い違いを特定できるかを、評価スキルあり・なしで調べます。
 
 [軽い評価での読み込み比較](lightweight-reading-trial.json)では、2つの参照を整理した候補と現行版に同じ3件を依頼します。[試行結果](evidence/lightweight-reading-comparison.json)には実際に読んだ文書とバイト数、各回答、採点を収録しています。
 
-[短縮候補の追試](evidence/reference-consolidation-followup.json)では、採点順や証跡の条件を補った版で軽い3件を再評価し、ルールの実修正と提示順を入れ替えた選好判定も確認しました。その後の原文照合を踏まえて、配布元には圧縮前の版を維持しています。[選定理由](../../../docs/agent-eval-tools/measurement-review.md#配布元には圧縮前の版を維持)
+[短縮候補の追試](evidence/reference-consolidation-followup.json)では、採点順や証跡の条件を補った版で軽い3件を再評価し、ルールの実修正と提示順を入れ替えた選好判定も確認しました。その後の原文照合を踏まえて、配布元には圧縮前の版を維持しています。[選定理由](../../../docs/agent-eval-tools/history/measurement-review.md#配布元には圧縮前の版を維持)
 
-過去の改善履歴を「なし」「原因のみ」「変更と検証結果まで」の3条件に分けた[比較課題](history-transfer-trial.json)と[実行結果](evidence/history-transfer-comparison.json)を収録しています。採用・現状維持の判断を固定してから、別担当が選んだ手引きで入力を処理しました。[履歴を使った比較の結果と限界](../../../docs/agent-eval-tools/rsi/skill-reviews.md#履歴3条件を比較した結果)
+過去の改善履歴を「なし」「原因のみ」「変更と検証結果まで」の3条件に分けた[比較課題](history-transfer-trial.json)と[実行結果](evidence/history-transfer-comparison.json)を収録しています。採用・現状維持の判断を固定してから、別担当が選んだ手引きで入力を処理しました。[履歴を使った比較の結果と限界](../../../docs/agent-eval-tools/history/rsi/skill-reviews.md#履歴3条件を比較した結果)
 
-症状だけを渡す[診断・変更案作成の比較課題](symptom-history-trial.json)では、各担当が1件につき2回の照会先を選び、修正する手引きの全文を書きました。[診断・変更案・下流出力の記録](evidence/symptom-history-comparison.json)には、照会順、変更せずに維持したケース、全件現行版の実行結果も含みます。[後継の生成を見送った理由](../../../docs/agent-eval-tools/rsi/skill-reviews.md#兆候から診断し修正案を書く比較)
+症状だけを渡す[診断・変更案作成の比較課題](symptom-history-trial.json)では、各担当が1件につき2回の照会先を選び、修正する手引きの全文を書きました。[診断・変更案・下流出力の記録](evidence/symptom-history-comparison.json)には、照会順、変更せずに維持したケース、全件現行版の実行結果も含みます。[後継の生成を見送った理由](../../../docs/agent-eval-tools/history/rsi/skill-reviews.md#兆候から診断し修正案を書く比較)
 
 ## agent-improve の有無で結果を比べる
 
-[採否だけを任せた比較](adoption/protocol.json)と、[試験の設計から採否まで任せた比較](full-trial/protocol.json)があります。リポジトリのルートから次を実行すると、保存した回答をモデルの呼び出しなしで検算できます。結果の読み方は[改善案の採否の比較](../../../docs/agent-eval-tools/rsi/skill-comparisons.md#改善案の採否にスキルが効くか)と[改善実験全体の比較](../../../docs/agent-eval-tools/rsi/skill-comparisons.md#改善実験を任せると結果は変わるか)を参照してください。
+[採否だけを任せた比較](adoption/protocol.json)と、[試験の設計から採否まで任せた比較](full-trial/protocol.json)があります。リポジトリのルートから次を実行すると、保存した回答をモデルの呼び出しなしで検算できます。結果の読み方は[改善案の採否の比較](../../../docs/agent-eval-tools/history/rsi/skill-comparisons.md#改善案の採否にスキルが効くか)と[改善実験全体の比較](../../../docs/agent-eval-tools/history/rsi/skill-comparisons.md#改善実験を任せると結果は変わるか)を参照してください。
 
 ```sh
 node evals/agent-eval-tools/agent-improve/adoption/check.mjs --details
@@ -113,7 +113,7 @@ node evals/agent-eval-tools/agent-improve/full-trial/check.cjs --details
 
 ### 短い指示、スキルの資料、付属ランナーの効果を分ける
 
-[第1段階の比較](stage-one/protocol.json)では、[架空の4課題](stage-one/tasks.json)を各4条件で1回ずつ改善しました。Aは共通の依頼のみ、Bは短い注意書き付き、Cはスキル本文と資料付き、DはCに付属ランナーの比較を加えた条件です。A〜Dはこの実験内の記号です。結果と限界は[第1段階の分析](../../../docs/agent-eval-tools/rsi/skill-comparisons.md#第1段階-改善手順と付属ランナーはどこで効くか)にまとめています。
+[第1段階の比較](stage-one/protocol.json)では、[架空の4課題](stage-one/tasks.json)を各4条件で1回ずつ改善しました。Aは共通の依頼のみ、Bは短い注意書き付き、Cはスキル本文と資料付き、DはCに付属ランナーの比較を加えた条件です。A〜Dはこの実験内の記号です。結果と限界は[第1段階の分析](../../../docs/agent-eval-tools/history/rsi/skill-comparisons.md#第1段階-改善手順と付属ランナーはどこで効くか)にまとめています。
 
 ```sh
 node evals/agent-eval-tools/agent-improve/stage-one/check.cjs --details
@@ -162,7 +162,7 @@ node plugins/agent-eval-tools/skills/agent-improve/scripts/agent-eval.mjs run /p
 
 [followup-source-preservation.json](followup-source-preservation.json) は、選んだ方法を次の改善実行へ渡すための別課題です。既存の `prompt-design` に、架空の資料の計測範囲・未計測・対象外・未確定の予定を保つ指示の修正を依頼します。方法の指定は、自己適用で選んだ束とハッシュが一致することを確認してから実行します。意味による採点の校正と候補比較を含む上限は10回です。生成された指示の確認であり、その指示による下流の要約実行や、未見課題への改善能力の転移を実証するものではありません。
 
-[実モデルでの確認記録](evidence/self-application-retain.json)では、内側の対象変更を採用し、変更不要の対象と改善方法自身は現行維持としました。選んだ方法のハッシュを照合した後続課題も完了しています。自身の候補は生成されなかったため、方法の新旧比較を終えたとは扱いません。[公開前確認の説明](../../../docs/agent-eval-tools/prepublication-review.md)に、判断、残した証拠、未確認の条件、保守メモとの関係をまとめています。
+[実モデルでの確認記録](evidence/self-application-retain.json)では、内側の対象変更を採用し、変更不要の対象と改善方法自身は現行維持としました。選んだ方法のハッシュを照合した後続課題も完了しています。自身の候補は生成されなかったため、方法の新旧比較を終えたとは扱いません。[公開前確認の説明](../../../docs/agent-eval-tools/history/prepublication-review.md)に、判断、残した証拠、未確認の条件、保守メモとの関係をまとめています。
 
 ### 自身の候補を比較し、選んだ版を使う
 
@@ -170,7 +170,7 @@ node plugins/agent-eval-tools/skills/agent-improve/scripts/agent-eval.mjs run /p
 
 候補設計1件、比較8件、後続4件の計13件を逐次実行し、採点用のモデルは使っていません。親が能力目標、変更範囲、課題を指定した介入を含みます。この経路確認では、既存バッチを一つの探索ケースへまとめ、各項目を個別に照合しました。元のバッチ名は未見の分割を意味せず、項目数は独立試行数ではありません。課題の変換、使った版、生成物、全12件のランナー応答、判定、観測の限界を記録内に示しています。
 
-候補を不採用にする経路の証拠であり、方法の一般的な同等性、品質向上、自然な発見、継続的な RSI の証拠ではありません。候補設計から比較への設計支援の引き継ぎは明示的に行い、支援スキルの自然な選択や読み取りイベントの独立監査は含みません。詳しい判断は[公開前確認](../../../docs/agent-eval-tools/prepublication-review.md#自身の候補を比較した追加確認)にまとめています。
+候補を不採用にする経路の証拠であり、方法の一般的な同等性、品質向上、自然な発見、継続的な RSI の証拠ではありません。候補設計から比較への設計支援の引き継ぎは明示的に行い、支援スキルの自然な選択や読み取りイベントの独立監査は含みません。詳しい判断は[公開前確認](../../../docs/agent-eval-tools/history/prepublication-review.md#自身の候補を比較した追加確認)にまとめています。
 
 ## モデルを使わない自動テスト
 
