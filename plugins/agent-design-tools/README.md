@@ -2,7 +2,7 @@
 
 Use `agent-design-tools` to write a reusable prompt, review existing instructions, or design how an agent coordinates work. Tell the agent **where the instructions will run** and **what you want back**. Ask for findings, text you can paste, or changes to specific files.
 
-[Choose a skill](#choose-a-skill) · [Try an example](#example-requests) · [Install or update](#installation-and-updates) · [Choose a Gemini product](#how-gemini-design-works) · [日本語の使い分けガイド](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md)
+[Choose a skill](#choose-a-skill) · [Install or update](#installation-and-updates) · [Try an example](#example-requests) · [Choose a Gemini product](#how-gemini-design-works) · [日本語の使い分けガイド](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/skill-creator-prompt-design-agent-workflow-design.md)
 
 ## Choose a skill
 
@@ -13,6 +13,22 @@ Use `agent-design-tools` to write a reusable prompt, review existing instruction
 You can [combine skills in one request](#build-a-codex-skill-for-the-whole-task). To create a Codex skill or change its structure, start with Codex’s built-in `skill-creator`, which is separate from this package. For a one-off task such as summarizing a report, ask for the summary directly.
 
 If a skill works by name but the agent misses it on a normal request, check [what the client shows the model](skills/prompt-design/references/skill-description-review.md#check-what-the-model-can-see). If only names and paths appear, editing the description cannot change that list. Try the same request with and without an explicit mention and check whether the result covers each part of the task.
+
+## Installation and updates
+
+Install [the package](plugin.json) through a host that supports Agent Plugins v1. All three skills and their references ship together. The package requires no MCP server. The plugin supplies no connector for saving Skills, calling an API, or generating media. For local development with ai-dotfiles, see the [development guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md).
+
+For standalone use, install each complete skill directory under the host’s skill root. Keep companions together or discoverable through the host’s catalog.
+
+- For prompt writing, install `prompt-design`.
+- For workflow design, install `agent-workflow-design`. Include `prompt-design` when writing worker prompts.
+- For Gemini instructions, install `gemini-instruction-design` and `prompt-design`. Add `agent-workflow-design` when designing triggers, delegation, waiting, retries, cancellation, or recovery.
+
+These dependencies belong to the authoring environment. A Gemini Apps Skill you deliver should work with the resources available to its recipient.
+
+Keep one active installation per skill name. Apply updates through the manager that owns that installation. Include the full `references/` directory when updating standalone skills.
+
+If you still invoke `prompt-gemini-reference`, switch to `gemini-instruction-design` and replace the old installation through its manager. For a Sol project that links to former shared GPT-6.2 notes, point to the [GPT-6.2 Sol guide](skills/prompt-design/references/openai-gpt-6.2-sol-prompt-design.md).
 
 ## Example requests
 
@@ -41,26 +57,6 @@ Try replacing an application while verification is pending. The skill should rec
 > $gemini-instruction-design Adapt our library’s Gem into a Gemini Apps Skill. Staff will supply one application record at a time. The Skill should draft a notice using confirmed corrections, leave out internal notes, and never send it. Give me the name, description, and instructions to paste into the editor. List any files I need to share separately.
 
 Supply the Gem’s instructions and identify its resources. Keep individual records out of the shared Skill. If staff will draft in Gmail, ask for a [Workspace Studio Skill](#reuse-a-task-in-apps-or-workspace) and identify the Drive files they may use.
-
-## Installation and updates
-
-Install [the package](plugin.json) through a host that supports Agent Plugins v1. All three skills and their references ship together. The package requires no MCP server. The plugin supplies no connector for saving Skills, calling an API, or generating media. For local development with ai-dotfiles, see the [development guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-development.md).
-
-For standalone use, install each complete skill directory under the host’s skill root. Keep companions together or discoverable through the host’s catalog.
-
-- For prompt writing, install `prompt-design`.
-- For workflow design, install `agent-workflow-design`. Include `prompt-design` when writing worker prompts.
-- For Gemini instructions, install `gemini-instruction-design` and `prompt-design`. Add `agent-workflow-design` when designing triggers, delegation, waiting, retries, cancellation, or recovery.
-
-These dependencies belong to the authoring environment. A Gemini Apps Skill you deliver should work with the resources available to its recipient.
-
-Keep one active installation per skill name. Apply updates through the manager that owns that installation. Since version 0.4.0, `gemini-instruction-design` replaces `prompt-gemini-reference`. Update older invocations and replace the old installation through its manager.
-
-### Upgrading from 0.5.0 to 0.5.1
-
-The three skill names are unchanged. When updating a standalone skill, include its `references/` directory. If a Sol project links directly to the former shared GPT-6.2 notes, update that link to the [GPT-6.2 Sol guide](skills/prompt-design/references/openai-gpt-6.2-sol-prompt-design.md).
-
-The updated guides cover [skill selection](skills/prompt-design/references/skill-description-review.md), [recovery after an interrupted check](skills/agent-workflow-design/references/loop-patterns-and-control.md#hooks-and-evaluators-in-a-loop), and [Gemini Helium and managed agents](skills/gemini-instruction-design/references/api-instructions.md).
 
 ## Model targeting
 
@@ -108,10 +104,6 @@ The skills use bundled guidance for routine work. Check the current product docu
 
 ## Design and evaluation records
 
-These Japanese notes describe what was checked and which version was used.
+For earlier decisions and test conditions, see the Japanese records for [prompt and Gemini design](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/history/README.md) and [workflow design](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-workflow-design/history/README.md). The [skill selection trials](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/prompt-design/skill-discovery-and-routing.md#選択の再集計と併用の試行) cover combined requests. The [shared PC exercise](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-workflow-design/history/shared-pc.md#記録した判定を再現する) includes replay instructions.
 
-- The [skill selection trials](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/prompt-design/skill-discovery-and-routing.md#選択の再集計と併用の試行) compare names and show how several skills contributed to one deliverable. The [recovery trial](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/agent-workflow-design/required-check-recovery.md) checks whether the instructions say how to restart an interrupted evaluation.
-- The [GPT-6.3 review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.3-design-review.md) covers passenger notices, interruptions during verification, and waiting. In the color proofing exercise, the revised procedure explained when to use a result included in a notification. Workers following either version chose the correct action in all four scenarios.
-- The [prompt design guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/README.md) links to a [GPT-6.2 comparison](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gpt-6.2-design-review.md#スキル有無による下流比較) that shows how a prompt can change the meaning of an ambiguous quantity.
-- The [workflow design guide](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/agent-workflow-design/README.md#共用pcの空き枠に応じた切り替え) explains how to replay a queue test on a simulated shared PC. With and without the skill, workers adjusted the schedule to the available capacity and passed all four runs in each group.
-- The [Gemini review](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gemini-instruction-review.md) explains the changes based on Google’s documentation and [paired Codex trials](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/gemini-instruction-design/december-surface-checks.md). Earlier checks covered [runtime and media cases](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/gemini-instruction-design/runtime-and-media-checks.md), [Workspace tasks](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/gemini-instruction-design/workspace-forward-checks.json), [Neon](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/gemini-4-neon-review.md), and the [Gemini 4 redesign](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/history/gemini-4-rewrite.md). Import, automatic selection, sharing, and execution in Gemini products remain untested.
+The [Gemini comparisons](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/prompt-design/history/gemini-instruction-review.md) cover documentation review and [paired Codex trials](https://github.com/peaceroad/ai-dotfiles/blob/main/evals/agent-design-tools/gemini-instruction-design/december-surface-checks.md). Import, automatic selection, sharing, and execution in Gemini products remain untested.

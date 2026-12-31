@@ -2,7 +2,7 @@
 
 2026年9月5日、GPT-6 Astra向けに改訂した`prompt-design`を評価しました。モデルに渡す指示を作成・レビューする9件の依頼では、事前に定めた主要条件を満たしました。ところが、その指示を使って別の担当が書いた要約には、記事にない利用条件が加わっていました。生成した指示と、その指示を使った結果を分けて見ると、この違いがわかります。
 
-このページでは当時の版を扱います。現行版の使い方は[prompt-designのガイド](../README.md)、その後の移行判断は[GPT-6.3 Astraの評価](../gpt-6.3-design-review.md)を参照してください。
+このページでは当時の版を扱います。現行版の使い方は[prompt-designのガイド](../README.md)、その後の移行判断は[GPT-6.3 Astraの評価](gpt-6.3-design-review.md)を参照してください。
 
 ## 何をどう確かめたか
 
@@ -177,4 +177,4 @@ GPT-5.6参照復元時の版で詳細チェックリストも読む場合は25,9
 - 9月11日、Gemini用の補足を旧スキル `prompt-gemini-reference` に分離し、媒体の理解と生成・編集の参照を分けました。[参照更新と分離の記録](gemini-reference-review.md)
 - 9月12日、GPT-6 Astraの公式ブログと参照資料を照合し、評価用の参照を補いました。[Astraのレビュー](astra-blog-review.md)
 - 11月15日、Gemini 4向けに `gemini-instruction-design` を再構築しました。共通2スキルと8本の参照を使った試行の後、Gems／Opalの移行専用資料を外して7本としました。[再構築](gemini-4-rewrite.md) · [使いやすさと下流試行](gemini-usability-review.md) · [公式仕様との再照合](gemini-4-prompt-audit.md)
-- 11月21日、Gemini 4 Neonへの対応と、GPT-6.2を対象にした共通スキルの設計・評価をそれぞれ記録しました。[Neonの確認範囲](../gemini-4-neon-review.md) · [GPT-6.2の評価](../gpt-6.2-design-review.md)
+- 11月21日、Gemini 4 Neonへの対応と、GPT-6.2を対象にした共通スキルの設計・評価をそれぞれ記録しました。[Neonの確認範囲](gemini-4-neon-review.md) · [GPT-6.2の評価](gpt-6.2-design-review.md)

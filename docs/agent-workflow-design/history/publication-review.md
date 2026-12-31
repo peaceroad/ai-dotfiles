@@ -21,7 +21,7 @@
 
 ## 加工前後の照合
 
-[publication-manifest.json](../../evals/agent-design-tools/agent-workflow-design/publication-manifest.json)に、変更したファイル、加工前後のサイズとSHA-256、置換箇所を記録した。元の個人情報を含むパスは記録へ複製していない。
+[publication-manifest.json](../../../evals/agent-design-tools/agent-workflow-design/publication-manifest.json)に、変更したファイル、加工前後のサイズとSHA-256、置換箇所を記録した。元の個人情報を含むパスは記録へ複製していない。
 
 過去のmanifestは変更していない。加工対象では、過去のハッシュを`files[].original`と対応させ、現在の公開ファイルを`files[].published`で照合する。加工対象外の記録は、過去のmanifestで直接照合できる。
 
@@ -35,7 +35,7 @@
 
 ## 関連記録
 
-- [評価記録の配置と保全](../../evals/README.md)
+- [評価記録の配置と保全](../../../evals/README.md)
 - [GPT-6 Astra向けの初回改訂と評価](initial-review.md)
 - [使いやすさ・冗長さの再監査](second-review.md)
-- [3スキルの役割と使い分け](../prompt-design/skill-creator-prompt-design-agent-workflow-design.md)
+- [3スキルの役割と使い分け](../../prompt-design/skill-creator-prompt-design-agent-workflow-design.md)

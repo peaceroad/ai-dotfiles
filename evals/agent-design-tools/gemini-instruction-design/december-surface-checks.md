@@ -1,6 +1,6 @@
 # Gemini向け指示の製品別比較
 
-2026年12月に[gemini-instruction-design](../../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)を見直すために、同じ合成依頼に対するCodexの回答を比較しました。仕様の出典と採否は[12月後半の再評価](../../../docs/prompt-design/gemini-instruction-review.md#12月後半の再評価)にあります。
+2026年12月に[gemini-instruction-design](../../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)を見直すために、同じ合成依頼に対するCodexの回答を比較しました。仕様の出典と採否は[12月後半の再評価](../../../docs/prompt-design/history/gemini-instruction-review.md#12月後半の再評価)にあります。
 
 ## 比較方法
 

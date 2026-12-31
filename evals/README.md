@@ -22,7 +22,7 @@
 
 記録は`agent-design-tools/prompt-design/`にあります。Codexで実施した試行の保存データであり、このディレクトリ自体が自動評価を実行するものではありません。
 
-[GPT-6.3 Astraへの移行](agent-design-tools/prompt-design/gpt-6.3-design-trials.md)では、乗客への通知を題材に、生成した指示と別の担当が書いた通知を比較できます。[移行後の追加比較](agent-design-tools/prompt-design/gpt-6.3-design-trials.md#移行後の追加比較)には、受け手にどんな行動を勧めるかを調べた市民講座と宅配ボックスの例もあります。[採用判断と検証範囲](../docs/prompt-design/gpt-6.3-design-review.md)も参照してください。
+[GPT-6.3 Astraへの移行](agent-design-tools/prompt-design/gpt-6.3-design-trials.md)では、乗客への通知を題材に、生成した指示と別の担当が書いた通知を比較できます。[移行後の追加比較](agent-design-tools/prompt-design/gpt-6.3-design-trials.md#移行後の追加比較)には、受け手にどんな行動を勧めるかを調べた市民講座と宅配ボックスの例もあります。[採用判断と検証範囲](../docs/prompt-design/history/gpt-6.3-design-review.md)も参照してください。
 
 | 記録 | 入力と評価対象 |
 | --- | --- |
@@ -31,9 +31,9 @@
 | モデル別参照の構成レビュー | [GPT-5.6参照復元時のmanifest](agent-design-tools/prompt-design/model-reference-manifest.json)。静的レビューであり、新たな動作試行は含まない |
 | Gemini参照の更新レビュー | [manifest](agent-design-tools/prompt-design/gemini-reference-manifest.json)、[変更内容と限界](../docs/prompt-design/history/gemini-reference-review.md)。公式資料との照合であり、新たな動作試行は含まない |
 | Gemini全指示の再監査 | [manifestと復元用差分](agent-design-tools/prompt-design/gemini-instruction-audit-manifest.json)、[再監査の説明](../docs/prompt-design/history/gemini-reference-review.md#全指示の再監査)。指示の適用条件を静的に確認したもので、新たな動作試行は含まない |
-| 根拠不足・数値の対象・モデル別参照 | [合成ケースと下流応答](agent-design-tools/prompt-design/uncertainty-scope-and-routing.json)、[変更理由と確認範囲](../docs/prompt-design/gpt-6.2-design-review.md#根拠の不足と数値の対象を保つための追試) |
+| 根拠不足・数値の対象・モデル別参照 | [合成ケースと下流応答](agent-design-tools/prompt-design/uncertainty-scope-and-routing.json)、[変更理由と確認範囲](../docs/prompt-design/history/gpt-6.2-design-review.md#根拠の不足と数値の対象を保つための追試) |
 | 数量の単位と出典欄の意味 | [比較ケース・判定条件・下流応答](agent-design-tools/prompt-design/quantity-and-source-semantics.json)。枚数の解釈と出典欄の定義を変えた場合を確認 |
-| スキルあり・なしの比較 | [対にした依頼・生成指示・下流出力](agent-design-tools/prompt-design/skill-on-off-paired.json)、[判定と限界](../docs/prompt-design/gpt-6.2-design-review.md#スキル有無による下流比較) |
+| スキルあり・なしの比較 | [対にした依頼・生成指示・下流出力](agent-design-tools/prompt-design/skill-on-off-paired.json)、[判定と限界](../docs/prompt-design/history/gpt-6.2-design-review.md#スキル有無による下流比較) |
 | 数値設定の提案範囲の調整 | [manifestと復元用差分](agent-design-tools/prompt-design/numeric-settings-review-manifest.json)、[変更理由と確認範囲](../docs/prompt-design/README.md#数値設定を提案する範囲の調整)。静的な条件照合であり、新たな動作試行は含まない |
 
 応答原文は同ディレクトリの`evidence/`に保存しています。確認した内容と限界は、[初回評価](../docs/prompt-design/history/initial-review.md)、[根拠保持の追加評価](../docs/prompt-design/history/source-preservation-review.md)、[モデル別参照のレビュー](../docs/prompt-design/history/model-reference-review.md)を参照してください。
@@ -42,15 +42,15 @@
 
 ## agent-design-tools / gemini-instruction-design
 
-[12月の製品別の比較](agent-design-tools/gemini-instruction-design/december-surface-checks.md)には、Helium、管理エージェント、Live、Antigravity、AppsとWorkspaceなどを対象に、同じ依頼に対してCodexが改訂前後に返した回答の要点と判定条件を収録しています。[更新の判断と出典](../docs/prompt-design/gemini-instruction-review.md#12月後半の再評価)も参照してください。
+[12月の製品別の比較](agent-design-tools/gemini-instruction-design/december-surface-checks.md)には、Helium、管理エージェント、Live、Antigravity、AppsとWorkspaceなどを対象に、同じ依頼に対してCodexが改訂前後に返した回答の要点と判定条件を収録しています。[更新の判断と出典](../docs/prompt-design/history/gemini-instruction-review.md#12月後半の再評価)も参照してください。
 
-[共通スキル更新後の確認用ケース](agent-design-tools/gemini-instruction-design/runtime-and-media-checks.md)には、AppsとWorkspaceでの通知案、APIの会話履歴、CLIとAntigravity、画像編集、動画の分析と延長などの合成依頼と判定条件があります。これを使った[再評価](../docs/prompt-design/gemini-instruction-review.md)では、指示と公式仕様を照合しました。
+[共通スキル更新後の確認用ケース](agent-design-tools/gemini-instruction-design/runtime-and-media-checks.md)には、AppsとWorkspaceでの通知案、APIの会話履歴、CLIとAntigravity、画像編集、動画の分析と延長などの合成依頼と判定条件があります。これを使った[再評価](../docs/prompt-design/history/gemini-instruction-review.md)では、指示と公式仕様を照合しました。
 
 以前の版でCodexを使って生成した指示や、その指示を別の担当が使った結果は、次の記録から確認できます。
 
 - [全体評価](agent-design-tools/gemini-instruction-design/comprehensive-review.json)には、スキル選択の12件、画像編集プロンプトを作るApps Skill、修正後の確認5件と、当時の対象版を収録しています。
 - [Workspaceの試行](agent-design-tools/gemini-instruction-design/workspace-forward-checks.json)では、手動の文章作成とteam miniの定期実行で必要な指示を比べられます。
-- [GemからSkillへの移行](agent-design-tools/gemini-instruction-design/gem-to-skill-checks.json)、[Neon対応](agent-design-tools/gemini-instruction-design/neon-forward-checks.json)、[利用先と入力資料の確認](agent-design-tools/gemini-instruction-design/surface-and-input-forward-checks.json)については、[Neon対応時の評価](../docs/prompt-design/gemini-4-neon-review.md)に採用理由と検証範囲をまとめています。
+- [GemからSkillへの移行](agent-design-tools/gemini-instruction-design/gem-to-skill-checks.json)、[Neon対応](agent-design-tools/gemini-instruction-design/neon-forward-checks.json)、[利用先と入力資料の確認](agent-design-tools/gemini-instruction-design/surface-and-input-forward-checks.json)については、[Neon対応時の評価](../docs/prompt-design/history/gemini-4-neon-review.md)に採用理由と検証範囲をまとめています。
 
 Gemini製品での保存、自動選択、実行結果は、これらの記録では確認できません。
 
@@ -64,11 +64,11 @@ Gemini製品での保存、自動選択、実行結果は、これらの記録�
 
 初回改訂の記録は`agent-design-tools/agent-workflow-design/`にあります。[5件の比較入力と継続イベント](agent-design-tools/agent-workflow-design/cases.json)、[判定条件](agent-design-tools/agent-workflow-design/criteria.json)、[追加の保守メモ入力](agent-design-tools/agent-workflow-design/fresh-cases.json)、[定性的な判定](agent-design-tools/agent-workflow-design/results.json)、[manifest](agent-design-tools/agent-workflow-design/manifest.json)を保存しています。
 
-旧版と候補で作った手順、別の担当がその手順で次の操作を判断したときの応答は同ディレクトリの`evidence/`にあります。[保存ソース](agent-design-tools/agent-workflow-design/candidate-snapshots.json)から初回候補と最終候補を復元でき、旧版はmanifestの基点コミットで確認できます。実ランタイムの動作試験や統計的な性能比較ではありません。[初回改訂の判断と評価の限界](../docs/agent-workflow-design/initial-review.md)も参照してください。
+旧版と候補で作った手順、別の担当がその手順で次の操作を判断したときの応答は同ディレクトリの`evidence/`にあります。[保存ソース](agent-design-tools/agent-workflow-design/candidate-snapshots.json)から初回候補と最終候補を復元でき、旧版はmanifestの基点コミットで確認できます。実ランタイムの動作試験や統計的な性能比較ではありません。[初回改訂の判断と評価の限界](../docs/agent-workflow-design/history/initial-review.md)も参照してください。
 
-使いやすさと冗長さの再監査では、[追加の比較入力](agent-design-tools/agent-workflow-design/second-review-cases.json)と[再監査manifest](agent-design-tools/agent-workflow-design/second-review-manifest.json)に、基準版・途中候補・修正候補の設計生成を記録しています。[再監査の判断と限界](../docs/agent-workflow-design/second-review.md)も参照してください。
+使いやすさと冗長さの再監査では、[追加の比較入力](agent-design-tools/agent-workflow-design/second-review-cases.json)と[再監査manifest](agent-design-tools/agent-workflow-design/second-review-manifest.json)に、基準版・途中候補・修正候補の設計生成を記録しています。[再監査の判断と限界](../docs/agent-workflow-design/history/second-review.md)も参照してください。
 
-2026年9月6日の[公開前確認](../docs/agent-workflow-design/publication-review.md)で、応答ファイルに残っていたローカル絶対パスを匿名化しました。過去のmanifestは維持し、[publication-manifest](agent-design-tools/agent-workflow-design/publication-manifest.json)に加工前後のハッシュと変更箇所を記録しています。
+2026年9月6日の[公開前確認](../docs/agent-workflow-design/history/publication-review.md)で、応答ファイルに残っていたローカル絶対パスを匿名化しました。過去のmanifestは維持し、[publication-manifest](agent-design-tools/agent-workflow-design/publication-manifest.json)に加工前後のハッシュと変更箇所を記録しています。
 
 ## CLI操作とプラグイン作成
 

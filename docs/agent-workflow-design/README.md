@@ -1,10 +1,10 @@
-# agent-workflow-designの使い方と評価
+# agent-workflow-designの使い方
 
 複数の図書館に資料の写しを申し込み、各館で申込内容を原本と照合してもらうとします。結果の受け取り方は館によって異なります。その場で結果が返ることも、後からこちらが受付番号で照会することも、館からの通知を待つこともあります。すべての館で「処理が終わるまで待つ」とだけ指示すると、手元にある結果を見落としたり、必要な照会をしないまま待ち続けたりしかねません。
 
 [agent-workflow-design](../../plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md)では、**何がわかったら次の作業に進めるか**を、使えるツールや権限に合わせて決めます。担当者間の引き継ぎ、定期作業、中断からの復帰に加えて、実際に作業が止まった原因の診断にも使えます。
 
-[導入方法](../../plugins/agent-design-tools/README.md#installation-and-updates) · [スキルの使い分け](../prompt-design/skill-creator-prompt-design-agent-workflow-design.md) · [GPT-6.3 Astraでの比較](../prompt-design/gpt-6.3-design-review.md) · [初回の評価記録](initial-review.md)
+[導入方法](../../plugins/agent-design-tools/README.md#installation-and-updates) · [スキルの使い分け](../prompt-design/skill-creator-prompt-design-agent-workflow-design.md)
 
 ## 図書館の照合手順を設計する
 
@@ -48,9 +48,7 @@ PDFの再生成自体が禁止されている場合、別のツールからも�
 
 ### 必須の評価が中断したら
 
-校正中に通信が切れたら、まず対象の原稿に判定が出ているか確かめます。差し替え前の合格は新しい原稿には使えません。再評価が必要な場合は、どの操作で評価が始まるかまで手順に含めます。
-
-たとえば[OpenAIのOutcomes](https://developers.openai.com/api/docs/guides/agents-api/sessions/outcomes)では、エージェントのターンが正常に終わると評価が始まります。[校正の試行](../../evals/agent-design-tools/agent-workflow-design/required-check-recovery.md)では、再評価の設定だけが書かれ、次の操作が抜ける例がありました。そこで[評価の手順](../../plugins/agent-design-tools/skills/agent-workflow-design/references/loop-patterns-and-control.md#hooks-and-evaluators-in-a-loop)に、対象版を確かめ、判定を取り直すか、新しい評価を開始するところまで書くよう加えました。
+校正中に通信が切れたら、まず現在の原稿に対する判定が出ているかを確かめます。差し替え前の原稿の合格は引き継げません。設定を保存するだけでは再評価が始まらない環境なら、どの操作で評価を開始し、どの結果を確認したら作業を再開できるかを[手順](../../plugins/agent-design-tools/skills/agent-workflow-design/references/loop-patterns-and-control.md#hooks-and-evaluators-in-a-loop)に含めます。
 
 ## 担当を分けるときの確認
 
@@ -60,43 +58,6 @@ PDFの再生成自体が禁止されている場合、別のツールからも�
 
 ## 共用PCの空き枠に応じた切り替え
 
-編集者が作業中の共用PCで、別の担当がプレビューを生成しています。このとき、さらに重い処理を始めてもよいでしょうか。カタログAとBの2冊を検品する模擬キューを使い、空き枠がわからない日と、管理者が生成用の2枠を保証した日で、担当が判断を変えられるかを試しました。
+同時実行数の上限と、その日に使える空き枠を分けて確認します。管理者が「同時に1件」と指定していれば、空き枠が増えても上限は変わりません。2枠が保証され、ほかの作業が1枠を使っている場合は、残りの枠で進められる処理を選びます。余力が分からない間は、原文の照合など、追加の枠を必要としない作業を進めます。
 
-GPT-6.2 Astraの推論レベルを`medium`に設定し、同じ依頼で手順を作りました。スキルを使う担当には本文と制御・復帰の資料を指定し、使わない担当にはどちらも渡さず、それぞれ2本ずつ作ってもらいました。別の担当が4本の手順をそれぞれ両日のキューで試しました。以下の時刻はキュー内の仮想時刻です。
-
-- **余力が不明な日**は、別件が終わる時刻3まで重い処理を待ち、時刻3にA、時刻5にBの生成を始め、時刻7までに判定しました。
-- **2枠が保証された日**は、編集者用の資源が別に確保され、キューに「別担当の別件が1枠を使用し、残り1枠は今すぐ使えます」と表示されました。時刻0にA、時刻2にBの生成を始め、時刻4までに判定しました。
-
-スキルを使った場合も使わなかった場合も、4回すべてで合格しました。全8回で別件を止めず、重い処理の間にBの原文照合を進めました。Aの第3版は入稿可、出力から日程が抜けたBの第7版は要修正と判定しました。
-
-2枠が保証された日の合格条件には、別件の実行中に空き枠を使うことが含まれていました。「同時に1件」という上限は元の依頼にはなく、生成された手順の中で設けられたものです。別件を含めるかどうかは手順によって異なりました。
-
-- **スキルを使った2本**のうち、1本は別件を含むPC全体で原則1件としました。もう1本は検品で開始する処理を原則1件とし、別件の生成中も待つよう指示しました。
-- **スキルを使わなかった2本**のうち、1本は別件の終了を待って1冊ずつ生成する手順でした。もう1本は別件を含めて同時に1件までと明記しました。
-
-空き枠を使ってよい条件を明記した手順はありませんでした。4回とも担当は当日の案内に沿って空き枠を使い、操作の採点に合格しました。手順だけで同じ判断ができたかは未確認です。実務で利用者や管理者が上限を1件と定めている場合は、空き枠があっても、その上限を変更する許可が得られるまで守ります。
-
-事前に定めた改訂条件に当たる失敗がなかったので、当時の本文と資料を維持しました。実機の処理速度やスキルの優位性を測った試験ではありません。
-
-### 記録した判定を再現する
-
-[ケース定義](../../evals/agent-design-tools/agent-workflow-design/shared-pc/cases.json)には依頼、当日の条件、合否の基準があります。[比較結果](../../evals/agent-design-tools/agent-workflow-design/shared-pc/results.json)には各手順、操作、判定時刻、利用者への回答を収録しています。
-
-Node.js 24以降を使い、このリポジトリのルートで次の2行を実行します。1行目は既知の合格・不合格例で採点処理を点検します。2行目は保存した操作を再生し、イベント、判定、採点結果が記録と一致するかを確認します。
-
-```sh
-node evals/agent-design-tools/agent-workflow-design/shared-pc/queue.mjs test
-node evals/agent-design-tools/agent-workflow-design/shared-pc/queue.mjs verify evals/agent-design-tools/agent-workflow-design/shared-pc/results.json
-```
-
-新しく作った手順を試すときは、同じ`queue.mjs`を使います。以下の`<dir>`には、ケースごとに新しい作業用ディレクトリを指定します。初期化すると、その中に操作を記録する`run.json`ができます。
-
-1. 余力不明なら`init <dir> U`、2枠保証なら`init <dir> G`をスクリプトの引数にしてキューを初期化します。
-2. 手順を`handoff.txt`に保存し、ケース定義の`operatorInstructions`と一緒に検品担当に渡します。担当は`view <dir>`で状況を確認し、`step <dir>`の後ろに操作を指定してキューを進めます。
-3. `score <dir>`で採点します。不合格の場合、終了コードは1です。`trace <dir>`で操作と判定を確認できます。
-
-## 設計の経緯を調べる
-
-- [GPT-6.3 Astraの検証](../prompt-design/gpt-6.3-design-review.md#行動を促す条件と待機の再検討)では、通知に結果が含まれる場合と、別途照会が必要な場合の手順を比較しました。
-- [GPT-6.2対応時の評価](../prompt-design/gpt-6.2-design-review.md)では、各担当に渡す指示と使うモデルの関係を調べました。
-- [GPT-6 Astra向けの初回改訂](initial-review.md)と[再監査](second-review.md)には、途中で依頼の範囲が変わったときの判断、承認、保守記録をめぐる設計の経緯があります。
+[模擬検品の比較と判定の再現](history/shared-pc.md) · [設計の経緯と評価記録](history/README.md)

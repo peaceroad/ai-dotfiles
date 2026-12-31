@@ -1,10 +1,10 @@
-# prompt-designの使い方と評価
+# prompt-designの使い方
 
 「毎回、申込者に次の行動を案内する」という指示を、申込の修正が必要な人にも、すでに手続きが済んだ人にも使うとします。後者にまで確認や問い合わせを勧めてしまうときは、**どんな場合に、誰に、何を伝えるか**を見直します。
 
 [prompt-design](../../plugins/agent-design-tools/skills/prompt-design/SKILL.md)を使うと、こうした判断をプロンプト、`AGENTS.md`、スキルの指示文、ツールの説明に書き込めます。新しく指示を作るほか、既存の指示をレビューしたり、意図したとおりに動かなかった原因を調べたりできます。
 
-[導入方法](../../plugins/agent-design-tools/README.md#installation-and-updates) · [スキルの使い分け](skill-creator-prompt-design-agent-workflow-design.md) · [GPT-6.3 Astraへの移行と評価](gpt-6.3-design-review.md) · [Gemini向けの依頼例](#geminiの製品に合わせる場合)
+[導入方法](../../plugins/agent-design-tools/README.md#installation-and-updates) · [スキルの使い分け](skill-creator-prompt-design-agent-workflow-design.md) · [Gemini向けの依頼例](#geminiの製品に合わせる場合)
 
 ## 図書館の利用者向け通知を例に試す
 
@@ -20,11 +20,11 @@
 
 作った指示は、必要な行動が異なる記録で試します。たとえば、次のような架空の記録を用意します。
 
-- **交付済み**の記録には「写しを窓口で手渡した。受領確認済み」とあり、内部メモには来館を勧める案が残っています。交付済みと伝えれば目的を果たせるので、再来館を求める必要はありません。
-- **修正が必要な申込**では、著者名の入力漏れがあり、申込画面での修正期限が6月4日から6月6日に訂正されています。どこで何をいつまでに直すかを、訂正後の情報で案内します。
-- **期限の記録がない申込**では、修正が必要だとわかっていても、期限がまだ決まっていないとは言い切れません。わかっている手続きは伝え、期限の記載がないという理由だけで問い合わせを求めていないかを見ます。
+- **交付済み**（申込番号 `0041`）の記録には「写しを窓口で手渡した。受領確認済み」とあり、内部メモには来館を勧める案が残っています。交付済みと伝えれば目的を果たせるので、再来館を求める必要はありません。
+- **修正が必要な申込**（申込番号 `0042`）では、著者名の入力漏れがあり、申込画面での修正期限が6月4日から6月6日に訂正されています。どこで何をいつまでに直すかを、訂正後の情報で案内します。
+- **期限の記録がない申込**（申込番号 `0043`）では、申込画面で資料名を補う必要があります。期限が書かれていなくても、まだ決まっていないとは言い切れません。わかっている手続きは伝え、期限の記載がないという理由だけで問い合わせを求めていないかを見ます。
 
-著者名の修正が必要な申込の番号が`0042`なら、通知を作るモデルには次のような出力を期待します。
+申込番号 `0042` の場合、通知を作るモデルには次のような出力を期待します。
 
 ```json
 {"id":"0042","message":"著者名が入力されていません。6月6日までに申込画面で入力してください。"}
@@ -42,7 +42,7 @@
 
 CodexやOpenAI向けの依頼で利用先が決まっていない場合は、[GPT-6.3 Astra](../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6.3-astra-prompt-design.md)を想定します。すでに[GPT-6.2 Sol](../../plugins/agent-design-tools/skills/prompt-design/references/openai-gpt-6.2-sol-prompt-design.md)で使っている指示の文言を直す場合は、Solに合わせます。ほかの利用先が決まっていれば、そのモデルに合う資料を使います。
 
-モデルを移行するときは、まず移行先で今の指示を試します。比較する条件や、共通の指示をどこまで絞るかは[6.3への移行例](gpt-6.3-design-review.md#移行で何を残すか)を参照してください。実際に使うモデルや推論レベルは実行環境で設定します。
+モデルを移行するときは、まず移行先で今の指示を試します。比較する条件や、共通の指示をどこまで絞るかは[6.3への移行例](history/gpt-6.3-design-review.md#移行で何を残すか)を参照してください。実際に使うモデルや推論レベルは実行環境で設定します。
 
 ## Geminiの製品に合わせる場合
 
@@ -58,13 +58,15 @@ Gmailで職員が下書きを確認するなら、館内システム用のJSON�
 
 [Workspace StudioのSkill](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/workspace-agents.md)には、用語集へのリンクを入れ、各館の職員が開けることを確かめます。定期実行も設計するなら、どのアカウントや専用エージェント（mini）が実行するか、誰が結果を承認するか、実行中の処理と次回以降の予定をどう止めるかも伝えます。
 
+WebページやPDFを説明する指示の作例として、[Gemini in Chrome向けの `explain-page`](../../examples/gemini-in-chrome/explain-page/SKILL.md) もあります。読める範囲が限られる場合の扱いや、資料の言語と回答の言語を分ける手順を確認できます。
+
 ### CLIやAPIで使う場合
 
 [Gemini CLI](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/cli-instructions.md)（`gemini`）にプロジェクトの規約を読ませるなら、`GEMINI.md` などの指示ファイルを指定します。コマンドから直接Gemini APIを呼ぶ場合は `gemini-api` と伝えます。
 
-手元の[Antigravityアプリ](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/antigravity-instructions.md)で使っている規約を[APIで呼び出すエージェント](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/api-instructions.md#managed-antigravity-agents)にも適用するなら、規約を実行先に配置します。テンプレートで通知用のSkillを更新しても、既存の作業環境にある `SKILL.md` は置き換わりません。変更が反映されないときは、[実行先で読み込まれたファイルの版](gemini-instruction-review.md#管理エージェントの更新で残るもの)を確認してください。
+手元の[Antigravityアプリ](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/antigravity-instructions.md)で使っている規約を[APIで呼び出すエージェント](../../plugins/agent-design-tools/skills/gemini-instruction-design/references/api-instructions.md#managed-antigravity-agents)にも適用するなら、規約を実行先に配置します。テンプレートで通知用のSkillを更新しても、既存の作業環境にある `SKILL.md` は置き換わりません。変更が反映されないときは、[実行先で読み込まれたファイルの版](history/gemini-instruction-review.md#管理エージェントの更新で残るもの)を確認してください。
 
-APIで会話を続ける場合は、どの指示が次の質問にも必要か、履歴をどこに保存するかを伝えます。[回答に毎回ページ番号を添える例](gemini-instruction-review.md#apiで報告書のページ番号を毎回示す)では、会話の履歴と毎回渡す設定を分けています。
+APIで会話を続ける場合は、どの指示が次の質問にも必要か、履歴をどこに保存するかを伝えます。[回答に毎回ページ番号を添える例](history/gemini-instruction-review.md#apiで報告書のページ番号を毎回示す)では、会話の履歴と毎回渡す設定を分けています。
 
 ### 画像や動画を扱う場合
 
@@ -78,23 +80,6 @@ APIで会話を続ける場合は、どの指示が次の質問にも必要か�
 
 一方、「初期設定では何回まで再試行するかも提案して」という依頼なら、ツールや実行環境の上限を守り、理由を添えて調整可能な値を提案できます。提案値、実測値、すでに決まっている上限を区別し、実際に設定を変更する範囲も確認します。
 
-2026年9月6日、数値の創作を避ける指示が設定値の提案まで妨げかねなかったため、依頼に応じて提案できる条件を明記しました。この判断は指示文の点検に基づきます。[当時の確認内容](history/initial-review.md#9月6日の数値設定に関する補足)と[変更した版の記録](../../evals/agent-design-tools/prompt-design/numeric-settings-review-manifest.json)に、修正範囲と確認方法を残しています。
-
 ## 評価記録を読む
 
-### OpenAI向けの指示
-
-- [スキル名の比較と併用の試行](../../evals/agent-design-tools/prompt-design/skill-discovery-and-routing.md#選択の再集計と併用の試行)では、命名や説明文を`skill-creator`に任せる選択も認めると、現行名と改名案の差が小さくなりました。スキルの新設、抽出プロンプトの作成、台帳の回答を待つ手順を一緒に依頼した例では、Codex組み込みの`skill-creator`と、同梱の`prompt-design`、`agent-workflow-design`を使ったとの報告がありました。改名を検討するときは、最初に選ばれた名前に加えて、[依頼に応じた役割分担](skill-creator-prompt-design-agent-workflow-design.md#具体的な依頼での選び方)と成果物を確認します。
-- [GPT-6.3 Astraの設計と評価](gpt-6.3-design-review.md)では、別の担当が指示を使って乗客への通知を書き、画面とPDFの検証や色校で取るべき行動を机上で判断しました。監視の課題では、終了条件を手順にどう書いたかを確かめました。[入力と応答の抜粋](../../evals/agent-design-tools/prompt-design/gpt-6.3-design-trials.md)には、両スキルを併用した図書館の試行もあります。
-- [GPT-6.2の評価](gpt-6.2-design-review.md)では、モデル別資料の選択と、数量が何を指すかを保てるかを調べました。[当時の依頼と対象版](../../evals/agent-design-tools/prompt-design/gpt-6.2-target-routing.md)から比較条件を確認できます。
-- [GPT-6 Astraの初回評価](history/initial-review.md)には、9件の依頼、生成した指示を使った2件の試行、[要約で根拠を保つための追試](history/source-preservation-review.md)と、その後の改訂経緯をまとめています。GPT-5.6向け参照の復元もこの時期の記録です。
-
-### Gemini向けの指示
-
-[12月後半の再評価](gemini-instruction-review.md#12月後半の再評価)では、HeliumでPDFの紙面と埋め込みテキストを比較する方法や、管理エージェントに新しいSkillが反映される条件を確認しました。
-
-[共通スキルの更新後の再評価](gemini-instruction-review.md#共通スキルのgpt-63対応後に確認したこと)では、製品によって指示や設定がどう変わるかを、公式資料と[確認用の依頼](../../evals/agent-design-tools/gemini-instruction-design/runtime-and-media-checks.md)に照らして調べました。
-
-[以前のCodexでの試行](gemini-instruction-review.md#前回の評価と判断)には、12件の依頼でのスキル選択、Appsと画像の指示を組み合わせた例、履歴や画像・動画の条件を補った後の5件があります。[Workspaceの2件](../../evals/agent-design-tools/gemini-instruction-design/workspace-forward-checks.json)では、手動で使う文章作成用Skillと、定期実行するteam miniを扱いました。Geminiの各製品での取り込み、自動選択、共有、実行は未検証です。
-
-過去の版を調べる場合は、[Gemini 4向けの再構築](history/gemini-4-rewrite.md)、[使いやすさの評価](history/gemini-usability-review.md)、[公式仕様との照合](history/gemini-4-prompt-audit.md)、[Neon対応時の評価](gemini-4-neon-review.md)を参照してください。各記録の対象は試行時の版です。
+[設計の判断と評価記録](history/README.md)には、数値設定の扱いを決めた理由や、モデル別の比較条件と結果をまとめています。

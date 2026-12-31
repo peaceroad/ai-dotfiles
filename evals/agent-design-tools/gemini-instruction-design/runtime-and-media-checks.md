@@ -1,6 +1,6 @@
 # Geminiの利用先や入力によって判断が分かれるケース
 
-[Gemini指示設計の再評価](../../../docs/prompt-design/gemini-instruction-review.md)に使った合成依頼と判定条件です。対象は `0fc6a06` を基に改訂した [Gemini用スキル](../../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)と同梱資料です。公式仕様と指示文を照らし合わせる机上確認に使いました。ここに記すのは期待する動作です。実行時の応答は収録していません。
+[Gemini指示設計の再評価](../../../docs/prompt-design/history/gemini-instruction-review.md)に使った合成依頼と判定条件です。対象は `0fc6a06` を基に改訂した [Gemini用スキル](../../../plugins/agent-design-tools/skills/gemini-instruction-design/SKILL.md)と同梱資料です。公式仕様と指示文を照らし合わせる机上確認に使いました。ここに記すのは期待する動作です。実行時の応答は収録していません。
 
 各依頼は独立しています。試すときは引用した依頼だけを渡し、下の条件と照らして成果物を確認します。指示文と別に必要な設定がわかるか、未確認の実行結果を断定していないかも見ます。外部サービスへの登録や実行は不要です。
 

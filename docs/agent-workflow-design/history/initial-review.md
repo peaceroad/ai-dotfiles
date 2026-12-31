@@ -4,11 +4,11 @@
 
 旧版と初回候補は、納品状況の確認やプレビューの更新など、5件の依頼の多くで必要な条件を保ちました。ただし、対象をA社だけに絞るよう指示があったとき、どちらの手順も残る処理の扱いが曖昧でした。そこで、依頼の完了と外部処理の終了を区別する指示を追加し、納品状況の確認をもう一度試しました。
 
-ここからは当時の設計と評価を扱います。[現行版のガイド](README.md)には、作業中の待ち方と再開手順、共用PCの検品キューを使った別の評価をまとめています。
+ここからは当時の設計と評価を扱います。[現行版のガイド](../README.md)には、作業中の待ち方と再開手順、共用PCの検品キューを使った別の評価をまとめています。
 
 ## 採用した構成と判断
 
-[スキル本文](../../plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md)と参照資料を整理し、モデルに委ねる判断と、ツールや実行環境で保証する条件を分けました。指示の書き方は`prompt-design`に委ね、ワークフロー側では、何をもって完了とするか、いつ処理を進めるか、誰がどの操作を制御するかを扱いました。
+[スキル本文](../../../plugins/agent-design-tools/skills/agent-workflow-design/SKILL.md)と参照資料を整理し、モデルに委ねる判断と、ツールや実行環境で保証する条件を分けました。指示の書き方は`prompt-design`に委ね、ワークフロー側では、何をもって完了とするか、いつ処理を進めるか、誰がどの操作を制御するかを扱いました。
 
 | 改訂した点 | 手順を設計するときの判断 |
 | --- | --- |
@@ -20,7 +20,7 @@
 | 実行記録から原因を調べる | 規則があるだけで単発のミスと決めず、使った版、読み込んだ経路、適用条件を確認する。旧モデル向けの補助手順が今も必要かを調べ、自己評価で採点や承認の条件を緩めない。 |
 | 保守メモを専用参照へ分離する | 通常の設計時に候補・判断記録の細則を読む必要をなくす。保存の許可、担当者、重複統合、候補の整理、独立した監査保存は維持する。 |
 
-既存の3つの参照資料はファイル名を維持し、[保守記録の資料](../../plugins/agent-design-tools/skills/agent-workflow-design/references/maintenance-records.md)を加えました。`agent-improvement-and-rsi.md`には、通常の実行環境の保守と、AI研究やモデル開発に関わる再帰的な改善との違いを残しました。任意の保守メモ用テンプレートは変更していません。
+既存の3つの参照資料はファイル名を維持し、[保守記録の資料](../../../plugins/agent-design-tools/skills/agent-workflow-design/references/maintenance-records.md)を加えました。`agent-improvement-and-rsi.md`には、通常の実行環境の保守と、AI研究やモデル開発に関わる再帰的な改善との違いを残しました。任意の保守メモ用テンプレートは変更していません。
 
 当時の`SKILL.md`は、用途が限られる細則を参照資料に移すなどして11,440バイトから8,091バイトに縮まりました。文章量の比較から、トークン消費や実行速度、品質の変化はわかりません。
 
@@ -56,7 +56,7 @@
 
 役割と適用条件を整理し、既存の判断を保ちながら、依頼の変更時に見つかった曖昧さを修正できたことから、最終候補を採用しました。旧版でも正しく扱えた依頼が多く、成功率の向上は確認していません。自動監視や定期的な評価は追加せず、確認の重複、待機の誤り、過剰な検証や再開時の二重処理が起きたときに原因を調べる方針にしました。
 
-構造は`quick_validate.py`と`npm run check:plugins`で検証し、ローカル参照、保存版のハッシュ、差分の空白も確認しました。[評価資料](../../evals/agent-design-tools/agent-workflow-design/)には[判定結果](../../evals/agent-design-tools/agent-workflow-design/results.json)と[対象版・設定と証拠の対応](../../evals/agent-design-tools/agent-workflow-design/manifest.json)があります。[公開前の確認](publication-review.md)には、応答ファイル内のパスを匿名化した際の対応を記録しています。
+構造は`quick_validate.py`と`npm run check:plugins`で検証し、ローカル参照、保存版のハッシュ、差分の空白も確認しました。[評価資料](../../../evals/agent-design-tools/agent-workflow-design/)には[判定結果](../../../evals/agent-design-tools/agent-workflow-design/results.json)と[対象版・設定と証拠の対応](../../../evals/agent-design-tools/agent-workflow-design/manifest.json)があります。[公開前の確認](publication-review.md)には、応答ファイル内のパスを匿名化した際の対応を記録しています。
 
 ## 調査資料の扱い
 
@@ -84,4 +84,4 @@
 
 追記時に確認したのは構造、リンク、モデルの指定がある場合とない場合の整合性です。GPT-5.6での設計生成やワークフローの実行は試していません。初回評価の記録は当時の版のままです。
 
-改訂後の使いやすさは[再監査](second-review.md)で扱いました。9月12日の[Astra公式ブログとの照合](../prompt-design/history/astra-blog-review.md)では基本構成を維持し、モデルの採点を採否に使うときの校正方法を補いました。設計スキル間の現在の分担は[使い分けガイド](../prompt-design/skill-creator-prompt-design-agent-workflow-design.md)を参照してください。
+改訂後の使いやすさは[再監査](second-review.md)で扱いました。9月12日の[Astra公式ブログとの照合](../../prompt-design/history/astra-blog-review.md)では基本構成を維持し、モデルの採点を採否に使うときの校正方法を補いました。設計スキル間の現在の分担は[使い分けガイド](../../prompt-design/skill-creator-prompt-design-agent-workflow-design.md)を参照してください。
