@@ -1,14 +1,23 @@
 # `agent codex`と単体スクリプトで状態を確認する
 
-Codexの状態確認、既知の問題の回避・修復、保存済みセッションの整理に使う管理スクリプトです。最初に`status`、セッションの整理では`list`と`plan`で状態を確認します。変更を伴う操作では対象の状態を検証し、対話で確認します。`session`は確認済みの計画を指定するオプションにも対応しています。実機確認の範囲は各項目に記載しています。
+`agent codex` は、Codexの診断と会話の管理に使う補助コマンドです。端末で `agent codex` と入力するとメニューが開きます。コマンドの一覧だけを確認するには `agent codex --help` を使います。
 
-履歴は、扱うデータに合わせてコマンドを選びます。
+## 目的からコマンドを選ぶ
+
+### 会話を探す・保存する・整理する
 
 - **今の会話や別のセッションの発言を探す** — [`session search`と`session read`](#ローカルの会話を検索する)を使います。書き出しは不要です。
 - **元のセッションを選んで保存する** — [`agent codex session`](#manage-codex-sessionsmjs)を使います。下見は`session plan export`です。`plan`の直後の操作名を省くと削除計画になります。
 - **保存した会話を検索・検査する** — [`agent codex history`](#manage-codex-historymjs)を使います。元のセッションは不要です。
-- **保存場所を変える** — 今後の既定値だけを変えるなら`session config`、同じファイルシステム内の保存物も動かすなら`session relocate`を使います。
+- **保存場所を変える** — [保存先の設定と移動](#書き出しと保存先の変更)を確認します。今後の既定値だけを変えるなら `session config`、保存物も同じファイルシステム内で移すなら `session relocate` を使います。
 - **元のセッションを整理する** — [選択と保護条件](codex/codex-session-management.md)を確認します。書き出したファイルからCodexの会話を復元する機能はありません。
+
+### 起動や設定の問題を調べる
+
+- **Windowsでの起動**　[`codexapp` の登録](#codexappを登録する) · [起動時のエラー](#codexappで起動できないとき) · [終了を妨げるプロセス](#manage-codex-processesmjs)
+- **権限**　[承認設定の診断](#manage-codex-permissionsmjs) · [Gitへの書き込み](#manage-git-write-aclps1)
+- **空き容量とログ**　[ディスクの圧迫](#manage-codex-disk-pressuremjs) · [Marketplaceの一時ファイル](#manage-marketplace-stagingmjs) · [SQLiteログの保持設定](#manage-sqlite-trace-log-suppressionmjs)
+- **更新後の動作**　[アプリやCLI更新後の確認](#codexアプリまたはcli更新後の確認) · [スキル検証時の文字コード](#manage-skill-validator-utf8-patchmjs)
 
 ## 共通コマンドと単体実行
 
@@ -94,7 +103,7 @@ agent codex app launch
 #### `codexapp`で起動できないとき
 
 - **コマンドが見つからない場合**は、使っているPowerShell 7で `Get-Command agent.cmd` と `Get-Command codexapp` を確認します。`agent.cmd` が見つからなければ[CLIの導入先とPATH](agent-development.md#windowsへの導入)を確認し、`codexapp` だけが見つからなければ[登録手順](#codexappを登録する)に戻ります。
-- **`no unique supported desktop entry point`** は、アプリの起動先を一つに絞れなかったことを示します。最新版のリポジトリのルートで `node tools/agent/agent.mjs --version` と `agent --version` を比較します。[ランタイムID](agent-development.md#実行中のcliを確認する)が異なる場合は、`agent info` で実行中のCLIの場所を確認してから[CLIを更新](../README.md#導入と更新)してください。短縮コマンドを再登録しても起動処理は更新されません。最新版でも同じエラーが出る場合は、スタートメニューから通常起動できるか確認します。
+- **`no unique supported desktop entry point`** は、アプリの起動先を一つに絞れなかったことを示します。最新版のリポジトリのルートで `node tools/agent/agent.mjs --version` と `agent --version` を比較します。[ランタイムID](agent-development.md#実行中のcliを確認する)が異なる場合は、`agent info` で実行中のCLIの場所を確認してから[CLIを更新](cli/README.md#インストールと更新)してください。短縮コマンドを再登録しても起動処理は更新されません。最新版でも同じエラーが出る場合は、スタートメニューから通常起動できるか確認します。
 - **`The PowerShell launch helper timed out.`** は、起動処理の結果を30秒以内に確認できなかったことを示します。すでに起動している可能性があるため、再実行する前にCodexのウィンドウやタスクマネージャーを確認してください。自動で再試行はしません。
 
 #### スクロールバーの幅を指定する（実験用）
@@ -103,11 +112,9 @@ agent codex app launch
 
 ```powershell
 agent codex app debug-launch --width 24
-agent codex app apply --width 24
-agent codex app remove
 ```
 
-`debug-launch` は起動時に一時的なCSSを挿入します。幅の既定値は24pxです。`apply` と `remove` はデバッグ接続があるアプリ専用で、通常起動への後付け適用はできません。`remove` でCSSを解除してもデバッグ接続は残ります。成功表示で確認できるのはCSSの挿入までです。実際の表示幅は画面で確認してください。常駐監視は行わないため、再読み込みや追加ウィンドウでは再適用が必要になる場合があります。
+`debug-launch` は起動時に一時的なCSSを挿入します。幅の既定値は24pxです。起動後に再適用する場合は `agent codex app apply --width 24`、解除する場合は `agent codex app remove` を使います。どちらもデバッグ接続があるアプリ専用です。`remove` でCSSを解除してもデバッグ接続は残ります。成功表示で確認できるのはCSSの挿入までです。実際の表示幅は画面で確認してください。常駐監視は行わないため、再読み込みや追加ウィンドウでは再適用が必要になる場合があります。
 
 関連する要望：[Custom scrollbar width / DevTools access in Codex Desktop #36270](https://github.com/openai/codex/discussions/36270)。公式の対応予定を示すものではありません。
 
@@ -115,7 +122,7 @@ agent codex app remove
 
 共通コマンド：`agent codex permission`（`permissions`も互換エイリアス）
 
-[スクリプトを表示](../tools/agent/codex/manage-codex-permissions.mjs) · [承認設定の確認と対処ノート](codex/troubleshooting/codex-desktop-permission-diagnostics.md)
+[スクリプトを表示](../tools/agent/codex/manage-codex-permissions.mjs) · [承認設定の確認と対処](codex/troubleshooting/codex-desktop-permission-diagnostics.md)
 
 `status`は、設定ファイル・アプリ保存値・指定タスクの実行記録を読み取り専用で比較します。対話端末で`agent codex permission status`を実行すると、state DBの更新情報から最近のタスクを最大12件、プロジェクト名とタイトル付きで選べます。Node.js 24.2.0以上とPython 3.11以降が必要です。圧縮履歴はNode.js 26.10.0以降の安定版で読み取ります。PythonとNodeの補助ファイルが必要なため、インストーラーでruntime一式を配布してください。
 
@@ -134,14 +141,13 @@ agent codex app remove
 ```powershell
 agent codex process status
 agent codex process status --json
-agent codex process close
 ```
 
 `status`は読み取り専用で、プロセス名・PID・親PID・分類・ウィンドウの有無と、セッション整理を止める対象かどうかを表示します。セッション変更時の終了確認と同じ判定を使います。不明な`codex-*`補助プロセスやサービスは、名前だけで安全と判断せず、停止理由として表示します。コマンドライン、実行ファイルのパス、会話本文は表示しません。停止理由になるプロセスが残っていれば終了コード`3`、なければ`0`です。JSONの`clear`も検出件数ではなく、停止理由がないことを表します。
 
 `codex-windows-sandbox-service.exe`は、サンドボックスの準備やインストール登録を扱う常駐サービスです。確認対象の実装では、Windowsのサービス管理機構に登録され、クライアント終了後もIPC要求を待つため、存在だけでセッション実行中とは判断しません。Windowsの登録名・登録された実行ファイル名・PIDが実行中のプロセスと対応し、取得できる場合は実行ファイルのフルパスも一致していて、配下に実行中プロセスがなく、このコマンドを動かす親でもない場合だけ、`sandbox-provisioning-service`として表示し、削除の停止理由から外します。登録情報が読めない・一致しない場合や、配下にプロセスが残る場合は停止します。内部でセットアップ処理も行うため、配下のプロセスがないことをサービス全体の完全な待機状態の証明とは扱いません。[確認対象のサービス実装（0.159.2）](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/windows-sandbox-service/src/service.rs)・[受け付ける要求](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/windows-sandbox-service/src/ipc/request.rs)・[登録名の規則](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/windows-sandbox-rs/src/service_identity.rs)
 
-`close`は、表示したデスクトップウィンドウへの通常の終了要求を、対話確認後に送ります。指定する場合は`close --pid <PID>`を使います。アプリが保存確認などを表示する場合があり、要求を送っただけでは終了済みとは判断しません。終了後に一覧を取り直し、残っていれば表示します。対応するサンドボックス準備サービスだけが残る場合は、終了不要と表示して成功します。[通常の終了要求の仕様](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.closemainwindow)
+必要な作業を保存してから、終了を依頼する場合だけ `agent codex process close` を実行します。対話確認後に、表示されたデスクトップウィンドウへ通常の終了要求を送ります。指定する場合は`close --pid <PID>`を使います。アプリが保存確認などを表示する場合があり、要求を送っただけでは終了済みとは判断しません。終了後に一覧を取り直し、残っていれば表示します。対応するサンドボックス準備サービスだけが残る場合は、終了不要と表示して成功します。[通常の終了要求の仕様](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.closemainwindow)
 
 通常の終了ができず、強制終了による未保存データの損失を受け入れる場合だけ、`agent codex process stop --pid <PID>`を使います。対象の名前とPIDを確認して`STOP <PID>`を入力する必要があります。確認後と操作直前にプロセスの開始時刻などを照合し、PIDが別のプロセスへ再利用されていれば停止します。補助プロセス・サービス、このコマンドを動かしている親プロセスは終了対象にできません。プロセスツリーの一括強制終了、自動再試行、自動再起動は行いません。
 
@@ -189,14 +195,14 @@ agent codex session read --current --last 20
 
 #### 整理や書き出しの対象を選ぶ
 
-まず、ローカルのセッションを容量の大きい順に確認します。次は、`agent`のインストール後に端末から実行する例です。
+ローカルのセッションを容量の大きい順に確認します。次はすべて読み取り専用です。日付は指定例です。
 
 ```powershell
 agent codex session list
 agent codex session list --before 2026-07-01 --limit 0
 agent codex session list --before 4w --limit 0
-agent codex session plan delete --before 4w
-agent codex session plan archive --before 2026-07-01
+agent codex session plan archive --before 4w
+agent codex session plan delete --before 2026-07-01
 agent codex session plan export --before 2026-07-01
 ```
 
@@ -208,22 +214,24 @@ agent codex session plan export --before 2026-07-01
 
 `plan <UUID>`のように個別指定することもできます。メニューから操作を選び、対象を省略した場合は、UUID・`2026-07-01`のような年月日・`4w`のような週数を入力します。削除では`exported`と入力して、後述するエクスポート記録を選ぶこともできます。Enterだけなら取り消します。`list`とアーカイブ・エクスポートの通常の`plan`は索引とファイル属性だけを読みます。削除の`plan`は履歴ファイルの先頭メタデータも読み、フォークの履歴参照を検査します。`plan delete --exported`は保存内容と元の履歴本文も検査します。いずれも読み取り専用で、サーバーや計画ファイルは作りません。
 
+#### アーカイブと削除の前に確認すること
+
 アーカイブ・削除を実行する前に、表示された親子セッションがすべて対象でよいことを確認してください。**削除後の復元機能はありません。アーカイブは同じCodexホーム内へ履歴を移す操作なので、履歴ファイル分の容量は減りません。** どちらもWindows、PowerShell 7、対応する操作と保存形式を備えたCodex CLIが必要です。Codex／ChatGPTのアプリ、CLI、IDE連携、自動実行などを終了し、処理が完了するまで再起動しないでください。共有ストレージへの別PCからの書き込みや、検査と同時に開始する処理には対応しません。
 
 **一覧・検索・閲覧・計画・エクスポート**では公式CLIを起動しません。ローカルの会話は履歴とDBの構造を読める範囲で利用でき、エクスポート済みの会話は保存先から読み取ります。デスクトップアプリや履歴を書いたCLIの版は、操作できるかどうかの判定に使いません。
 
 **アーカイブ・削除**では、起動時にほかの履歴を書き換えないことを試験したCLIを使います。`agent codex session help`で、導入済みのランタイムが対応するCLIの版とstate DBの移行番号を確認できます。版とDBの組み合わせが未検証の場合、移行記録に欠番や失敗がある場合、必要な機能・保存範囲・保護情報を確認できない場合、remote接続環境では実行しません。DBの移行記録は書き換えず、利用中のCodexで移行が完了していることと、実行するCLIの版を確認してください。
 
-保守時は既存daemonの再利用、バックグラウンド移行、自動圧縮をその呼び出しだけ無効にします。設定ファイルは変更しません。各グループの操作直前にもCLIの版を確認し、操作後の検証に失敗した場合は後続の操作を止めます。0.180.0では、画像の別保存もその呼び出しだけ無効にします。[検証した組み合わせと判定の根拠](plans/ai-dotfiles-session-preservation-plan.md#01773の差分と未対応の範囲)を参照してください。
+保守時は既存daemonの再利用、バックグラウンド移行、自動圧縮をその呼び出しだけ無効にします。設定ファイルは変更しません。各グループの操作直前にもCLIの版を確認し、操作後の検証に失敗した場合は後続の操作を止めます。0.180.0では、画像の別保存もその呼び出しだけ無効にします。[0.177.3の互換性検査](plans/ai-dotfiles-session-preservation-plan.md#01773の差分と未対応の範囲)と[0.180.0の画像保全と対応範囲](plans/ai-dotfiles-session-preservation-plan.md#01800の画像保全と対応範囲)を参照してください。
 
 アーカイブした会話を通常の一覧に戻すには、[公式CLIの`codex unarchive <UUID>`](https://learn.chatgpt.com/docs/developer-commands?surface=cli)を使います。`agent codex session`にはアーカイブを解除するコマンドはありません。内容を探すだけなら、アーカイブしたまま`agent codex session search "検索語" --include-archived`で検索できます。
 
 履歴のアーカイブとは別に、アプリには関連する管理対象worktreeを自動整理する仕組みがあります。必要な作業内容は、アーカイブ前に通常の作業場所などへ保全してください。このスクリプトはworktreeを直接削除しませんが、アプリ側の整理や復元を代行・保証するものではありません。[公式のworktree整理仕様](https://learn.chatgpt.com/docs/environments/git-worktrees#worktree-cleanup)
 
-```powershell
-agent codex session archive --before 4w
-agent codex session delete --before 2026-07-01
-```
+アーカイブと削除は別々の操作です。[対象選択の例](#整理や書き出しの対象を選ぶ)と同じ条件で、目的に合う操作だけを選びます。週数で指定すると基準時刻が動くので、実行時の確認画面でも対象を確かめます。
+
+- **最終更新から4週間を過ぎた会話を一覧から片付ける**場合は、`agent codex session plan archive --before 4w` で対象を確認し、`agent codex session archive --before 4w` を使います。
+- **最終更新が指定日より前の会話を削除する**場合は、`agent codex session plan delete --before 2026-07-01` で対象を確認します。直接削除できる対象に限り、`agent codex session delete --before 2026-07-01` を使えます。保存した範囲だけを削除する場合は[書き出した組を指定する手順](#エクスポートした組をまとめて削除する)を使います。
 
 変更計画では、ピン留め・サイドバーのセクション所属・未完了の目標・自動実行や受信箱との関連・アプリの実行待ち情報を確認します。対応済みのピン留め移行記録は現在の保護理由に含めず、DBの現在のピン留めと従来のピン一覧を確認します。未知のピン関連項目は保護対象として扱います。UUIDの個別指定で保護理由があれば、その操作を停止します。保存形式や権限の問題で保護情報を確認できない場合は、一括処理全体を止めます。リンクされた履歴ファイルや通常の保存範囲外のファイルも変更対象外です。
 
@@ -232,6 +240,8 @@ agent codex session delete --before 2026-07-01
 フォークの履歴参照は、索引の`thread_spawn_edges`とは別です。削除計画では通常・アーカイブ済みの履歴ファイルの先頭メタデータを読み、索引に載っていない履歴も含めて`history_base`の参照を検査します。参照元も削除条件を満たしている場合は、参照元から親へ削除する順序を組み、同じ実行で処理します。`--exported`では、同じエクスポート記録に含まれ、保存内容の検証を通過したグループだけがこの対象です。参照元が期間外・保護対象・不完全な保存などで削除条件を満たさない場合は、参照されている親のグループも除外し、残す必要があるセッションIDと参照元のIDを表示します。除外は祖先側へ伝播し、循環参照も除外します。参照元を削除範囲へ自動追加せず、ほかの削除可能なグループは続行できます。確認入力後と各グループの処理後にも検査をやり直します。参照検査に必要なメタデータが読めない場合、圧縮データが壊れている場合、同じ履歴のplainとzstdが共存する場合は、削除開始前に理由を表示して停止します。圧縮参照は索引にないものも含め、JSONLと圧縮データを終端まで検証します。[Codex CLI 0.159.2の参照検査](https://github.com/openai/codex/blob/rust-v0.159.2/codex-rs/thread-store/src/local/delete_thread.rs)も、削除前に外部のフォーク履歴参照を確認します。親だけが期間内でも、参照元を残す間はその親も必要です。後日、参照元も期間内になったら新しくエクスポートし、その記録を使って削除してください。
 
 各グループについて、削除後は索引と履歴ファイルから対象が消えたこと、アーカイブ後は子孫も含めてアーカイブ先へ移ったことを確認します。残りのグループも処理直前に再検査します。途中失敗や確認不能の場合は、確認済みの起点UUIDと、一部が既に変更されている可能性を報告して停止します。一括処理全体を巻き戻す機能や自動再試行はありません。再実行の前に`list`で残っている対象を確認してください。作業ディレクトリや成果物の削除、データベースの直接編集・圧縮は行いません。
+
+#### 書き出しと保存先の変更
 
 **あとで会話を読み返したいときは、元の履歴を削除する前にエクスポートします。** 保存先のファイルだけで会話を検索・閲覧できます。Codexで同じ会話を続けたいときは、元のセッションを残してください。画面上の整理だけが目的なら、アーカイブで済みます。診断用のSQLiteログの保持期間や容量は、セッションのエクスポートとは別に管理します。
 
@@ -293,13 +303,13 @@ DBの保存範囲は、manifestの`coverage.indexedHistory`に`owned-rollout-ids
 
 **長い会話を続けたいとき**は、Codex CLIの対話画面で[`/compact`](https://learn.chatgpt.com/docs/developer-commands?surface=cli)を使います。会話の要点をまとめ、モデルが使える文脈に空きを作ります。元の発言がローカルに残っていれば、圧縮前のやり取りも`agent codex session search "検索語" --current`で探せます。
 
-**ディスク上の履歴を小さくする処理**はCodexが管理します。0.177.3の[実験的な`rollout/compress`](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/app-server/README.md#local-rollout-compression)は、アプリサーバーに対象ファイルの圧縮を依頼する機能です。特定のスレッドを指定できず、受け付けた時点では圧縮の完了も保証されません。`agent codex session`はどちらの圧縮も開始しません。旧形式の履歴をページ単位の形式に移す`codex migrate-rollouts`、APIリクエストの圧縮、入力履歴の上限`history.max_bytes`もそれぞれ別の機能です。
+**ディスク上の履歴を小さくする処理**はCodexが管理します。`agent codex session` は会話の文脈を短くする処理も、履歴ファイルの圧縮も開始しません。`codex migrate-rollouts` による履歴形式の移行、APIリクエストの圧縮、入力履歴の上限 `history.max_bytes` も別の機能です。
 
 **圧縮済みの履歴を読む・保存する・検証する**には、**Node.js 26.10.0以上の安定版**が必要です。最低版未満とプレリリース版では圧縮履歴の処理を停止します。受入試験は26.10.0で実施しました。以降の安定版も受け付けますが、すべての版を実機検証したわけではありません。
 
 `.jsonl.zst`も通常の`session export`で保存できます。元のCodexホームでの解凍や圧縮設定の変更は不要です。保存先の`conversation.md`は`agent codex history`で検索・閲覧でき、`codex-history`スキルも同じコマンドを利用します。
 
-新しいv3は、所有する全物理ログの一覧・元バイト数とSHA-256・展開後バイト数とSHA-256を記録します。新規バッチはv2です。既存のv2保存物とv1バッチも読み続けますが、新規v3の重複排除には流用せず、必要なら新しいスナップショットを作ります。古い保存物は消さずに残してください。保存後の再圧縮・ファイル追加・内容変更があれば再exportが必要です。同じrolloutのplainとzstdの共存や別ディレクトリへの重複配置は、初期対応では停止します。
+エクスポート形式v3は、所有する全物理ログの一覧・元バイト数とSHA-256・展開後バイト数とSHA-256を記録します。新規バッチはv2です。既存のv2保存物とv1バッチも読み続けますが、新規v3の重複排除には流用せず、必要なら新しいスナップショットを作ります。古い保存物は消さずに残してください。保存後の再圧縮・ファイル追加・内容変更があれば再exportが必要です。同じrolloutのplainとzstdの共存や別ディレクトリへの重複配置を検出すると停止します。
 
 **圧縮済み、またはpaginated形式の履歴を削除するときは、先にエクスポートしてください。** 平文のpaginated履歴も直接削除できません。圧縮された元履歴はv3保存物とv2バッチを検証した`delete --exported`に限定します。圧縮ファイルの直接アーカイブには対応しません。未対応の履歴構造で`lineage-boundary-unverified`が出た場合は、保存物を閲覧できても削除できません。
 
@@ -367,9 +377,9 @@ paginated履歴や継承境界の未対応schemaはrawを保存して`lineage-bo
 
 分岐元から引き継いだ履歴がある場合、削除前に分岐元を読み直し、引き継いだ範囲のバイト列と記録順を保存物と照合します。分岐後の親への追記は照合範囲外です。分岐元を特定できない場合や、同じ長さでも範囲内の内容が変わった場合は、そのグループを削除しません。
 
-0.162.1では、ターンの因果関係、追加のplan種別、Guardian metadata、ターン終了時のerror、サブエージェントのmodel・reasoning effort、任意のsummaryに対応しました。0.177.3では動的ツールの出力schemaと更新、ターンのクライアントID、権限プロファイル、使用量と履歴順序の情報、圧縮後の再開情報などに対応しました。0.180.0ではメッセージの送信元環境、本文要素の出所、注釈と対数確率の配列、Guardianの応答完了記録、ツール出力の種類と到着時の実行状態も検査します。未対応診断には、本文の値を含めず、フィールド位置・期待した型・実際の型を記録します。
+[Codex CLIの版ごとの検査対象](cli/history/codex-compatibility.md)に、対応した履歴項目をまとめています。未対応診断には本文の値を含めず、フィールド位置、期待した型、実際の型を記録します。
 
-このschema追加ではpolicyを変更していません。同じpolicyで検証済みの保存物は、削除前の再照合を通れば引き続き使えます。以前に未検証の警告付きで保存したものは、新しい実装で再exportしてください。compactionの置換履歴・保持文脈やMCPの結果も元のrawに保存しますが、`conversation.md`は元ログのメッセージを読むための表示です。短縮前の全文の復元や、checkpoint・ツール結果すべての表示・検索を保証するものではありません。
+現在と同じ検証方針（policy）で確認済みの保存物は、削除前の再照合を通れば引き続き使えます。以前に未検証の警告付きで保存したものは、新しい実装で再exportしてください。compactionの置換履歴・保持文脈やMCPの結果も元のrawに保存しますが、`conversation.md`は元ログのメッセージを読むための表示です。短縮前の全文の復元や、checkpoint・ツール結果すべての表示・検索を保証するものではありません。
 
 保存ファイルのハッシュ照合は最大2ファイルを並列に読み、失敗時も開始済みの読み取りが終わってから停止します。公式CLIのバージョン確認と操作は同じPowerShell起動にまとめます。削除はフォーク参照の順序を守って1グループずつ実行し、共有DBへの同時書き込みは行いません。確認後と各グループの処理直前にも再検査します。期間指定と`--exported`のどちらも、全件または一部の除外がある削除は終了コード`3`で区別します。条件に一致する対象がない場合と、索引・所有ファイル・対象DB行の不在を確認できたグループだけの場合は警告にはしません。通常の`plan`は除外を表示しても読み取り専用プレビューとして`0`を返します。エクスポート記録だけでは削除を許可せず、復元可能性も保証しません。
 
@@ -395,15 +405,30 @@ Windows、Node.js 24.2.0以上、クライアントの終了、対応するキ�
 
 ```powershell
 agent codex session plan export --before 4w --output 'E:/CodexExports'
-agent codex session export --before 4w --output 'E:/CodexExports' --confirm <export-token> --after keep
+```
+
+計画の対象と保存先が意図どおりなら、`<export-token>` を確認した値に置き換えて書き出します。
+
+```powershell
+agent codex session export --before 4w --output 'E:/CodexExports' --confirm '<export-token>' --after keep
+```
+
+書き出し結果を確認し、保存済みのバッチを一覧表示します。
+
+```powershell
 agent codex history batches --in 'E:/CodexExports' --json
 ```
 
 元セッションの削除は取り消せません。保存内容を確認し、Codexなどのクライアントを終了したうえで、一覧のバッチIDを`<batch-id>`に指定します。保存後に表示される次の確認用コマンドにも、このIDが含まれます。エクスポートの確認トークンを削除へ流用することはできません。
 
 ```powershell
-agent codex session plan delete --exported <batch-id> --in 'E:/CodexExports'
-agent codex session delete --exported <batch-id> --in 'E:/CodexExports' --confirm <delete-token>
+agent codex session plan delete --exported '<batch-id>' --in 'E:/CodexExports'
+```
+
+ここまでの操作で元の会話は削除されません。**削除計画を確認し、対象を削除すると決めた場合だけ**、同じバッチIDと削除用の確認トークンを指定します。
+
+```powershell
+agent codex session delete --exported '<batch-id>' --in 'E:/CodexExports' --confirm '<delete-token>'
 ```
 
 保存先設定も、`config --output 'F:/CodexExports' --dry-run`で変更予定を確認してから、同じコマンドの`--dry-run`を`--confirm <config-token>`へ置き換えることで非対話実行できます。アーカイブ・削除では、確認トークンを指定しても、クライアントの終了・CLIバージョン・保護処理の検査は省きません。
@@ -565,7 +590,7 @@ python -m pip install PyYAML
 
 診断対象は`CODEX_HOME`（既定は`~/.codex`）直下の`logs_2.sqlite`です。[公式実装](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/core/src/config/mod.rs#L4628-L4655)では`log_dir`を明示するとSQLiteログだけ別の場所へ移ることがあります。ホームの設定で`log_dir`・`sqlite_home`を検出した場合や、`CODEX_SQLITE_HOME`が設定されている場合は、残っている旧DBを操作せず停止します。プロジェクトや管理者の設定を含む全レイヤーの解決は行いません。
 
-[Codex CLI 0.177.3のログ整理処理](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/state/src/runtime/logs_maintenance.rs#L11-L95)は、まず10日より古い行を消し、使用中のページが64MiBを超えていれば保持期間を順に短くします。最新の1秒分は残すため、64MiBは厳密な上限ではありません。ファイルの見かけの大きさ、WALを含む容量、ディスクへの累積書き込み量はそれぞれ別の指標です。
+ファイルの見かけの大きさ、WALを含む容量、ディスクへの累積書き込み量は別々の指標です。[CLI 0.177.3でのログ整理処理](cli/history/codex-compatibility.md#cli-01773の圧縮とログ整理)では、保持量の目安を超えても最新の行が残る場合があります。
 
 直近24時間の保持行にある[ターン不明の警告](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server-protocol/src/protocol/thread_history.rs#L1689-L1698)も件数だけ表示します。履歴の表示用データを作る際に、紐づけ先のターンを見つけられなかった記録です。同じ履歴を繰り返し処理することがあるため、件数から欠落した会話数や元ファイルの破損は判断できません。
 
@@ -618,6 +643,11 @@ CodexアプリまたはCLIを更新した後は、設定が維持されている
 
 ## 実行環境
 
+`agent` コマンドには[CLIの対応バージョン](agent-development.md#配置とインストール)を使います。以下はスクリプトを単体で実行する場合の条件です。圧縮履歴を読む・書き出す・検証するには [Node.js 26.10.0以上の安定版](#圧縮履歴の対応範囲)が必要です。
+
+- `manage-codex-scrollbar.mjs` はWindowsとNode.js 24.2.0以上が必要です。`codexapp` の登録にはPowerShell 7を使います。
+- `manage-codex-permissions.mjs` はNode.js 24.2.0以上と、`python` で起動できるPython 3.11以上が必要です。
+- `manage-codex-processes.mjs` はWindows、Node.js、PowerShell 7が必要です。終了を要求する操作には外部の対話端末を使います。
 - `manage-git-write-acl.ps1`：Windows、PowerShell 7、`git`、ローカルのNTFS上にあるリポジトリ
 - `manage-codex-disk-pressure.mjs`：Windows、Node.js 18.15以降
 - `manage-marketplace-staging.mjs`：Windows、Node.js 24.2.0以上

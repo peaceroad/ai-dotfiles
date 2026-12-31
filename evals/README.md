@@ -14,7 +14,7 @@
 
 ## グローバルAGENTS.md
 
-[GPT-6.3 Astraでの確認記録](codex-agents/runs/gpt-6.3-waiting/README.md)には、待機中に選んだ操作と、出力上限で読み取りが欠ける条件を収録しています。[9月の13ケースと試行準備スクリプト](codex-agents/README.md)を使った固定版どうしの行動比較は未実行です。[評価方針と限界](../docs/codex/settings/codex-agents-md-evaluation.md)を参照してください。
+[GPT-6.3 Astraでの確認記録](codex-agents/runs/gpt-6.3-waiting/README.md)には、待機中に選んだ操作と、出力上限で読み取りが欠ける条件を収録しています。[9月の13ケースと試行準備スクリプト](codex-agents/README.md)を使った固定版どうしの行動比較は未実行です。[評価方針と限界](../docs/codex/history/codex-agents-md-evaluation.md)を参照してください。
 
 ## agent-design-tools / prompt-design
 

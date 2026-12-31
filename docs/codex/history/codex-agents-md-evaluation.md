@@ -1,6 +1,12 @@
 # グローバルAGENTS.mdの評価方針
 
-グローバル指示を変更するときは、必要な動作を保てるか、不要な手順が増えないかを確認します。ここでは[現行指示の設計理由](codex-agents-md-instruction-rationale.md)を補うために、判断に使った証拠と比較の限界をまとめます。
+グローバル指示を変更するときは、必要な動作を保てるか、不要な手順が増えないかを確認します。ここでは[現行指示の設計理由](../settings/codex-agents-md-instruction-rationale.md)を補うために、判断に使った証拠と比較の限界をまとめます。
+
+## 共通指示の設計とモデル移行
+
+Codexは[グローバルな指示に、作業ディレクトリまでのプロジェクト指示を順に重ねます](https://learn.chatgpt.com/docs/agent-configuration/agents-md)。プロジェクト固有の約束はその場所の`AGENTS.md`に、専門作業の手順は該当スキルに置けます。[GPT-6.2 Astraのガイド](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra#keep-your-agentsmd-lean)に沿って、作業を横断して必要な判断を英文に残し、具体例や実装の出典は[共通指示の解説](../settings/codex-agents-md-instruction-rationale.md)に置いています。
+
+GPT-6.3 Astraへの移行時にも、6節の英文は維持しました。[公式ガイド](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra#prompting-best-practices)は、既存の指示から始め、広く適用される指示を一つずつ外して、普段使う推論設定で同じ課題を比べるよう勧めています。[移行時の再確認](#gpt-63-astraでの再確認)では、待機の判断と読み取り時の欠落を重点的に調べました。
 
 ## GPT-6.3 Astraでの再確認
 
@@ -56,6 +62,6 @@ mediumで、短い計算、根拠の足りない比較、明示された要約�
 
 ## チャットの表の使用方針
 
-2026年9月6日に追加した[表の使用方針](codex-agents-md-instruction-rationale.md#response-quality)は、チャットの読みやすさに関する利用者の好みです。容易に修正できる表示上の変更として、今回は評価ケースの追加・実行を行わず、普段の回答で様子を見ます。既存13ケースと比較対象のmanifestは維持し、この指示の効果を検証済みとは扱いません。
+2026年9月6日に追加した[表の使用方針](../settings/codex-agents-md-instruction-rationale.md#response-quality)は、チャットの読みやすさに関する利用者の好みです。容易に修正できる表示上の変更として、今回は評価ケースの追加・実行を行わず、普段の回答で様子を見ます。既存13ケースと比較対象のmanifestは維持し、この指示の効果を検証済みとは扱いません。
 
 必要な比較表まで避ける、単純な2列表が引き続き多いなど、適用の過不足が問題になった場合は、その実例と対照ケースを追加します。

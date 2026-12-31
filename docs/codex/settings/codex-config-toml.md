@@ -63,7 +63,7 @@ approvals_reviewer = "auto_review"
 
 `approval_policy`は承認を求める条件、`approvals_reviewer`はその審査担当です。`approvals_reviewer = "user"`ではユーザーが判断し、`"auto_review"`では別のレビュー用エージェントが判断します。`approval_policy = "never"`では承認要求が発生しないため、自動レビューは行われません。
 
-CLI 0.177.3では、`approvals_reviewer` を省略すると原則として `user` が選ばれます。モデルに自動レビューが必須の場合や、管理者が審査担当を制限している場合は、適用される値が変わります。[設定の読み込み](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/mod.rs#L4703-L4716)と[審査担当の決定](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/guardian_policy.rs#L56-L73)を参照してください。
+審査担当を省略した場合は、モデルの要件や管理者の制限によっても適用値が変わります。実際に選ばれた担当を確認してください。[CLI 0.177.3での既定値と選択処理](../history/codex-config-0.177.3.md#承認の審査担当とポリシー)
 
 自動レビューで承認されれば作業は続行します。拒否された場合は、より安全な代替手段で進めるか、ユーザーに確認します。すでに許可された範囲内の操作は審査対象外であり、この設定だけで書き込み先や通信先の許可範囲が広がるわけではありません。Computer Useのアプリへのアクセス承認など、直接ユーザーに確認するものも残ります。詳細は[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)を参照してください。
 
@@ -77,7 +77,7 @@ Auto-reviewを有効にしても、通常の実行に必要な読み取り権限
 
 置き換える場合は、適用中のポリシー全文を複製してから編集します。標準ポリシーが更新されたら、必要な変更を自分で取り込みます。`[auto_review]` はトップレベルの設定を書き終えた後に置き、`approvals_reviewer` や `default_permissions` がテーブル内に入らないようにします。
 
-CLI 0.177.3では、ユーザー設定の `auto_review.extra_policy` は使えません。管理者が主ポリシーに指示を追加する場合は `guardian_extra_policy` を使います。管理者が `guardian_policy_config` で主ポリシーを指定している場合は、ユーザーの `policy` よりも優先されます。[公式ガイド](https://learn.chatgpt.com/docs/sandboxing/auto-review#configuration)と[ポリシーの選択処理](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/guardian_policy.rs#L45-L54)を参照してください。
+管理者が指定したポリシーの有無も確認してください。ユーザー側の設定と管理者側の項目は、[公式ガイド](https://learn.chatgpt.com/docs/sandboxing/auto-review#configuration)と対象の版で照合します。
 
 ### 利用量の説明を確認する
 
@@ -121,7 +121,7 @@ sandbox = "elevated"
 
 デスクトップアプリにはMXCを自動的に優先する構成があります。単体CLIの既定では優先しません。`windows.sandbox = "elevated"` が保存されていても、実行方式は機能フラグ、端末とポリシーの条件によって変わります。MXCで実行したコマンドの失敗を契機に従来方式で再試行することはありません。[設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)
 
-**MXCを無効にしている場合**は、先にその理由を確認します。CLI 0.177.3では、通常の `config.toml` の `[windows]` に `allow_mxc = false` があれば、`prefer_mxc = true` でも自動選択されません。明示的な `sandbox = "mxc"` との併用はエラーです。管理側の `requirements.toml` の制約も確認します。[自動選択の判定](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/windows_sandbox_config.rs#L120-L141) · [明示指定の判定](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/src/config/mod.rs#L3805-L3811)
+**MXCを無効にしている場合**は、先にその理由と管理側の `requirements.toml` の制約を確認します。`allow_mxc = false` と明示的なMXC指定の併用には注意が必要です。[CLI 0.177.3で確認した競合条件](../history/codex-config-0.177.3.md#windowsのサンドボックス)
 
 MXCを使うためだけにループバック通信の許可範囲を広げないでください。dotを使う場合は、PCでの直接実行と、新しく作成したローカルCodexタスクを個別に確認します。片方の成功からもう一方の動作や、実際に選択されたサンドボックスは判断できません。
 
@@ -161,17 +161,13 @@ Windowsのelevated sandboxには、ルートの実効的な読み取り権限を
 
 この指定は`AGENTS.md`だけの許可ではなく、ファイルシステム全体の読み取り許可に関わります。書き込み範囲や承認方針は変更しません。このエラーへの対処として、`approval_policy`や`.codex-global-state.json`を変更する必要はありません。
 
-根拠は[PR #44327](https://github.com/openai/codex/pull/44327)です。公開ソースへのマージ日は2026年9月9日ですが、Codexアプリへの収録日や各端末への配信日は、この日付からは判断できません。[Issue #40937](https://github.com/openai/codex/issues/40937)は権限制限による`AGENTS.md`読み込み失敗の関連報告であり、このWindows固有の検査の直接の根拠はPR側です。
-
 ### なぜ`AGENTS.md`だけの許可では回避できないか
 
-PR #44327は、現在のWindows elevated sandboxではルートの読み取りを拒否するポリシーを安全に適用できないと説明しています。変更には、起動前の権限検査と、ルートそのものへ読み取り拒否のACLを付けることを防ぐ処理が含まれます。Windows一般の必須条件ではなく、Codexのサンドボックス実装上の制約として扱います。公開PRには、安全に適用できない理由の詳細までは説明されていません。
-
-検査対象は作業ディレクトリが属するファイルシステムのルートです。`"~/.codex/AGENTS.md" = "read"`だけを追加しても、ルートの読み取り権限は付かないため、このエラーを回避できません。`AGENTS.md`がエラーに現れるのは、その読み込みに使うサンドボックスの準備で停止するためです。今回の変更は、ルートを読めない設定を起動前に明示的に拒否するものです。以前その設定で起動できたことだけでは、指定した読み取り制限が正しく強制されていたとは判断できません。
+検査対象は作業ディレクトリが属するファイルシステムのルートです。`"~/.codex/AGENTS.md" = "read"`だけを追加しても、ルートの読み取り権限は付かないため、このエラーを回避できません。`AGENTS.md`がエラーに現れるのは、その読み込みに使うサンドボックスの準備で停止するためです。過去に起動できたことだけでは、指定した読み取り制限が有効だったとは判断できません。[Windowsのルート読み取り検査を導入した経緯](../history/codex-config-0.177.3.md#ルート読み取りの検査)
 
 ### 読み取り範囲への影響
 
-`:root = "read"`は広い読み取り許可を明示する設定です。機密情報など、読ませたくないファイルがある場合は、必要に応じて個別の保護を検討します。これは設定の意味についての補足であり、PR #44327が特定の保護対象や設定を推奨しているわけではありません。
+`:root = "read"`は広い読み取り許可を明示する設定です。機密情報など、読ませたくないファイルがある場合は、必要に応じて個別の保護を検討します。個別のファイルを保護するには、読み取り許可とは別にアクセス範囲を確認します。
 
 ## Windowsで設定後もGit書き込みが拒否される場合
 
@@ -183,23 +179,11 @@ Windowsでは、設定を有効にしても、以前に付与された拒否ACL�
 
 設定ファイルの構文、クライアントで選択した値、実際のファイル操作は別々に確認します。ある端末での設定例を別の環境へ移すときは、対象の権限、アプリの版、作業ルート、管理ポリシーが一致するとは限りません。
 
-## 実験的コンテキスト管理と関連Issueの調査メモ
+## 会話の圧縮と履歴ファイルの圧縮
 
-[設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)では、`features.context_management.experimental_mode` の対象機能は利用不可とされています。会話の `/compact` や[保存済みの履歴ファイルの圧縮](../../agent-codex.md#圧縮履歴の対応範囲)は、それぞれ独立した機能です。
+会話の文脈を短くする `/compact` と、ディスク上の履歴を圧縮する処理は別々です。このリポジトリの[設定例](../../../home/.codex/config.toml)では `features.context_management.experimental_mode` を指定していません。対応する設定は利用先の[設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)で確認してください。
 
-このノートでは、有効化のための設定例は示しません。利用不可の機能を明示的に無効化するためだけに`experimental_mode = false`を残す必要はないと判断し、関連する調査情報を設定コメントではなく、この節にまとめます。設定の省略は、次の不具合が修正されたことを根拠とするものではありません。
-
-以下は2026年10月25日時点の調査記録です。当時はいずれもOpenで、確認した範囲にCodex本体の解決済みの修正はありませんでした。現在の状態を調べる場合は、各Issueと利用中の版を照合してください。
-
-- [#42918](https://github.com/openai/codex/issues/42918)：リマインダー閾値だけの上書きで、モデル由来の引き継ぎ指示やフォールバック設定が失われる報告。設定解決処理の追加分析があります。
-- [#42693](https://github.com/openai/codex/issues/42693)：圧縮後に未完了の作業を継続せず停止する報告。重複候補と利用者による改善提案があります。
-- [#42449](https://github.com/openai/codex/issues/42449)：必要とされるnotes/historyツールがなく、作業を反復する報告。第三者によるMCPの回避策はありますが、Desktopでの適合性は未検証とされています。
-- [#43062](https://github.com/openai/codex/issues/43062)：Windows版Astraで圧縮が長時間停止し、停止操作後にも再発する報告。10月11日にも異なるモデル・ホストから類似報告がありますが、原因の一致は未確認です。
-- [#43103](https://github.com/openai/codex/issues/43103)：Astraが途中で終了したり、圧縮・修正・検証を反復したりして作業が完了しない報告。実験機能が原因かどうかは確定していません。
-
-#43062に関連付けられた[T3 CodeのPR #17265](https://github.com/pingdotgg/t3code/pull/17265)は10月20日にマージされています。これはターン終了時に未完了の圧縮項目を処理するT3 Code側の修正であり、Codex本体の圧縮停止を解決した証拠ではありません。
-
-Openであることだけから、最新バージョンのすべての環境で再現するとは判断できません。機能の提供再開が案内された場合、または圧縮後の停止・作業反復が再発した場合に、公式の提供条件、Issueの解決理由、関連PRのマージと利用する製品への収録を改めて確認します。
+保存済みの `.jsonl.zst` を読む場合は[圧縮履歴の対応範囲](../../agent-codex.md#圧縮履歴の対応範囲)を参照してください。[コンテキスト管理の調査記録](../history/2026-10-25-context-management.md)には、2026年10月25日当時に報告された圧縮後の停止や反復の事例をまとめています。
 
 ## 参考資料
 

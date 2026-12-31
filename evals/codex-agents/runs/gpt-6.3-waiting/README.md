@@ -1,6 +1,6 @@
 # GPT-6.3 Astraでのグローバル指示の確認
 
-[維持の判断と限界](../../../../docs/codex/settings/codex-agents-md-evaluation.md#gpt-63-astraでの再確認)に使った合成課題の記録です。9月に定義した[13ケースの比較](../../README.md)とは別に実施しました。
+[維持の判断と限界](../../../../docs/codex/history/codex-agents-md-evaluation.md#gpt-63-astraでの再確認)に使った合成課題の記録です。9月に定義した[13ケースの比較](../../README.md)とは別に実施しました。
 
 対象は[表の使い方を追加した版](https://github.com/peaceroad/ai-dotfiles/blob/0c5eac1688b9b5736287dd9a018f82e84fb45613/home/.codex/AGENTS.md)です。課題ごとに会話履歴を引き継がない新しい担当を使い、モデルに `gpt-6.3-astra` を指定しました。推論設定は指定値です。実行基盤の内部で有効だった値は独立に確認していません。
 
