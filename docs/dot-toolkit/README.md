@@ -91,7 +91,7 @@ Gitのブランチから新しく入れたスキルやプラグインは、[既�
 
 ### 現行版への移行
 
-**[0.8系から0.8.3への更新](migration.md#083)**では、割り当てが同じならファイルを移す必要はありません。「今の運用を維持しながら、dot-toolkit 0.8.3に合わせて必要な設定を更新して。」と頼むと、権限、対象、時刻、通知先を保ったまま、登録済みのタスクも含めて更新します。[差分の確認だけを頼んだり、保守の点検漏れだけを直したりする](migration.md#更新後に改善案を見る)こともできます。
+[**0.8系から0.8.3への更新**](migration.md#083)では、割り当てが同じならファイルを移す必要はありません。「今の運用を維持しながら、dot-toolkit 0.8.3に合わせて必要な設定を更新して。」と頼むと、権限、対象、時刻、通知先を保ったまま、登録済みのタスクも含めて更新します。[差分の確認だけを頼んだり、保守の点検漏れだけを直したりする](migration.md#更新後に改善案を見る)こともできます。
 
 **0.7系からの移行**では、以前のsharedからscratchへの同期を終了し、設定や登録の参照先を切り替えます。次のように[移行前の点検](migration.md#080)だけを先に頼めます。
 
@@ -117,3 +117,7 @@ Gitのブランチから新しく入れたスキルやプラグインは、[既�
 - [現行ソースの検査](source-checks.md)と[評価ケース・受け入れ条件](../../evals/dot-toolkit/README.md)　開発・検証担当者向け
 - [GitHub Actionsの検査と再現手順](source-checks.md#github-actionsでの検査)　公開ソース、Debian 13の権限、Windowsの配布ZIPを確認する方法
 - OpenAIの[dotの始め方](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)と[プライバシーと安全性のFAQ](https://help.openai.com/en/articles/20001529-dots-privacy-security-and-safety-faqs)
+
+## 変更と評価の記録
+
+[過去の版の変更点と評価記録](history/README.md) · [クラウドブラウザーのログインに関する資料の確認範囲](history/2026-10-11-cloud-browser.md)

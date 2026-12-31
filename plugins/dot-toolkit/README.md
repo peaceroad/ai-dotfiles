@@ -2,7 +2,7 @@
 
 Use dot-toolkit to set up the ChatGPT dot you work with every day. Start with shared instructions, try a task, then choose which skills and files to keep in its cloud workspace. You can add backups, scheduled checks and collaboration on Slack or GitHub when you need them.
 
-[日本語ガイド](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/README.md) · [First setup](#install-and-start) · [Cloud files](#managed-cloud-files) · [Collaboration](#collaboration-and-optional-helpers) · [Updates](#updates-and-maintenance) · [Check a setup](#inspection-and-verification) · [Build the ZIP](#package-from-source)
+[日本語ガイド](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/README.md) · [First setup](#install-and-start) · [Choose a skill](#choose-a-skill) · [Cloud files](#managed-cloud-files) · [Collaboration](#collaboration-and-optional-helpers) · [Updates](#updates-and-maintenance) · [Check a setup](#inspection-and-verification) · [Build the ZIP](#package-from-source)
 
 **Using 0.7.x?** Read the [migration procedure](references/migration-0.8.md) before replacing the plugin. If you already uploaded the ZIP, keep the old files and [finish the move](#upgrade-an-existing-setup).
 
@@ -49,7 +49,7 @@ Options 2–4 include the basics and can be combined. Specify exceptions such as
 
 When you [review your setup](skills/dot-configuration/references/setup-messages.md#review-and-choose-improvements), your dot explains what it can do. It lists safeguards first, then ways to tune existing features, then optional additions. Each numbered item compares the current and proposed settings and explains the benefit and any extra runs or access needed. Choose all, give numbers, adjust the conditions or make no changes. Your dot reports what it verified, kept or couldn’t check.
 
-The three optional helpers run in the cloud. `agent-design-tools` provides `prompt-design` and `agent-workflow-design`, `agent-eval-tools` provides `agent-improve`, and `agent-plugin-tools` provides `plugin-creator-agent-plugins`. [Japanese setup walkthrough](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/setup.md)
+Three other plugins can provide optional skills in the cloud. `agent-design-tools` provides `prompt-design` and `agent-workflow-design`, `agent-eval-tools` provides `agent-improve`, and `agent-plugin-tools` provides `plugin-creator-agent-plugins`. [Japanese setup walkthrough](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/setup.md)
 
 ### 3. Check the result and try a task
 
@@ -58,6 +58,14 @@ Check the full saved instructions, including the last section, whether your dot 
 > Turn these notes into a short list of decisions and next steps.
 
 Try that with your own notes. You can ask for ordinary work without naming a skill or repeating a path.
+
+## Choose a skill
+
+Your dot can select a skill from your request. You can also name one directly.
+
+- [dot-configuration](skills/dot-configuration/SKILL.md) sets up instructions, cloud storage and recurring work. [dot-guidelines](skills/dot-guidelines/SKILL.md) helps your main dot select and maintain skills.
+- [dot-codex-workflow](skills/dot-codex-workflow/SKILL.md) coordinates requests, handoffs and follow-ups. Use [dot-directory-management](skills/dot-directory-management/SKILL.md) for a participant directory and [dot-work-priority](skills/dot-work-priority/SKILL.md) for competing assignments.
+- [dot-frontend-development](#frontend-development) implements and checks interfaces.
 
 ## Managed cloud files
 
@@ -203,7 +211,7 @@ For skipped versions or earlier layouts, use the [bundled migration guide](refer
 
 ## Inspection and verification
 
-The [read-only helpers and example commands](skills/dot-guidelines/references/computer-checks.md) use Node.js 24 or later and built-in modules. Pass the absolute managed directory itself with `--managed-root "$WORKSPACE_BASE/ai-dotfiles"` to each command.
+For the [read-only helpers and example commands](skills/dot-guidelines/references/computer-checks.md), use the latest stable release of Node.js 26.x or 24.x. The helpers use built-in modules. Pass the absolute managed directory itself with `--managed-root "$WORKSPACE_BASE/ai-dotfiles"` to each command.
 
 - `inspect-computer.mjs` checks fixed managed locations and the runtime without reading private instruction contents.
 - `check-skill-index.mjs` checks catalog structure and links. Use `--records` to check selected Git records, including duplicate JSON keys, without accessing upstream sources. Add `--direct <name>` for each selected standalone skill known to be edited in place. A missing record alone cannot establish that.
@@ -213,7 +221,7 @@ The helpers return JSON. Exit codes are `0` for a completed check, `1` for a mis
 
 ## Package from source
 
-Check out the intended tag or commit. Confirm that `plugins/dot-toolkit/plugin.json` declares `0.8.3`. From the repository root, use Node.js 24 or later, Git and Python 3. Choose a new output name in both commands if the ZIP already exists.
+Check out the intended tag or commit. Confirm that `plugins/dot-toolkit/plugin.json` declares `0.8.3`. From the repository root, use the latest stable Node.js 26.x or 24.x, Git and Python 3. Choose a new output name in both commands if the ZIP already exists.
 
 ```sh
 node evals/dot-toolkit/suite.mjs check
@@ -227,4 +235,4 @@ The archive contains the committed files at `HEAD`, with `plugin.json`, `README.
 
 Only `dot-guidelines` is specific to the ongoing main dot. Other agents can use relevant task or collaboration skills directly. Pass the task, constraints, intended destinations and needed skills. The recipient checks actual access and authority. Respect skill exclusions across packages, INDEX and backups.
 
-The toolkit follows [Agent Plugins v1](https://agent-plugins.org/specification) and [Agent Skills](https://agentskills.io/specification). Its cloud layout and records are toolkit conventions. They do not change native discovery, account permissions or memory. Repository guides and [earlier release notes](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/history.md) may differ from the installed version. See [Getting started with your dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) and the [privacy and safety FAQ](https://help.openai.com/en/articles/20001529-dots-privacy-security-and-safety-faqs).
+The toolkit follows [Agent Plugins v1](https://agent-plugins.org/specification) and [Agent Skills](https://agentskills.io/specification). Its cloud layout and records are toolkit conventions. They do not change native discovery, account permissions or memory. Repository guides and [earlier release notes](https://github.com/peaceroad/ai-dotfiles/blob/main/docs/dot-toolkit/history/README.md) may differ from the installed version. See [Getting started with your dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) and the [privacy and safety FAQ](https://help.openai.com/en/articles/20001529-dots-privacy-security-and-safety-faqs).
